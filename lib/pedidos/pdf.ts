@@ -154,6 +154,15 @@ const buildPedidoSection = (pedido: Pedido) => {
   const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente desconocido';
   const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
   const totalSandwiches = sandwiches.reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
+  
+  const fechaRetiro = pedido.fecha_retiro
+    ? new Date(`${pedido.fecha_retiro}T00:00:00`).toLocaleDateString('es-AR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      })
+    : 'Sin fecha';
+  const horaRetiro = pedido.hora_retiro ? pedido.hora_retiro.substring(0, 5) : 'Sin hora';
 
   return `
     <section class="pedido">
@@ -164,6 +173,7 @@ const buildPedidoSection = (pedido: Pedido) => {
         </div>
         <p class="pedido-codigo">Pedido ${codigo}</p>
         <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Cliente: ${nombreCliente}</p>
+        <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Retiro: ${fechaRetiro} a las ${horaRetiro}</p>
         <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Total: ${totalSandwiches} sandwiches</p>
       </header>
 
