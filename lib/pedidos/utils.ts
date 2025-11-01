@@ -1,0 +1,49 @@
+import type { Pedido } from '@/types/database';
+import { formatCurrency } from '@/lib/format';
+
+export function normalizeEstado(estado?: string): string {
+  if (!estado) return '';
+  return estado
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+export function buildPedidoWhatsAppMessage(pedido: Pedido): string | null {
+  const estadoNormalizado = normalizeEstado(pedido.estado);
+  
+  // Solo generar mensaje para pedidos señados o completados
+  if (!['senado', 'en preparacion', 'listo para entregar', 'entregado'].includes(estadoNormalizado)) {
+    return null;
+  }
+
+  const clienteNombre = pedido.cliente?.apellido_nombre?.trim() || 'cliente';
+  const total = Number(pedido.precio_total ?? 0);
+  const sena = Number(pedido.sena ?? 0);
+  const saldo = Math.max(total - sena, 0);
+  
+  const formatDate = (dateString?: string | null) => {
+    if (!dateString) return null;
+    return new Date(`${dateString}T00:00:00`).toLocaleDateString('es-AR');
+  };
+
+  const formatTime = (timeString?: string | null) => {
+    if (!timeString) return null;
+    return timeString.substring(0, 5);
+  };
+
+  const mensajeParts = [
+    `Hola ${clienteNombre}, te recordamos tu pedido en Las Delicias.`,
+    pedido.codigo ? `Código: ${pedido.codigo}.` : null,
+    pedido.fecha_retiro
+      ? `Retiro: ${formatDate(pedido.fecha_retiro)}${
+          pedido.hora_retiro ? ` a las ${formatTime(pedido.hora_retiro)}` : ''
+        }.`
+      : null,
+    `Total: ${formatCurrency(total)}.`,
+    sena > 0 ? `Seña registrada por ${formatCurrency(sena)}.` : null,
+    saldo > 0 ? `Saldo pendiente: ${formatCurrency(saldo)}.` : null,
+  ];
+
+  return mensajeParts.filter(Boolean).join(' ');
+}

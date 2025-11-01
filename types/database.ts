@@ -1,0 +1,103 @@
+import type { VariedadNombre } from '@/lib/variedades';
+
+export type MedioPago =
+  | 'Tarjeta de débito'
+  | 'Tarjeta de crédito'
+  | 'Transferencia'
+  | 'QR'
+  | 'Efectivo';
+export type TipoPan = 'Miga blanco' | 'Miga negro';
+
+export interface Variedad {
+  id: string;
+  nombre: VariedadNombre | string;
+  precio_unitario: number;
+  tipo_pan?: TipoPan | null;
+  activo: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Cliente {
+  id: string;
+  apellido_nombre: string;
+  telefono: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Sandwich {
+  id: string;
+  pedido_id: string;
+  variedad: VariedadNombre | string;
+  cantidad: number;
+  precio_unitario: number;
+  tipo_pan: TipoPan | null;
+  created_at: string;
+}
+
+export interface Empleado {
+  id: string;
+  nombre: string;
+  usuario: string;
+  password_hash: string;
+  rol: 'admin' | 'user';
+  created_at: string;
+  updated_at: string;
+}
+
+export type EmpleadoSummary = Pick<Empleado, 'id' | 'nombre' | 'usuario'>;
+
+export interface Pedido {
+  id: string;
+  cliente_id: string;
+  codigo: string;
+  precio_total: number;
+  sena: number;
+  fecha_pago_sena: string;
+  medio_pago_sena: MedioPago;
+  fecha_retiro: string;
+  hora_retiro: string;
+  saldo_restante_pagado: boolean;
+  medio_pago_saldo?: MedioPago;
+  fecha_pago_saldo?: string;
+  estado: 'Señado' | 'En preparación' | 'Listo para entregar' | 'Entregado';
+  empleado_id?: string | null;
+  created_at: string;
+  updated_at: string;
+  cliente?: Cliente;
+  sandwiches?: Sandwich[];
+  empleado?: EmpleadoSummary | null;
+}
+
+export interface Database {
+  public: {
+    Tables: {
+      variedades: {
+        Row: Variedad;
+        Insert: Omit<Variedad, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<Variedad, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      clientes: {
+        Row: Cliente;
+        Insert: Omit<Cliente, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<Cliente, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      pedidos: {
+        Row: Pedido;
+        Insert: Omit<Pedido, 'id' | 'created_at' | 'updated_at' | 'cliente' | 'sandwiches' | 'empleado'>;
+        Update: Partial<Omit<Pedido, 'id' | 'created_at' | 'updated_at' | 'cliente' | 'sandwiches' | 'empleado'>>;
+      };
+      sandwiches: {
+        Row: Sandwich;
+        Insert: Omit<Sandwich, 'id' | 'created_at'>;
+        Update: Partial<Omit<Sandwich, 'id' | 'created_at'>>;
+      };
+      empleados: {
+        Row: Empleado;
+        Insert: Omit<Empleado, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<Empleado, 'id' | 'created_at' | 'updated_at'>>;
+      };
+    };
+  };
+}

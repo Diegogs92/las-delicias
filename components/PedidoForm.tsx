@@ -1,0 +1,1063 @@
+'use client';
+
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, Trash2, X } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useToast } from '@/hooks/useToast';
+import { formatCurrency, toTitleCase } from '@/lib/format';
+import { VARIEDADES, PRECIO_VARIEDAD, VariedadNombre } from '@/lib/variedades';
+import type { Cliente, MedioPago, Pedido, TipoPan, Database, Sandwich } from '@/types/database';
+
+interface PedidoFormProps {
+  pedido?: Pedido | null;
+  onSuccess: () => void;
+  onCancel: () => void;
+}
+
+interface SandwichInput {
+  variedad: VariedadNombre | '';
+  tipo_pan: TipoPan | '';
+  cantidad: number;
+  precio_unitario: number;
+}
+
+const TIPOS_PAN: TipoPan[] = ['Miga blanco', 'Miga negro'];
+const MEDIOS_PAGO: MedioPago[] = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
+const MIN_CANTIDAD = 8;
+const MAX_CANTIDAD = 96;
+const STEP_CANTIDAD = 8;
+const OPCIONES_CANTIDAD = Array.from(
+  { length: Math.floor((MAX_CANTIDAD - MIN_CANTIDAD) / STEP_CANTIDAD) + 1 },
+  (_, index) => MIN_CANTIDAD + index * STEP_CANTIDAD
+);
+
+const crearSandwichVacio = (): SandwichInput => ({
+  variedad: '',
+  tipo_pan: '',
+  cantidad: MIN_CANTIDAD,
+  precio_unitario: PRECIO_VARIEDAD,
+});
+
+const normalizarTelefono = (value: string) => value.replace(/\D/g, '');
+
+const generarHorariosPermitidos = (fecha: string) => {
+  if (!fecha) return [] as string[];
+
+  const date = new Date(`${fecha}T00:00:00`);
+  if (Number.isNaN(date.getTime())) {
+    return [] as string[];
+  }
+
+  const day = date.getDay();
+  const horarios: string[] = [];
+
+  const agregarRango = (
+    horaInicio: number,
+    minutoInicio: number,
+    horaFin: number,
+    minutoFin: number
+  ) => {
+    let currentHour = horaInicio;
+    let currentMinute = minutoInicio;
+
+    while (currentHour < horaFin || (currentHour === horaFin && currentMinute <= minutoFin)) {
+      horarios.push(
+        `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`
+      );
+      currentMinute += 15;
+      if (currentMinute >= 60) {
+        currentMinute = 0;
+        currentHour += 1;
+      }
+    }
+  };
+
+  if (day === 0) {
+    agregarRango(7, 0, 13, 30);
+  } else {
+    agregarRango(6, 30, 13, 30);
+    agregarRango(16, 30, 21, 0);
+  }
+
+  return horarios;
+};
+
+const sumarDias = (fecha: string, dias: number) => {
+  if (!fecha) return '';
+  const partes = fecha.split('-').map(Number);
+  if (partes.length !== 3 || partes.some((parte) => Number.isNaN(parte))) return '';
+  const [anio, mes, dia] = partes;
+  const base = new Date(Date.UTC(anio, mes - 1, dia));
+  base.setUTCDate(base.getUTCDate() + dias);
+  return base.toISOString().slice(0, 10);
+};
+
+export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormProps) {
+  const { showToast, ToastContainer } = useToast();
+  const [clientes, setClientes] = useState<Cliente[]>([]);
+  const [selectedClienteId, setSelectedClienteId] = useState('');
+  const [showNewClienteForm, setShowNewClienteForm] = useState(false);
+  const [nuevoClienteNombre, setNuevoClienteNombre] = useState('');
+  const [nuevoClienteTelefono, setNuevoClienteTelefono] = useState('');
+  const [sandwiches, setSandwiches] = useState<SandwichInput[]>([crearSandwichVacio()]);
+  const [fechaPagoSena, setFechaPagoSena] = useState(() => new Date().toISOString().slice(0, 10));
+  const [medioPagoSena, setMedioPagoSena] = useState<MedioPago>('Transferencia');
+  const [montoSena, setMontoSena] = useState(0);
+  const [senaManual, setSenaManual] = useState(false);
+  const [fechaRetiro, setFechaRetiro] = useState('');
+  const [horaRetiro, setHoraRetiro] = useState('');
+  const [saldoRestantePagado, setSaldoRestantePagado] = useState(false);
+  const [medioPagoSaldo, setMedioPagoSaldo] = useState<MedioPago>('Transferencia');
+  const [fechaPagoSaldo, setFechaPagoSaldo] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
+
+  const horariosDisponibles = useMemo(() => generarHorariosPermitidos(fechaRetiro), [fechaRetiro]);
+  const fechaRetiroMinima = useMemo(() => sumarDias(fechaPagoSena, 1), [fechaPagoSena]);
+
+  const precioTotal = useMemo(
+    () =>
+      sandwiches.reduce(
+        (total, item) => total + Number(item.precio_unitario ?? 0) * Number(item.cantidad ?? 0),
+        0
+      ),
+    [sandwiches]
+  );
+
+  const totalRedondeado = useMemo(() => Math.max(Math.round(precioTotal), 0), [precioTotal]);
+  const saldoCalculado = useMemo(
+    () => Math.max(totalRedondeado - montoSena, 0),
+    [totalRedondeado, montoSena]
+  );
+  const clienteSeleccionado = useMemo(
+    () => clientes.find((cliente) => cliente.id === selectedClienteId) ?? null,
+    [clientes, selectedClienteId]
+  );
+  const clienteResumenNombre = showNewClienteForm
+    ? toTitleCase(nuevoClienteNombre.trim() || 'Nuevo cliente')
+    : clienteSeleccionado?.apellido_nombre ?? 'Sin cliente seleccionado';
+  const clienteResumenTelefono = showNewClienteForm
+    ? nuevoClienteTelefono.trim() || 'Sin teléfono'
+    : clienteSeleccionado?.telefono?.trim() || 'Sin teléfono';
+  const fechaRetiroFormateada = useMemo(() => {
+    if (!fechaRetiro) return 'Sin fecha';
+    const date = new Date(`${fechaRetiro}T00:00:00`);
+    return Number.isNaN(date.getTime()) ? fechaRetiro : date.toLocaleDateString('es-AR');
+  }, [fechaRetiro]);
+  const resumenSandwiches = useMemo(
+    () =>
+      sandwiches.map((sandwich, index) => {
+        const descripcion = sandwich.variedad
+          ? `${sandwich.variedad}${sandwich.tipo_pan ? ` · ${sandwich.tipo_pan}` : ''}`
+          : 'Variedad sin definir';
+        const subtotal =
+          Number(sandwich.precio_unitario ?? 0) * Number(sandwich.cantidad ?? 0);
+        return {
+          id: index,
+          descripcion,
+          cantidad: sandwich.cantidad,
+          subtotal: formatCurrency(subtotal),
+        };
+      }),
+    [sandwiches]
+  );
+  const fechaPagoSaldoFormateada = useMemo(() => {
+    if (!fechaPagoSaldo) return '';
+    const date = new Date(`${fechaPagoSaldo}T00:00:00`);
+    return Number.isNaN(date.getTime()) ? fechaPagoSaldo : date.toLocaleDateString('es-AR');
+  }, [fechaPagoSaldo]);
+
+  const fetchClientes = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('clientes')
+      .select('*')
+      .order('apellido_nombre', { ascending: true });
+
+    if (error) {
+      console.error('Error fetching clientes:', error);
+      showToast('No se pudieron cargar los clientes.', 'error');
+      return;
+    }
+
+    setClientes(data ?? []);
+  }, [showToast]);
+
+  const cargarPedido = useCallback(async () => {
+    if (!pedido) {
+      setSandwiches([crearSandwichVacio()]);
+      setSelectedClienteId('');
+      setShowNewClienteForm(false);
+      setMontoSena(0);
+      setSenaManual(false);
+      return;
+    }
+
+    setSelectedClienteId(pedido.cliente_id ?? '');
+    setFechaPagoSena(pedido.fecha_pago_sena ?? new Date().toISOString().slice(0, 10));
+    setMedioPagoSena(pedido.medio_pago_sena ?? 'Transferencia');
+    const senaExistente = Number.isFinite(Number(pedido.sena))
+      ? Math.max(Math.round(Number(pedido.sena)), 0)
+      : 0;
+    setMontoSena(senaExistente);
+    setSenaManual(true);
+    setFechaRetiro(pedido.fecha_retiro ?? '');
+    setHoraRetiro(pedido.hora_retiro ?? '');
+    setSaldoRestantePagado(Boolean(pedido.saldo_restante_pagado));
+    setMedioPagoSaldo(pedido.medio_pago_saldo ?? 'Transferencia');
+    setFechaPagoSaldo(pedido.fecha_pago_saldo ?? '');
+
+    const registrosRelacionados = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : null;
+    let registros: Sandwich[] | null = registrosRelacionados;
+
+    if (!registros) {
+      const { data: sandwichesDb } = await supabase
+        .from('sandwiches')
+        .select('*')
+        .eq('pedido_id', pedido.id);
+      registros = sandwichesDb as Sandwich[] | null;
+    }
+
+    if (registros && registros.length > 0) {
+      const mapeados: SandwichInput[] = registros.map((sandwich) => ({
+        variedad: VARIEDADES.includes(sandwich.variedad as VariedadNombre)
+          ? (sandwich.variedad as VariedadNombre)
+          : '',
+        tipo_pan: (sandwich.tipo_pan as TipoPan | null) ?? '',
+        cantidad: OPCIONES_CANTIDAD.includes(Number(sandwich.cantidad))
+          ? Number(sandwich.cantidad)
+          : MIN_CANTIDAD,
+        precio_unitario: PRECIO_VARIEDAD,
+      }));
+      setSandwiches(mapeados.length ? mapeados : [crearSandwichVacio()]);
+    } else {
+      setSandwiches([crearSandwichVacio()]);
+    }
+  }, [pedido]);
+
+  useEffect(() => {
+    void fetchClientes();
+  }, [fetchClientes]);
+
+  useEffect(() => {
+    void cargarPedido();
+  }, [cargarPedido]);
+
+  useEffect(() => {
+    if (fechaRetiro && fechaPagoSena && fechaRetiro <= fechaPagoSena) {
+      setFechaRetiro('');
+      setHoraRetiro('');
+    }
+  }, [fechaPagoSena, fechaRetiro]);
+
+  useEffect(() => {
+    setMontoSena((prev) => {
+      const totalDisponible = Math.max(Math.round(precioTotal), 0);
+      const valorPrevio = Number.isFinite(prev) ? Math.max(Math.round(prev), 0) : 0;
+
+      if (!pedido && !senaManual) {
+        const sugerida = Math.min(Math.round(totalDisponible * 0.5), totalDisponible);
+        return sugerida === prev ? prev : sugerida;
+      }
+
+      const ajustada = Math.min(valorPrevio, totalDisponible);
+      if (ajustada !== prev) return ajustada;
+      if (valorPrevio !== prev) return valorPrevio;
+      return prev;
+    });
+  }, [pedido, precioTotal, senaManual]);
+
+  const agregarSandwich = () => {
+    setSandwiches((prev) => [...prev, crearSandwichVacio()]);
+  };
+
+  const eliminarSandwich = (index: number) => {
+    setSandwiches((prev) => (prev.length === 1 ? prev : prev.filter((_, i) => i !== index)));
+  };
+
+  const actualizarSandwich = <K extends keyof SandwichInput>(
+    index: number,
+    campo: K,
+    valor: SandwichInput[K]
+  ) => {
+    setSandwiches((prev) => {
+      return prev.map((sandwich, i) => {
+        if (i !== index) return sandwich;
+        if (campo === 'precio_unitario') {
+          return { ...sandwich, precio_unitario: PRECIO_VARIEDAD };
+        }
+        return {
+          ...sandwich,
+          [campo]: campo === 'cantidad' ? Number(valor) : valor,
+          precio_unitario: PRECIO_VARIEDAD,
+        };
+      });
+    });
+  };
+
+  const manejarCambioMontoSena = (valor: string) => {
+    const numero = Number(valor);
+    const totalDisponible = Math.max(Math.round(precioTotal), 0);
+
+    if (!Number.isFinite(numero)) {
+      setMontoSena(0);
+      setSenaManual(true);
+      return;
+    }
+
+    const sanitizado = Math.max(Math.round(numero), 0);
+    const ajustado = Math.min(sanitizado, totalDisponible);
+    setMontoSena(ajustado);
+    setSenaManual(true);
+  };
+
+  const validarSandwiches = () => {
+    if (!sandwiches.length) {
+      showToast('Agrega al menos una variedad.', 'error');
+      return false;
+    }
+
+    const incompletos = sandwiches.some(
+      (sandwich) => !sandwich.variedad || !sandwich.tipo_pan || !sandwich.cantidad
+    );
+
+    if (incompletos) {
+      showToast('Completa variedad, tipo de pan y cantidad en cada sandwich.', 'error');
+      return false;
+    }
+
+    const cantidadesInvalidas = sandwiches.some(
+      (sandwich) =>
+        sandwich.cantidad < MIN_CANTIDAD ||
+        sandwich.cantidad > MAX_CANTIDAD ||
+        sandwich.cantidad % STEP_CANTIDAD !== 0
+    );
+
+    if (cantidadesInvalidas) {
+      showToast('Las cantidades deben ser múltiplos de 8 entre 8 y 96 unidades.', 'error');
+      return false;
+    }
+
+    const preciosInvalidos = sandwiches.some((sandwich) => sandwich.precio_unitario <= 0);
+    if (preciosInvalidos) {
+      showToast('Revisa los precios unitarios de cada variedad.', 'error');
+      return false;
+    }
+
+    return true;
+  };
+
+  const generarCodigoPedido = useCallback(async (): Promise<string> => {
+    const { data, error } = await (supabase as any)
+      .from('pedidos')
+      .select('codigo')
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (error) {
+      console.error('Error generando código:', error);
+      throw error;
+    }
+
+    const filas = Array.isArray(data) ? (data as Array<{ codigo: string | null }>) : [];
+    const ultimoCodigo = filas[0]?.codigo ?? '';
+    const match = ultimoCodigo.match(/(\d+)$/);
+    const numeroActual = match ? parseInt(match[1], 10) : 0;
+    const siguiente = String(numeroActual + 1).padStart(7, '0');
+    return `DEL-${siguiente}`;
+  }, []);
+
+  const validarFormulario = () => {
+    if (!fechaRetiro || !horaRetiro) {
+      showToast('Completa la fecha y la hora de retiro.', 'error');
+      return false;
+    }
+
+    if (fechaRetiro && fechaPagoSena && fechaRetiro <= fechaPagoSena) {
+      showToast('La fecha de retiro debe ser posterior a la fecha de pago de la seña.', 'error');
+      return false;
+    }
+
+    if (!validarSandwiches()) {
+      return false;
+    }
+
+    const totalDisponible = Math.max(Math.round(precioTotal), 0);
+    if (!Number.isFinite(montoSena) || montoSena < 0) {
+      showToast('Ingresá un monto de seña válido.', 'error');
+      return false;
+    }
+
+    if (montoSena > totalDisponible) {
+      showToast('La seña no puede superar el total del pedido.', 'error');
+      return false;
+    }
+
+    if (!selectedClienteId && !showNewClienteForm) {
+      showToast('Seleccioná un cliente existente o creá uno nuevo.', 'error');
+      return false;
+    }
+
+    if (showNewClienteForm) {
+      if (!nuevoClienteNombre.trim() || !nuevoClienteTelefono.trim()) {
+        showToast('Completa nombre y teléfono del cliente nuevo.', 'error');
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  const guardarPedido = async () => {
+    if (guardando) return;
+    if (!validarFormulario()) {
+      setMostrarConfirmacion(false);
+      return;
+    }
+
+    setGuardando(true);
+    setMostrarConfirmacion(false);
+
+    try {
+      let clienteId = selectedClienteId;
+
+      if (showNewClienteForm) {
+        const telefonoNormalizado = normalizarTelefono(nuevoClienteTelefono);
+        const nuevoClientePayload: Database['public']['Tables']['clientes']['Insert'] = {
+          apellido_nombre: toTitleCase(nuevoClienteNombre.trim()),
+          telefono: telefonoNormalizado,
+        };
+        const { data: nuevoCliente, error: clienteError } = await (supabase as any)
+          .from('clientes')
+          .insert([nuevoClientePayload])
+          .select()
+          .single();
+
+        if (clienteError || !nuevoCliente) {
+          throw clienteError ?? new Error('No se pudo crear el cliente.');
+        }
+
+        clienteId = nuevoCliente.id;
+        setSelectedClienteId(clienteId);
+      }
+
+      if (!clienteId) {
+        showToast('Seleccioná un cliente válido.', 'error');
+        return;
+      }
+
+      const total = Math.round(precioTotal);
+      if (total <= 0) {
+        showToast('El total del pedido debe ser mayor a cero.', 'error');
+        return;
+      }
+
+      const montoSenaNormalizado = Number.isFinite(montoSena) ? Math.round(montoSena) : 0;
+      const sena = Math.min(Math.max(montoSenaNormalizado, 0), total);
+      let estado = pedido?.estado ?? 'Señado';
+
+      if (!pedido) {
+        estado = saldoRestantePagado ? 'Listo para entregar' : 'Señado';
+      } else if (saldoRestantePagado && estado !== 'Entregado') {
+        estado = 'Listo para entregar';
+      }
+
+      let pedidoId = pedido?.id ?? '';
+      let codigoActual = pedido?.codigo ?? '';
+
+      if (pedido) {
+        if (!codigoActual) {
+          codigoActual = await generarCodigoPedido();
+        }
+
+        const { error: updateError } = await (supabase as any)
+          .from('pedidos')
+          .update({
+            cliente_id: clienteId,
+            codigo: codigoActual,
+            precio_total: total,
+            sena,
+            fecha_pago_sena: fechaPagoSena,
+            medio_pago_sena: medioPagoSena,
+            fecha_retiro: fechaRetiro,
+            hora_retiro: horaRetiro,
+            saldo_restante_pagado: saldoRestantePagado,
+            medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
+            fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
+            estado,
+          })
+          .eq('id', pedido.id);
+
+        if (updateError) throw updateError;
+
+        const { error: deleteError } = await (supabase as any)
+          .from('sandwiches')
+          .delete()
+          .eq('pedido_id', pedido.id);
+
+        if (deleteError) throw deleteError;
+        pedidoId = pedido.id;
+      } else {
+        if (!codigoActual) {
+          codigoActual = await generarCodigoPedido();
+        }
+
+        const { data: nuevoPedido, error: insertError } = await (supabase as any)
+          .from('pedidos')
+          .insert({
+            cliente_id: clienteId,
+            codigo: codigoActual,
+            precio_total: total,
+            sena,
+            fecha_pago_sena: fechaPagoSena,
+            medio_pago_sena: medioPagoSena,
+            fecha_retiro: fechaRetiro,
+            hora_retiro: horaRetiro,
+            saldo_restante_pagado: saldoRestantePagado,
+            medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
+            fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
+            estado,
+          })
+          .select()
+          .single();
+
+        if (insertError || !nuevoPedido) {
+          throw insertError ?? new Error('No se pudo crear el pedido.');
+        }
+
+        pedidoId = nuevoPedido.id;
+        codigoActual = nuevoPedido.codigo ?? codigoActual;
+      }
+
+      const payloadSandwiches = sandwiches.map((sandwich) => ({
+        pedido_id: pedidoId,
+        variedad: sandwich.variedad,
+        cantidad: sandwich.cantidad,
+        precio_unitario: Math.round(sandwich.precio_unitario),
+        tipo_pan: sandwich.tipo_pan,
+      }));
+
+      if (payloadSandwiches.length > 0) {
+        const { error: insertSandwichesError } = await (supabase as any)
+          .from('sandwiches')
+          .insert(payloadSandwiches);
+
+        if (insertSandwichesError) {
+          throw insertSandwichesError;
+        }
+      }
+
+      showToast(
+        pedido ? 'Pedido actualizado correctamente.' : 'Pedido creado correctamente.',
+        'success'
+      );
+      onSuccess();
+
+      if (!pedido) {
+        setSandwiches([crearSandwichVacio()]);
+        setSelectedClienteId('');
+        setShowNewClienteForm(false);
+        setNuevoClienteNombre('');
+        setNuevoClienteTelefono('');
+        setSaldoRestantePagado(false);
+        setFechaPagoSaldo('');
+      }
+    } catch (error) {
+      console.error('Error guardando pedido:', error);
+      showToast('No se pudo guardar el pedido. Intenta nuevamente.', 'error');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const manejarSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (guardando) return;
+
+    if (!validarFormulario()) {
+      return;
+    }
+
+    setMostrarConfirmacion(true);
+  };
+
+  const cancelarConfirmacion = () => {
+    if (guardando) return;
+    setMostrarConfirmacion(false);
+  };
+
+  const confirmarPedido = async () => {
+    await guardarPedido();
+  };
+
+  return (
+    <form onSubmit={manejarSubmit} className="space-y-8">
+      <div className="card space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Cliente</h2>
+          <button
+            type="button"
+            onClick={() => {
+              setShowNewClienteForm((prev) => !prev);
+              setSelectedClienteId('');
+            }}
+            className="btn-secondary"
+          >
+            {showNewClienteForm ? 'Seleccionar existente' : 'Nuevo cliente'}
+          </button>
+        </div>
+
+        {showNewClienteForm ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="label-field">Nombre y Apellido</label>
+              <input
+                type="text"
+                value={nuevoClienteNombre}
+                onChange={(event) => setNuevoClienteNombre(event.target.value)}
+                className="input-field"
+                placeholder="Ej. María Pérez"
+                required
+              />
+            </div>
+            <div>
+              <label className="label-field">Teléfono</label>
+              <input
+                type="tel"
+                value={nuevoClienteTelefono}
+                onChange={(event) => setNuevoClienteTelefono(event.target.value)}
+                className="input-field"
+                placeholder="Ej. 3815123456"
+                required
+              />
+            </div>
+          </div>
+        ) : (
+          <div>
+            <label className="label-field">Seleccionar cliente existente</label>
+            <select
+              value={selectedClienteId}
+              onChange={(event) => setSelectedClienteId(event.target.value)}
+              className="input-field"
+              required
+            >
+              <option value="">Elegí un cliente</option>
+              {clientes.map((cliente) => (
+                <option key={cliente.id} value={cliente.id}>
+                  {cliente.apellido_nombre} {cliente.telefono ? `- ${cliente.telefono}` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      <div className="card space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Sandwiches</h2>
+          <button
+            type="button"
+            onClick={agregarSandwich}
+            className="btn-primary flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Agregar variedad
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          {sandwiches.map((sandwich, index) => {
+            const subtotal =
+              Number(sandwich.precio_unitario ?? 0) * Number(sandwich.cantidad ?? 0);
+
+            return (
+              <div
+                key={`sandwich-${index}`}
+                className="rounded-xl border border-primary/30 bg-primary-light/20 p-4 dark:border-dark-border dark:bg-dark-hover"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div>
+                    <label className="label-field">Variedad</label>
+                    <select
+                      value={sandwich.variedad}
+                      onChange={(event) =>
+                        actualizarSandwich(
+                          index,
+                          'variedad',
+                          event.target.value as SandwichInput['variedad']
+                        )
+                      }
+                      className="input-field"
+                      required
+                    >
+                      <option value="">Selecciona variedad</option>
+                      {VARIEDADES.map((variedad) => (
+                        <option key={variedad} value={variedad}>
+                          {variedad}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="label-field">Tipo de pan</label>
+                    <select
+                      value={sandwich.tipo_pan}
+                      onChange={(event) =>
+                        actualizarSandwich(
+                          index,
+                          'tipo_pan',
+                          event.target.value as SandwichInput['tipo_pan']
+                        )
+                      }
+                      className="input-field"
+                      required
+                    >
+                      <option value="">Selecciona pan</option>
+                      {TIPOS_PAN.map((tipo) => (
+                        <option key={tipo} value={tipo}>
+                          {tipo}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="label-field">Cantidad</label>
+                    <select
+                      value={sandwich.cantidad}
+                      onChange={(event) =>
+                        actualizarSandwich(index, 'cantidad', Number(event.target.value))
+                      }
+                      className="input-field"
+                      required
+                    >
+                      {OPCIONES_CANTIDAD.map((cantidad) => (
+                        <option key={cantidad} value={cantidad}>
+                          {cantidad}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
+                      Múltiplos de 8 (entre 8 y 96).
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="label-field">Precio unitario</label>
+                    <input
+                      type="number"
+                      value={sandwich.precio_unitario}
+                      readOnly
+                      disabled
+                      className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
+                      aria-readonly
+                    />
+                    <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
+                      Valor fijo: {formatCurrency(PRECIO_VARIEDAD)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
+                  <span className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                    Subtotal: {formatCurrency(subtotal)}
+                  </span>
+                  {sandwiches.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => eliminarSandwich(index)}
+                      className="flex items-center gap-2 text-sm text-red-500 hover:text-red-600"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Quitar
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="card space-y-4">
+          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Pago de seña</h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="label-field">Monto de seña</label>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={montoSena}
+                onChange={(event) => manejarCambioMontoSena(event.target.value)}
+                className="input-field"
+                required
+              />
+            </div>
+            <div>
+              <label className="label-field">Fecha de seña</label>
+              <input
+                type="date"
+                value={fechaPagoSena}
+                className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
+                disabled
+                readOnly
+              />
+              <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
+                Se completa automáticamente al crear el pedido.
+              </p>
+            </div>
+            <div>
+              <label className="label-field">Medio de pago</label>
+              <select
+                value={medioPagoSena}
+                onChange={(event) => setMedioPagoSena(event.target.value as MedioPago)}
+                className="input-field"
+                required
+              >
+                {MEDIOS_PAGO.map((medio) => (
+                  <option key={medio} value={medio}>
+                    {medio}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div className="card space-y-4">
+          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Retiro</h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="label-field">Fecha</label>
+                <input
+                  type="date"
+                  value={fechaRetiro}
+                  min={fechaRetiroMinima || undefined}
+                  onChange={(event) => {
+                    setFechaRetiro(event.target.value);
+                    setHoraRetiro('');
+                  }}
+                  className="input-field"
+                  required
+                />
+            </div>
+            <div>
+              <label className="label-field">Hora</label>
+              <select
+                value={horaRetiro}
+                onChange={(event) => setHoraRetiro(event.target.value)}
+                className="input-field"
+                required
+                disabled={!fechaRetiro}
+              >
+                <option value="">
+                  {!fechaRetiro ? 'Selecciona fecha primero' : 'Selecciona hora'}
+                </option>
+                {horariosDisponibles.map((hora) => (
+                  <option key={hora} value={hora}>
+                    {hora}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="card space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+            Pago de saldo restante
+          </h2>
+          <label className="flex items-center gap-2 text-primary-dark dark:text-dark-text font-semibold">
+            <input
+              type="checkbox"
+              checked={saldoRestantePagado}
+              onChange={(event) => setSaldoRestantePagado(event.target.checked)}
+              className="h-5 w-5 text-primary border-primary-darker rounded focus:ring-primary"
+            />
+            Saldo pagado
+          </label>
+        </div>
+
+        {saldoRestantePagado && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="label-field">Fecha de pago</label>
+              <input
+                type="date"
+                value={fechaPagoSaldo}
+                onChange={(event) => setFechaPagoSaldo(event.target.value)}
+                className="input-field"
+                required
+              />
+            </div>
+            <div>
+              <label className="label-field">Medio de pago</label>
+              <select
+                value={medioPagoSaldo}
+                onChange={(event) => setMedioPagoSaldo(event.target.value as MedioPago)}
+                className="input-field"
+                required
+              >
+                {MEDIOS_PAGO.map((medio) => (
+                  <option key={medio} value={medio}>
+                    {medio}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="card space-y-3">
+        <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
+        <p className="text-primary-dark dark:text-dark-text">
+          Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
+        </p>
+        <p className="text-primary-dark dark:text-dark-text">
+          Seña: <span className="font-semibold">{formatCurrency(montoSena)}</span>
+        </p>
+        <p className="text-primary-dark dark:text-dark-text">
+          Saldo: <span className="font-semibold">{formatCurrency(saldoCalculado)}</span>
+        </p>
+      </div>
+
+      <div className="flex flex-wrap justify-end gap-4">
+        <button type="button" onClick={onCancel} className="btn-secondary flex items-center gap-2">
+          <X className="w-4 h-4" />
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+          disabled={guardando}
+        >
+          {pedido ? 'Actualizar pedido' : 'Crear pedido'}
+        </button>
+      </div>
+
+      <ToastContainer />
+
+      {mostrarConfirmacion && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div
+            className="card relative w-full max-w-2xl space-y-6 animate-slide-in"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirmacion-pedido-titulo"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 id="confirmacion-pedido-titulo" className="text-2xl font-semibold text-primary-dark dark:text-white">
+                  {pedido ? 'Confirmar actualización' : 'Confirmar nuevo pedido'}
+                </h3>
+                <p className="text-primary-dark dark:text-dark-text-secondary">
+                  Revisá los datos antes de {pedido ? 'actualizar' : 'crear'} el pedido.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={cancelarConfirmacion}
+                className="text-primary-dark dark:text-dark-text-secondary hover:text-primary"
+                aria-label="Cerrar confirmación"
+                disabled={guardando}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                  Cliente
+                </h4>
+                <p className="text-primary-dark dark:text-dark-text-secondary">
+                  {clienteResumenNombre}
+                </p>
+                <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                  {clienteResumenTelefono}
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                  Retiro
+                </h4>
+                <p className="text-primary-dark dark:text-dark-text-secondary">
+                  {fechaRetiroFormateada} {horaRetiro ? `· ${horaRetiro}` : ''}
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                  Seña
+                </h4>
+                <p className="text-primary-dark dark:text-dark-text-secondary">
+                  {formatCurrency(montoSena)} ({medioPagoSena})
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                  Saldo
+                </h4>
+                <p className="text-primary-dark dark:text-dark-text-secondary">
+                  {formatCurrency(saldoCalculado)}
+                </p>
+                {saldoRestantePagado && (
+                  <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                    Pagado el {fechaPagoSaldoFormateada || 'Sin fecha'} ({medioPagoSaldo})
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text mb-2">
+                Variedades
+              </h4>
+              <ul className="space-y-2 max-h-48 overflow-auto pr-2">
+                {resumenSandwiches.map((item) => (
+                  <li
+                    key={`resumen-sandwich-${item.id}`}
+                    className="flex items-center justify-between rounded-lg border border-primary/30 px-3 py-2 text-sm text-primary-dark dark:border-dark-border dark:text-dark-text"
+                  >
+                    <span className="mr-3">
+                      {item.cantidad} × {item.descripcion}
+                    </span>
+                    <span className="font-semibold">{item.subtotal}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={cancelarConfirmacion}
+                className="btn-secondary"
+                disabled={guardando}
+              >
+                Volver
+              </button>
+              <button
+                type="button"
+                onClick={confirmarPedido}
+                className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                disabled={guardando}
+              >
+                {guardando ? 'Guardando...' : pedido ? 'Actualizar ahora' : 'Confirmar pedido'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </form>
+  );
+}

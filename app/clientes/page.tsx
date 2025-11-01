@@ -1,0 +1,324 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/lib/supabase';
+import type { Cliente, Database } from '@/types/database';
+import { Phone, Search, Edit, X, Save, Trash2 } from 'lucide-react';
+import { useToast } from '@/hooks/useToast';
+import { toTitleCase } from '@/lib/format';
+import { useAuth } from '@/contexts/AuthContext';
+
+export default function ClientesPage() {
+  const [clientes, setClientes] = useState<Cliente[]>([]);
+  const [filteredClientes, setFilteredClientes] = useState<Cliente[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [pedidosCounts, setPedidosCounts] = useState<Record<string, number>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<Cliente | null>(null);
+  const { showToast, ToastContainer } = useToast();
+  const { isAdmin } = useAuth();
+
+  const fetchClientes = useCallback(async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('clientes')
+        .select('*')
+        .order('apellido_nombre');
+
+      if (error) throw error;
+
+      if (data) {
+        setClientes(data as Cliente[]);
+
+        // Obtener conteo de pedidos por cliente
+        const counts: Record<string, number> = {};
+        const clientesData = data as Cliente[];
+
+        for (const cliente of clientesData) {
+          const { count } = await supabase
+            .from('pedidos')
+            .select('id', { count: 'exact', head: true })
+            .eq('cliente_id', cliente.id);
+
+          counts[cliente.id] = count || 0;
+        }
+
+        setPedidosCounts(counts);
+      }
+    } catch (error) {
+      console.error('Error fetching clientes:', error);
+      showToast('Error al cargar los clientes', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
+
+  const filterClientes = useCallback(() => {
+    if (!searchTerm.trim()) {
+      setFilteredClientes(clientes);
+      return;
+    }
+
+    const term = searchTerm.toLowerCase();
+    const filtered = clientes.filter((cliente) => {
+      const nombre = cliente.apellido_nombre.toLowerCase();
+      const telefono = cliente.telefono ?? '';
+      return nombre.includes(term) || telefono.includes(term);
+    });
+    setFilteredClientes(filtered);
+  }, [clientes, searchTerm]);
+
+  useEffect(() => {
+    void fetchClientes();
+  }, [fetchClientes]);
+
+  useEffect(() => {
+    filterClientes();
+  }, [filterClientes]);
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('es-AR');
+  };
+
+  const handleEdit = (cliente: Cliente) => {
+    setEditingId(cliente.id);
+    setEditForm({ ...cliente });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingId(null);
+    setEditForm(null);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editForm) return;
+
+    try {
+      const updateData = {
+        apellido_nombre: toTitleCase(editForm.apellido_nombre),
+        telefono: editForm.telefono,
+      };
+
+      const { error } = await (supabase as any)
+        .from('clientes')
+        .update(updateData)
+        .eq('id', editForm.id);
+
+      if (error) throw error;
+
+      showToast('Cliente actualizado exitosamente', 'success');
+      setEditingId(null);
+      setEditForm(null);
+      void fetchClientes();
+    } catch (error) {
+      console.error('Error updating cliente:', error);
+      showToast('Error al actualizar el cliente', 'error');
+    }
+  };
+
+  const handleDelete = async (clienteId: string) => {
+    if (!isAdmin) return;
+
+    const confirmDelete = window.confirm(
+      '¿Eliminar este cliente? También se eliminarán sus pedidos asociados.'
+    );
+    if (!confirmDelete) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from('clientes').delete().eq('id', clienteId);
+      if (error) throw error;
+
+      showToast('Cliente eliminado correctamente', 'success');
+      await fetchClientes();
+    } catch (error) {
+      console.error('Error deleting cliente:', error);
+      showToast('Error al eliminar el cliente', 'error');
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto">
+      <h1 className="text-4xl font-bold text-primary-dark dark:text-dark-text mb-8">Clientes</h1>
+
+      {/* Buscador */}
+      <div className="card mb-8">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-primary-dark dark:text-dark-text-secondary w-5 h-5" />
+          <input
+            type="text"
+            placeholder="Buscar por nombre o teléfono..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="input-field pl-12"
+          />
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="text-center py-12">
+          <p className="text-xl text-primary-dark dark:text-dark-text-secondary">Cargando clientes...</p>
+        </div>
+      ) : filteredClientes.length === 0 ? (
+        <div className="card text-center py-12">
+          <p className="text-xl text-primary-dark dark:text-dark-text-secondary">
+            {searchTerm ? 'No se encontraron clientes' : 'No hay clientes registrados'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredClientes.map((cliente) => (
+            <div key={cliente.id} className="card hover:shadow-xl transition-all duration-300 animate-fade-in">
+              {editingId === cliente.id && editForm ? (
+                // Edit Mode
+                <div className="space-y-4">
+                  <h3 className="text-xl font-bold text-primary-dark dark:text-dark-text mb-4">
+                    Editar Cliente
+                  </h3>
+
+                  <div>
+                    <label className="label-field">Apellido y Nombre</label>
+                    <input
+                      type="text"
+                      value={editForm.apellido_nombre}
+                      onChange={(e) => setEditForm({ ...editForm, apellido_nombre: e.target.value })}
+                      className="input-field"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="label-field">Teléfono</label>
+                    <input
+                      type="tel"
+                      value={editForm.telefono}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          telefono: e.target.value.replace(/\D/g, ''),
+                        })
+                      }
+                      inputMode="numeric"
+                      pattern="\d*"
+                      className="input-field"
+                    />
+                  </div>
+
+                  <div className="flex gap-2 pt-4">
+                    <button
+                      onClick={handleSaveEdit}
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 transition-all duration-300 hover:scale-105"
+                    >
+                      <Save className="w-4 h-4" />
+                      Guardar
+                    </button>
+                    <button
+                      onClick={handleCancelEdit}
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-700 transition-all duration-300 hover:scale-105"
+                    >
+                      <X className="w-4 h-4" />
+                      Cancelar
+                    </button>
+                  </div>
+                  {isAdmin && (
+                    <button
+                      onClick={() => handleDelete(cliente.id)}
+                      className="mt-4 flex items-center justify-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Eliminar cliente
+                    </button>
+                  )}
+                </div>
+              ) : (
+                // View Mode
+                <>
+                  <div className="flex justify-between items-start mb-4">
+                    <h3 className="text-xl font-bold text-primary-dark dark:text-dark-text">
+                      {cliente.apellido_nombre}
+                    </h3>
+                    <button
+                      onClick={() => handleEdit(cliente)}
+                      className="text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-110"
+                      title="Editar cliente"
+                    >
+                      <Edit className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-2 text-primary-dark dark:text-dark-text-secondary mb-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="font-semibold">Teléfono:</span> {cliente.telefono}
+                      </div>
+                      <a
+                        href={`https://wa.me/${cliente.telefono.replace(/\D/g, '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-110"
+                        title="Abrir WhatsApp"
+                      >
+                        <Phone className="w-5 h-5" />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-primary-darker dark:border-dark-border">
+                    <div className="flex justify-between items-center text-sm text-primary-dark dark:text-dark-text-secondary">
+                      <span>Pedidos realizados:</span>
+                      <span className="font-bold text-lg text-primary dark:text-dark-accent">
+                        {pedidosCounts[cliente.id] || 0}
+                      </span>
+                    </div>
+                    <div className="text-sm text-primary-dark dark:text-dark-text-secondary mt-2">
+                      <span>Registrado: {formatDate(cliente.created_at)}</span>
+                    </div>
+                  </div>
+                  {isAdmin && (
+                    <button
+                      onClick={() => handleDelete(cliente.id)}
+                      className="mt-4 flex items-center justify-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Eliminar cliente
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Estadísticas */}
+      <div className="card mt-8">
+        <h2 className="text-2xl font-bold text-primary-dark dark:text-dark-text mb-4">Estadísticas</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="text-center">
+            <p className="text-4xl font-bold text-primary dark:text-dark-accent">{clientes.length}</p>
+            <p className="text-primary-dark dark:text-dark-text-secondary mt-2">Total de Clientes</p>
+          </div>
+          <div className="text-center">
+            <p className="text-4xl font-bold text-primary dark:text-dark-accent">
+              {Object.values(pedidosCounts).reduce((a, b) => a + b, 0)}
+            </p>
+            <p className="text-primary-dark dark:text-dark-text-secondary mt-2">Total de Pedidos</p>
+          </div>
+          <div className="text-center">
+            <p className="text-4xl font-bold text-primary dark:text-dark-accent">
+              {clientes.length > 0
+                ? (Object.values(pedidosCounts).reduce((a, b) => a + b, 0) / clientes.length).toFixed(1)
+                : '0'}
+            </p>
+            <p className="text-primary-dark dark:text-dark-text-secondary mt-2">Promedio por Cliente</p>
+          </div>
+        </div>
+      </div>
+
+      <ToastContainer />
+    </div>
+  );
+}

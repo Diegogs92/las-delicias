@@ -1,0 +1,27 @@
+      "Bash(npm run dev)",
+      "Bash(git init)",
+      "Bash(git add .)",
+      "Bash(git commit -m \"Initial commit - Las Delicias App\n\n- Sistema completo de gestión de pedidos\n- Sección de Pedidos con formulario completo\n- Sección de Clientes con búsqueda\n- Sección de Consultas con filtros y exportación CSV\n- Integración con Supabase\n- Logo y favicon configurados\n- Diseño responsive con paleta personalizada\")",
+      "Bash(gh --version)",
+      "Bash(gh auth status)",
+      "Bash(gh repo create lasdelicias-app --private --source=. --remote=origin --push)",
+      "Bash(git push -u origin main)",
+      "Bash(git branch -M main)",
+      "Bash(git remote set-url origin https://github.com/Diegogs92/lasdelicias-app.git)",
+      "Bash(gh repo view Diegogs92/lasdelicias-app)",
+      "Bash(gh repo view Diegogs92/lasdelicias-app --web)",
+      "Bash(git add VERCEL_DEPLOY.md)",
+      "Bash(git commit -m \"Add Vercel deployment guide\")",
+      "Bash(git push)",
+      "Bash(git commit -m \"Add clean schema SQL and update Supabase setup guide\n\n- Add supabase-schema-clean.sql for fresh installations\n- Update SUPABASE_SETUP.md with instructions for both scenarios\n- Handle ''already exists'' errors gracefully\")",
+      "Bash(git commit -m \"Fix: Corregir URL de Supabase y agregar precio unitario\n\n- Corregir carácter cirílico en URL de Supabase (fontbl)\n- Agregar campo precio_unitario a tabla sandwiches\n- Implementar cálculo automático del total en formulario\n- Mostrar precio unitario, cantidad y subtotal por sandwich\n- Mostrar total calculado en tiempo real\n- Campo de precio total ahora es readonly (calculado automáticamente)\n- Actualizar visualización de pedidos con precios unitarios\n- Actualizar ambos schemas SQL con nueva columna\")",
+      "Bash(git add ACTUALIZACION_IMPORTANTE.md)",
+      "Bash(git commit -m \"Add important update documentation\")",
+      "Bash(git commit -m \"$(cat <<''EOF''\nAdd: Implementar validación de slots de horario y completar sección Agenda\n\n- Agregar validación en PedidoForm para prevenir más de 2 pedidos por horario\n- Mostrar mensaje de error cuando un horario está completo\n- Validación funciona tanto para pedidos nuevos como para ediciones\n- Crear página completa de Agenda (/agenda) con visualización de entregas\n- Implementar sistema de alertas con colores (verde/amarillo/rojo)\n- Agregar resumen con estadísticas de entregas del día\n- Agregar Agenda a la navegación y página de inicio\n- Cambiar \"Total de Sandwiches\" para mostrar cantidad en unidades\n- Agregar \"Saldos Pendientes\" al resumen de Consultas\n- Restricción de horarios con intervalos de 15 minutos funcionando\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")",
+      "Bash(git commit -m \"$(cat <<''EOF''\nAdd: Variedades section, integer prices, daily summary, and improvements\n\n- Create complete Variedades section with CRUD operations\n- Add variedades table to database schema\n- Change all prices from decimals to integers throughout the app\n- Integrate variedades dropdown in PedidoForm with automatic pricing\n- Add daily summary to home page showing totals and pending/paid balances\n- Remove CSV export functionality from Consultas\n- Update all price displays to show integers without decimals\n- Add Variedades to navigation and home page cards\n- Make precio_unitario readonly in PedidoForm (auto-filled from variedad)\n- Update database types to support Variedad interface\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")",
+      "Bash(git commit -m \"$(cat <<''EOF''\nAdd: Custom toast notifications and reorder navigation\n\n- Create Toast component with success/error/info types\n- Create useToast custom hook for managing toast notifications\n- Add slide-in animation for toasts in globals.css\n- Replace all browser alerts with custom toasts in Variedades and PedidoForm\n- Move Variedades to last position in navigation and home page\n- Order: Inicio, Pedidos, Clientes, Agenda, Consultas, Variedades\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
