@@ -847,27 +847,16 @@ export default function PedidosPage() {
                               </p>
                               <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
                                 {telefonoWa ? (
-                                  <>
-                                    <a
-                                      href={telefonoWa}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="flex items-center gap-1 text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-105"
-                                    >
-                                      <Phone className="w-4 h-4" />
-                                      {pedido.cliente?.telefono}
-                                    </a>
-                                    <a
-                                      href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="flex items-center gap-1 px-3 py-1 rounded-full bg-green-500 text-white hover:bg-green-600 transition-all duration-300 hover:scale-105 font-medium"
-                                      title="Enviar mensaje de WhatsApp"
-                                    >
-                                      <MessageCircle className="w-4 h-4" />
-                                      Enviar WhatsApp
-                                    </a>
-                                  </>
+                                  <a
+                                    href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-1 px-3 py-1 rounded-full bg-green-500 text-white hover:bg-green-600 transition-all duration-300 hover:scale-105 font-medium"
+                                    title="Enviar mensaje de WhatsApp"
+                                  >
+                                    <MessageCircle className="w-4 h-4" />
+                                    Enviar WhatsApp
+                                  </a>
                                 ) : (
                                   <span className="flex items-center gap-1 text-red-500">
                                     <Phone className="w-4 h-4" />
