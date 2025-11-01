@@ -1,120 +1,202 @@
-import type { Pedido } from '@/types/database';
+import type { Pedido, Sandwich } from '@/types/database';
 
-/**
- * Genera HTML para imprimir comandas de múltiples pedidos
- * @param pedidos Array de pedidos a incluir en la comanda
- * @returns String de HTML listo para ser usado en window.open().document.write()
- */
-export function buildPedidosPdfHtml(pedidos: Pedido[]): string {
-  const fecha = new Date().toLocaleDateString('es-AR', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+const buildSandwichRows = (codigo: string, sandwiches: Sandwich[] = []) => {
+  if (!Array.isArray(sandwiches) || sandwiches.length === 0) {
+    return `
+      <tr>
+        <td>${codigo}</td>
+        <td>0</td>
+        <td>Sin variedades registradas</td>
+      </tr>
+    `;
+  }
 
-  const comandasHtml = pedidos
-    .map((pedido) => {
-      const codigo = pedido.codigo || pedido.id.substring(0, 8);
-      const cliente = pedido.cliente?.apellido_nombre || 'Cliente desconocido';
-      const telefono = pedido.cliente?.telefono || 'Sin teléfono';
-      const fechaRetiro = pedido.fecha_retiro
-        ? new Date(`${pedido.fecha_retiro}T00:00:00`).toLocaleDateString('es-AR')
-        : 'Sin fecha';
-      const horaRetiro = pedido.hora_retiro ? pedido.hora_retiro.substring(0, 5) : 'Sin hora';
-      const sandwiches = pedido.sandwiches || [];
-
-      const sandwichesHtml = sandwiches
-        .map((sandwich) => {
-          const cantidad = sandwich.cantidad || 0;
-          const variedad = sandwich.variedad || 'Sandwich';
-          const tipoPan = sandwich.tipo_pan || 'No especificado';
-
-          return `
-            <tr>
-              <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">${cantidad}</td>
-              <td style="border: 1px solid #ddd; padding: 8px;">${variedad}</td>
-              <td style="border: 1px solid #ddd; padding: 8px;">${tipoPan}</td>
-            </tr>
-          `;
-        })
-        .join('');
+  return sandwiches
+    .map((sandwich) => {
+      const cantidad = Number(sandwich.cantidad ?? 0);
+      const descripcion = [
+        sandwich.variedad ?? 'Sandwich',
+        sandwich.tipo_pan ? `(Pan: ${sandwich.tipo_pan})` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
 
       return `
-        <div style="page-break-after: always; padding: 20px; font-family: Arial, sans-serif;">
-          <div style="text-align: center; margin-bottom: 20px;">
-            <h1 style="color: #d97706; margin: 0;">Las Delicias</h1>
-            <h2 style="color: #4b5563; margin: 5px 0;">COMANDA</h2>
-            <p style="margin: 5px 0; color: #6b7280;">Código: <strong>${codigo}</strong></p>
-          </div>
-
-          <div style="margin-bottom: 15px; border: 2px solid #d97706; padding: 15px; border-radius: 8px;">
-            <p style="margin: 5px 0;"><strong>Cliente:</strong> ${cliente}</p>
-            <p style="margin: 5px 0;"><strong>Teléfono:</strong> ${telefono}</p>
-            <p style="margin: 5px 0;"><strong>Fecha de retiro:</strong> ${fechaRetiro}</p>
-            <p style="margin: 5px 0;"><strong>Hora de retiro:</strong> ${horaRetiro}</p>
-          </div>
-
-          <div style="margin-top: 20px;">
-            <h3 style="color: #111827; border-bottom: 2px solid #d97706; padding-bottom: 5px;">Detalle del pedido</h3>
-            <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
-              <thead>
-                <tr style="background-color: #f3f4f6;">
-                  <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">Cant.</th>
-                  <th style="border: 1px solid #ddd; padding: 8px;">Variedad</th>
-                  <th style="border: 1px solid #ddd; padding: 8px;">Tipo de Pan</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${sandwichesHtml || '<tr><td colspan="3" style="border: 1px solid #ddd; padding: 8px; text-align: center;">Sin items</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-
-          <div style="margin-top: 30px; text-align: center; color: #6b7280; font-size: 12px;">
-            <p>Impreso el ${fecha}</p>
-          </div>
-        </div>
+        <tr>
+          <td>${codigo}</td>
+          <td>${cantidad}</td>
+          <td>${descripcion}</td>
+        </tr>
       `;
     })
     .join('');
+};
+
+const wrapHtml = (bodyContent: string) => `
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Comanda - Las Delicias</title>
+    <style>
+      :root {
+        color-scheme: only light;
+      }
+
+      body {
+        font-family: 'Segoe UI', sans-serif;
+        padding: 24px;
+        color: #1f2937;
+        background: #f9fafb;
+        line-height: 1.6;
+      }
+
+      .pedido {
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #e5e7eb;
+        padding: 24px;
+        margin-bottom: 32px;
+        box-shadow: 0 10px 25px rgba(31, 41, 55, 0.08);
+      }
+
+      .pedido header {
+        border-bottom: 1px solid #facc15;
+        padding-bottom: 16px;
+        margin-bottom: 20px;
+      }
+
+      h1 {
+        color: #d97706;
+        font-size: 26px;
+        margin: 0;
+      }
+
+      .header-brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .header-brand img {
+        height: 64px;
+        width: auto;
+      }
+
+      .header-brand h1 {
+        margin: 0;
+      }
+
+      .pedido-codigo {
+        margin: 12px 0 0;
+        font-size: 18px;
+        color: #92400e;
+        font-weight: 600;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+      }
+
+      th,
+      td {
+        border: 1px solid #e5e7eb;
+        padding: 10px 12px;
+        text-align: left;
+        font-size: 14px;
+      }
+
+      th {
+        background-color: #fef3c7;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #92400e;
+      }
+
+      tbody tr:nth-child(even) {
+        background-color: #f9fafb;
+      }
+
+      .page-break {
+        display: none;
+      }
+
+      @media print {
+        body {
+          background: #ffffff;
+        }
+
+        .pedido {
+          box-shadow: none;
+          border: none;
+          page-break-inside: avoid;
+        }
+
+        .page-break {
+          display: block;
+          height: 1px;
+          page-break-after: always;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    ${bodyContent}
+  </body>
+</html>
+`;
+
+const buildPedidoSection = (pedido: Pedido) => {
+  const codigo = pedido.codigo ?? 'Sin código';
+  const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente desconocido';
+  const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
+  const totalSandwiches = sandwiches.reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
 
   return `
-    <!DOCTYPE html>
-    <html lang="es">
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Comandas - Las Delicias</title>
-      <style>
-        @media print {
-          body { margin: 0; }
-          .no-print { display: none; }
-        }
-        body {
-          margin: 0;
-          padding: 20px;
-          font-family: Arial, sans-serif;
-        }
-      </style>
-    </head>
-    <body>
-      ${comandasHtml}
-      <div class="no-print" style="text-align: center; margin-top: 20px;">
-        <button 
-          onclick="window.print()" 
-          style="background-color: #d97706; color: white; padding: 12px 24px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer;"
-        >
-          Imprimir
-        </button>
-        <button 
-          onclick="window.close()" 
-          style="background-color: #6b7280; color: white; padding: 12px 24px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-left: 10px;"
-        >
-          Cerrar
-        </button>
-      </div>
-    </body>
-    </html>
+    <section class="pedido">
+      <header>
+        <div class="header-brand">
+          <img src="/lasdelicias-logo.svg" alt="Las Delicias" />
+          <h1>Comanda - Las Delicias</h1>
+        </div>
+        <p class="pedido-codigo">Pedido ${codigo}</p>
+        <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Cliente: ${nombreCliente}</p>
+        <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Total: ${totalSandwiches} sandwiches</p>
+      </header>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Cant.</th>
+            <th>Descripción</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${buildSandwichRows(codigo, sandwiches)}
+        </tbody>
+      </table>
+    </section>
   `;
-}
+};
+
+export const buildPedidoPdfHtml = (pedido: Pedido) => wrapHtml(buildPedidoSection(pedido));
+
+export const buildPedidosPdfHtml = (pedidos: Pedido[]) => {
+  if (!Array.isArray(pedidos) || pedidos.length === 0) {
+    return wrapHtml('<p>No hay pedidos seleccionados.</p>');
+  }
+
+  const bodyContent = pedidos
+    .map((pedido, index) => {
+      const section = buildPedidoSection(pedido);
+      const needsBreak = index < pedidos.length - 1;
+      return needsBreak ? `${section}<div class="page-break"></div>` : section;
+    })
+    .join('');
+
+  return wrapHtml(bodyContent);
+};

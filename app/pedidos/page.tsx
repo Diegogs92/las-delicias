@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
 import {
+  Box,
   Calendar,
   CheckCircle,
   ClipboardCheck,
@@ -337,8 +338,12 @@ export default function PedidosPage() {
         sum + (!p.saldo_restante_pagado ? Number(p.precio_total ?? 0) - Number(p.sena ?? 0) : 0),
       0
     );
+    const totalSandwiches = filteredPedidos.reduce(
+      (sum, p) => sum + (p.sandwiches?.reduce((s, sandwich) => s + Number(sandwich.cantidad ?? 0), 0) ?? 0),
+      0
+    );
 
-    return { total, senas, saldosPagados, saldosPendientes };
+    return { total, senas, saldosPagados, saldosPendientes, totalSandwiches };
   }, [filteredPedidos]);
 
   const handleMarcarListo = useCallback(
@@ -701,10 +706,14 @@ export default function PedidosPage() {
 
       <div className="card mb-8">
         <h2 className="text-2xl font-bold text-primary-dark mb-4">Resumen</h2>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
           <div className="text-center">
             <p className="text-3xl font-bold text-primary">{filteredPedidos.length}</p>
             <p className="text-primary-dark text-sm mt-1">Pedidos</p>
+          </div>
+          <div className="text-center">
+            <p className="text-3xl font-bold text-primary">{totales.totalSandwiches}</p>
+            <p className="text-primary-dark text-sm mt-1">Sandwiches</p>
           </div>
           <div className="text-center">
             <p className="text-3xl font-bold text-primary">{formatCurrency(totales.total)}</p>
@@ -909,9 +918,28 @@ export default function PedidosPage() {
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                           <div>
-                            <h4 className="font-semibold text-primary-dark dark:text-primary-dark-light mb-2">
-                              Sandwiches
-                            </h4>
+                            <div className="flex items-center justify-between mb-2">
+                              <h4 className="font-semibold text-primary-dark dark:text-primary-dark-light">
+                                Sandwiches
+                              </h4>
+                              {(() => {
+                                const totalSandwiches = pedido.sandwiches?.reduce(
+                                  (sum, s) => sum + Number(s.cantidad ?? 0),
+                                  0
+                                ) ?? 0;
+                                const cajasNecesarias = Math.ceil(totalSandwiches / 50);
+                                
+                                if (totalSandwiches > 0) {
+                                  return (
+                                    <div className="flex items-center gap-1 text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded-full font-medium">
+                                      <Box className="w-3 h-3" />
+                                      <span>{cajasNecesarias} {cajasNecesarias === 1 ? 'caja' : 'cajas'}</span>
+                                    </div>
+                                  );
+                                }
+                                return null;
+                              })()}
+                            </div>
                             <div className="space-y-2">
                               {pedido.sandwiches?.map((sandwich) => (
                                 <div
