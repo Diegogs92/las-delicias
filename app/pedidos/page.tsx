@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   Edit,
   Filter,
+  MessageCircle,
   Phone,
   Printer,
   Search,
@@ -117,6 +118,32 @@ const ordenarPedidosCronologicamente = (items: Pedido[]) =>
     const horaB = b.hora_retiro ?? '99:99';
     return horaA.localeCompare(horaB);
   });
+
+const generarMensajeWhatsApp = (pedido: Pedido) => {
+  const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
+  const fechaRetiro = pedido.fecha_retiro
+    ? new Date(`${pedido.fecha_retiro}T00:00:00`).toLocaleDateString('es-AR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      })
+    : 'fecha a confirmar';
+  const horaRetiro = pedido.hora_retiro ? pedido.hora_retiro.substring(0, 5) : 'horario a confirmar';
+  const sena = Number(pedido.sena ?? 0);
+  const total = Number(pedido.precio_total ?? 0);
+  const saldo = Math.max(0, total - sena);
+  
+  let mensajePago = '';
+  if (saldo === 0) {
+    mensajePago = 'Tu pedido ya se encuentra pagado.';
+  } else {
+    mensajePago = `Te recordamos que ya pagaste ${formatCurrency(sena)}, y te queda por pagar ${formatCurrency(saldo)}.`;
+  }
+  
+  const mensaje = `Hola ${nombreCliente}, te escribimos de Las Delicias! Tu pedido estará listo el ${fechaRetiro}, a las ${horaRetiro}. ${mensajePago} Te esperamos!`;
+  
+  return encodeURIComponent(mensaje);
+};
 
 interface EstadoChip {
   value: string;
@@ -820,15 +847,27 @@ export default function PedidosPage() {
                               </p>
                               <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
                                 {telefonoWa ? (
-                                  <a
-                                    href={telefonoWa}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex items-center gap-1 text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-105"
-                                  >
-                                    <Phone className="w-4 h-4" />
-                                    {pedido.cliente?.telefono}
-                                  </a>
+                                  <>
+                                    <a
+                                      href={telefonoWa}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="flex items-center gap-1 text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-105"
+                                    >
+                                      <Phone className="w-4 h-4" />
+                                      {pedido.cliente?.telefono}
+                                    </a>
+                                    <a
+                                      href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="flex items-center gap-1 px-3 py-1 rounded-full bg-green-500 text-white hover:bg-green-600 transition-all duration-300 hover:scale-105 font-medium"
+                                      title="Enviar mensaje de WhatsApp"
+                                    >
+                                      <MessageCircle className="w-4 h-4" />
+                                      Enviar WhatsApp
+                                    </a>
+                                  </>
                                 ) : (
                                   <span className="flex items-center gap-1 text-red-500">
                                     <Phone className="w-4 h-4" />
