@@ -48,7 +48,6 @@ const generarHorariosPermitidos = (fecha: string) => {
     return [] as string[];
   }
 
-  const day = date.getDay();
   const horarios: string[] = [];
 
   const agregarRango = (
@@ -72,11 +71,33 @@ const generarHorariosPermitidos = (fecha: string) => {
     }
   };
 
-  if (day === 0) {
-    agregarRango(7, 0, 13, 30);
-  } else {
-    agregarRango(6, 30, 13, 30);
+  // Fechas especiales de 2025
+  if (fecha === '2025-12-23' || fecha === '2025-12-30') {
+    // 23/12/2025 y 30/12/2025: 09:00-13:30 y 16:30-21:00
+    agregarRango(9, 0, 13, 30);
     agregarRango(16, 30, 21, 0);
+  } else if (fecha === '2025-12-24' || fecha === '2025-12-31') {
+    // 24/12/2025 y 31/12/2025: 07:00-17:00
+    agregarRango(7, 0, 17, 0);
+  } else {
+    // A partir del 01/01/2026 o cualquier otra fecha: 06:00-21:00
+    const esDespuesDe2025 = date >= new Date('2026-01-01T00:00:00');
+    
+    if (esDespuesDe2025) {
+      // A partir del 01/01/2026: 06:00-21:00
+      agregarRango(6, 0, 21, 0);
+    } else {
+      // Fechas anteriores a 2026 (lógica original basada en día de la semana)
+      const day = date.getDay();
+      if (day === 0) {
+        // Domingo
+        agregarRango(7, 0, 13, 30);
+      } else {
+        // Lunes a sábado
+        agregarRango(6, 30, 13, 30);
+        agregarRango(16, 30, 21, 0);
+      }
+    }
   }
 
   return horarios;
@@ -957,6 +978,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
                 <h3 id="confirmacion-pedido-titulo" className="text-2xl font-semibold text-primary-dark dark:text-white">
                   {pedido ? 'Confirmar actualización' : 'Confirmar nuevo pedido'}
                 </h3>
+                {pedido?.codigo && (
+                  <p className="text-lg font-semibold text-primary dark:text-dark-accent mt-1">
+                    Pedido #{pedido.codigo}
+                  </p>
+                )}
                 <p className="text-primary-dark dark:text-dark-text-secondary">
                   Revisá los datos antes de {pedido ? 'actualizar' : 'crear'} el pedido.
                 </p>
