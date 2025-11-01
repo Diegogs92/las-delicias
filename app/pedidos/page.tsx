@@ -9,6 +9,7 @@ import {
   Box,
   Calendar,
   CheckCircle,
+  Clock,
   ClipboardCheck,
   Edit,
   Filter,
@@ -17,9 +18,9 @@ import {
   Printer,
   Search,
   Tag,
+  Timer,
   Trash2,
   X,
-  Clock,
 } from 'lucide-react';
 import { normalizeEstado } from '@/lib/pedidos/utils';
 import { buildPedidosPdfHtml } from '@/lib/pedidos/pdf';
@@ -169,6 +170,7 @@ export default function PedidosPage() {
   const [pedidoEntregadoEnProgreso, setPedidoEntregadoEnProgreso] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletingPedidoId, setDeletingPedidoId] = useState<string | null>(null);
+  const [showListaEspera, setShowListaEspera] = useState(false);
   const { showToast, ToastContainer } = useToast();
   const { isAdmin } = useAuth();
 
@@ -346,6 +348,10 @@ export default function PedidosPage() {
     return { total, senas, saldosPagados, saldosPendientes, totalSandwiches };
   }, [filteredPedidos]);
 
+  const pedidosEnEspera = useMemo(() => {
+    return filteredPedidos.filter(p => p.en_espera === true);
+  }, [filteredPedidos]);
+
   const handleMarcarListo = useCallback(
     async (pedido: Pedido) => {
       const estadoActual = normalizeEstado(pedido.estado);
@@ -420,6 +426,40 @@ export default function PedidosPage() {
         showToast('No pudimos marcar el pedido como entregado.', 'error');
       } finally {
         setPedidoEntregadoEnProgreso(null);
+      }
+    },
+    [fetchPedidos, showToast]
+  );
+
+  const handleToggleEspera = useCallback(
+    async (pedido: Pedido) => {
+      const estadoActual = normalizeEstado(pedido.estado);
+      
+      if (estadoActual !== 'listo para entregar') {
+        showToast('Solo podés poner en espera pedidos listos para entregar.', 'info');
+        return;
+      }
+
+      const nuevoEstadoEspera = !pedido.en_espera;
+      
+      try {
+        const { error } = await (supabase as any)
+          .from('pedidos')
+          .update({ en_espera: nuevoEstadoEspera })
+          .eq('id', pedido.id);
+
+        if (error) throw error;
+
+        showToast(
+          nuevoEstadoEspera 
+            ? 'Cliente agregado a lista de espera.' 
+            : 'Cliente quitado de lista de espera.',
+          'success'
+        );
+        await fetchPedidos();
+      } catch (err) {
+        console.error('Error actualizando estado de espera:', err);
+        showToast('No pudimos actualizar el estado de espera.', 'error');
       }
     },
     [fetchPedidos, showToast]
@@ -1006,6 +1046,21 @@ export default function PedidosPage() {
                         </div>
 
                         <div className="mt-4 flex flex-wrap justify-end gap-3">
+                          {estaListo && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleEspera(pedido)}
+                              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+                                pedido.en_espera
+                                  ? 'bg-orange-600 text-white hover:bg-orange-700'
+                                  : 'bg-orange-100 text-orange-800 hover:bg-orange-200 border border-orange-300'
+                              }`}
+                              title={pedido.en_espera ? 'Quitar de lista de espera' : 'Poner en lista de espera'}
+                            >
+                              <Timer className="w-4 h-4" />
+                              {pedido.en_espera ? 'En espera' : 'Lista de espera'}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => dynamicAction.action?.()}
@@ -1075,6 +1130,115 @@ export default function PedidosPage() {
                 >
                   Eliminar
                 </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {pedidosEnEspera.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowListaEspera(true)}
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-orange-600 text-white px-5 py-3 rounded-full shadow-lg hover:bg-orange-700 transition-all duration-300 hover:scale-110 font-semibold"
+          title="Ver lista de espera"
+        >
+          <Timer className="w-5 h-5" />
+          <span>{pedidosEnEspera.length}</span>
+        </button>
+      )}
+
+      {showListaEspera && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4 py-6">
+            <div className="w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-dark-card">
+              <div className="sticky top-0 flex items-center justify-between bg-orange-600 px-6 py-4 text-white">
+                <div className="flex items-center gap-3">
+                  <Timer className="w-6 h-6" />
+                  <h2 className="text-xl font-bold">Lista de Espera ({pedidosEnEspera.length})</h2>
+                </div>
+                <button
+                  onClick={() => setShowListaEspera(false)}
+                  className="p-1 transition-colors hover:text-gray-200"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <div className="overflow-y-auto max-h-[calc(90vh-80px)] p-6">
+                <div className="space-y-4">
+                  {pedidosEnEspera.map((pedido) => {
+                    const totalSandwiches = pedido.sandwiches?.reduce(
+                      (sum, s) => sum + Number(s.cantidad ?? 0),
+                      0
+                    ) ?? 0;
+                    const cajasNecesarias = Math.ceil(totalSandwiches / 50);
+
+                    return (
+                      <div
+                        key={pedido.id}
+                        className="border border-orange-200 rounded-lg p-4 bg-orange-50 dark:bg-dark-hover dark:border-orange-400/30"
+                      >
+                        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                          <div>
+                            <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
+                              Cliente
+                            </h4>
+                            <p className="text-sm font-bold text-primary-dark dark:text-white">
+                              {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
+                            </p>
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
+                              Pedido #
+                            </h4>
+                            <p className="text-sm font-bold text-primary-dark dark:text-white">
+                              {pedido.codigo || 'Sin código'}
+                            </p>
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
+                              Hora retiro
+                            </h4>
+                            <p className="text-sm font-bold text-primary-dark dark:text-white flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {formatTime(pedido.hora_retiro)}
+                            </p>
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
+                              Sandwiches
+                            </h4>
+                            <div className="space-y-1">
+                              {pedido.sandwiches?.map((sandwich) => (
+                                <p key={sandwich.id} className="text-xs text-primary-dark dark:text-dark-text-secondary">
+                                  {sandwich.cantidad}x {sandwich.variedad}
+                                </p>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
+                              Cajas
+                            </h4>
+                            <div className="flex items-center gap-1 text-sm bg-amber-100 text-amber-800 px-2 py-1 rounded-full font-medium w-fit">
+                              <Box className="w-3 h-3" />
+                              <span>{cajasNecesarias} {cajasNecesarias === 1 ? 'caja' : 'cajas'}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-3 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleEspera(pedido)}
+                            className="text-xs bg-orange-600 text-white px-3 py-1 rounded-full hover:bg-orange-700 transition-colors"
+                          >
+                            Quitar de espera
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>

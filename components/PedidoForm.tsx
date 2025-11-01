@@ -750,23 +750,44 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
 
                   <div>
                     <label className="label-field">Cantidad</label>
-                    <select
-                      value={sandwich.cantidad}
-                      onChange={(event) =>
-                        actualizarSandwich(index, 'cantidad', Number(event.target.value))
-                      }
-                      className="input-field"
-                      required
-                    >
-                      {OPCIONES_CANTIDAD.map((cantidad) => (
-                        <option key={cantidad} value={cantidad}>
-                          {cantidad}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
-                      Múltiplos de 8 (entre 8 y 96).
-                    </p>
+                    {sandwich.variedad === 'Surtidos' || sandwich.variedad === 'Surtidos sin verduras' ? (
+                      <>
+                        <input
+                          type="number"
+                          min="1"
+                          max="200"
+                          value={sandwich.cantidad}
+                          onChange={(event) =>
+                            actualizarSandwich(index, 'cantidad', Number(event.target.value))
+                          }
+                          className="input-field"
+                          required
+                        />
+                        <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
+                          Para surtidos: cantidad libre (1-200).
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <select
+                          value={sandwich.cantidad}
+                          onChange={(event) =>
+                            actualizarSandwich(index, 'cantidad', Number(event.target.value))
+                          }
+                          className="input-field"
+                          required
+                        >
+                          {OPCIONES_CANTIDAD.map((cantidad) => (
+                            <option key={cantidad} value={cantidad}>
+                              {cantidad}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
+                          Múltiplos de 8 (entre 8 y 96).
+                        </p>
+                      </>
+                    )}
                   </div>
 
                   <div>

@@ -62,6 +62,7 @@ export interface Pedido {
   medio_pago_saldo?: MedioPago;
   fecha_pago_saldo?: string;
   estado: 'Señado' | 'En preparación' | 'Listo para entregar' | 'Entregado';
+  en_espera?: boolean;
   empleado_id?: string | null;
   created_at: string;
   updated_at: string;
