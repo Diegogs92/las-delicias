@@ -134,7 +134,13 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
 
   const horariosDisponibles = useMemo(() => generarHorariosPermitidos(fechaRetiro), [fechaRetiro]);
-  const fechaRetiroMinima = useMemo(() => sumarDias(fechaPagoSena, 1), [fechaPagoSena]);
+  const fechaRetiroMinima = useMemo(() => {
+    const fechaMinimaPorSena = sumarDias(fechaPagoSena, 1);
+    const fechaMinimaAbsoluta = '2025-12-23';
+    
+    // Retornar la fecha mayor entre la fecha mínima por seña y el 23/12/2025
+    return fechaMinimaPorSena > fechaMinimaAbsoluta ? fechaMinimaPorSena : fechaMinimaAbsoluta;
+  }, [fechaPagoSena]);
 
   const precioTotal = useMemo(
     () =>
