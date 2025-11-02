@@ -21,6 +21,11 @@ import {
   Timer,
   Trash2,
   X,
+  DollarSign,
+  ChefHat,
+  PackageCheck,
+  CheckCheck,
+  XCircle,
 } from 'lucide-react';
 import { normalizeEstado } from '@/lib/pedidos/utils';
 import { buildPedidosPdfHtml } from '@/lib/pedidos/pdf';
@@ -73,6 +78,26 @@ const formatEstadoLabel = (normalized: string, raw?: string | null) => {
   }
 
   return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+};
+
+const getEstadoIcon = (estado?: string | null) => {
+  const current = normalizeEstado(estado ?? '');
+  const iconClass = "w-4 h-4 inline-block mr-1";
+  
+  switch (current) {
+    case 'senado':
+      return <DollarSign className={iconClass} />;
+    case 'en preparacion':
+      return <ChefHat className={iconClass} />;
+    case 'listo para entregar':
+      return <PackageCheck className={iconClass} />;
+    case 'entregado':
+      return <CheckCheck className={iconClass} />;
+    case 'cancelado':
+      return <XCircle className={iconClass} />;
+    default:
+      return <Tag className={iconClass} />;
+  }
 };
 
 const getEstadoBadgeClass = (estado?: string | null) => {
@@ -171,7 +196,7 @@ export default function PedidosPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletingPedidoId, setDeletingPedidoId] = useState<string | null>(null);
   const { showToast, ToastContainer } = useToast();
-  const { isAdmin, employeeId } = useAuth();
+  const { isAdmin, employeeId, userName } = useAuth();
 
   useLockBodyScroll(Boolean(editingPedido));
 
@@ -232,7 +257,8 @@ export default function PedidosPage() {
       filtered = filtered.filter((pedido) => {
         const nombre = pedido.cliente?.apellido_nombre?.toLowerCase() ?? '';
         const telefono = pedido.cliente?.telefono ?? '';
-        return nombre.includes(term) || telefono.includes(term);
+        const codigo = pedido.codigo?.toLowerCase() ?? '';
+        return nombre.includes(term) || telefono.includes(term) || codigo.includes(term);
       });
     }
 
@@ -374,7 +400,8 @@ export default function PedidosPage() {
 
         if (error) throw error;
 
-        showToast('Pedido marcado como listo para entregar.', 'success');
+        const codigoPedido = pedido.codigo || 'Sin código';
+        showToast(`Pedido ${codigoPedido} marcado como listo para entregar.`, 'success');
         await fetchPedidos();
       } catch (err) {
         console.error('Error actualizando pedido:', err);
@@ -421,7 +448,9 @@ export default function PedidosPage() {
 
         if (error) throw error;
 
-        showToast('Pedido marcado como entregado.', 'success');
+        const codigoPedido = pedido.codigo || 'Sin código';
+        const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
+        showToast(`Pedido ${codigoPedido} (${nombreCliente}) entregado por ${userName || 'empleado'}.`, 'success');
         await fetchPedidos();
       } catch (err) {
         console.error('Error actualizando pedido:', err);
@@ -430,7 +459,7 @@ export default function PedidosPage() {
         setPedidoEntregadoEnProgreso(null);
       }
     },
-    [fetchPedidos, showToast, employeeId]
+    [fetchPedidos, showToast, employeeId, userName]
   );
 
   const handleToggleEspera = useCallback(
@@ -868,9 +897,14 @@ export default function PedidosPage() {
                   })();
 
                   const isSelected = selectedPedidos.includes(pedido.id);
+                  const tieneSaldoPendiente = !pedido.saldo_restante_pagado && 
+                    (Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)) > 0;
 
                   return (
-                    <div key={pedido.id} className="card hover:shadow-xl transition-shadow">
+                    <div 
+                      key={pedido.id} 
+                      className={`card hover:shadow-xl transition-shadow ${tieneSaldoPendiente && estadoNormalizado === 'listo para entregar' ? 'border-l-4 border-red-500' : ''}`}
+                    >
                       <div className="flex flex-col gap-4">
                         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                           <div className="flex items-start gap-3">
@@ -953,10 +987,11 @@ export default function PedidosPage() {
                               )}
                             </div>
                             <span
-                              className={`px-3 py-1 rounded-full text-sm font-semibold ${getEstadoBadgeClass(
+                              className={`px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 ${getEstadoBadgeClass(
                                 pedido.estado
                               )}`}
                             >
+                              {getEstadoIcon(pedido.estado)}
                               {formatEstadoLabel(estadoNormalizado, pedido.estado)}
                             </span>
                           </div>
@@ -1029,7 +1064,8 @@ export default function PedidosPage() {
                                   {pedido.medio_pago_saldo ? ` (${pedido.medio_pago_saldo})` : ''}
                                 </p>
                               ) : (
-                                <p className="text-red-600 font-semibold">
+                                <p className="text-red-600 font-semibold flex items-center gap-1">
+                                  <span className="inline-block w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
                                   Saldo pendiente{' '}
                                   {formatCurrency(
                                     Math.max(

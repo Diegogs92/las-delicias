@@ -1,0 +1,173 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { DollarSign, CreditCard, Smartphone, Banknote } from 'lucide-react';
+import { formatCurrency } from '@/lib/format';
+
+interface ResumenCaja {
+  efectivo: number;
+  tarjetaDebito: number;
+  tarjetaCredito: number;
+  transferencia: number;
+  qr: number;
+  total: number;
+}
+
+export default function ResumenCaja() {
+  const [resumen, setResumen] = useState<ResumenCaja>({
+    efectivo: 0,
+    tarjetaDebito: 0,
+    tarjetaCredito: 0,
+    transferencia: 0,
+    qr: 0,
+    total: 0,
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    void fetchResumen();
+  }, []);
+
+  const fetchResumen = async () => {
+    const hoy = new Date().toISOString().split('T')[0];
+    
+    try {
+      const { data, error } = await supabase
+        .from('pedidos')
+        .select('*')
+        .eq('fecha_retiro', hoy);
+
+      if (error) {
+        console.error('Error fetching caja:', error);
+        return;
+      }
+
+      const pedidos = data || [];
+      
+      const totales: ResumenCaja = {
+        efectivo: 0,
+        tarjetaDebito: 0,
+        tarjetaCredito: 0,
+        transferencia: 0,
+        qr: 0,
+        total: 0,
+      };
+
+      pedidos.forEach((pedido: any) => {
+        // Seña
+        const sena = Number(pedido.sena ?? 0);
+        const medioSena = pedido.medio_pago_sena;
+        if (sena > 0 && medioSena) {
+          totales[getMedioPagoKey(medioSena)] += sena;
+        }
+
+        // Saldo (solo si está pagado)
+        if (pedido.saldo_restante_pagado) {
+          const saldo = Number(pedido.precio_total ?? 0) - sena;
+          const medioSaldo = pedido.medio_pago_saldo;
+          if (saldo > 0 && medioSaldo) {
+            totales[getMedioPagoKey(medioSaldo)] += saldo;
+          }
+        }
+      });
+
+      totales.total =
+        totales.efectivo +
+        totales.tarjetaDebito +
+        totales.tarjetaCredito +
+        totales.transferencia +
+        totales.qr;
+
+      setResumen(totales);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getMedioPagoKey = (medio: string): keyof Omit<ResumenCaja, 'total'> => {
+    const normalized = medio.toLowerCase();
+    if (normalized.includes('efectivo')) return 'efectivo';
+    if (normalized.includes('débito')) return 'tarjetaDebito';
+    if (normalized.includes('crédito')) return 'tarjetaCredito';
+    if (normalized.includes('transferencia')) return 'transferencia';
+    if (normalized.includes('qr')) return 'qr';
+    return 'efectivo'; // fallback
+  };
+
+  if (loading) {
+    return (
+      <div className="card mb-8">
+        <p className="text-primary-dark dark:text-dark-text-secondary">Cargando resumen de caja...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="card mb-8 bg-gradient-to-r from-green-50 to-emerald-100 dark:from-green-900/20 dark:to-emerald-800/20">
+      <div className="flex items-center mb-4">
+        <DollarSign className="w-8 h-8 text-green-600 dark:text-green-400 mr-3" />
+        <h2 className="text-2xl font-bold text-primary-dark dark:text-white">Resumen de Caja del Día</h2>
+      </div>
+      
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+        <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
+          <div className="flex items-center justify-center mb-2">
+            <Banknote className="w-5 h-5 text-green-600 dark:text-green-400" />
+          </div>
+          <p className="text-xs text-primary-dark dark:text-dark-text-secondary mb-1">Efectivo</p>
+          <p className="text-lg font-bold text-green-600 dark:text-green-400">
+            {formatCurrency(resumen.efectivo)}
+          </p>
+        </div>
+
+        <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
+          <div className="flex items-center justify-center mb-2">
+            <CreditCard className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+          </div>
+          <p className="text-xs text-primary-dark dark:text-dark-text-secondary mb-1">Débito</p>
+          <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
+            {formatCurrency(resumen.tarjetaDebito)}
+          </p>
+        </div>
+
+        <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
+          <div className="flex items-center justify-center mb-2">
+            <CreditCard className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+          </div>
+          <p className="text-xs text-primary-dark dark:text-dark-text-secondary mb-1">Crédito</p>
+          <p className="text-lg font-bold text-purple-600 dark:text-purple-400">
+            {formatCurrency(resumen.tarjetaCredito)}
+          </p>
+        </div>
+
+        <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
+          <div className="flex items-center justify-center mb-2">
+            <Smartphone className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          </div>
+          <p className="text-xs text-primary-dark dark:text-dark-text-secondary mb-1">Transferencia</p>
+          <p className="text-lg font-bold text-indigo-600 dark:text-indigo-400">
+            {formatCurrency(resumen.transferencia)}
+          </p>
+        </div>
+
+        <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
+          <div className="flex items-center justify-center mb-2">
+            <Smartphone className="w-5 h-5 text-pink-600 dark:text-pink-400" />
+          </div>
+          <p className="text-xs text-primary-dark dark:text-dark-text-secondary mb-1">QR</p>
+          <p className="text-lg font-bold text-pink-600 dark:text-pink-400">
+            {formatCurrency(resumen.qr)}
+          </p>
+        </div>
+
+        <div className="bg-gradient-to-br from-green-600 to-emerald-600 dark:from-green-700 dark:to-emerald-700 rounded-lg p-4 text-center border-2 border-green-700">
+          <p className="text-xs text-white mb-1 font-semibold">TOTAL</p>
+          <p className="text-2xl font-bold text-white">
+            {formatCurrency(resumen.total)}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
