@@ -7,11 +7,13 @@ import type { Pedido } from '@/types/database';
 import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado } from '@/lib/pedidos/utils';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function ListaEsperaGlobal() {
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
   const [showModal, setShowModal] = useState(false);
-  const { showToast } = useToast();
+  const { showToast, ToastContainer } = useToast();
+  const { employeeId, userName } = useAuth();
 
   useEffect(() => {
     void fetchPedidosEnEspera();
@@ -30,6 +32,7 @@ export default function ListaEsperaGlobal() {
         .from('pedidos')
         .select('*, cliente:clientes(*), sandwiches(*)')
         .eq('en_espera', true)
+        .neq('estado', 'Entregado')
         .order('fecha_retiro', { ascending: true });
 
       if (pedidosError) throw pedidosError;
@@ -56,12 +59,19 @@ export default function ListaEsperaGlobal() {
     try {
       const { error } = await (supabase as any)
         .from('pedidos')
-        .update({ estado: 'Entregado', en_espera: false })
+        .update({ 
+          estado: 'Entregado', 
+          en_espera: false,
+          empleado_entrega_pedido: employeeId 
+        })
         .eq('id', pedido.id);
 
       if (error) throw error;
 
-      showToast('Pedido marcado como entregado.', 'success');
+      const codigoPedido = pedido.codigo || `#${pedido.id}`;
+      const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
+      showToast(`${codigoPedido} (${nombreCliente}) entregado por ${userName}`, 'success');
+      
       await fetchPedidosEnEspera();
       
       // Cerrar modal si ya no hay pedidos en espera
@@ -97,14 +107,23 @@ export default function ListaEsperaGlobal() {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-[10000] flex min-h-screen items-center justify-center bg-black/60 px-4 py-6">
+        <div 
+          className="fixed inset-0 z-[100] flex min-h-screen items-center justify-center bg-black/60 px-4 py-6"
+          onClick={(e) => {
+            // Cerrar modal si se hace clic en el backdrop
+            if (e.target === e.currentTarget) {
+              setShowModal(false);
+            }
+          }}
+        >
           <div className="w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-dark-card">
-            <div className="sticky top-0 flex items-center justify-between bg-orange-600 px-6 py-4 text-white">
+            <div className="sticky top-0 flex items-center justify-between bg-orange-600 px-6 py-4 text-white z-10">
               <div className="flex items-center gap-3">
                 <Timer className="w-6 h-6" />
                 <h2 className="text-xl font-bold">Lista de Espera ({pedidosEnEspera.length})</h2>
               </div>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
                 className="p-1 transition-colors hover:text-gray-200"
               >
@@ -176,8 +195,11 @@ export default function ListaEsperaGlobal() {
                       <div className="mt-3 flex justify-end">
                         <button
                           type="button"
-                          onClick={() => handleMarcarEntregado(pedido)}
-                          className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-semibold"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleMarcarEntregado(pedido);
+                          }}
+                          className="relative z-10 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-semibold cursor-pointer"
                         >
                           <CheckCircle className="w-4 h-4" />
                           Entregar pedido
@@ -191,6 +213,7 @@ export default function ListaEsperaGlobal() {
           </div>
         </div>
       )}
+      <ToastContainer />
     </>
   );
 }
