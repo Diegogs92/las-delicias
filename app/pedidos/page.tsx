@@ -632,6 +632,7 @@ export default function PedidosPage() {
   const pedidosVisibles = pedidosSegunEstado.length;
 
   return (
+    <>
     <div className="max-w-7xl mx-auto">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-8">
         <div>
@@ -1142,24 +1143,24 @@ export default function PedidosPage() {
         </ModalPortal>
       )}
 
-      {/* Botón flotante de imprimir comanda */}
-      {!loading && selectedPedidos.length > 0 && (
-        <button
-          type="button"
-          onClick={handleImprimirComanda}
-          disabled={imprimiendoComandas}
-          className="fixed bottom-6 left-6 z-[9999] flex items-center gap-2 bg-purple-600 text-white px-6 py-3 rounded-full shadow-2xl hover:bg-purple-700 transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-60 disabled:cursor-not-allowed dark:bg-purple-500 dark:hover:bg-purple-600"
-          title="Imprimir comanda de pedidos seleccionados"
-          style={{ position: 'sticky' }}
-        >
-          <Printer className="w-5 h-5" />
-          <span className="whitespace-nowrap">
-            {imprimiendoComandas ? 'Procesando...' : `Imprimir comanda (${selectedPedidos.length})`}
-          </span>
-        </button>
-      )}
-
       <ToastContainer />
     </div>
+
+    {/* Botón flotante de imprimir comanda */}
+    {!loading && selectedPedidos.length > 0 && (
+      <button
+        type="button"
+        onClick={handleImprimirComanda}
+        disabled={imprimiendoComandas}
+        className="fixed bottom-6 left-6 z-[9999] flex items-center gap-2 bg-purple-600 text-white px-6 py-3 rounded-full shadow-2xl hover:bg-purple-700 transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-60 disabled:cursor-not-allowed dark:bg-purple-500 dark:hover:bg-purple-600"
+        title="Imprimir comanda de pedidos seleccionados"
+      >
+        <Printer className="w-5 h-5" />
+        <span className="whitespace-nowrap">
+          {imprimiendoComandas ? 'Procesando...' : `Imprimir comanda (${selectedPedidos.length})`}
+        </span>
+      </button>
+    )}
+    </>
   );
 }
