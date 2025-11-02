@@ -43,13 +43,13 @@ export default function ListaEsperaGlobal() {
   const handleMarcarEntregado = async (pedido: Pedido) => {
     const estadoActual = normalizeEstado(pedido.estado);
 
-    if (!pedido.saldo_restante_pagado) {
-      showToast('El saldo debe estar pagado antes de marcar como entregado.', 'error');
+    if (estadoActual === 'entregado') {
+      showToast('Este pedido ya fue entregado.', 'info');
       return;
     }
 
-    if (estadoActual === 'entregado') {
-      showToast('Este pedido ya fue entregado.', 'info');
+    if (!pedido.saldo_restante_pagado) {
+      showToast('El saldo debe estar pagado antes de marcar como entregado.', 'error');
       return;
     }
 
