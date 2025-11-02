@@ -15,20 +15,35 @@ export default function ListaEsperaGlobal() {
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [editingPedido, setEditingPedido] = useState<Pedido | null>(null);
+  const [confirmingPedido, setConfirmingPedido] = useState<Pedido | null>(null);
   const { showToast, ToastContainer } = useToast();
   const { employeeId, userName } = useAuth();
 
-  useLockBodyScroll(showModal || !!editingPedido);
+  useLockBodyScroll(showModal || !!editingPedido || !!confirmingPedido);
 
   useEffect(() => {
     void fetchPedidosEnEspera();
 
-    // Actualizar cada 30 segundos
-    const interval = setInterval(() => {
-      void fetchPedidosEnEspera();
-    }, 30000);
+    // Suscripción en tiempo real a cambios en pedidos
+    const channel = supabase
+      .channel('pedidos-en-espera-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'pedidos',
+          filter: 'en_espera=eq.true'
+        },
+        () => {
+          void fetchPedidosEnEspera();
+        }
+      )
+      .subscribe();
 
-    return () => clearInterval(interval);
+    return () => {
+      void supabase.removeChannel(channel);
+    };
   }, []);
 
   const fetchPedidosEnEspera = async () => {
@@ -63,19 +78,12 @@ export default function ListaEsperaGlobal() {
       return;
     }
 
-    // Si está todo listo, confirmar entrega
-    const codigoPedido = pedido.codigo || `#${pedido.id}`;
-    const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
-    
-    if (!confirm(`¿Confirmar entrega del pedido ${codigoPedido} (${nombreCliente})?`)) {
-      return;
-    }
-
-    // Marcar como entregado
-    entregarPedido(pedido);
+    // Si está todo listo, mostrar modal de confirmación
+    setConfirmingPedido(pedido);
   };
 
   const entregarPedido = async (pedido: Pedido) => {
+    setConfirmingPedido(null);
     try {
       const { error } = await (supabase as any)
         .from('pedidos')
@@ -257,6 +265,38 @@ export default function ListaEsperaGlobal() {
                 }}
                 onCancel={() => setEditingPedido(null)}
               />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de confirmación de entrega */}
+      {confirmingPedido && (
+        <div className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4">
+          <div className="w-full max-w-md rounded-xl bg-white shadow-2xl dark:bg-dark-card p-6">
+            <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">
+              Confirmar entrega
+            </h3>
+            <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+              ¿Confirmar entrega del pedido{' '}
+              <span className="font-semibold">{confirmingPedido.codigo || `#${confirmingPedido.id}`}</span>
+              {' '}({confirmingPedido.cliente?.apellido_nombre || 'Cliente'})?
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmingPedido(null)}
+                className="btn-secondary"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => entregarPedido(confirmingPedido)}
+                className="rounded-lg bg-green-600 px-4 py-2 text-white transition-colors hover:bg-green-700"
+              >
+                Confirmar entrega
+              </button>
             </div>
           </div>
         </div>
