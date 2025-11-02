@@ -1226,13 +1226,26 @@ export default function PedidosPage() {
                             </div>
                           </div>
                         </div>
-                        <div className="mt-3 flex justify-end">
+                        <div className="mt-3 flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => handleToggleEspera(pedido)}
-                            className="text-xs bg-orange-600 text-white px-3 py-1 rounded-full hover:bg-orange-700 transition-colors"
+                            className="text-xs bg-gray-500 text-white px-3 py-1 rounded-full hover:bg-gray-600 transition-colors"
                           >
-                            Quitar de espera
+                            Cancelar espera
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleMarcarEntregado(pedido);
+                              if (pedido.saldo_restante_pagado) {
+                                setShowListaEspera(false);
+                              }
+                            }}
+                            className="text-xs bg-green-600 text-white px-3 py-1 rounded-full hover:bg-green-700 transition-colors flex items-center gap-1"
+                          >
+                            <CheckCircle className="w-3 h-3" />
+                            Entregar
                           </button>
                         </div>
                       </div>

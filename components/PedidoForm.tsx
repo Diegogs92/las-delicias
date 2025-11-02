@@ -132,6 +132,29 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
   const [fechaPagoSaldo, setFechaPagoSaldo] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
+  const [totalSandwichesExistentes, setTotalSandwichesExistentes] = useState(0);
+  const [verificandoLimite, setVerificandoLimite] = useState(true);
+
+  const LIMITE_SANDWICHES = 20000;
+  const FECHA_LIMITE = '2025-12-31';
+  
+  const limiteActivo = useMemo(() => {
+    const fechaActual = new Date();
+    const fechaLimite = new Date(FECHA_LIMITE);
+    return fechaActual <= fechaLimite;
+  }, []);
+
+  const totalSandwichesNuevos = useMemo(() => {
+    return sandwiches.reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
+  }, [sandwiches]);
+
+  const limiteSuperado = useMemo(() => {
+    if (!limiteActivo) return false;
+    // Si estamos editando, no contar los sandwiches del pedido actual
+    const totalActual = pedido ? totalSandwichesExistentes : totalSandwichesExistentes;
+    return (totalActual + totalSandwichesNuevos) > LIMITE_SANDWICHES;
+  }, [limiteActivo, totalSandwichesExistentes, totalSandwichesNuevos, pedido]);
+
 
   const horariosDisponibles = useMemo(() => generarHorariosPermitidos(fechaRetiro), [fechaRetiro]);
   const fechaRetiroMinima = useMemo(() => {
@@ -264,6 +287,40 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
   useEffect(() => {
     void fetchClientes();
   }, [fetchClientes]);
+
+  useEffect(() => {
+    const fetchTotalSandwiches = async () => {
+      if (!limiteActivo) {
+        setVerificandoLimite(false);
+        return;
+      }
+
+      try {
+        const { data: pedidos, error } = await supabase
+          .from('pedidos')
+          .select('sandwiches(*)')
+          .neq('estado', 'Cancelado');
+
+        if (error) throw error;
+
+        const total = (pedidos as any[])?.reduce((sum, p) => {
+          const sandwichesPedido = p.sandwiches?.reduce(
+            (subSum: number, s: any) => subSum + Number(s.cantidad ?? 0),
+            0
+          ) ?? 0;
+          return sum + sandwichesPedido;
+        }, 0) ?? 0;
+
+        setTotalSandwichesExistentes(total);
+      } catch (err) {
+        console.error('Error fetching total sandwiches:', err);
+      } finally {
+        setVerificandoLimite(false);
+      }
+    };
+
+    void fetchTotalSandwiches();
+  }, [limiteActivo]);
 
   useEffect(() => {
     void cargarPedido();
@@ -436,6 +493,17 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
 
   const guardarPedido = async () => {
     if (guardando) return;
+    
+    // Validar límite de sandwiches (solo para pedidos nuevos)
+    if (!pedido && limiteSuperado) {
+      showToast(
+        `No se puede crear el pedido. Se superaría el límite de ${LIMITE_SANDWICHES.toLocaleString('es-AR')} sandwiches hasta el 31/12/2025.`,
+        'error'
+      );
+      setMostrarConfirmacion(false);
+      return;
+    }
+    
     if (!validarFormulario()) {
       setMostrarConfirmacion(false);
       return;
@@ -976,6 +1044,47 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
         </p>
       </div>
 
+      {/* Advertencia de límite */}
+      {!pedido && limiteActivo && verificandoLimite && (
+        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+          <p className="text-sm text-blue-800 dark:text-blue-200">
+            Verificando disponibilidad de capacidad...
+          </p>
+        </div>
+      )}
+      
+      {!pedido && limiteActivo && !verificandoLimite && (
+        <div className={`p-4 border rounded-lg ${
+          limiteSuperado 
+            ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800' 
+            : (totalSandwichesExistentes + totalSandwichesNuevos) >= LIMITE_SANDWICHES * 0.9
+            ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800'
+            : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
+        }`}>
+          {limiteSuperado ? (
+            <p className="text-sm font-semibold text-red-800 dark:text-red-200">
+              ⚠️ No se puede crear este pedido. Se superaría el límite de {LIMITE_SANDWICHES.toLocaleString('es-AR')} sandwiches hasta el 31/12/2025.
+              <br />
+              <span className="text-xs">
+                Actualmente: {totalSandwichesExistentes.toLocaleString('es-AR')} + Este pedido: {totalSandwichesNuevos} = {(totalSandwichesExistentes + totalSandwichesNuevos).toLocaleString('es-AR')}
+              </span>
+            </p>
+          ) : (totalSandwichesExistentes + totalSandwichesNuevos) >= LIMITE_SANDWICHES * 0.9 ? (
+            <p className="text-sm font-semibold text-orange-800 dark:text-orange-200">
+              ⚠️ Cerca del límite: {((totalSandwichesExistentes + totalSandwichesNuevos) / LIMITE_SANDWICHES * 100).toFixed(1)}% de capacidad
+              <br />
+              <span className="text-xs">
+                Quedan {(LIMITE_SANDWICHES - totalSandwichesExistentes - totalSandwichesNuevos).toLocaleString('es-AR')} sandwiches disponibles
+              </span>
+            </p>
+          ) : (
+            <p className="text-sm text-green-800 dark:text-green-200">
+              ✅ Capacidad disponible: {(LIMITE_SANDWICHES - totalSandwichesExistentes - totalSandwichesNuevos).toLocaleString('es-AR')} sandwiches
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap justify-end gap-4">
         <button type="button" onClick={onCancel} className="btn-secondary flex items-center gap-2">
           <X className="w-4 h-4" />
@@ -984,7 +1093,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
         <button
           type="submit"
           className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-          disabled={guardando}
+          disabled={guardando || (!pedido && limiteSuperado)}
         >
           {pedido ? 'Actualizar pedido' : 'Crear pedido'}
         </button>

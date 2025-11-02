@@ -6,6 +6,7 @@ import { Package, Users, TrendingUp, PlusCircle, UserCheck } from 'lucide-react'
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
+import ContadorSandwiches from '@/components/ContadorSandwiches';
 
 interface ResumenPedidos {
   pedidosTotales: number;
@@ -102,6 +103,9 @@ export default function Home() {
         </p>
       </div>
 
+      {/* Contador de sandwiches */}
+      <ContadorSandwiches />
+
       {/* Resumen del día */}
       <div className="card mb-8 bg-gradient-to-r from-primary-light to-primary-medium dark:from-dark-card dark:to-dark-hover">
         <div className="flex items-center mb-4">
@@ -136,39 +140,41 @@ export default function Home() {
         )}
       </div>
 
-      {/* Resumen histórico */}
-      <div className="card mb-8 bg-gradient-to-r from-primary-light to-primary-medium/80 dark:from-dark-card dark:to-dark-hover">
-        <div className="flex items-center mb-4">
-          <TrendingUp className="w-8 h-8 text-primary dark:text-dark-accent mr-3 transition-colors duration-400" />
-          <h2 className="text-2xl font-bold text-primary-dark dark:text-white">Resumen histórico</h2>
-        </div>
-        {loadingHistorico ? (
-          <p className="text-primary-dark dark:text-dark-text-secondary">Cargando resumen...</p>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Pedidos Totales</p>
-              <p className="text-3xl font-bold text-primary dark:text-dark-accent">{resumenHistorico.pedidosTotales}</p>
-            </div>
-            <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Entregados</p>
-              <p className="text-3xl font-bold text-green-600 dark:text-green-400">{resumenHistorico.entregados}</p>
-            </div>
-            <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Pendientes</p>
-              <p className="text-3xl font-bold text-yellow-600 dark:text-yellow-400">{resumenHistorico.pendientes}</p>
-            </div>
-            <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Saldos Pagados</p>
-              <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(resumenHistorico.saldosPagados)}</p>
-            </div>
-            <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Saldos Pendientes</p>
-              <p className="text-2xl font-bold text-red-600 dark:text-red-400">{formatCurrency(resumenHistorico.saldosPendientes)}</p>
-            </div>
+      {/* Resumen histórico - Solo para admins */}
+      {isAdmin && (
+        <div className="card mb-8 bg-gradient-to-r from-primary-light to-primary-medium/80 dark:from-dark-card dark:to-dark-hover">
+          <div className="flex items-center mb-4">
+            <TrendingUp className="w-8 h-8 text-primary dark:text-dark-accent mr-3 transition-colors duration-400" />
+            <h2 className="text-2xl font-bold text-primary-dark dark:text-white">Resumen histórico</h2>
           </div>
-        )}
-      </div>
+          {loadingHistorico ? (
+            <p className="text-primary-dark dark:text-dark-text-secondary">Cargando resumen...</p>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
+                <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Pedidos Totales</p>
+                <p className="text-3xl font-bold text-primary dark:text-dark-accent">{resumenHistorico.pedidosTotales}</p>
+              </div>
+              <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
+                <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Entregados</p>
+                <p className="text-3xl font-bold text-green-600 dark:text-green-400">{resumenHistorico.entregados}</p>
+              </div>
+              <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
+                <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Pendientes</p>
+                <p className="text-3xl font-bold text-yellow-600 dark:text-yellow-400">{resumenHistorico.pendientes}</p>
+              </div>
+              <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
+                <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Saldos Pagados</p>
+                <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(resumenHistorico.saldosPagados)}</p>
+              </div>
+              <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
+                <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Saldos Pendientes</p>
+                <p className="text-2xl font-bold text-red-600 dark:text-red-400">{formatCurrency(resumenHistorico.saldosPendientes)}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Cards de navegación */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
