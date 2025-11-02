@@ -523,20 +523,9 @@ export default function PedidosPage() {
 
     const pedidosSeleccionados = pedidos.filter((pedido) => selectedPedidos.includes(pedido.id));
 
-    const permitidos = pedidosSeleccionados.filter((pedido) => {
-      const estado = normalizeEstado(pedido.estado);
-      return estado === 'senado' || estado === 'en preparacion';
-    });
-
-    if (permitidos.length === 0) {
-      showToast('Los pedidos seleccionados ya están listos o entregados.', 'error');
-      setSelectedPedidos([]);
-      return;
-    }
-
     try {
       setImprimiendoComandas(true);
-      const ids = permitidos.map((pedido) => pedido.id);
+      const ids = pedidosSeleccionados.map((pedido) => pedido.id);
       const existingPrepVariants = pedidos
         .map((pedido) => pedido.estado)
         .filter((estado) => Boolean(estado) && normalizeEstado(estado) === 'en preparacion')
@@ -592,7 +581,7 @@ export default function PedidosPage() {
         );
       }
 
-      const htmlComandas = buildPedidosPdfHtml(permitidos);
+      const htmlComandas = buildPedidosPdfHtml(pedidosSeleccionados);
       const ventanaImpresion = window.open('', '_blank');
       if (ventanaImpresion) {
         ventanaImpresion.document.write(htmlComandas);
@@ -756,23 +745,18 @@ export default function PedidosPage() {
         )}
       </div>
 
-      {!loading && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary-light/40 px-4 py-3 dark:border-dark-border dark:bg-dark-hover">
-          <span className="text-sm font-medium text-primary-dark dark:text-dark-text">
-            {selectedPedidos.length > 0
-              ? `Pedidos seleccionados: ${selectedPedidos.length}`
-              : 'Seleccioná uno o más pedidos para generar la comanda.'}
-          </span>
-          <button
-            type="button"
-            onClick={handleImprimirComanda}
-            disabled={imprimiendoComandas || selectedPedidos.length === 0}
-            className="btn-primary flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Printer className="w-4 h-4" />
-            {imprimiendoComandas ? 'Procesando...' : 'Imprimir comanda'}
-          </button>
-        </div>
+      {!loading && selectedPedidos.length > 0 && (
+        <button
+          type="button"
+          onClick={handleImprimirComanda}
+          disabled={imprimiendoComandas}
+          className="fixed bottom-6 left-6 z-[9999] flex items-center gap-2 bg-purple-600 text-white px-5 py-3 rounded-full shadow-2xl hover:bg-purple-700 transition-all duration-300 hover:scale-110 font-semibold disabled:opacity-60 disabled:cursor-not-allowed dark:bg-purple-500 dark:hover:bg-purple-600"
+          title="Imprimir comanda de pedidos seleccionados"
+        >
+          <Printer className="w-5 h-5" />
+          <span>{selectedPedidos.length}</span>
+          {imprimiendoComandas && <span className="text-sm ml-1">Procesando...</span>}
+        </button>
       )}
 
       <div className="card mb-8">
@@ -903,19 +887,19 @@ export default function PedidosPage() {
                   return (
                     <div 
                       key={pedido.id} 
-                      className={`card hover:shadow-xl transition-shadow ${tieneSaldoPendiente && estadoNormalizado === 'listo para entregar' ? 'border-l-4 border-red-500' : ''}`}
+                      className={`card hover:shadow-xl transition-shadow py-3 px-4 ${tieneSaldoPendiente && estadoNormalizado === 'listo para entregar' ? 'border-l-4 border-red-500' : ''}`}
                     >
-                      <div className="flex flex-col gap-4">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                          <div className="flex items-start gap-3">
+                      <div className="flex flex-col gap-3">
+                        <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
+                          <div className="flex items-start gap-2">
                             <input
                               type="checkbox"
                               checked={isSelected}
                               onChange={(e) => togglePedidoSeleccion(pedido.id, e.target.checked)}
-                              className="mt-1 h-5 w-5 accent-primary rounded border-primary/50"
+                              className="mt-0.5 h-4 w-4 accent-primary rounded border-primary/50"
                             />
                             <div>
-                              <h3 className="text-xl font-bold text-primary-dark dark:text-primary-dark-light">
+                              <h3 className="text-lg font-bold text-primary-dark dark:text-primary-dark-light">
                                 {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
                               </h3>
                               <p className="text-xs text-primary-dark/80 dark:text-dark-text-secondary">
@@ -938,7 +922,7 @@ export default function PedidosPage() {
                                   </span>
                                 </p>
                               )}
-                              <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-primary-dark dark:text-dark-text-secondary">
                                 {telefonoWa ? (
                                   <a
                                     href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
@@ -963,31 +947,31 @@ export default function PedidosPage() {
                               </div>
                             </div>
                           </div>
-                          <div className="flex flex-col items-end gap-2 min-w-[160px]">
-                            <div className="flex items-center gap-2">
+                          <div className="flex flex-col items-end gap-1.5 min-w-[140px]">
+                            <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => setEditingPedido(pedido)}
-                                className="p-2 rounded-full border border-primary/40 text-primary-dark hover:bg-primary-light/60 transition-colors dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover"
+                                className="p-1.5 rounded-full border border-primary/40 text-primary-dark hover:bg-primary-light/60 transition-colors dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover"
                                 title="Editar pedido"
                                 aria-label="Editar pedido"
                               >
-                                <Edit className="w-4 h-4" />
+                                <Edit className="w-3.5 h-3.5" />
                               </button>
                               {isAdmin && (
                                 <button
                                   type="button"
                                   onClick={() => handleDelete(pedido.id)}
-                                  className="p-2 rounded-full border border-red-300 text-red-600 hover:bg-red-50 transition-colors dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
+                                  className="p-1.5 rounded-full border border-red-300 text-red-600 hover:bg-red-50 transition-colors dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
                                   title="Eliminar pedido"
                                   aria-label="Eliminar pedido"
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               )}
                             </div>
                             <span
-                              className={`px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 ${getEstadoBadgeClass(
+                              className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${getEstadoBadgeClass(
                                 pedido.estado
                               )}`}
                             >
@@ -997,10 +981,10 @@ export default function PedidosPage() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div>
-                            <div className="flex items-center justify-between mb-2">
-                              <h4 className="font-semibold text-primary-dark dark:text-primary-dark-light">
+                            <div className="flex items-center justify-between mb-1.5">
+                              <h4 className="text-sm font-semibold text-primary-dark dark:text-primary-dark-light">
                                 Sandwiches
                               </h4>
                               {(() => {
@@ -1012,7 +996,7 @@ export default function PedidosPage() {
                                 
                                 if (totalSandwiches > 0) {
                                   return (
-                                    <div className="flex items-center gap-1 text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded-full font-medium">
+                                    <div className="flex items-center gap-1 text-xs bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full font-medium">
                                       <Box className="w-3 h-3" />
                                       <span>{cajasNecesarias} {cajasNecesarias === 1 ? 'caja' : 'cajas'}</span>
                                     </div>
@@ -1021,23 +1005,23 @@ export default function PedidosPage() {
                                 return null;
                               })()}
                             </div>
-                            <div className="space-y-2">
+                            <div className="space-y-1.5">
                               {pedido.sandwiches?.map((sandwich) => (
                                 <div
                                   key={sandwich.id}
-                                  className="text-sm border-l-2 border-primary pl-2"
+                                  className="text-xs border-l-2 border-primary pl-2"
                                 >
                                   <div className="font-semibold text-primary-dark dark:text-primary-dark-light">
                                     {sandwich.cantidad}x {sandwich.variedad ?? 'Sandwich'}
                                   </div>
-                                  <div className="text-xs text-primary-dark dark:text-primary-dark-light">
+                                  <div className="text-xs text-primary-dark/70 dark:text-primary-dark-light/70">
                                     <span className="font-medium">Pan:</span>{' '}
                                     {sandwich.tipo_pan || 'No especificado'}
                                   </div>
                                 </div>
                               ))}
                               {(!pedido.sandwiches || pedido.sandwiches.length === 0) && (
-                                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                                <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
                                   Sin ítems cargados.
                                 </p>
                               )}
@@ -1045,8 +1029,8 @@ export default function PedidosPage() {
                           </div>
 
                           <div>
-                            <h4 className="font-semibold text-primary-dark mb-2">Pagos</h4>
-                            <div className="text-sm text-primary-dark dark:text-primary-dark-light space-y-1">
+                            <h4 className="text-sm font-semibold text-primary-dark mb-1.5">Pagos</h4>
+                            <div className="text-xs text-primary-dark dark:text-primary-dark-light space-y-0.5">
                               <p>Total: {formatCurrency(Number(pedido.precio_total ?? 0))}</p>
                               <p>
                                 Seña: {formatCurrency(Number(pedido.sena ?? 0))}{' '}
@@ -1079,12 +1063,12 @@ export default function PedidosPage() {
                           </div>
                         </div>
 
-                        <div className="mt-4 flex flex-wrap justify-end gap-3">
+                        <div className="mt-3 flex flex-wrap justify-end gap-2">
                           {estaListo && (
                             <button
                               type="button"
                               onClick={() => handleToggleEspera(pedido)}
-                              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+                              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${
                                 pedido.en_espera
                                   ? 'bg-orange-600 text-white hover:bg-orange-700'
                                   : 'bg-orange-100 text-orange-800 hover:bg-orange-200 border border-orange-300'
@@ -1095,15 +1079,17 @@ export default function PedidosPage() {
                               {pedido.en_espera ? 'En espera' : 'Lista de espera'}
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => dynamicAction.action?.()}
-                            disabled={dynamicAction.disabled}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${dynamicAction.className}`}
-                          >
-                            <dynamicAction.icon className="w-4 h-4" />
-                            {dynamicAction.label}
-                          </button>
+                          {!estaEntregado && dynamicAction.action && (
+                            <button
+                              type="button"
+                              onClick={() => dynamicAction.action?.()}
+                              disabled={dynamicAction.disabled}
+                              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${dynamicAction.className}`}
+                            >
+                              <dynamicAction.icon className="w-4 h-4" />
+                              {dynamicAction.label}
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
