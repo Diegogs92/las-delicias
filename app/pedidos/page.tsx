@@ -924,7 +924,7 @@ export default function PedidosPage() {
                                 )}
                                 <span className="flex items-center gap-1">
                                   <Calendar className="w-4 h-4" />
-                                  {formatDate(pedido.fecha_retiro)}
+                                  {formatDate(pedido.fecha_retiro)} - {formatTime(pedido.hora_retiro)}
                                 </span>
                               </div>
                             </div>
@@ -951,10 +951,6 @@ export default function PedidosPage() {
                                   <Trash2 className="w-4 h-4" />
                                 </button>
                               )}
-                            </div>
-                            <div className="flex items-center gap-1 text-sm text-primary-dark dark:text-dark-text-secondary">
-                              <Clock className="w-4 h-4" />
-                              <span>{formatTime(pedido.hora_retiro)}</span>
                             </div>
                             <span
                               className={`px-3 py-1 rounded-full text-sm font-semibold ${getEstadoBadgeClass(

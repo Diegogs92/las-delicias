@@ -176,6 +176,7 @@ const buildPedidoSection = (pedido: Pedido) => {
         </div>
         <p class="pedido-codigo">Pedido ${codigo}</p>
         <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Cliente: ${nombreCliente}</p>
+        <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Retiro: ${fechaRetiro} a las ${horaRetiro}</p>
         <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Total: ${totalSandwiches} sandwiches</p>
         <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Tomó pedido: ${empleadoTomoPedido}</p>
         ${empleadoEntrego ? `<p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Entregó: ${empleadoEntrego}</p>` : ''}
