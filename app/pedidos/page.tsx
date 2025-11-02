@@ -430,7 +430,7 @@ export default function PedidosPage() {
         setPedidoEntregadoEnProgreso(null);
       }
     },
-    [fetchPedidos, showToast]
+    [fetchPedidos, showToast, employeeId]
   );
 
   const handleToggleEspera = useCallback(

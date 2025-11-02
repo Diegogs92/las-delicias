@@ -79,7 +79,7 @@ export default function EmpleadosPage() {
       setLoadingPedidos(true);
       const { data, error } = await supabase
         .from('pedidos')
-        .select('*, empleado:empleados(id, nombre, usuario)')
+        .select('*, empleado_toma_pedido:empleados!empleado_toma_pedido_id(id, nombre, usuario), empleado_entrega_pedido:empleados!empleado_entrega_pedido_id(id, nombre, usuario)')
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -254,7 +254,7 @@ const startEdit = (empleado: Empleado) => {
     const unassignedKey = 'sin-asignar';
 
     pedidos.forEach((pedido) => {
-      const empleadoId = pedido.empleado_id ?? pedido.empleado?.id ?? null;
+      const empleadoId = pedido.empleado_toma_pedido_id ?? pedido.empleado_toma_pedido?.id ?? null;
       const key = empleadoId ?? unassignedKey;
 
       if (!statsMap.has(key)) {
@@ -263,7 +263,7 @@ const startEdit = (empleado: Empleado) => {
           nombre:
             key === unassignedKey
               ? 'Sin asignar'
-              : pedido.empleado?.nombre ?? 'Empleado desconocido',
+              : pedido.empleado_toma_pedido?.nombre ?? 'Empleado desconocido',
           pedidosAsignados: 0,
           pedidosEntregados: 0,
           pedidosPendientes: 0,
