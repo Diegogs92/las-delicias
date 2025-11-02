@@ -2,6 +2,7 @@
 
 import { useAuth } from '@/contexts/AuthContext';
 import LoginForm from './LoginForm';
+import ListaEsperaGlobal from './ListaEsperaGlobal';
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -10,5 +11,10 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     return <LoginForm />;
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <ListaEsperaGlobal />
+    </>
+  );
 }

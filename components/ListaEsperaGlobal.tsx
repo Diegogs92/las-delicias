@@ -74,28 +74,6 @@ export default function ListaEsperaGlobal() {
     }
   };
 
-  const handleCancelarEspera = async (pedido: Pedido) => {
-    try {
-      const { error } = await (supabase as any)
-        .from('pedidos')
-        .update({ en_espera: false })
-        .eq('id', pedido.id);
-
-      if (error) throw error;
-
-      showToast('Cliente quitado de lista de espera.', 'success');
-      await fetchPedidosEnEspera();
-      
-      // Cerrar modal si ya no hay pedidos en espera
-      if (pedidosEnEspera.length <= 1) {
-        setShowModal(false);
-      }
-    } catch (err) {
-      console.error('Error actualizando estado de espera:', err);
-      showToast('No pudimos actualizar el estado de espera.', 'error');
-    }
-  };
-
   const formatTime = (timeString?: string | null) => {
     if (!timeString) return 'Sin horario';
     return timeString.substring(0, 5);
@@ -195,21 +173,14 @@ export default function ListaEsperaGlobal() {
                           </div>
                         </div>
                       </div>
-                      <div className="mt-3 flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleCancelarEspera(pedido)}
-                          className="text-xs bg-gray-500 text-white px-3 py-1 rounded-full hover:bg-gray-600 transition-colors"
-                        >
-                          Cancelar espera
-                        </button>
+                      <div className="mt-3 flex justify-end">
                         <button
                           type="button"
                           onClick={() => handleMarcarEntregado(pedido)}
-                          className="text-xs bg-green-600 text-white px-3 py-1 rounded-full hover:bg-green-700 transition-colors flex items-center gap-1"
+                          className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-semibold"
                         >
-                          <CheckCircle className="w-3 h-3" />
-                          Entregar
+                          <CheckCircle className="w-4 h-4" />
+                          Entregar pedido
                         </button>
                       </div>
                     </div>
