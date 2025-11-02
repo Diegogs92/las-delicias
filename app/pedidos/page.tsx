@@ -1014,14 +1014,6 @@ export default function PedidosPage() {
                           </div>
 
                           <div>
-                            <h4 className="font-semibold text-primary-dark mb-2">Retiro</h4>
-                            <div className="text-sm text-primary-dark dark:text-primary-dark-light space-y-1">
-                              <p>{formatDate(pedido.fecha_retiro)}</p>
-                              <p>{formatTime(pedido.hora_retiro)}</p>
-                            </div>
-                          </div>
-
-                          <div>
                             <h4 className="font-semibold text-primary-dark mb-2">Pagos</h4>
                             <div className="text-sm text-primary-dark dark:text-primary-dark-light space-y-1">
                               <p>Total: {formatCurrency(Number(pedido.precio_total ?? 0))}</p>
