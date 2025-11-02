@@ -1140,7 +1140,8 @@ export default function PedidosPage() {
         <button
           type="button"
           onClick={() => setShowListaEspera(true)}
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-orange-600 text-white px-5 py-3 rounded-full shadow-lg hover:bg-orange-700 transition-all duration-300 hover:scale-110 font-semibold"
+          className="fixed bottom-6 right-6 z-[100] flex items-center gap-2 bg-orange-600 text-white px-5 py-3 rounded-full shadow-2xl hover:bg-orange-700 transition-all duration-300 hover:scale-110 font-semibold animate-pulse"
+          style={{ position: 'fixed' }}
           title="Ver lista de espera"
         >
           <Timer className="w-5 h-5" />
