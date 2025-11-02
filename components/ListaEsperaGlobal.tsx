@@ -1,0 +1,225 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Timer, X, Clock, Box, CheckCircle } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import type { Pedido } from '@/types/database';
+import { formatCurrency } from '@/lib/format';
+import { useToast } from '@/hooks/useToast';
+import { normalizeEstado } from '@/lib/pedidos/utils';
+
+export default function ListaEsperaGlobal() {
+  const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
+  const [showModal, setShowModal] = useState(false);
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    void fetchPedidosEnEspera();
+
+    // Actualizar cada 30 segundos
+    const interval = setInterval(() => {
+      void fetchPedidosEnEspera();
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchPedidosEnEspera = async () => {
+    try {
+      const { data: pedidos, error: pedidosError } = await supabase
+        .from('pedidos')
+        .select('*, cliente:clientes(*), sandwiches(*)')
+        .eq('en_espera', true)
+        .order('fecha_retiro', { ascending: true });
+
+      if (pedidosError) throw pedidosError;
+
+      setPedidosEnEspera(pedidos as Pedido[]);
+    } catch (err) {
+      console.error('Error fetching pedidos en espera:', err);
+    }
+  };
+
+  const handleMarcarEntregado = async (pedido: Pedido) => {
+    const estadoActual = normalizeEstado(pedido.estado);
+
+    if (!pedido.saldo_restante_pagado) {
+      showToast('El saldo debe estar pagado antes de marcar como entregado.', 'error');
+      return;
+    }
+
+    if (estadoActual === 'entregado') {
+      showToast('Este pedido ya fue entregado.', 'info');
+      return;
+    }
+
+    try {
+      const { error } = await (supabase as any)
+        .from('pedidos')
+        .update({ estado: 'Entregado', en_espera: false })
+        .eq('id', pedido.id);
+
+      if (error) throw error;
+
+      showToast('Pedido marcado como entregado.', 'success');
+      await fetchPedidosEnEspera();
+      
+      // Cerrar modal si ya no hay pedidos en espera
+      if (pedidosEnEspera.length <= 1) {
+        setShowModal(false);
+      }
+    } catch (err) {
+      console.error('Error actualizando pedido:', err);
+      showToast('No pudimos marcar el pedido como entregado.', 'error');
+    }
+  };
+
+  const handleCancelarEspera = async (pedido: Pedido) => {
+    try {
+      const { error } = await (supabase as any)
+        .from('pedidos')
+        .update({ en_espera: false })
+        .eq('id', pedido.id);
+
+      if (error) throw error;
+
+      showToast('Cliente quitado de lista de espera.', 'success');
+      await fetchPedidosEnEspera();
+      
+      // Cerrar modal si ya no hay pedidos en espera
+      if (pedidosEnEspera.length <= 1) {
+        setShowModal(false);
+      }
+    } catch (err) {
+      console.error('Error actualizando estado de espera:', err);
+      showToast('No pudimos actualizar el estado de espera.', 'error');
+    }
+  };
+
+  const formatTime = (timeString?: string | null) => {
+    if (!timeString) return 'Sin horario';
+    return timeString.substring(0, 5);
+  };
+
+  if (pedidosEnEspera.length === 0) return null;
+
+  return (
+    <>
+      {/* Botón flotante */}
+      <button
+        type="button"
+        onClick={() => setShowModal(true)}
+        className="fixed bottom-6 right-6 z-[9999] flex items-center gap-2 bg-orange-600 text-white px-5 py-3 rounded-full shadow-2xl hover:bg-orange-700 transition-all duration-300 hover:scale-110 font-semibold animate-pulse"
+        style={{ position: 'fixed' }}
+        title="Ver lista de espera"
+      >
+        <Timer className="w-5 h-5" />
+        <span>{pedidosEnEspera.length}</span>
+      </button>
+
+      {/* Modal */}
+      {showModal && (
+        <div className="fixed inset-0 z-[10000] flex min-h-screen items-center justify-center bg-black/60 px-4 py-6">
+          <div className="w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-dark-card">
+            <div className="sticky top-0 flex items-center justify-between bg-orange-600 px-6 py-4 text-white">
+              <div className="flex items-center gap-3">
+                <Timer className="w-6 h-6" />
+                <h2 className="text-xl font-bold">Lista de Espera ({pedidosEnEspera.length})</h2>
+              </div>
+              <button
+                onClick={() => setShowModal(false)}
+                className="p-1 transition-colors hover:text-gray-200"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="overflow-y-auto max-h-[calc(90vh-80px)] p-6">
+              <div className="space-y-4">
+                {pedidosEnEspera.map((pedido) => {
+                  const totalSandwiches = pedido.sandwiches?.reduce(
+                    (sum, s) => sum + Number(s.cantidad ?? 0),
+                    0
+                  ) ?? 0;
+                  const cajasNecesarias = Math.ceil(totalSandwiches / 50);
+
+                  return (
+                    <div
+                      key={pedido.id}
+                      className="border border-orange-200 rounded-lg p-4 bg-orange-50 dark:bg-dark-hover dark:border-orange-400/30"
+                    >
+                      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div>
+                          <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
+                            Cliente
+                          </h4>
+                          <p className="text-sm font-bold text-primary-dark dark:text-white">
+                            {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
+                          </p>
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
+                            Pedido #
+                          </h4>
+                          <p className="text-sm font-bold text-primary-dark dark:text-white">
+                            {pedido.codigo || 'Sin código'}
+                          </p>
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
+                            Hora retiro
+                          </h4>
+                          <p className="text-sm font-bold text-primary-dark dark:text-white flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {formatTime(pedido.hora_retiro)}
+                          </p>
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
+                            Sandwiches
+                          </h4>
+                          <div className="space-y-1">
+                            {pedido.sandwiches?.map((sandwich) => (
+                              <p key={sandwich.id} className="text-xs text-primary-dark dark:text-dark-text-secondary">
+                                {sandwich.cantidad}x {sandwich.variedad}
+                              </p>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
+                            Cajas
+                          </h4>
+                          <div className="flex items-center gap-1 text-sm bg-amber-100 text-amber-800 px-2 py-1 rounded-full font-medium w-fit">
+                            <Box className="w-3 h-3" />
+                            <span>{cajasNecesarias} {cajasNecesarias === 1 ? 'caja' : 'cajas'}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCancelarEspera(pedido)}
+                          className="text-xs bg-gray-500 text-white px-3 py-1 rounded-full hover:bg-gray-600 transition-colors"
+                        >
+                          Cancelar espera
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMarcarEntregado(pedido)}
+                          className="text-xs bg-green-600 text-white px-3 py-1 rounded-full hover:bg-green-700 transition-colors flex items-center gap-1"
+                        >
+                          <CheckCircle className="w-3 h-3" />
+                          Entregar
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
