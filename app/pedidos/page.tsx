@@ -171,7 +171,7 @@ export default function PedidosPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletingPedidoId, setDeletingPedidoId] = useState<string | null>(null);
   const { showToast, ToastContainer } = useToast();
-  const { isAdmin } = useAuth();
+  const { isAdmin, employeeId } = useAuth();
 
   useLockBodyScroll(Boolean(editingPedido));
 
@@ -180,7 +180,11 @@ export default function PedidosPage() {
       setLoading(true);
       const { data: pedidosData, error } = await supabase
         .from('pedidos')
-        .select('*, empleado:empleados(id, nombre, usuario)')
+        .select(`
+          *,
+          empleado_toma_pedido:empleados!empleado_toma_pedido_id(id, nombre, usuario),
+          empleado_entrega_pedido:empleados!empleado_entrega_pedido_id(id, nombre, usuario)
+        `)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -409,7 +413,10 @@ export default function PedidosPage() {
         setPedidoEntregadoEnProgreso(pedido.id);
         const { error } = await (supabase as any)
           .from('pedidos')
-          .update({ estado: 'Entregado' })
+          .update({ 
+            estado: 'Entregado',
+            empleado_entrega_pedido_id: employeeId,
+          })
           .eq('id', pedido.id);
 
         if (error) throw error;
@@ -884,11 +891,19 @@ export default function PedidosPage() {
                                 </span>
                               </p>
                               <p className="text-xs text-primary-dark/80 dark:text-dark-text-secondary">
-                                Asignado a:{' '}
+                                Tomó pedido:{' '}
                                 <span className="font-semibold">
-                                  {pedido.empleado?.nombre ?? 'Sin asignar'}
+                                  {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
                                 </span>
                               </p>
+                              {pedido.empleado_entrega_pedido && (
+                                <p className="text-xs text-primary-dark/80 dark:text-dark-text-secondary">
+                                  Entregó:{' '}
+                                  <span className="font-semibold">
+                                    {pedido.empleado_entrega_pedido.nombre}
+                                  </span>
+                                </p>
+                              )}
                               <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
                                 {telefonoWa ? (
                                   <a

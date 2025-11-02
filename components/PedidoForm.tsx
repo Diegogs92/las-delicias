@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/useToast';
 import { formatCurrency, toTitleCase } from '@/lib/format';
 import { VARIEDADES, PRECIO_VARIEDAD, VariedadNombre } from '@/lib/variedades';
 import type { Cliente, MedioPago, Pedido, TipoPan, Database, Sandwich } from '@/types/database';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface PedidoFormProps {
   pedido?: Pedido | null;
@@ -115,6 +116,7 @@ const sumarDias = (fecha: string, dias: number) => {
 
 export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormProps) {
   const { showToast, ToastContainer } = useToast();
+  const { employeeId } = useAuth();
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [selectedClienteId, setSelectedClienteId] = useState('');
   const [showNewClienteForm, setShowNewClienteForm] = useState(false);
@@ -611,6 +613,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
             medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
             fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
             estado,
+            empleado_toma_pedido_id: employeeId,
           })
           .select()
           .single();

@@ -63,12 +63,14 @@ export interface Pedido {
   fecha_pago_saldo?: string;
   estado: 'Señado' | 'En preparación' | 'Listo para entregar' | 'Entregado';
   en_espera?: boolean;
-  empleado_id?: string | null;
+  empleado_toma_pedido_id?: string | null;
+  empleado_entrega_pedido_id?: string | null;
   created_at: string;
   updated_at: string;
   cliente?: Cliente;
   sandwiches?: Sandwich[];
-  empleado?: EmpleadoSummary | null;
+  empleado_toma_pedido?: EmpleadoSummary | null;
+  empleado_entrega_pedido?: EmpleadoSummary | null;
 }
 
 export interface Database {
@@ -86,8 +88,8 @@ export interface Database {
       };
       pedidos: {
         Row: Pedido;
-        Insert: Omit<Pedido, 'id' | 'created_at' | 'updated_at' | 'cliente' | 'sandwiches' | 'empleado'>;
-        Update: Partial<Omit<Pedido, 'id' | 'created_at' | 'updated_at' | 'cliente' | 'sandwiches' | 'empleado'>>;
+        Insert: Omit<Pedido, 'id' | 'created_at' | 'updated_at' | 'cliente' | 'sandwiches' | 'empleado_toma_pedido' | 'empleado_entrega_pedido'>;
+        Update: Partial<Omit<Pedido, 'id' | 'created_at' | 'updated_at' | 'cliente' | 'sandwiches' | 'empleado_toma_pedido' | 'empleado_entrega_pedido'>>;
       };
       sandwiches: {
         Row: Sandwich;
