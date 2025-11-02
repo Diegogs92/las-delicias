@@ -48,7 +48,7 @@ export default function ListaEsperaGlobal() {
     }
   };
 
-  const handleMarcarEntregado = async (pedido: Pedido) => {
+  const handleMarcarEntregado = (pedido: Pedido) => {
     const estadoActual = normalizeEstado(pedido.estado);
 
     if (estadoActual === 'entregado') {
@@ -56,14 +56,26 @@ export default function ListaEsperaGlobal() {
       return;
     }
 
-    // Si no está pagado o no está listo, abrir el formulario
+    // Si no está pagado o no está listo, abrir el formulario para completar
     if (!pedido.saldo_restante_pagado || estadoActual !== 'listo para entregar') {
       setEditingPedido(pedido);
       setShowModal(false);
       return;
     }
 
-    // Si está todo listo, marcar como entregado directamente
+    // Si está todo listo, confirmar entrega
+    const codigoPedido = pedido.codigo || `#${pedido.id}`;
+    const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
+    
+    if (!confirm(`¿Confirmar entrega del pedido ${codigoPedido} (${nombreCliente})?`)) {
+      return;
+    }
+
+    // Marcar como entregado
+    entregarPedido(pedido);
+  };
+
+  const entregarPedido = async (pedido: Pedido) => {
     try {
       const { error } = await (supabase as any)
         .from('pedidos')
