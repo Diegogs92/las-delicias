@@ -37,7 +37,7 @@ function calcularResumen(pedidos: any[]): ResumenPedidos {
   const pedidosTotales = pedidos.length;
   const entregados = pedidos.filter((p: any) => p.estado === 'Entregado').length;
   const pendientes = pedidosTotales - entregados;
-  const enEspera = pedidos.filter((p: any) => p.en_espera === true).length;
+  const enEspera = pedidos.filter((p: any) => p.en_espera === true && p.estado !== 'Entregado').length;
   const totalSandwiches = pedidos.reduce((sum: number, p: any) => {
     const sandwiches = Array.isArray(p.sandwiches) ? p.sandwiches : [];
     return sum + sandwiches.reduce((s: number, sandwich: any) => s + Number(sandwich.cantidad ?? 0), 0);
