@@ -125,12 +125,12 @@ export default function ListaEsperaGlobal() {
       <button
         type="button"
         onClick={() => setShowModal(true)}
-        className="fixed bottom-6 right-6 z-[9999] flex items-center gap-2 bg-orange-600 text-white px-5 py-3 rounded-full shadow-2xl hover:bg-orange-700 transition-all duration-300 hover:scale-110 font-semibold animate-pulse"
-        style={{ position: 'fixed' }}
+        className="fixed bottom-6 right-6 z-[9999] flex items-center gap-2 bg-orange-600 text-white px-6 py-3 rounded-full shadow-2xl hover:bg-orange-700 transition-all duration-300 hover:scale-105 font-semibold animate-pulse"
+        style={{ position: 'sticky' }}
         title="Ver lista de espera"
       >
         <Timer className="w-5 h-5" />
-        <span>{pedidosEnEspera.length}</span>
+        <span className="whitespace-nowrap">Lista de espera ({pedidosEnEspera.length})</span>
       </button>
 
       {/* Modal */}
