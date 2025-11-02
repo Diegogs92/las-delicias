@@ -8,12 +8,17 @@ import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado } from '@/lib/pedidos/utils';
 import { useAuth } from '@/contexts/AuthContext';
+import PedidoForm from '@/components/PedidoForm';
+import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 
 export default function ListaEsperaGlobal() {
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
   const [showModal, setShowModal] = useState(false);
+  const [editingPedido, setEditingPedido] = useState<Pedido | null>(null);
   const { showToast, ToastContainer } = useToast();
   const { employeeId, userName } = useAuth();
+
+  useLockBodyScroll(showModal || !!editingPedido);
 
   useEffect(() => {
     void fetchPedidosEnEspera();
@@ -51,11 +56,14 @@ export default function ListaEsperaGlobal() {
       return;
     }
 
-    if (!pedido.saldo_restante_pagado) {
-      showToast('El saldo debe estar pagado antes de marcar como entregado.', 'error');
+    // Si no está pagado o no está listo, abrir el formulario
+    if (!pedido.saldo_restante_pagado || estadoActual !== 'listo para entregar') {
+      setEditingPedido(pedido);
+      setShowModal(false);
       return;
     }
 
+    // Si está todo listo, marcar como entregado directamente
     try {
       const { error } = await (supabase as any)
         .from('pedidos')
@@ -213,6 +221,35 @@ export default function ListaEsperaGlobal() {
           </div>
         </div>
       )}
+
+      {/* Modal de edición */}
+      {editingPedido && (
+        <div className="fixed inset-0 z-[110] flex min-h-screen items-center justify-center bg-black/50 px-4 py-6">
+          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-dark-card">
+            <div className="sticky top-0 flex items-center justify-between bg-primary px-6 py-4 text-white dark:bg-dark-accent z-10">
+              <h2 className="text-xl font-bold">Editar Pedido</h2>
+              <button
+                onClick={() => setEditingPedido(null)}
+                className="p-1 transition-colors hover:text-gray-200"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="p-6">
+              <PedidoForm
+                pedido={editingPedido}
+                onSuccess={async () => {
+                  setEditingPedido(null);
+                  await fetchPedidosEnEspera();
+                  showToast('Pedido actualizado correctamente.', 'success');
+                }}
+                onCancel={() => setEditingPedido(null)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       <ToastContainer />
     </>
   );
