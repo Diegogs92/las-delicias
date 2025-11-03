@@ -8,18 +8,16 @@ import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado } from '@/lib/pedidos/utils';
 import { useAuth } from '@/contexts/AuthContext';
-import PedidoForm from '@/components/PedidoForm';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 
 export default function ListaEsperaGlobal() {
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
   const [showModal, setShowModal] = useState(false);
-  const [editingPedido, setEditingPedido] = useState<Pedido | null>(null);
   const [confirmingPedido, setConfirmingPedido] = useState<Pedido | null>(null);
   const { showToast, ToastContainer } = useToast();
   const { employeeId, userName } = useAuth();
 
-  useLockBodyScroll(showModal || !!editingPedido || !!confirmingPedido);
+  useLockBodyScroll(showModal || !!confirmingPedido);
 
   useEffect(() => {
     void fetchPedidosEnEspera();
@@ -71,14 +69,8 @@ export default function ListaEsperaGlobal() {
       return;
     }
 
-    // Si no está pagado o no está listo, abrir el formulario para completar
-    if (!pedido.saldo_restante_pagado || estadoActual !== 'listo para entregar') {
-      setEditingPedido(pedido);
-      setShowModal(false);
-      return;
-    }
-
-    // Si está todo listo, mostrar modal de confirmación
+    // Los pedidos en lista de espera ya están pagados y el cliente espera
+    // Solo mostramos confirmación para entregar
     setConfirmingPedido(pedido);
   };
 
@@ -220,66 +212,24 @@ export default function ListaEsperaGlobal() {
                         </div>
                       </div>
                       
-                      {/* Estado del pedido */}
-                      <div className="mt-3 flex items-center justify-between flex-wrap gap-2">
-                        <div className="flex items-center gap-2">
-                          {!pedido.saldo_restante_pagado && (
-                            <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full font-medium">
-                              ⚠️ Saldo pendiente
-                            </span>
-                          )}
-                          {normalizeEstado(pedido.estado) !== 'listo para entregar' && (
-                            <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full font-medium">
-                              ⏳ {normalizeEstado(pedido.estado) || 'Pendiente'}
-                            </span>
-                          )}
-                        </div>
+                      {/* Botón de acción */}
+                      <div className="mt-3 flex justify-end">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleMarcarEntregado(pedido);
                           }}
-                          className="relative z-10 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-semibold cursor-pointer"
+                          className="relative z-10 bg-green-600 text-white px-6 py-2.5 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-semibold cursor-pointer shadow-md hover:shadow-lg"
                         >
-                          <CheckCircle className="w-4 h-4" />
-                          {!pedido.saldo_restante_pagado || normalizeEstado(pedido.estado) !== 'listo para entregar' 
-                            ? 'Completar y entregar' 
-                            : 'Confirmar entrega'}
+                          <CheckCircle className="w-5 h-5" />
+                          Confirmar entrega
                         </button>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de edición */}
-      {editingPedido && (
-        <div className="fixed inset-0 z-[110] flex min-h-screen items-center justify-center bg-black/50 px-4 py-6">
-          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-dark-card">
-            <div className="sticky top-0 flex items-center justify-between bg-primary px-6 py-4 text-white dark:bg-dark-accent z-10">
-              <h2 className="text-xl font-bold">Editar Pedido</h2>
-              <button
-                onClick={() => setEditingPedido(null)}
-                className="p-1 transition-colors hover:text-gray-200"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-            <div className="p-6">
-              <PedidoForm
-                pedido={editingPedido}
-                onSuccess={async () => {
-                  setEditingPedido(null);
-                  await fetchPedidosEnEspera();
-                  showToast('Pedido actualizado correctamente.', 'success');
-                }}
-                onCancel={() => setEditingPedido(null)}
-              />
             </div>
           </div>
         </div>
