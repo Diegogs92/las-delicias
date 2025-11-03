@@ -219,7 +219,21 @@ export default function ListaEsperaGlobal() {
                           </div>
                         </div>
                       </div>
-                      <div className="mt-3 flex justify-end">
+                      
+                      {/* Estado del pedido */}
+                      <div className="mt-3 flex items-center justify-between flex-wrap gap-2">
+                        <div className="flex items-center gap-2">
+                          {!pedido.saldo_restante_pagado && (
+                            <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full font-medium">
+                              ⚠️ Saldo pendiente
+                            </span>
+                          )}
+                          {normalizeEstado(pedido.estado) !== 'listo para entregar' && (
+                            <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full font-medium">
+                              ⏳ {normalizeEstado(pedido.estado) || 'Pendiente'}
+                            </span>
+                          )}
+                        </div>
                         <button
                           type="button"
                           onClick={(e) => {
@@ -229,7 +243,9 @@ export default function ListaEsperaGlobal() {
                           className="relative z-10 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-semibold cursor-pointer"
                         >
                           <CheckCircle className="w-4 h-4" />
-                          Entregar pedido
+                          {!pedido.saldo_restante_pagado || normalizeEstado(pedido.estado) !== 'listo para entregar' 
+                            ? 'Completar y entregar' 
+                            : 'Confirmar entrega'}
                         </button>
                       </div>
                     </div>

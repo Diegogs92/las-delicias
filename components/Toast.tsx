@@ -19,44 +19,13 @@ export default function Toast({ message, type, onClose, duration = 3000 }: Toast
     // Animación de entrada
     setTimeout(() => setIsVisible(true), 10);
 
-    // Reproducir sonido según tipo
-    if (typeof window !== 'undefined') {
-      try {
-        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-        const oscillator = audioContext.createOscillator();
-        const gainNode = audioContext.createGain();
-
-        oscillator.connect(gainNode);
-        gainNode.connect(audioContext.destination);
-
-        gainNode.gain.value = 0.1; // Volumen bajo
-
-        // Frecuencias diferentes según tipo
-        if (type === 'success') {
-          oscillator.frequency.value = 800;
-          setTimeout(() => {
-            oscillator.frequency.value = 1000;
-          }, 50);
-        } else if (type === 'error') {
-          oscillator.frequency.value = 400;
-        } else {
-          oscillator.frequency.value = 600;
-        }
-
-        oscillator.start();
-        setTimeout(() => oscillator.stop(), 100);
-      } catch (error) {
-        // Silenciar errores de audio
-      }
-    }
-
     const timer = setTimeout(() => {
       setIsVisible(false);
       setTimeout(onClose, 300); // Esperar a que termine la animación
     }, duration);
 
     return () => clearTimeout(timer);
-  }, [duration, onClose, type]);
+  }, [duration, onClose]);
 
   const getIcon = () => {
     switch (type) {
