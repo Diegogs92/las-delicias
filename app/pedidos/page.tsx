@@ -197,6 +197,7 @@ export default function PedidosPage() {
   const [deletingPedidoId, setDeletingPedidoId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(20);
+  const [showReadyModal, setShowReadyModal] = useState<Pedido | null>(null);
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, employeeId, userName } = useAuth();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -413,6 +414,13 @@ export default function PedidosPage() {
         return;
       }
 
+      // Si está completamente pagado, mostrar modal con opciones
+      if (pedido.saldo_restante_pagado) {
+        setShowReadyModal(pedido);
+        return;
+      }
+
+      // Si no está pagado, solo actualizar estado a listo
       try {
         setPedidoListoEnProgreso(pedido.id);
         const { error } = await (supabase as any)
@@ -516,6 +524,48 @@ export default function PedidosPage() {
       }
     },
     [fetchPedidos, showToast]
+  );
+
+  const handleEntregarAhora = useCallback(
+    async () => {
+      if (!showReadyModal) return;
+      
+      setShowReadyModal(null);
+      await handleMarcarEntregado(showReadyModal);
+    },
+    [showReadyModal, handleMarcarEntregado]
+  );
+
+  const handlePonerEnEspera = useCallback(
+    async () => {
+      if (!showReadyModal) return;
+      
+      const pedido = showReadyModal;
+      setShowReadyModal(null);
+      
+      try {
+        setPedidoListoEnProgreso(pedido.id);
+        const { error } = await (supabase as any)
+          .from('pedidos')
+          .update({ 
+            estado: 'Listo para entregar',
+            en_espera: true
+          })
+          .eq('id', pedido.id);
+
+        if (error) throw error;
+
+        const codigoPedido = pedido.codigo || 'Sin código';
+        showToast(`Pedido ${codigoPedido} listo y en lista de espera.`, 'success');
+        await fetchPedidos();
+      } catch (err) {
+        console.error('Error actualizando pedido:', err);
+        showToast('No pudimos actualizar el pedido.', 'error');
+      } finally {
+        setPedidoListoEnProgreso(null);
+      }
+    },
+    [showReadyModal, fetchPedidos, showToast]
   );
 
   const handleDelete = (id: string) => {
@@ -1131,6 +1181,49 @@ export default function PedidosPage() {
                   onSuccess={handlePedidoActualizado}
                   onCancel={handleCloseModal}
                 />
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {showReadyModal && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[110] flex min-h-screen items-center justify-center bg-black/50 px-4">
+            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+              <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">
+                Pedido listo para entregar
+              </h3>
+              <p className="mb-2 text-sm font-semibold text-primary-dark dark:text-white">
+                {showReadyModal.codigo || 'Sin código'} - {showReadyModal.cliente?.apellido_nombre || 'Cliente'}
+              </p>
+              <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                El pedido está completamente pagado. ¿El cliente lo retira ahora o está esperando?
+              </p>
+              <div className="flex flex-col gap-3">
+                <button
+                  type="button"
+                  onClick={handleEntregarAhora}
+                  className="flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-3 text-white transition-colors hover:bg-green-700 font-semibold"
+                >
+                  <CheckCircle className="w-5 h-5" />
+                  Entregar ahora
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePonerEnEspera}
+                  className="flex items-center justify-center gap-2 rounded-lg bg-orange-600 px-4 py-3 text-white transition-colors hover:bg-orange-700 font-semibold"
+                >
+                  <Clock className="w-5 h-5" />
+                  Cliente en espera
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReadyModal(null)}
+                  className="btn-secondary"
+                >
+                  Cancelar
+                </button>
               </div>
             </div>
           </div>
