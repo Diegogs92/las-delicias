@@ -8,6 +8,7 @@ import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 import ContadorSandwiches from '@/components/ContadorSandwiches';
 import ResumenCaja from '@/components/ResumenCaja';
+import SkeletonLoader from '@/components/SkeletonLoader';
 
 interface ResumenPedidos {
   pedidosTotales: number;
@@ -128,7 +129,11 @@ export default function Home() {
           <h2 className="text-2xl font-bold text-primary-dark dark:text-white">Resumen del día</h2>
         </div>
         {loadingDia ? (
-          <p className="text-primary-dark dark:text-dark-text-secondary">Cargando resumen...</p>
+          <div className="grid grid-cols-2 md:grid-cols-7 gap-4">
+            {[...Array(7)].map((_, i) => (
+              <SkeletonLoader key={i} type="metric" />
+            ))}
+          </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-7 gap-4">
             <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
@@ -171,7 +176,11 @@ export default function Home() {
             <h2 className="text-2xl font-bold text-primary-dark dark:text-white">Resumen histórico</h2>
           </div>
           {loadingHistorico ? (
-            <p className="text-primary-dark dark:text-dark-text-secondary">Cargando resumen...</p>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              {[...Array(5)].map((_, i) => (
+                <SkeletonLoader key={i} type="metric" />
+              ))}
+            </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">

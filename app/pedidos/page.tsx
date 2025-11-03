@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -34,6 +34,7 @@ import PedidoForm from '@/components/PedidoForm';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
+import EstadosLeyenda from '@/components/EstadosLeyenda';
 
 const MEDIOS_PAGO = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
 
@@ -195,8 +196,11 @@ export default function PedidosPage() {
   const [pedidoEntregadoEnProgreso, setPedidoEntregadoEnProgreso] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletingPedidoId, setDeletingPedidoId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(20);
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, employeeId, userName } = useAuth();
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useLockBodyScroll(Boolean(editingPedido));
 
@@ -248,6 +252,25 @@ export default function PedidosPage() {
   useEffect(() => {
     void fetchPedidos();
   }, [fetchPedidos]);
+
+  // Atajo de teclado para búsqueda (Ctrl+F o /)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ctrl+F o Cmd+F
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+      // Tecla /
+      if (e.key === '/' && !editingPedido && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [editingPedido]);
 
   const applyFilters = useCallback(() => {
     let filtered = [...pedidos];
@@ -645,14 +668,18 @@ export default function PedidosPage() {
 
       <div className="card mb-6">
         <div className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-primary-dark w-5 h-5" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-primary-dark dark:text-dark-text-secondary w-5 h-5" />
           <input
+            ref={searchInputRef}
             type="text"
             placeholder="Buscar por cliente o teléfono..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="input-field pl-12"
+            className="input-field pl-12 pr-16"
           />
+          <kbd className="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-semibold text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded">
+            Ctrl+F
+          </kbd>
         </div>
 
         <div className="flex flex-wrap gap-3 mb-4">
@@ -1161,6 +1188,8 @@ export default function PedidosPage() {
         </span>
       </button>
     )}
+
+    <EstadosLeyenda />
     </>
   );
 }
