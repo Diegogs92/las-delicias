@@ -34,6 +34,8 @@ import PedidoForm from '@/components/PedidoForm';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
+import SkeletonLoader from '@/components/SkeletonLoader';
+import ListaEsperaGlobal from '@/components/ListaEsperaGlobal';
 
 const MEDIOS_PAGO = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
 
@@ -198,6 +200,7 @@ export default function PedidosPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(20);
   const [showReadyModal, setShowReadyModal] = useState<Pedido | null>(null);
+  const [paymentOnlyMode, setPaymentOnlyMode] = useState(false);
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, employeeId, userName } = useAuth();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -452,6 +455,7 @@ export default function PedidosPage() {
           'Registrá el pago del saldo antes de marcarlo como entregado. Abrimos el formulario.',
           'info'
         );
+        setPaymentOnlyMode(true);
         setEditingPedido(pedido);
         return;
       }
@@ -694,10 +698,12 @@ export default function PedidosPage() {
 
   const handleCloseModal = () => {
     setEditingPedido(null);
+    setPaymentOnlyMode(false);
   };
 
   const handlePedidoActualizado = () => {
     setEditingPedido(null);
+    setPaymentOnlyMode(false);
     void fetchPedidos();
   };
 
@@ -1169,7 +1175,9 @@ export default function PedidosPage() {
           <div className="fixed inset-0 z-[100] flex min-h-screen items-center justify-center bg-black/60 px-4 py-6">
             <div className="w-full max-w-4xl max-h-[95vh] overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-dark-card">
               <div className="sticky top-0 flex items-center justify-between rounded-t-xl bg-primary px-4 py-3 text-white">
-                <h2 className="text-lg font-semibold">Editar pedido</h2>
+                <h2 className="text-lg font-semibold">
+                  {paymentOnlyMode ? 'Registrar pago del saldo' : 'Editar pedido'}
+                </h2>
                 <button onClick={handleCloseModal} className="p-1 transition-colors hover:text-gray-200">
                   <X className="w-5 h-5" />
                 </button>
@@ -1180,6 +1188,7 @@ export default function PedidosPage() {
                   pedido={editingPedido}
                   onSuccess={handlePedidoActualizado}
                   onCancel={handleCloseModal}
+                  paymentOnly={paymentOnlyMode}
                 />
               </div>
             </div>
@@ -1281,6 +1290,9 @@ export default function PedidosPage() {
         </span>
       </button>
     )}
+
+    {/* Botón flotante de lista de espera */}
+    <ListaEsperaGlobal />
     </>
   );
 }

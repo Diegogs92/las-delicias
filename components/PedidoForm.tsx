@@ -13,6 +13,7 @@ interface PedidoFormProps {
   pedido?: Pedido | null;
   onSuccess: () => void;
   onCancel: () => void;
+  paymentOnly?: boolean; // Modo solo para registrar pago
 }
 
 interface SandwichInput {
@@ -114,7 +115,7 @@ const sumarDias = (fecha: string, dias: number) => {
   return base.toISOString().slice(0, 10);
 };
 
-export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormProps) {
+export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = false }: PedidoFormProps) {
   const { showToast, ToastContainer } = useToast();
   const { employeeId } = useAuth();
   const [clientes, setClientes] = useState<Cliente[]>([]);
@@ -689,6 +690,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
 
   return (
     <form onSubmit={manejarSubmit} className="space-y-8">
+      {!paymentOnly && (
       <div className="card space-y-4">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Cliente</h2>
@@ -748,7 +750,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
           </div>
         )}
       </div>
+      )}
 
+      {!paymentOnly && (
       <div className="card space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Sandwiches</h2>
@@ -897,6 +901,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
           })}
         </div>
       </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card space-y-4">
@@ -946,6 +951,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
           </div>
         </div>
 
+        {!paymentOnly && (
         <div className="card space-y-4">
           <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Retiro</h2>
 
@@ -985,6 +991,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
             </div>
           </div>
         </div>
+        )}
       </div>
 
       <div className="card space-y-4">
@@ -1034,6 +1041,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
         )}
       </div>
 
+      {!paymentOnly && (
       <div className="card space-y-3">
         <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
         <p className="text-primary-dark dark:text-dark-text">
@@ -1046,6 +1054,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel }: PedidoFormPr
           Saldo: <span className="font-semibold">{formatCurrency(saldoCalculado)}</span>
         </p>
       </div>
+      )}
 
       {/* Advertencia de límite */}
       {!pedido && limiteActivo && verificandoLimite && (
