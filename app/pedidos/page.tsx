@@ -12,6 +12,7 @@ import {
   Clock,
   ClipboardCheck,
   Edit,
+  FileText,
   Filter,
   MessageCircle,
   Phone,
@@ -651,6 +652,17 @@ export default function PedidosPage() {
     setPaymentOnlyMode(false);
   };
 
+  const handleVerPdf = (pedido: Pedido) => {
+    const htmlComanda = buildPedidosPdfHtml([pedido]);
+    const ventanaImpresion = window.open('', '_blank');
+    if (ventanaImpresion) {
+      ventanaImpresion.document.write(htmlComanda);
+      ventanaImpresion.document.close();
+    } else {
+      showToast('No se pudo abrir la ventana para ver el PDF.', 'error');
+    }
+  };
+
   const handlePedidoActualizado = () => {
     setEditingPedido(null);
     setPaymentOnlyMode(false);
@@ -851,6 +863,7 @@ export default function PedidosPage() {
                   const estaEnPreparacion = estadoNormalizado === 'en preparacion';
                   const estaListo = estadoNormalizado === 'listo para entregar';
                   const estaEntregado = estadoNormalizado === 'entregado';
+                  const estaSenado = estadoNormalizado === 'senado';
                   const listoEnProgreso = pedidoListoEnProgreso === pedido.id;
                   const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
                   const dynamicAction = (() => {
@@ -869,11 +882,11 @@ export default function PedidosPage() {
 
                     if (estaEntregado) {
                       return {
-                        label: 'Entregado',
-                        icon: CheckCircle,
-                        action: undefined,
-                        disabled: true,
-                        className: 'bg-green-500 text-white cursor-default',
+                        label: 'Ver PDF',
+                        icon: FileText,
+                        action: () => handleVerPdf(pedido),
+                        disabled: false,
+                        className: 'bg-gray-500 text-white hover:bg-gray-600',
                       };
                     }
 
@@ -890,12 +903,24 @@ export default function PedidosPage() {
                       };
                     }
 
+                    // Si no está señado, significa que ya fue impreso → mostrar Ver PDF
+                    if (!estaSenado) {
+                      return {
+                        label: 'Ver PDF',
+                        icon: FileText,
+                        action: () => handleVerPdf(pedido),
+                        disabled: false,
+                        className: 'bg-gray-500 text-white hover:bg-gray-600',
+                      };
+                    }
+
+                    // Si está señado, no mostrar ningún botón de acción
                     return {
-                      label: 'Listo para entregar',
+                      label: '',
                       icon: ClipboardCheck,
                       action: undefined,
                       disabled: true,
-                      className: 'bg-blue-300 text-white cursor-not-allowed',
+                      className: 'hidden',
                     };
                   })();
 
@@ -1112,7 +1137,7 @@ export default function PedidosPage() {
                               {pedido.en_espera ? 'En espera' : 'Lista de espera'}
                             </button>
                           )}
-                          {!estaEntregado && dynamicAction.action && (
+                          {dynamicAction.action && dynamicAction.label && (
                             <button
                               type="button"
                               onClick={() => dynamicAction.action?.()}
