@@ -51,17 +51,17 @@ export default function Toast({ message, type, onClose, duration = 3000 }: Toast
 
   return (
     <div 
-      className={`fixed top-4 right-4 z-[10000] flex items-center gap-3 px-4 py-3 rounded-lg border-2 shadow-2xl max-w-md transition-all duration-300 ${getStyles()} ${
-        isVisible ? 'translate-x-0 opacity-100 scale-100' : 'translate-x-full opacity-0 scale-95'
+      className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[10000] flex items-center gap-3 px-5 py-4 rounded-lg border-2 shadow-2xl max-w-md transition-all duration-300 ${getStyles()} ${
+        isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
       }`}
       style={{
-        animation: isVisible ? 'toast-bounce 0.5s ease-out' : 'none'
+        animation: isVisible ? 'toast-pop 0.4s ease-out' : 'none'
       }}
     >
       <div className={`${type === 'success' ? 'animate-bounce-once' : ''}`}>
         {getIcon()}
       </div>
-      <p className="flex-1 font-medium">{message}</p>
+      <p className="flex-1 font-medium text-base">{message}</p>
       <button
         onClick={onClose}
         className="hover:opacity-70 transition-opacity"
@@ -70,18 +70,17 @@ export default function Toast({ message, type, onClose, duration = 3000 }: Toast
         <X className="w-5 h-5" />
       </button>
       <style jsx>{`
-        @keyframes toast-bounce {
-          0%, 100% {
-            transform: translateX(0);
-          }
-          10% {
-            transform: translateX(-10px);
-          }
-          30% {
-            transform: translateX(5px);
+        @keyframes toast-pop {
+          0% {
+            transform: translate(-50%, -50%) scale(0.8);
+            opacity: 0;
           }
           50% {
-            transform: translateX(-2px);
+            transform: translate(-50%, -50%) scale(1.05);
+          }
+          100% {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
           }
         }
         @keyframes bounce-once {
