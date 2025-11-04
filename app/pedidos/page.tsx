@@ -27,6 +27,7 @@ import {
   PackageCheck,
   CheckCheck,
   XCircle,
+  ArrowUpDown,
 } from 'lucide-react';
 import { normalizeEstado } from '@/lib/pedidos/utils';
 import { buildPedidosPdfHtml } from '@/lib/pedidos/pdf';
@@ -201,6 +202,9 @@ export default function PedidosPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(20);
   const [paymentOnlyMode, setPaymentOnlyMode] = useState(false);
+  const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
+  const [pedidoParaPagar, setPedidoParaPagar] = useState<Pedido | null>(null);
+  const [ordenamiento, setOrdenamiento] = useState<'fecha' | 'hora' | 'monto' | 'apellido'>('fecha');
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, employeeId, userName } = useAuth();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -274,6 +278,33 @@ export default function PedidosPage() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [editingPedido]);
+
+  // Notificación de pedidos próximos (2 horas)
+  useEffect(() => {
+    if (pedidos.length === 0) return;
+
+    const ahora = new Date();
+    const dosHorasDespues = new Date(ahora.getTime() + 2 * 60 * 60 * 1000);
+
+    const pedidosProximos = pedidos.filter((pedido) => {
+      const estadoNorm = normalizeEstado(pedido.estado);
+      // Solo verificar pedidos en preparación o listos (no entregados ni cancelados)
+      if (estadoNorm === 'entregado' || estadoNorm === 'cancelado') return false;
+
+      const fechaHoraRetiro = new Date(`${pedido.fecha_retiro}T${pedido.hora_retiro}`);
+      
+      // Verificar si está entre ahora y las próximas 2 horas
+      return fechaHoraRetiro >= ahora && fechaHoraRetiro <= dosHorasDespues;
+    });
+
+    if (pedidosProximos.length > 0) {
+      const mensaje = pedidosProximos.length === 1
+        ? `Hay 1 pedido con retiro en las próximas 2 horas`
+        : `Hay ${pedidosProximos.length} pedidos con retiro en las próximas 2 horas`;
+      
+      showToast(mensaje, 'info');
+    }
+  }, [pedidos, showToast]);
 
   const applyFilters = useCallback(() => {
     let filtered = [...pedidos];
@@ -374,13 +405,45 @@ export default function PedidosPage() {
 
     return orderedKeys.map((key) => {
       const entry = grouped.get(key)!;
+      const pedidosOrdenados = [...entry.pedidos];
+      
+      // Aplicar ordenamiento según selección
+      switch (ordenamiento) {
+        case 'fecha':
+          pedidosOrdenados.sort((a, b) => {
+            const dateA = new Date(`${a.fecha_retiro}T${a.hora_retiro}`);
+            const dateB = new Date(`${b.fecha_retiro}T${b.hora_retiro}`);
+            return dateA.getTime() - dateB.getTime();
+          });
+          break;
+        case 'hora':
+          pedidosOrdenados.sort((a, b) => {
+            const timeA = a.hora_retiro || '00:00';
+            const timeB = b.hora_retiro || '00:00';
+            return timeA.localeCompare(timeB);
+          });
+          break;
+        case 'monto':
+          pedidosOrdenados.sort((a, b) => {
+            return Number(b.precio_total ?? 0) - Number(a.precio_total ?? 0);
+          });
+          break;
+        case 'apellido':
+          pedidosOrdenados.sort((a, b) => {
+            const nombreA = a.cliente?.apellido_nombre?.toLowerCase() ?? '';
+            const nombreB = b.cliente?.apellido_nombre?.toLowerCase() ?? '';
+            return nombreA.localeCompare(nombreB);
+          });
+          break;
+      }
+      
       return {
         key,
         label: entry.label,
-        pedidos: ordenarPedidosCronologicamente(entry.pedidos),
+        pedidos: pedidosOrdenados,
       };
     });
-  }, [pedidosSegunEstado]);
+  }, [pedidosSegunEstado, ordenamiento]);
 
   const totales = useMemo(() => {
     const total = filteredPedidos.reduce((sum, p) => sum + Number(p.precio_total ?? 0), 0);
@@ -663,6 +726,25 @@ export default function PedidosPage() {
     }
   };
 
+  const handleSolicitarPagoSaldo = (pedido: Pedido) => {
+    setPedidoParaPagar(pedido);
+    setShowPaymentConfirm(true);
+  };
+
+  const handleConfirmarPago = () => {
+    if (pedidoParaPagar) {
+      setPaymentOnlyMode(true);
+      setEditingPedido(pedidoParaPagar);
+      setShowPaymentConfirm(false);
+      setPedidoParaPagar(null);
+    }
+  };
+
+  const handleCancelarPago = () => {
+    setShowPaymentConfirm(false);
+    setPedidoParaPagar(null);
+  };
+
   const handlePedidoActualizado = () => {
     setEditingPedido(null);
     setPaymentOnlyMode(false);
@@ -689,7 +771,7 @@ export default function PedidosPage() {
           <input
             ref={searchInputRef}
             type="text"
-            placeholder="Buscar por cliente o teléfono..."
+            placeholder="Buscar por cliente, teléfono o código..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="input-field pl-12 pr-16"
@@ -697,6 +779,84 @@ export default function PedidosPage() {
           <kbd className="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-semibold text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded">
             Ctrl+F
           </kbd>
+        </div>
+
+        {/* Contador de resultados */}
+        {searchTerm.trim() && (
+          <div className="mb-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            <span className="font-semibold">{filteredPedidos.length}</span> resultado{filteredPedidos.length !== 1 ? 's' : ''} encontrado{filteredPedidos.length !== 1 ? 's' : ''}
+          </div>
+        )}
+        {/* Filtros rápidos de fecha */}
+        <div className="flex flex-wrap gap-2 mb-4">
+          <span className="text-sm font-medium text-primary-dark dark:text-dark-text-secondary self-center">
+            Filtros rápidos:
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              const hoy = new Date().toISOString().split('T')[0];
+              setFechaDesde(hoy);
+              setFechaHasta(hoy);
+            }}
+            className="px-3 py-1.5 text-sm rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50"
+          >
+            Hoy
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const manana = new Date();
+              manana.setDate(manana.getDate() + 1);
+              const mananaStr = manana.toISOString().split('T')[0];
+              setFechaDesde(mananaStr);
+              setFechaHasta(mananaStr);
+            }}
+            className="px-3 py-1.5 text-sm rounded-lg bg-green-100 text-green-700 hover:bg-green-200 transition-colors dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50"
+          >
+            Mañana
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const hoy = new Date();
+              const finSemana = new Date();
+              finSemana.setDate(hoy.getDate() + 7);
+              setFechaDesde(hoy.toISOString().split('T')[0]);
+              setFechaHasta(finSemana.toISOString().split('T')[0]);
+            }}
+            className="px-3 py-1.5 text-sm rounded-lg bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors dark:bg-purple-900/30 dark:text-purple-400 dark:hover:bg-purple-900/50"
+          >
+            Esta semana
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFechaDesde('');
+              setFechaHasta('');
+            }}
+            className="px-3 py-1.5 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+          >
+            Limpiar fechas
+          </button>
+        </div>
+
+        {/* Ordenamiento */}
+        <div className="flex items-center gap-2 mb-4">
+          <ArrowUpDown className="w-4 h-4 text-primary-dark dark:text-dark-text-secondary" />
+          <span className="text-sm font-medium text-primary-dark dark:text-dark-text-secondary">
+            Ordenar por:
+          </span>
+          <select
+            value={ordenamiento}
+            onChange={(e) => setOrdenamiento(e.target.value as 'fecha' | 'hora' | 'monto' | 'apellido')}
+            className="px-3 py-1.5 text-sm rounded-lg border border-primary/30 bg-white dark:bg-dark-card dark:border-dark-border text-primary-dark dark:text-dark-text hover:border-primary dark:hover:border-primary transition-colors"
+          >
+            <option value="fecha">Fecha de retiro</option>
+            <option value="hora">Hora de retiro</option>
+            <option value="monto">Monto (mayor a menor)</option>
+            <option value="apellido">Apellido cliente</option>
+          </select>
         </div>
 
         <div className="flex flex-wrap gap-3 mb-4">
@@ -1111,10 +1271,7 @@ export default function PedidosPage() {
                           {!pedido.saldo_restante_pagado && (
                             <button
                               type="button"
-                              onClick={() => {
-                                setPaymentOnlyMode(true);
-                                setEditingPedido(pedido);
-                              }}
+                              onClick={() => handleSolicitarPagoSaldo(pedido)}
                               className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors bg-amber-600 text-white hover:bg-amber-700"
                               title="Registrar pago del saldo"
                             >
@@ -1179,6 +1336,65 @@ export default function PedidosPage() {
                   onCancel={handleCloseModal}
                   paymentOnly={paymentOnlyMode}
                 />
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {showPaymentConfirm && pedidoParaPagar && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[110] flex min-h-screen items-center justify-center bg-black/50 px-4">
+            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+              <h3 className="mb-3 text-xl font-bold text-amber-600 dark:text-amber-500">
+                Confirmar pago de saldo
+              </h3>
+              <div className="mb-6 space-y-3">
+                <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                  <span className="font-semibold">Cliente:</span>{' '}
+                  {pedidoParaPagar.cliente?.apellido_nombre || 'Desconocido'}
+                </p>
+                <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
+                  <div className="mb-2 flex justify-between text-sm">
+                    <span className="text-gray-600 dark:text-gray-400">Total del pedido:</span>
+                    <span className="font-semibold">{formatCurrency(Number(pedidoParaPagar.precio_total ?? 0))}</span>
+                  </div>
+                  <div className="mb-2 flex justify-between text-sm">
+                    <span className="text-gray-600 dark:text-gray-400">Seña pagada:</span>
+                    <span className="font-semibold text-green-600">
+                      -{formatCurrency(Number(pedidoParaPagar.sena ?? 0))}
+                    </span>
+                  </div>
+                  <div className="border-t border-gray-300 pt-2 dark:border-gray-600">
+                    <div className="flex justify-between">
+                      <span className="font-bold text-amber-700 dark:text-amber-500">Saldo a pagar:</span>
+                      <span className="text-xl font-bold text-amber-700 dark:text-amber-500">
+                        {formatCurrency(
+                          Math.max(0, Number(pedidoParaPagar.precio_total ?? 0) - Number(pedidoParaPagar.sena ?? 0))
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                  ¿Deseas registrar el pago de este saldo?
+                </p>
+              </div>
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={handleCancelarPago}
+                  className="btn-secondary"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmarPago}
+                  className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-colors hover:bg-amber-700"
+                >
+                  Registrar pago
+                </button>
               </div>
             </div>
           </div>
