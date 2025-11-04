@@ -336,6 +336,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     }
   }, [fechaPagoSena, fechaRetiro]);
 
+  // En modo paymentOnly, marcar automáticamente como pagado y fecha actual
+  useEffect(() => {
+    if (paymentOnly) {
+      setSaldoRestantePagado(true);
+      setFechaPagoSaldo(new Date().toISOString().slice(0, 10));
+    }
+  }, [paymentOnly]);
+
   useEffect(() => {
     setMontoSena((prev) => {
       const totalDisponible = Math.max(Math.round(precioTotal), 0);
@@ -903,6 +911,64 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       </div>
       )}
 
+      {paymentOnly ? (
+        /* Modo solo pago: Vista simplificada */
+        <div className="card space-y-6">
+          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+            Completar pago del pedido
+          </h2>
+
+          {/* Resumen de pagos */}
+          <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between items-center">
+                <span className="text-primary-dark/70 dark:text-dark-text-secondary">Total del pedido:</span>
+                <span className="font-bold text-lg text-primary-dark dark:text-white">
+                  {formatCurrency(precioTotal)}
+                </span>
+              </div>
+              <div className="flex justify-between items-center pt-2 border-t border-blue-200 dark:border-blue-800">
+                <span className="text-primary-dark/70 dark:text-dark-text-secondary">Seña pagada:</span>
+                <span className="font-semibold text-green-600 dark:text-green-400">
+                  - {formatCurrency(Number(pedido?.sena ?? 0))}
+                  {pedido?.medio_pago_sena && (
+                    <span className="text-xs ml-1">({pedido.medio_pago_sena})</span>
+                  )}
+                </span>
+              </div>
+              <div className="flex justify-between items-center pt-3 border-t-2 border-blue-300 dark:border-blue-700">
+                <span className="font-semibold text-primary-dark dark:text-white">Saldo a pagar:</span>
+                <span className="font-bold text-2xl text-red-600 dark:text-red-400">
+                  {formatCurrency(saldoCalculado)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Solo medio de pago */}
+          <div>
+            <label className="label-field">Medio de pago del saldo</label>
+            <select
+              value={medioPagoSaldo}
+              onChange={(event) => setMedioPagoSaldo(event.target.value as MedioPago)}
+              className="input-field"
+              required
+            >
+              <option value="">Seleccionar medio de pago</option>
+              {MEDIOS_PAGO.map((medio) => (
+                <option key={medio} value={medio}>
+                  {medio}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+            La fecha de pago se registrará automáticamente al guardar.
+          </p>
+        </div>
+      ) : (
+      <>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card space-y-4">
           <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Pago de seña</h2>
@@ -1040,6 +1106,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           </div>
         )}
       </div>
+      </>
+      )}
 
       {!paymentOnly && (
       <div className="card space-y-3">
