@@ -199,7 +199,6 @@ export default function PedidosPage() {
   const [deletingPedidoId, setDeletingPedidoId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(20);
-  const [showReadyModal, setShowReadyModal] = useState<Pedido | null>(null);
   const [paymentOnlyMode, setPaymentOnlyMode] = useState(false);
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, employeeId, userName } = useAuth();
@@ -417,13 +416,7 @@ export default function PedidosPage() {
         return;
       }
 
-      // Si está completamente pagado, mostrar modal con opciones
-      if (pedido.saldo_restante_pagado) {
-        setShowReadyModal(pedido);
-        return;
-      }
-
-      // Si no está pagado, solo actualizar estado a listo
+      // Marcar como listo sin validar pago
       try {
         setPedidoListoEnProgreso(pedido.id);
         const { error } = await (supabase as any)
@@ -452,11 +445,9 @@ export default function PedidosPage() {
 
       if (!pedido.saldo_restante_pagado) {
         showToast(
-          'Registrá el pago del saldo antes de marcarlo como entregado. Abrimos el formulario.',
+          'Primero tenés que registrar el pago del saldo. Usá el botón "Pagar saldo".',
           'info'
         );
-        setPaymentOnlyMode(true);
-        setEditingPedido(pedido);
         return;
       }
 
@@ -500,8 +491,9 @@ export default function PedidosPage() {
     async (pedido: Pedido) => {
       const estadoActual = normalizeEstado(pedido.estado);
       
-      if (estadoActual !== 'listo para entregar') {
-        showToast('Solo podés poner en espera pedidos listos para entregar.', 'info');
+      // Permitir marcar en espera desde "En preparación" o "Listo para entregar"
+      if (estadoActual !== 'en preparacion' && estadoActual !== 'listo para entregar') {
+        showToast('Solo podés poner en espera pedidos en preparación o listos.', 'info');
         return;
       }
 
@@ -528,48 +520,6 @@ export default function PedidosPage() {
       }
     },
     [fetchPedidos, showToast]
-  );
-
-  const handleEntregarAhora = useCallback(
-    async () => {
-      if (!showReadyModal) return;
-      
-      setShowReadyModal(null);
-      await handleMarcarEntregado(showReadyModal);
-    },
-    [showReadyModal, handleMarcarEntregado]
-  );
-
-  const handlePonerEnEspera = useCallback(
-    async () => {
-      if (!showReadyModal) return;
-      
-      const pedido = showReadyModal;
-      setShowReadyModal(null);
-      
-      try {
-        setPedidoListoEnProgreso(pedido.id);
-        const { error } = await (supabase as any)
-          .from('pedidos')
-          .update({ 
-            estado: 'Listo para entregar',
-            en_espera: true
-          })
-          .eq('id', pedido.id);
-
-        if (error) throw error;
-
-        const codigoPedido = pedido.codigo || 'Sin código';
-        showToast(`Pedido ${codigoPedido} listo y en lista de espera.`, 'success');
-        await fetchPedidos();
-      } catch (err) {
-        console.error('Error actualizando pedido:', err);
-        showToast('No pudimos actualizar el pedido.', 'error');
-      } finally {
-        setPedidoListoEnProgreso(null);
-      }
-    },
-    [showReadyModal, fetchPedidos, showToast]
   );
 
   const handleDelete = (id: string) => {
@@ -1133,7 +1083,21 @@ export default function PedidosPage() {
                         </div>
 
                         <div className="mt-3 flex flex-wrap justify-end gap-2">
-                          {estaListo && (
+                          {!pedido.saldo_restante_pagado && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPaymentOnlyMode(true);
+                                setEditingPedido(pedido);
+                              }}
+                              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors bg-amber-600 text-white hover:bg-amber-700"
+                              title="Registrar pago del saldo"
+                            >
+                              <DollarSign className="w-4 h-4" />
+                              Pagar saldo
+                            </button>
+                          )}
+                          {(estaEnPreparacion || estaListo) && (
                             <button
                               type="button"
                               onClick={() => handleToggleEspera(pedido)}
@@ -1190,49 +1154,6 @@ export default function PedidosPage() {
                   onCancel={handleCloseModal}
                   paymentOnly={paymentOnlyMode}
                 />
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
-      {showReadyModal && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[110] flex min-h-screen items-center justify-center bg-black/50 px-4">
-            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card">
-              <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">
-                Pedido listo para entregar
-              </h3>
-              <p className="mb-2 text-sm font-semibold text-primary-dark dark:text-white">
-                {showReadyModal.codigo || 'Sin código'} - {showReadyModal.cliente?.apellido_nombre || 'Cliente'}
-              </p>
-              <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                El pedido está completamente pagado. ¿El cliente lo retira ahora o está esperando?
-              </p>
-              <div className="flex flex-col gap-3">
-                <button
-                  type="button"
-                  onClick={handleEntregarAhora}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-3 text-white transition-colors hover:bg-green-700 font-semibold"
-                >
-                  <CheckCircle className="w-5 h-5" />
-                  Entregar ahora
-                </button>
-                <button
-                  type="button"
-                  onClick={handlePonerEnEspera}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-orange-600 px-4 py-3 text-white transition-colors hover:bg-orange-700 font-semibold"
-                >
-                  <Clock className="w-5 h-5" />
-                  Cliente en espera
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowReadyModal(null)}
-                  className="btn-secondary"
-                >
-                  Cancelar
-                </button>
               </div>
             </div>
           </div>

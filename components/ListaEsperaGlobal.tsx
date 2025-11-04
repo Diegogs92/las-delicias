@@ -61,28 +61,26 @@ export default function ListaEsperaGlobal() {
     }
   };
 
-  const handleMarcarEntregado = (pedido: Pedido) => {
+  const handleMarcarListo = (pedido: Pedido) => {
     const estadoActual = normalizeEstado(pedido.estado);
 
-    if (estadoActual === 'entregado') {
-      showToast('Este pedido ya fue entregado.', 'info');
+    if (estadoActual === 'listo para entregar') {
+      showToast('Este pedido ya está listo para entregar.', 'info');
       return;
     }
 
-    // Los pedidos en lista de espera ya están pagados y el cliente espera
-    // Solo mostramos confirmación para entregar
+    // Desde lista de espera: marcar como listo y quitar de espera
     setConfirmingPedido(pedido);
   };
 
-  const entregarPedido = async (pedido: Pedido) => {
+  const marcarListoPedido = async (pedido: Pedido) => {
     setConfirmingPedido(null);
     try {
       const { error } = await (supabase as any)
         .from('pedidos')
         .update({ 
-          estado: 'Entregado', 
-          en_espera: false,
-          empleado_entrega_pedido: employeeId 
+          estado: 'Listo para entregar', 
+          en_espera: false
         })
         .eq('id', pedido.id);
 
@@ -90,7 +88,7 @@ export default function ListaEsperaGlobal() {
 
       const codigoPedido = pedido.codigo || `#${pedido.id}`;
       const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
-      showToast(`${codigoPedido} (${nombreCliente}) entregado por ${userName}`, 'success');
+      showToast(`${codigoPedido} (${nombreCliente}) marcado como listo`, 'success');
       
       await fetchPedidosEnEspera();
       
@@ -100,7 +98,7 @@ export default function ListaEsperaGlobal() {
       }
     } catch (err) {
       console.error('Error actualizando pedido:', err);
-      showToast('No pudimos marcar el pedido como entregado.', 'error');
+      showToast('No pudimos marcar el pedido como listo.', 'error');
     }
   };
 
@@ -218,12 +216,12 @@ export default function ListaEsperaGlobal() {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleMarcarEntregado(pedido);
+                            handleMarcarListo(pedido);
                           }}
-                          className="relative z-10 bg-green-600 text-white px-6 py-2.5 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-semibold cursor-pointer shadow-md hover:shadow-lg"
+                          className="relative z-10 bg-blue-600 text-white px-6 py-2.5 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 font-semibold cursor-pointer shadow-md hover:shadow-lg"
                         >
                           <CheckCircle className="w-5 h-5" />
-                          Confirmar entrega
+                          Marcar listo
                         </button>
                       </div>
                     </div>
@@ -240,10 +238,10 @@ export default function ListaEsperaGlobal() {
         <div className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4">
           <div className="w-full max-w-md rounded-xl bg-white shadow-2xl dark:bg-dark-card p-6">
             <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">
-              Confirmar entrega
+              Marcar como listo
             </h3>
             <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-              ¿Confirmar entrega del pedido{' '}
+              ¿Marcar como listo para entregar el pedido{' '}
               <span className="font-semibold">{confirmingPedido.codigo || `#${confirmingPedido.id}`}</span>
               {' '}({confirmingPedido.cliente?.apellido_nombre || 'Cliente'})?
             </p>
@@ -257,10 +255,10 @@ export default function ListaEsperaGlobal() {
               </button>
               <button
                 type="button"
-                onClick={() => entregarPedido(confirmingPedido)}
-                className="rounded-lg bg-green-600 px-4 py-2 text-white transition-colors hover:bg-green-700"
+                onClick={() => marcarListoPedido(confirmingPedido)}
+                className="rounded-lg bg-blue-600 px-4 py-2 text-white transition-colors hover:bg-blue-700"
               >
-                Confirmar entrega
+                Marcar listo
               </button>
             </div>
           </div>
