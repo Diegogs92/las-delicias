@@ -420,15 +420,25 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       return false;
     }
 
-    const cantidadesInvalidas = sandwiches.some(
-      (sandwich) =>
+    // Verificar cantidades solo para variedades que NO son surtidos
+    const cantidadesInvalidas = sandwiches.some((sandwich) => {
+      const esSurtido = sandwich.variedad === 'Surtidos' || sandwich.variedad === 'Surtidos sin verduras';
+      
+      // Si es surtido, solo verificar que la cantidad sea mayor a 0
+      if (esSurtido) {
+        return sandwich.cantidad <= 0;
+      }
+      
+      // Para otras variedades, aplicar las reglas normales
+      return (
         sandwich.cantidad < MIN_CANTIDAD ||
         sandwich.cantidad > MAX_CANTIDAD ||
         sandwich.cantidad % STEP_CANTIDAD !== 0
-    );
+      );
+    });
 
     if (cantidadesInvalidas) {
-      showToast('Las cantidades deben ser múltiplos de 8 entre 8 y 96 unidades.', 'error');
+      showToast('Las cantidades deben ser múltiplos de 8 entre 8 y 96 unidades (excepto surtidos).', 'error');
       return false;
     }
 
