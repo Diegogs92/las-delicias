@@ -1030,7 +1030,7 @@ export default function PedidosPage() {
                     if (estaListo) {
                       const enProgreso = entregadoEnProgreso;
                       return {
-                        label: enProgreso ? 'Entregando...' : 'Entregar',
+                        label: enProgreso ? '⏳ Entregando...' : '✅ Entregar pedido',
                         icon: CheckCircle,
                         action: () => handleMarcarEntregado(pedido),
                         disabled: enProgreso,
@@ -1042,7 +1042,7 @@ export default function PedidosPage() {
 
                     if (estaEntregado) {
                       return {
-                        label: 'Ver PDF',
+                        label: '📄 Ver comanda',
                         icon: FileText,
                         action: () => handleVerPdf(pedido),
                         disabled: false,
@@ -1053,7 +1053,7 @@ export default function PedidosPage() {
                     if (estaEnPreparacion) {
                       const enProgreso = listoEnProgreso;
                       return {
-                        label: enProgreso ? 'Marcando...' : 'Listo para entregar',
+                        label: enProgreso ? '⏳ Marcando...' : '✓ Marcar listo',
                         icon: ClipboardCheck,
                         action: () => handleMarcarListo(pedido),
                         disabled: enProgreso,
@@ -1066,7 +1066,7 @@ export default function PedidosPage() {
                     // Si no está señado, significa que ya fue impreso → mostrar Ver PDF
                     if (!estaSenado) {
                       return {
-                        label: 'Ver PDF',
+                        label: '📄 Ver comanda',
                         icon: FileText,
                         action: () => handleVerPdf(pedido),
                         disabled: false,
@@ -1272,26 +1272,26 @@ export default function PedidosPage() {
                             <button
                               type="button"
                               onClick={() => handleSolicitarPagoSaldo(pedido)}
-                              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors bg-amber-600 text-white hover:bg-amber-700"
-                              title="Registrar pago del saldo"
+                              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-amber-500 text-white hover:bg-amber-600 hover:shadow-lg hover:scale-105"
+                              title="Registrar pago del saldo pendiente"
                             >
                               <DollarSign className="w-4 h-4" />
-                              Pagar saldo
+                              💰 Registrar pago
                             </button>
                           )}
                           {(estaEnPreparacion || estaListo) && (
                             <button
                               type="button"
                               onClick={() => handleToggleEspera(pedido)}
-                              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
                                 pedido.en_espera
-                                  ? 'bg-orange-600 text-white hover:bg-orange-700'
-                                  : 'bg-orange-100 text-orange-800 hover:bg-orange-200 border border-orange-300'
-                              }`}
-                              title={pedido.en_espera ? 'Quitar de lista de espera' : 'Poner en lista de espera'}
+                                  ? 'bg-orange-600 text-white hover:bg-orange-700 hover:shadow-lg'
+                                  : 'bg-orange-100 text-orange-900 hover:bg-orange-200 border-2 border-orange-300 hover:border-orange-400'
+                              } hover:scale-105`}
+                              title={pedido.en_espera ? 'Cliente está esperando - Clic para quitar' : 'Cliente llegó antes - Marcar en espera'}
                             >
                               <Timer className="w-4 h-4" />
-                              {pedido.en_espera ? 'En espera' : 'Lista de espera'}
+                              {pedido.en_espera ? '⏱️ Cliente esperando' : '➕ Agregar a espera'}
                             </button>
                           )}
                           {dynamicAction.action && dynamicAction.label && (
@@ -1299,7 +1299,7 @@ export default function PedidosPage() {
                               type="button"
                               onClick={() => dynamicAction.action?.()}
                               disabled={dynamicAction.disabled}
-                              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${dynamicAction.className}`}
+                              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:shadow-lg hover:scale-105 ${dynamicAction.className}`}
                             >
                               <dynamicAction.icon className="w-4 h-4" />
                               {dynamicAction.label}

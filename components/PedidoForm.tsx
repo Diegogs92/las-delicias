@@ -684,10 +684,13 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         }
       }
 
-      showToast(
-        pedido ? 'Pedido actualizado correctamente.' : 'Pedido creado correctamente.',
-        'success'
-      );
+      const mensajeExito = pedido 
+        ? '✅ Pedido actualizado correctamente' 
+        : paymentOnly 
+          ? '💰 Pago registrado correctamente'
+          : '🎉 ¡Pedido confirmado exitosamente!';
+      
+      showToast(mensajeExito, 'success');
       onSuccess();
 
       if (!pedido) {
