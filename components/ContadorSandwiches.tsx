@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Sandwich } from 'lucide-react';
 
-const LIMITE_SANDWICHES = 20000;
+const LIMITE_SANDWICHES = 15000;
 const FECHA_LIMITE = '2025-12-31';
 
 export default function ContadorSandwiches() {

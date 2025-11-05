@@ -138,7 +138,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [totalSandwichesExistentes, setTotalSandwichesExistentes] = useState(0);
   const [verificandoLimite, setVerificandoLimite] = useState(true);
 
-  const LIMITE_SANDWICHES = 20000;
+  const LIMITE_SANDWICHES = 15000;
   const FECHA_LIMITE = '2025-12-31';
   
   const limiteActivo = useMemo(() => {
@@ -869,16 +869,21 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                         <input
                           type="number"
                           min="1"
-                          max="15000"
-                          value={sandwich.cantidad}
+                          max="200"
+                          value={sandwich.cantidad || ''}
                           onChange={(event) =>
                             actualizarSandwich(index, 'cantidad', Number(event.target.value))
                           }
+                          onFocus={(e) => {
+                            if (e.target.value === '0') {
+                              actualizarSandwich(index, 'cantidad', 1);
+                            }
+                          }}
                           className="input-field"
                           required
                         />
                         <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
-                          Para surtidos: cantidad libre (1-15000).
+                          Para surtidos: cantidad libre (1-200).
                         </p>
                       </>
                     ) : (
