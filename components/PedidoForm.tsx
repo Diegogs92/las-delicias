@@ -380,6 +380,27 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         if (campo === 'precio_unitario') {
           return { ...sandwich, precio_unitario: PRECIO_VARIEDAD };
         }
+        
+        // Si se está cambiando la variedad a surtidos, resetear cantidad a 1
+        if (campo === 'variedad' && (valor === 'Surtidos' || valor === 'Surtidos sin verduras')) {
+          return {
+            ...sandwich,
+            [campo]: valor,
+            cantidad: 1,
+            precio_unitario: PRECIO_VARIEDAD,
+          };
+        }
+        
+        // Si se está cambiando la variedad de surtidos a otra, resetear a MIN_CANTIDAD
+        if (campo === 'variedad' && (sandwich.variedad === 'Surtidos' || sandwich.variedad === 'Surtidos sin verduras') && valor !== 'Surtidos' && valor !== 'Surtidos sin verduras') {
+          return {
+            ...sandwich,
+            [campo]: valor,
+            cantidad: MIN_CANTIDAD,
+            precio_unitario: PRECIO_VARIEDAD,
+          };
+        }
+        
         return {
           ...sandwich,
           [campo]: campo === 'cantidad' ? Number(valor) : valor,
@@ -848,7 +869,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                         <input
                           type="number"
                           min="1"
-                          max="200"
+                          max="15000"
                           value={sandwich.cantidad}
                           onChange={(event) =>
                             actualizarSandwich(index, 'cantidad', Number(event.target.value))
@@ -857,7 +878,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                           required
                         />
                         <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
-                          Para surtidos: cantidad libre (1-200).
+                          Para surtidos: cantidad libre (1-15000).
                         </p>
                       </>
                     ) : (

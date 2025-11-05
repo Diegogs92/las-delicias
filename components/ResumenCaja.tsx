@@ -35,8 +35,7 @@ export default function ResumenCaja() {
     try {
       const { data, error } = await supabase
         .from('pedidos')
-        .select('*')
-        .eq('fecha_retiro', hoy);
+        .select('*');
 
       if (error) {
         console.error('Error fetching caja:', error);
@@ -55,16 +54,20 @@ export default function ResumenCaja() {
       };
 
       pedidos.forEach((pedido: any) => {
-        // Seña
-        const sena = Number(pedido.sena ?? 0);
-        const medioSena = pedido.medio_pago_sena;
-        if (sena > 0 && medioSena) {
-          totales[getMedioPagoKey(medioSena)] += sena;
+        // Seña (solo si fue pagada hoy)
+        const fechaPagoSena = pedido.fecha_pago_sena;
+        if (fechaPagoSena === hoy) {
+          const sena = Number(pedido.sena ?? 0);
+          const medioSena = pedido.medio_pago_sena;
+          if (sena > 0 && medioSena) {
+            totales[getMedioPagoKey(medioSena)] += sena;
+          }
         }
 
-        // Saldo (solo si está pagado)
-        if (pedido.saldo_restante_pagado) {
-          const saldo = Number(pedido.precio_total ?? 0) - sena;
+        // Saldo (solo si está pagado y fue pagado hoy)
+        const fechaPagoSaldo = pedido.fecha_pago_saldo;
+        if (pedido.saldo_restante_pagado && fechaPagoSaldo === hoy) {
+          const saldo = Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0);
           const medioSaldo = pedido.medio_pago_saldo;
           if (saldo > 0 && medioSaldo) {
             totales[getMedioPagoKey(medioSaldo)] += saldo;
