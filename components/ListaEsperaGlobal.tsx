@@ -22,7 +22,7 @@ export default function ListaEsperaGlobal() {
   useEffect(() => {
     void fetchPedidosEnEspera();
 
-    // Suscripción en tiempo real a cambios en pedidos
+    // Suscripción en tiempo real a TODOS los cambios en pedidos
     const channel = supabase
       .channel('pedidos-en-espera-changes')
       .on(
@@ -30,10 +30,10 @@ export default function ListaEsperaGlobal() {
         {
           event: '*',
           schema: 'public',
-          table: 'pedidos',
-          filter: 'en_espera=eq.true'
+          table: 'pedidos'
         },
-        () => {
+        (payload) => {
+          console.log('Change in pedidos table:', payload);
           void fetchPedidosEnEspera();
         }
       )
