@@ -24,7 +24,7 @@ export default function ListaEsperaGlobal() {
 
     // Suscripción en tiempo real a TODOS los cambios en pedidos
     const channel = supabase
-      .channel('pedidos-en-espera-changes')
+      .channel('pedidos-en-espera-changes-v2')
       .on(
         'postgres_changes',
         {
@@ -37,7 +37,9 @@ export default function ListaEsperaGlobal() {
           void fetchPedidosEnEspera();
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        console.log('Subscription status:', status);
+      });
 
     return () => {
       void supabase.removeChannel(channel);
@@ -70,7 +72,12 @@ export default function ListaEsperaGlobal() {
     setConfirmingPedido(null);
     try {
       // Validar que el pedido esté completamente pagado
-      if (!pedido.saldo_restante_pagado) {
+      const totalPedido = pedido.precio_total || 0;
+      const senaPagada = pedido.sena || 0;
+      const saldoPendiente = totalPedido - senaPagada;
+      
+      // Si hay saldo pendiente y NO está pagado, no permitir entregar
+      if (saldoPendiente > 0 && !pedido.saldo_restante_pagado) {
         showToast('El pedido tiene saldo pendiente. Debe estar completamente pagado para entregarse.', 'error');
         return;
       }
