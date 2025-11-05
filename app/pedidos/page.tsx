@@ -1030,7 +1030,7 @@ export default function PedidosPage() {
                     if (estaListo) {
                       const enProgreso = entregadoEnProgreso;
                       return {
-                        label: enProgreso ? '⏳ Entregando...' : '✅ Entregar pedido',
+                        label: enProgreso ? 'Entregando...' : 'Entregar pedido',
                         icon: CheckCircle,
                         action: () => handleMarcarEntregado(pedido),
                         disabled: enProgreso,
@@ -1042,7 +1042,7 @@ export default function PedidosPage() {
 
                     if (estaEntregado) {
                       return {
-                        label: '📄 Ver comanda',
+                        label: 'Ver comanda',
                         icon: FileText,
                         action: () => handleVerPdf(pedido),
                         disabled: false,
@@ -1053,7 +1053,7 @@ export default function PedidosPage() {
                     if (estaEnPreparacion) {
                       const enProgreso = listoEnProgreso;
                       return {
-                        label: enProgreso ? '⏳ Marcando...' : '✓ Marcar listo',
+                        label: enProgreso ? 'Marcando...' : 'Marcar listo',
                         icon: ClipboardCheck,
                         action: () => handleMarcarListo(pedido),
                         disabled: enProgreso,
@@ -1066,7 +1066,7 @@ export default function PedidosPage() {
                     // Si no está señado, significa que ya fue impreso → mostrar Ver PDF
                     if (!estaSenado) {
                       return {
-                        label: '📄 Ver comanda',
+                        label: 'Ver comanda',
                         icon: FileText,
                         action: () => handleVerPdf(pedido),
                         disabled: false,
@@ -1276,7 +1276,7 @@ export default function PedidosPage() {
                               title="Registrar pago del saldo pendiente"
                             >
                               <DollarSign className="w-4 h-4" />
-                              💰 Registrar pago
+                              Registrar pago
                             </button>
                           )}
                           {(estaEnPreparacion || estaListo) && (
@@ -1291,7 +1291,7 @@ export default function PedidosPage() {
                               title={pedido.en_espera ? 'Cliente está esperando - Clic para quitar' : 'Cliente llegó antes - Marcar en espera'}
                             >
                               <Timer className="w-4 h-4" />
-                              {pedido.en_espera ? '⏱️ Cliente esperando' : '➕ Agregar a espera'}
+                              {pedido.en_espera ? 'Cliente esperando' : 'Agregar a espera'}
                             </button>
                           )}
                           {dynamicAction.action && dynamicAction.label && (
