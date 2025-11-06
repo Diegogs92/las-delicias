@@ -570,12 +570,12 @@ export default function PedidosPage() {
       const nuevoEstadoEspera = !pedido.en_espera;
 
       try {
-        // El constraint requiere que cuando en_espera = true, el estado debe ser "Listo para entregar"
+        // El constraint requiere que cuando en_espera = true, el estado debe ser exactamente "Listo"
         const updateData: any = { en_espera: nuevoEstadoEspera };
-        
-        // Si vamos a poner en espera, asegurar que el estado sea "Listo para entregar"
-        if (nuevoEstadoEspera && estadoActual !== 'listo para entregar') {
-          updateData.estado_pedido = 'Listo para entregar';
+
+        // Si vamos a poner en espera, SIEMPRE establecer el estado a "Listo"
+        if (nuevoEstadoEspera) {
+          updateData.estado_pedido = 'Listo';
         }
 
         const { data, error } = await (supabase as any)
@@ -586,6 +586,10 @@ export default function PedidosPage() {
 
         if (error) {
           console.error('Error de Supabase:', error);
+          const errorMsg = error?.message || '';
+          if (errorMsg.includes('pedidos_en_espera_check')) {
+            throw new Error('El pedido debe estar en estado "Listo" para agregarlo a la lista de espera.');
+          }
           throw error;
         }
 

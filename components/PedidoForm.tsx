@@ -1065,7 +1065,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         </div>
       ) : (
       <>
-      {!paymentOnly && (
+      {!paymentOnly && sandwiches.some(s => s.variedad && s.tipo_pan && s.cantidad > 0) && (
       <div className="card space-y-3">
         <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
         <p className="text-primary-dark dark:text-dark-text">
