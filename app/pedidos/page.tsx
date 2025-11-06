@@ -1301,19 +1301,15 @@ export default function PedidosPage() {
                               Completar pago
                             </button>
                           )}
-                          {pedido.estado_pago === 'Pagado totalmente' && (estaEnPreparacion || estaListo) && (
+                          {pedido.estado_pago === 'Pagado totalmente' && (estaEnPreparacion || estaListo) && !pedido.en_espera && (
                             <button
                               type="button"
                               onClick={() => handleToggleEspera(pedido)}
-                              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                                pedido.en_espera
-                                  ? 'bg-orange-600 text-white hover:bg-orange-700 hover:shadow-lg'
-                                  : 'bg-orange-100 text-orange-900 hover:bg-orange-200 border-2 border-orange-300 hover:border-orange-400'
-                              } hover:scale-105`}
-                              title={pedido.en_espera ? 'Cliente está esperando - Clic para quitar' : 'Cliente llegó antes - Marcar en espera'}
+                              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-orange-100 text-orange-900 hover:bg-orange-200 border-2 border-orange-300 hover:border-orange-400 hover:scale-105"
+                              title="Cliente llegó antes - Marcar en espera"
                             >
                               <Timer className="w-4 h-4" />
-                              {pedido.en_espera ? 'Cliente esperando' : 'Poner en espera'}
+                              Poner en espera
                             </button>
                           )}
                           {dynamicAction.action && dynamicAction.label && (
