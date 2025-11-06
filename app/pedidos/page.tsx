@@ -19,6 +19,7 @@ import {
   Printer,
   Search,
   Tag,
+  Timer,
   Trash2,
   X,
   DollarSign,
@@ -550,6 +551,47 @@ export default function PedidosPage() {
     [fetchPedidos, showToast, employeeId, userName]
   );
 
+  const handleToggleEspera = useCallback(
+    async (pedido: Pedido) => {
+      const estadoActual = normalizeEstado(pedido.estado_pedido);
+
+      // Permitir marcar en espera desde "En preparación" o "Listo para entregar"
+      if (estadoActual !== 'en preparacion' && estadoActual !== 'listo para entregar') {
+        showToast('Solo podés poner en espera pedidos en preparación o listos.', 'info');
+        return;
+      }
+
+      // Validar que esté pagado totalmente
+      if (pedido.estado_pago !== 'Pagado totalmente') {
+        showToast('El pedido debe estar pagado totalmente para agregarlo a la lista de espera.', 'info');
+        return;
+      }
+
+      const nuevoEstadoEspera = !pedido.en_espera;
+
+      try {
+        const { error } = await (supabase as any)
+          .from('pedidos')
+          .update({ en_espera: nuevoEstadoEspera })
+          .eq('id', pedido.id);
+
+        if (error) throw error;
+
+        showToast(
+          nuevoEstadoEspera
+            ? 'Cliente agregado a lista de espera.'
+            : 'Cliente quitado de lista de espera.',
+          'success'
+        );
+        await fetchPedidos();
+      } catch (err) {
+        console.error('Error actualizando estado de espera:', err);
+        showToast('No pudimos actualizar el estado de espera.', 'error');
+      }
+    },
+    [fetchPedidos, showToast]
+  );
+
   const handleDelete = (id: string) => {
     if (!isAdmin) {
       showToast('Sólo un administrador puede eliminar pedidos.', 'error');
@@ -1072,30 +1114,30 @@ export default function PedidosPage() {
                               className="mt-0.5 h-4 w-4 accent-primary rounded border-primary/50"
                             />
                             <div>
-                              <h3 className="text-lg font-bold text-primary-dark dark:text-primary-dark-light">
+                              <h3 className="text-xl font-bold text-primary-dark dark:text-primary-dark-light">
                                 {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
                               </h3>
-                              <p className="text-xs text-primary-dark/80 dark:text-dark-text-secondary">
+                              <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
                                 Código:{' '}
                                 <span className="font-semibold">
                                   {pedido.codigo || 'Sin código'}
                                 </span>
                               </p>
-                              <p className="text-xs text-primary-dark/80 dark:text-dark-text-secondary">
+                              <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
                                 Tomó pedido:{' '}
                                 <span className="font-semibold">
                                   {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
                                 </span>
                               </p>
                               {pedido.empleado_entrega_pedido && (
-                                <p className="text-xs text-primary-dark/80 dark:text-dark-text-secondary">
+                                <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
                                   Entregó:{' '}
                                   <span className="font-semibold">
                                     {pedido.empleado_entrega_pedido.nombre}
                                   </span>
                                 </p>
                               )}
-                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-primary-dark dark:text-dark-text-secondary">
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-primary-dark dark:text-dark-text-secondary">
                                 {telefonoWa ? (
                                   <a
                                     href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
@@ -1143,9 +1185,9 @@ export default function PedidosPage() {
                                 </button>
                               )}
                             </div>
-                            <div className="flex flex-col gap-1 items-end">
+                            <div className="flex flex-col gap-1.5 items-end">
                               <span
-                                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${getEstadoBadgeClass(
+                                className={`px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1.5 ${getEstadoBadgeClass(
                                   pedido.estado_pedido
                                 )}`}
                               >
@@ -1153,7 +1195,7 @@ export default function PedidosPage() {
                                 {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
                               </span>
                               <span
-                                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                                className={`px-3 py-1 rounded-full text-sm font-semibold ${
                                   pedido.estado_pago === 'Pagado totalmente'
                                     ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                                     : 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
@@ -1257,6 +1299,21 @@ export default function PedidosPage() {
                             >
                               <DollarSign className="w-4 h-4" />
                               Completar pago
+                            </button>
+                          )}
+                          {pedido.estado_pago === 'Pagado totalmente' && (estaEnPreparacion || estaListo) && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleEspera(pedido)}
+                              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+                                pedido.en_espera
+                                  ? 'bg-orange-600 text-white hover:bg-orange-700 hover:shadow-lg'
+                                  : 'bg-orange-100 text-orange-900 hover:bg-orange-200 border-2 border-orange-300 hover:border-orange-400'
+                              } hover:scale-105`}
+                              title={pedido.en_espera ? 'Cliente está esperando - Clic para quitar' : 'Cliente llegó antes - Marcar en espera'}
+                            >
+                              <Timer className="w-4 h-4" />
+                              {pedido.en_espera ? 'Cliente esperando' : 'Poner en espera'}
                             </button>
                           )}
                           {dynamicAction.action && dynamicAction.label && (

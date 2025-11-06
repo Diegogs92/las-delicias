@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Lock, User } from 'lucide-react';
+import { User } from 'lucide-react';
+import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function LoginForm() {
@@ -39,8 +40,14 @@ export default function LoginForm() {
           }`}
         >
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-orange-500 to-red-500 rounded-full mb-4 shadow-lg">
-              <Lock className="w-8 h-8 text-white" />
+            <div className="inline-flex items-center justify-center mb-4">
+              <Image
+                src="/lasdelicias-logo.svg"
+                alt="Las Delicias Logo"
+                width={120}
+                height={120}
+                priority
+              />
             </div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
               Las Delicias
@@ -111,13 +118,6 @@ export default function LoginForm() {
               )}
             </button>
           </form>
-
-          <div className="mt-8 text-center text-xs text-gray-500 dark:text-gray-500 space-y-1">
-            <p>
-              Administrador: usuario <strong className="font-semibold">admin</strong>
-            </p>
-            <p>Los empleados utilizan las credenciales que les asigne el administrador.</p>
-          </div>
         </div>
       </div>
 
