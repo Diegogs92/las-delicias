@@ -9,8 +9,8 @@ export const metadata: Metadata = {
   title: "Las Delicias - Gestión de Pedidos",
   description: "Sistema de gestión de pedidos de sandwiches",
   icons: {
-    icon: '/lasdelicias-logo.svg',
-    apple: '/lasdelicias-logo.svg',
+    icon: '/logo-las-delicias.svg',
+    apple: '/logo-las-delicias.svg',
   },
 };
 

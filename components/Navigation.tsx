@@ -28,7 +28,7 @@ export default function Navigation() {
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-2 md:gap-3 transition-transform duration-300 hover:scale-105" onClick={closeMenu}>
             <Image
-              src="/lasdelicias-logo.svg"
+              src="/logo-las-delicias.svg"
               alt="Las Delicias Logo"
               width={40}
               height={40}

@@ -16,7 +16,7 @@ const supabaseAdmin =
       })
     : null;
 
-const LOGO_PATH = path.join(process.cwd(), 'public', 'lasdelicias-logo.svg');
+const LOGO_PATH = path.join(process.cwd(), 'public', 'logo-las-delicias.svg');
 let cachedLogoSvg: string | null = null;
 
 const getLogoSvg = () => {

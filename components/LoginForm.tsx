@@ -42,7 +42,7 @@ export default function LoginForm() {
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center mb-4">
               <Image
-                src="/lasdelicias-logo.svg"
+                src="/logo-las-delicias.svg"
                 alt="Las Delicias Logo"
                 width={120}
                 height={120}

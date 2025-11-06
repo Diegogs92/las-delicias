@@ -171,7 +171,7 @@ const buildPedidoSection = (pedido: Pedido) => {
     <section class="pedido">
       <header>
         <div class="header-brand">
-          <img src="/lasdelicias-logo.svg" alt="Las Delicias" />
+          <img src="/logo-las-delicias.svg" alt="Las Delicias" />
           <h1>Comanda - Las Delicias</h1>
         </div>
         <p class="pedido-codigo">Pedido ${codigo}</p>
