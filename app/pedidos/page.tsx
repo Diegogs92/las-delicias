@@ -570,9 +570,17 @@ export default function PedidosPage() {
       const nuevoEstadoEspera = !pedido.en_espera;
 
       try {
+        // El constraint requiere que cuando en_espera = true, el estado debe ser "Listo para entregar"
+        const updateData: any = { en_espera: nuevoEstadoEspera };
+        
+        // Si vamos a poner en espera, asegurar que el estado sea "Listo para entregar"
+        if (nuevoEstadoEspera && estadoActual !== 'listo para entregar') {
+          updateData.estado_pedido = 'Listo para entregar';
+        }
+
         const { data, error } = await (supabase as any)
           .from('pedidos')
-          .update({ en_espera: nuevoEstadoEspera })
+          .update(updateData)
           .eq('id', pedido.id)
           .select();
 
@@ -1396,7 +1404,7 @@ export default function PedidosPage() {
 
       {showPaymentConfirm && pedidoParaPagar && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4">
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
             <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
               <h3 className="mb-3 text-xl font-bold text-amber-600 dark:text-amber-500">
                 Confirmar pago de saldo
@@ -1455,8 +1463,8 @@ export default function PedidosPage() {
 
       {showDeleteConfirm && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[110] flex min-h-screen items-center justify-center bg-black/50 px-4">
-            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
+            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
               <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">Eliminar pedido</h3>
               <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
                 ¿Estás seguro de que querés eliminar este pedido? Esta acción no se puede deshacer.
