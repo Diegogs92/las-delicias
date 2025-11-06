@@ -619,6 +619,20 @@ export default function PedidosPage() {
 
     const pedidosSeleccionados = pedidos.filter((pedido) => selectedPedidos.includes(pedido.id));
 
+    // Validar que ningún pedido ya tenga comanda impresa (no esté en "Pendiente de cocina")
+    const pedidosYaImpresos = pedidosSeleccionados.filter(
+      (pedido) => normalizeEstado(pedido.estado_pedido) !== 'pendiente de cocina'
+    );
+
+    if (pedidosYaImpresos.length > 0) {
+      const codigos = pedidosYaImpresos.map((p) => p.codigo || `#${p.id}`).join(', ');
+      showToast(
+        `Los siguientes pedidos ya tienen comanda impresa: ${codigos}. Solo se pueden imprimir pedidos pendientes.`,
+        'error'
+      );
+      return;
+    }
+
     try {
       setImprimiendoComandas(true);
       const ids = pedidosSeleccionados.map((pedido) => pedido.id);
@@ -1312,7 +1326,20 @@ export default function PedidosPage() {
                               Poner en espera
                             </button>
                           )}
-                          {dynamicAction.action && dynamicAction.label && (
+                          {/* Botón Ver PDF - visible si el pedido ya fue impreso */}
+                          {!estaPendienteCocina && (
+                            <button
+                              type="button"
+                              onClick={() => handleVerPdf(pedido)}
+                              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-gray-500 text-white hover:bg-gray-600 hover:shadow-lg hover:scale-105"
+                              title="Ver comanda impresa en PDF"
+                            >
+                              <FileText className="w-4 h-4" />
+                              Ver PDF
+                            </button>
+                          )}
+                          {/* Botón de acción dinámica (solo si no es Ver PDF) */}
+                          {dynamicAction.action && dynamicAction.label && dynamicAction.label !== 'Ver comanda' && (
                             <button
                               type="button"
                               onClick={() => dynamicAction.action?.()}

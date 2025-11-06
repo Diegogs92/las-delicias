@@ -14,6 +14,7 @@ export default function ListaEsperaGlobal() {
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [confirmingPedido, setConfirmingPedido] = useState<Pedido | null>(null);
+  const [loading, setLoading] = useState(true);
   const { showToast, ToastContainer } = useToast();
   const { employeeId, userName } = useAuth();
 
@@ -22,23 +23,39 @@ export default function ListaEsperaGlobal() {
   useEffect(() => {
     void fetchPedidosEnEspera();
 
-    // Suscripción en tiempo real a TODOS los cambios en pedidos
+    // Suscripción optimizada - solo escuchar cambios relevantes
     const channel = supabase
-      .channel('pedidos-en-espera-changes-v2')
+      .channel('pedidos-en-espera-realtime')
       .on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'UPDATE',
           schema: 'public',
-          table: 'pedidos'
+          table: 'pedidos',
+          filter: 'en_espera=eq.true'
         },
         (payload) => {
-          console.log('Change in pedidos table:', payload);
+          console.log('Pedido actualizado en espera:', payload);
           void fetchPedidosEnEspera();
         }
       )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'pedidos'
+        },
+        (payload: any) => {
+          console.log('Nuevo pedido creado:', payload);
+          // Solo refetch si el nuevo pedido está en espera
+          if (payload.new?.en_espera === true) {
+            void fetchPedidosEnEspera();
+          }
+        }
+      )
       .subscribe((status) => {
-        console.log('Subscription status:', status);
+        console.log('Lista espera subscription:', status);
       });
 
     return () => {
@@ -48,18 +65,22 @@ export default function ListaEsperaGlobal() {
 
   const fetchPedidosEnEspera = async () => {
     try {
+      setLoading(true);
       const { data: pedidos, error: pedidosError } = await supabase
         .from('pedidos')
-        .select('*, cliente:clientes(*), sandwiches(*)')
+        .select('id, codigo, precio_total, sena, fecha_retiro, hora_retiro, estado_pedido, estado_pago, en_espera, cliente:clientes(apellido_nombre), sandwiches(variedad, cantidad)')
         .eq('en_espera', true)
         .neq('estado_pedido', 'Entregado')
-        .order('fecha_retiro', { ascending: true });
+        .order('fecha_retiro', { ascending: true })
+        .order('hora_retiro', { ascending: true });
 
       if (pedidosError) throw pedidosError;
 
       setPedidosEnEspera(pedidos as Pedido[]);
     } catch (err) {
       console.error('Error fetching pedidos en espera:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -109,20 +130,25 @@ export default function ListaEsperaGlobal() {
     return timeString.substring(0, 5);
   };
 
-  if (pedidosEnEspera.length === 0) return null;
+  if (pedidosEnEspera.length === 0 && !loading) return null;
 
   return (
     <>
       {/* Botón flotante */}
-      <button
-        type="button"
-        onClick={() => setShowModal(true)}
-        className="fixed bottom-6 right-6 z-[9999] flex items-center gap-2 bg-orange-600 text-white px-6 py-3 rounded-full shadow-2xl hover:bg-orange-700 transition-all duration-300 hover:scale-105 font-semibold animate-pulse"
-        title="Ver lista de espera"
-      >
-        <Timer className="w-5 h-5" />
-        <span className="whitespace-nowrap">Lista de espera ({pedidosEnEspera.length})</span>
-      </button>
+      {pedidosEnEspera.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowModal(true)}
+          disabled={loading}
+          className="fixed bottom-6 right-6 z-[9999] flex items-center gap-2 bg-orange-600 text-white px-6 py-3 rounded-full shadow-2xl hover:bg-orange-700 transition-all duration-300 hover:scale-105 font-semibold animate-pulse disabled:opacity-50"
+          title="Ver lista de espera"
+        >
+          <Timer className="w-5 h-5" />
+          <span className="whitespace-nowrap">
+            {loading ? 'Cargando...' : `Lista de espera (${pedidosEnEspera.length})`}
+          </span>
+        </button>
+      )}
 
       {/* Modal */}
       {showModal && (
