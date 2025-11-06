@@ -1031,13 +1031,28 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             <div>
               <label className="label-field">Monto de seña</label>
               <input
-                type="number"
-                min={0}
-                step={1}
-                value={montoSena}
-                onChange={(event) => manejarCambioMontoSena(event.target.value)}
-                onFocus={(event) => event.target.select()}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={montoSena === 0 ? '' : montoSena}
+                onChange={(event) => {
+                  const valor = event.target.value.replace(/\D/g, '');
+                  manejarCambioMontoSena(valor || '0');
+                }}
+                onFocus={(event) => {
+                  if (montoSena === 0) {
+                    event.target.value = '';
+                  } else {
+                    event.target.select();
+                  }
+                }}
+                onBlur={(event) => {
+                  if (event.target.value === '') {
+                    manejarCambioMontoSena('0');
+                  }
+                }}
                 className="input-field"
+                placeholder="0"
                 required
               />
             </div>
