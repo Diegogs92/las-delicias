@@ -1008,6 +1008,21 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         </div>
       ) : (
       <>
+      {!paymentOnly && (
+      <div className="card space-y-3">
+        <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
+        <p className="text-primary-dark dark:text-dark-text">
+          Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
+        </p>
+        <p className="text-primary-dark dark:text-dark-text">
+          Seña: <span className="font-semibold">{formatCurrency(montoSena)}</span>
+        </p>
+        <p className="text-primary-dark dark:text-dark-text">
+          Saldo: <span className="font-semibold">{formatCurrency(saldoCalculado)}</span>
+        </p>
+      </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card space-y-4">
           <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Pago de seña</h2>
@@ -1021,6 +1036,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 step={1}
                 value={montoSena}
                 onChange={(event) => manejarCambioMontoSena(event.target.value)}
+                onFocus={(event) => event.target.select()}
                 className="input-field"
                 required
               />
@@ -1146,21 +1162,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         )}
       </div>
       </>
-      )}
-
-      {!paymentOnly && (
-      <div className="card space-y-3">
-        <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
-        <p className="text-primary-dark dark:text-dark-text">
-          Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
-        </p>
-        <p className="text-primary-dark dark:text-dark-text">
-          Seña: <span className="font-semibold">{formatCurrency(montoSena)}</span>
-        </p>
-        <p className="text-primary-dark dark:text-dark-text">
-          Saldo: <span className="font-semibold">{formatCurrency(saldoCalculado)}</span>
-        </p>
-      </div>
       )}
 
       {/* Advertencia de límite */}
