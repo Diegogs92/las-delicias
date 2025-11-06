@@ -538,7 +538,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const guardarPedido = async () => {
     if (guardando) return;
-    
+
     // Validar límite de sandwiches (solo para pedidos nuevos)
     if (!pedido && limiteSuperado) {
       showToast(
@@ -548,8 +548,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       setMostrarConfirmacion(false);
       return;
     }
-    
+
     if (!validarFormulario()) {
+      setMostrarConfirmacion(false);
+      return;
+    }
+
+    // Validar que tenemos un employeeId para pedidos nuevos
+    if (!pedido && !employeeId) {
+      showToast('No se pudo identificar al empleado. Por favor, volvé a iniciar sesión.', 'error');
       setMostrarConfirmacion(false);
       return;
     }
@@ -731,9 +738,28 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         setSaldoRestantePagado(false);
         setFechaPagoSaldo('');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error guardando pedido:', error);
-      showToast('No se pudo guardar el pedido. Intenta nuevamente.', 'error');
+      const errorMessage = error?.message || 'Error desconocido';
+      const errorDetails = error?.details || '';
+      const errorHint = error?.hint || '';
+
+      // Mensajes de error más específicos
+      let mensaje = 'No se pudo guardar el pedido. Intenta nuevamente.';
+
+      if (errorMessage.includes('empleado_toma_pedido_id')) {
+        mensaje = 'Error: No se pudo identificar al empleado. Volvé a iniciar sesión.';
+      } else if (errorMessage.includes('fecha_retiro')) {
+        mensaje = 'Error: La fecha de retiro debe ser posterior a la fecha de pago de la seña.';
+      } else if (errorMessage.includes('foreign key')) {
+        mensaje = 'Error: Hay un problema con los datos relacionados. Contactá a soporte.';
+      } else if (errorDetails || errorHint) {
+        mensaje = `Error: ${errorMessage}${errorDetails ? ` - ${errorDetails}` : ''}${errorHint ? ` (${errorHint})` : ''}`;
+      } else if (errorMessage && errorMessage !== 'Error desconocido') {
+        mensaje = `Error: ${errorMessage}`;
+      }
+
+      showToast(mensaje, 'error');
     } finally {
       setGuardando(false);
     }
@@ -1266,9 +1292,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       <ToastContainer />
 
       {mostrarConfirmacion && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
           <div
-            className="card relative w-full max-w-2xl space-y-6 animate-slide-in"
+            className="card relative w-full max-w-2xl space-y-6 animate-slide-in my-auto"
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirmacion-pedido-titulo"
