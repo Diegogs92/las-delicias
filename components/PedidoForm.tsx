@@ -559,6 +559,27 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
       if (showNewClienteForm) {
         const telefonoNormalizado = normalizarTelefono(nuevoClienteTelefono);
+
+        // Verificar si ya existe un cliente con el mismo teléfono
+        const { data: clienteExistente, error: checkError } = await (supabase as any)
+          .from('clientes')
+          .select('id, apellido_nombre, telefono')
+          .eq('telefono', telefonoNormalizado)
+          .maybeSingle();
+
+        if (checkError) {
+          console.error('Error verificando teléfono duplicado:', checkError);
+          throw checkError;
+        }
+
+        if (clienteExistente) {
+          showToast(
+            `Ya existe un cliente con el teléfono ${nuevoClienteTelefono}: ${clienteExistente.apellido_nombre}`,
+            'error'
+          );
+          return;
+        }
+
         const nuevoClientePayload: Database['public']['Tables']['clientes']['Insert'] = {
           apellido_nombre: toTitleCase(nuevoClienteNombre.trim()),
           telefono: telefonoNormalizado,

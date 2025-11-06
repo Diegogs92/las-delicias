@@ -97,9 +97,36 @@ export default function ClientesPage() {
     if (!editForm) return;
 
     try {
+      // Verificar si el teléfono cambió
+      const clienteOriginal = clientes.find(c => c.id === editForm.id);
+      const telefonoNormalizado = editForm.telefono.replace(/\D/g, '');
+
+      if (clienteOriginal && clienteOriginal.telefono !== telefonoNormalizado) {
+        // Verificar si ya existe otro cliente con el mismo teléfono
+        const { data: clienteExistente, error: checkError } = await (supabase as any)
+          .from('clientes')
+          .select('id, apellido_nombre, telefono')
+          .eq('telefono', telefonoNormalizado)
+          .neq('id', editForm.id)
+          .maybeSingle();
+
+        if (checkError) {
+          console.error('Error verificando teléfono duplicado:', checkError);
+          throw checkError;
+        }
+
+        if (clienteExistente) {
+          showToast(
+            `Ya existe otro cliente con el teléfono ${telefonoNormalizado}: ${clienteExistente.apellido_nombre}`,
+            'error'
+          );
+          return;
+        }
+      }
+
       const updateData = {
         apellido_nombre: toTitleCase(editForm.apellido_nombre),
-        telefono: editForm.telefono,
+        telefono: telefonoNormalizado,
       };
 
       const { error } = await (supabase as any)
