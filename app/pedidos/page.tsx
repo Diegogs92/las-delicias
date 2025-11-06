@@ -570,23 +570,29 @@ export default function PedidosPage() {
       const nuevoEstadoEspera = !pedido.en_espera;
 
       try {
-        const { error } = await (supabase as any)
+        const { data, error } = await (supabase as any)
           .from('pedidos')
           .update({ en_espera: nuevoEstadoEspera })
-          .eq('id', pedido.id);
+          .eq('id', pedido.id)
+          .select();
 
-        if (error) throw error;
+        if (error) {
+          console.error('Error de Supabase:', error);
+          throw error;
+        }
 
+        const codigoPedido = pedido.codigo || 'Sin código';
         showToast(
           nuevoEstadoEspera
-            ? 'Cliente agregado a lista de espera.'
-            : 'Cliente quitado de lista de espera.',
+            ? `Pedido ${codigoPedido} agregado a lista de espera.`
+            : `Pedido ${codigoPedido} quitado de lista de espera.`,
           'success'
         );
         await fetchPedidos();
-      } catch (err) {
+      } catch (err: any) {
         console.error('Error actualizando estado de espera:', err);
-        showToast('No pudimos actualizar el estado de espera.', 'error');
+        const mensaje = err?.message || 'No pudimos actualizar el estado de espera.';
+        showToast(mensaje, 'error');
       }
     },
     [fetchPedidos, showToast]
@@ -1116,8 +1122,21 @@ export default function PedidosPage() {
                   return (
                     <div 
                       key={pedido.id} 
-                      className={`card hover:shadow-xl transition-shadow py-3 px-4 ${tieneSaldoPendiente && estadoNormalizado === 'listo para entregar' ? 'border-l-4 border-red-500' : ''}`}
+                      className={`card hover:shadow-xl transition-shadow py-3 px-4 relative ${tieneSaldoPendiente && estadoNormalizado === 'listo para entregar' ? 'border-l-4 border-red-500' : ''}`}
                     >
+                      {/* Botón Ver PDF - esquina inferior izquierda */}
+                      {!estaPendienteCocina && (
+                        <button
+                          type="button"
+                          onClick={() => handleVerPdf(pedido)}
+                          className="absolute bottom-3 left-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gray-500 text-white hover:bg-gray-600 hover:shadow-lg hover:scale-105 z-10"
+                          title="Ver comanda impresa en PDF"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          Ver PDF
+                        </button>
+                      )}
+                      
                       <div className="flex flex-col gap-3">
                         <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                           <div className="flex items-start gap-2">
@@ -1326,18 +1345,6 @@ export default function PedidosPage() {
                               Poner en espera
                             </button>
                           )}
-                          {/* Botón Ver PDF - visible si el pedido ya fue impreso */}
-                          {!estaPendienteCocina && (
-                            <button
-                              type="button"
-                              onClick={() => handleVerPdf(pedido)}
-                              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-gray-500 text-white hover:bg-gray-600 hover:shadow-lg hover:scale-105"
-                              title="Ver comanda impresa en PDF"
-                            >
-                              <FileText className="w-4 h-4" />
-                              Ver PDF
-                            </button>
-                          )}
                           {/* Botón de acción dinámica (solo si no es Ver PDF) */}
                           {dynamicAction.action && dynamicAction.label && dynamicAction.label !== 'Ver comanda' && (
                             <button
@@ -1363,9 +1370,9 @@ export default function PedidosPage() {
 
       {editingPedido && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[100] flex min-h-screen items-center justify-center bg-black/60 px-4 py-6">
-            <div className="w-full max-w-4xl max-h-[95vh] overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-dark-card">
-              <div className="sticky top-0 flex items-center justify-between rounded-t-xl bg-primary px-4 py-3 text-white">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 px-4 py-6 overflow-y-auto">
+            <div className="w-full max-w-4xl max-h-[95vh] my-auto overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-dark-card">
+              <div className="sticky top-0 flex items-center justify-between rounded-t-xl bg-primary px-4 py-3 text-white z-10">
                 <h2 className="text-lg font-semibold">
                   {paymentOnlyMode ? 'Completar pago del pedido' : 'Editar pedido'}
                 </h2>
@@ -1389,8 +1396,8 @@ export default function PedidosPage() {
 
       {showPaymentConfirm && pedidoParaPagar && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[110] flex min-h-screen items-center justify-center bg-black/50 px-4">
-            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4">
+            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
               <h3 className="mb-3 text-xl font-bold text-amber-600 dark:text-amber-500">
                 Confirmar pago de saldo
               </h3>
