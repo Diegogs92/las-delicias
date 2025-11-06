@@ -170,11 +170,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const precioTotal = useMemo(
     () =>
-      sandwiches.reduce(
-        (total, item) => total + Number(item.precio_unitario ?? 0) * Number(item.cantidad ?? 0),
-        0
-      ),
-    [sandwiches]
+      // En modo paymentOnly, usar el total del pedido existente
+      paymentOnly && pedido
+        ? Number(pedido.precio_total ?? 0)
+        : sandwiches.reduce(
+            (total, item) => total + Number(item.precio_unitario ?? 0) * Number(item.cantidad ?? 0),
+            0
+          ),
+    [sandwiches, paymentOnly, pedido]
   );
 
   const totalRedondeado = useMemo(() => Math.max(Math.round(precioTotal), 0), [precioTotal]);

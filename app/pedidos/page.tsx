@@ -1055,7 +1055,7 @@ export default function PedidosPage() {
                     if (estaEnPreparacion) {
                       const enProgreso = listoEnProgreso;
                       return {
-                        label: enProgreso ? 'Marcando...' : 'Marcar listo',
+                        label: enProgreso ? 'Marcando...' : 'Listo para entregar',
                         icon: ClipboardCheck,
                         action: () => handleMarcarListo(pedido),
                         disabled: enProgreso,
@@ -1281,15 +1281,15 @@ export default function PedidosPage() {
                         </div>
 
                         <div className="mt-3 flex flex-wrap justify-end gap-2">
-                          {!pedido.saldo_restante_pagado && (
+                          {pedido.estado_pago !== 'Pagado totalmente' && (
                             <button
                               type="button"
                               onClick={() => handleSolicitarPagoSaldo(pedido)}
                               className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-amber-500 text-white hover:bg-amber-600 hover:shadow-lg hover:scale-105"
-                              title="Registrar pago del saldo pendiente"
+                              title="Completar pago del saldo pendiente"
                             >
                               <DollarSign className="w-4 h-4" />
-                              Registrar pago
+                              Completar pago
                             </button>
                           )}
                           {(estaEnPreparacion || estaListo) && (
@@ -1335,7 +1335,7 @@ export default function PedidosPage() {
             <div className="w-full max-w-4xl max-h-[95vh] overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-dark-card">
               <div className="sticky top-0 flex items-center justify-between rounded-t-xl bg-primary px-4 py-3 text-white">
                 <h2 className="text-lg font-semibold">
-                  {paymentOnlyMode ? 'Registrar pago del saldo' : 'Editar pedido'}
+                  {paymentOnlyMode ? 'Completar pago del pedido' : 'Editar pedido'}
                 </h2>
                 <button onClick={handleCloseModal} className="p-1 transition-colors hover:text-gray-200">
                   <X className="w-5 h-5" />
