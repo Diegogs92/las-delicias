@@ -705,7 +705,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       const payloadSandwiches = sandwiches.map((sandwich) => ({
         pedido_id: pedidoId,
         variedad: sandwich.variedad,
-        cantidad: sandwich.cantidad,
+        cantidad: Math.max(1, Math.round(Number(sandwich.cantidad))),
         precio_unitario: Math.round(sandwich.precio_unitario),
         tipo_pan: sandwich.tipo_pan,
       }));
@@ -751,6 +751,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         mensaje = 'Error: No se pudo identificar al empleado. Volvé a iniciar sesión.';
       } else if (errorMessage.includes('fecha_retiro')) {
         mensaje = 'Error: La fecha de retiro debe ser posterior a la fecha de pago de la seña.';
+      } else if (errorMessage.includes('sandwiches_cantidad_check')) {
+        mensaje = 'Error: La cantidad de sandwiches debe ser al menos 1. Verificá las cantidades ingresadas.';
       } else if (errorMessage.includes('foreign key')) {
         mensaje = 'Error: Hay un problema con los datos relacionados. Contactá a soporte.';
       } else if (errorDetails || errorHint) {
@@ -1066,6 +1068,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       {!paymentOnly && (
       <div className="card space-y-3">
         <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
+        <p className="text-primary-dark dark:text-dark-text">
+          Sandwiches: <span className="font-semibold">{totalSandwichesNuevos}</span>
+        </p>
         <p className="text-primary-dark dark:text-dark-text">
           Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
         </p>
