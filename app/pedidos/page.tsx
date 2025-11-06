@@ -1020,10 +1020,12 @@ export default function PedidosPage() {
                     : '';
                   const telefonoWa = telefonoLimpio ? `https://wa.me/${telefonoLimpio}` : null;
                   const estadoNormalizado = normalizeEstado(pedido.estado_pedido);
+                  const estaPendienteCocina = estadoNormalizado === 'pendiente de cocina';
                   const estaEnPreparacion = estadoNormalizado === 'en preparacion';
                   const estaListo = estadoNormalizado === 'listo para entregar';
                   const estaEntregado = estadoNormalizado === 'entregado';
-                  const estaSenado = estadoNormalizado === 'senado';
+                  const estaPagadoTotalmente = pedido.estado_pago === 'Pagado totalmente';
+                  const puedeEstarEnEspera = estaPagadoTotalmente && (estaPendienteCocina || estaEnPreparacion);
                   const listoEnProgreso = pedidoListoEnProgreso === pedido.id;
                   const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
                   const dynamicAction = (() => {
@@ -1063,8 +1065,8 @@ export default function PedidosPage() {
                       };
                     }
 
-                    // Si no está señado, significa que ya fue impreso → mostrar Ver PDF
-                    if (!estaSenado) {
+                    // Si no está pendiente de cocina, significa que ya fue impreso → mostrar Ver PDF
+                    if (!estaPendienteCocina) {
                       return {
                         label: 'Ver comanda',
                         icon: FileText,
@@ -1074,7 +1076,7 @@ export default function PedidosPage() {
                       };
                     }
 
-                    // Si está señado, no mostrar ningún botón de acción
+                    // Si está pendiente de cocina, no mostrar ningún botón de acción
                     return {
                       label: '',
                       icon: ClipboardCheck,
@@ -1174,14 +1176,25 @@ export default function PedidosPage() {
                                 </button>
                               )}
                             </div>
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${getEstadoBadgeClass(
-                                pedido.estado_pedido
-                              )}`}
-                            >
-                              {getEstadoIcon(pedido.estado_pedido)}
-                              {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
-                            </span>
+                            <div className="flex flex-col gap-1 items-end">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${getEstadoBadgeClass(
+                                  pedido.estado_pedido
+                                )}`}
+                              >
+                                {getEstadoIcon(pedido.estado_pedido)}
+                                {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
+                              </span>
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                                  pedido.estado_pago === 'Pagado totalmente'
+                                    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                    : 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
+                                }`}
+                              >
+                                {pedido.estado_pago}
+                              </span>
+                            </div>
                           </div>
                         </div>
 

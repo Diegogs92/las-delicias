@@ -989,13 +989,13 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               <div className="flex justify-between items-center">
                 <span className="text-primary-dark/70 dark:text-dark-text-secondary">Total del pedido:</span>
                 <span className="font-bold text-lg text-primary-dark dark:text-white">
-                  {formatCurrency(precioTotal)}
+                  {formatCurrency(totalRedondeado)}
                 </span>
               </div>
               <div className="flex justify-between items-center pt-2 border-t border-blue-200 dark:border-blue-800">
                 <span className="text-primary-dark/70 dark:text-dark-text-secondary">Seña pagada:</span>
                 <span className="font-semibold text-green-600 dark:text-green-400">
-                  - {formatCurrency(Number(pedido?.sena ?? 0))}
+                  - {formatCurrency(montoSena)}
                   {pedido?.medio_pago_sena && (
                     <span className="text-xs ml-1">({pedido.medio_pago_sena})</span>
                   )}
