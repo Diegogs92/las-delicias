@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 
 interface PedidoFormProps {
   pedido?: Pedido | null;
-  onSuccess: () => void;
+  onSuccess: (esNuevo?: boolean) => void;
   onCancel: () => void;
   paymentOnly?: boolean; // Modo solo para registrar pago
 }
@@ -713,14 +713,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         }
       }
 
-      const mensajeExito = pedido 
-        ? '✅ Pedido actualizado correctamente' 
-        : paymentOnly 
+      const mensajeExito = pedido
+        ? '✅ Pedido actualizado correctamente'
+        : paymentOnly
           ? '💰 Pago registrado correctamente'
           : '🎉 ¡Pedido confirmado exitosamente!';
-      
+
       showToast(mensajeExito, 'success');
-      onSuccess();
+      onSuccess(!pedido);
 
       if (!pedido) {
         setSandwiches([crearSandwichVacio()]);

@@ -19,7 +19,6 @@ import {
   Printer,
   Search,
   Tag,
-  Timer,
   Trash2,
   X,
   DollarSign,
@@ -507,9 +506,9 @@ export default function PedidosPage() {
     async (pedido: Pedido) => {
       const estadoActual = normalizeEstado(pedido.estado_pedido);
 
-      if (!pedido.saldo_restante_pagado) {
+      if (pedido.estado_pago !== 'Pagado totalmente') {
         showToast(
-          'Primero tenés que registrar el pago del saldo. Usá el botón "Pagar saldo".',
+          'Primero tenés que completar el pago del pedido. Usá el botón "Completar pago".',
           'info'
         );
         return;
@@ -549,41 +548,6 @@ export default function PedidosPage() {
       }
     },
     [fetchPedidos, showToast, employeeId, userName]
-  );
-
-  const handleToggleEspera = useCallback(
-    async (pedido: Pedido) => {
-      const estadoActual = normalizeEstado(pedido.estado_pedido);
-
-      // Permitir marcar en espera desde "En preparación" o "Listo para entregar"
-      if (estadoActual !== 'en preparacion' && estadoActual !== 'listo para entregar') {
-        showToast('Solo podés poner en espera pedidos en preparación o listos.', 'info');
-        return;
-      }
-
-      const nuevoEstadoEspera = !pedido.en_espera;
-
-      try {
-        const { error } = await (supabase as any)
-          .from('pedidos')
-          .update({ en_espera: nuevoEstadoEspera })
-          .eq('id', pedido.id);
-
-        if (error) throw error;
-
-        showToast(
-          nuevoEstadoEspera
-            ? 'Cliente agregado a lista de espera.'
-            : 'Cliente quitado de lista de espera.',
-          'success'
-        );
-        await fetchPedidos();
-      } catch (err) {
-        console.error('Error actualizando estado de espera:', err);
-        showToast('No pudimos actualizar el estado de espera.', 'error');
-      }
-    },
-    [fetchPedidos, showToast]
   );
 
   const handleDelete = (id: string) => {
@@ -745,9 +709,12 @@ export default function PedidosPage() {
     setPedidoParaPagar(null);
   };
 
-  const handlePedidoActualizado = () => {
+  const handlePedidoActualizado = (esNuevo?: boolean) => {
     setEditingPedido(null);
     setPaymentOnlyMode(false);
+    if (esNuevo) {
+      showToast('Pedido guardado con éxito', 'success');
+    }
     void fetchPedidos();
   };
 
@@ -1290,21 +1257,6 @@ export default function PedidosPage() {
                             >
                               <DollarSign className="w-4 h-4" />
                               Completar pago
-                            </button>
-                          )}
-                          {(estaEnPreparacion || estaListo) && (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleEspera(pedido)}
-                              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                                pedido.en_espera
-                                  ? 'bg-orange-600 text-white hover:bg-orange-700 hover:shadow-lg'
-                                  : 'bg-orange-100 text-orange-900 hover:bg-orange-200 border-2 border-orange-300 hover:border-orange-400'
-                              } hover:scale-105`}
-                              title={pedido.en_espera ? 'Cliente está esperando - Clic para quitar' : 'Cliente llegó antes - Marcar en espera'}
-                            >
-                              <Timer className="w-4 h-4" />
-                              {pedido.en_espera ? 'Cliente esperando' : 'Agregar a espera'}
                             </button>
                           )}
                           {dynamicAction.action && dynamicAction.label && (
