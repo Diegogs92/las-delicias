@@ -23,7 +23,7 @@ export default function ContadorSandwiches() {
       const { data: pedidos, error } = await supabase
         .from('pedidos')
         .select('sandwiches(*)')
-        .neq('estado', 'Cancelado');
+        .neq('estado_pedido', 'Cancelado');
 
       if (error) throw error;
 

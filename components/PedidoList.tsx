@@ -77,13 +77,14 @@ export default function PedidoList({
             .filter(Boolean)
             .join(" ");
         const puedeSeleccionar = selectable && typeof onToggleSelect === "function";
-        const estadoActualNormalizado = normalizeEstado(pedido.estado);
+        const estadoActualNormalizado = normalizeEstado(pedido.estado_pedido);
         const estadosNoSeleccionables = new Set(["entregado"]);
         const seleccionDeshabilitada = !puedeSeleccionar || estadosNoSeleccionables.has(estadoActualNormalizado);
         const isSelected = puedeSeleccionar ? selectedIds.includes(pedido.id) : false;
         const estadoEnPreparacion = estadoActualNormalizado === "en preparacion";
         const estadoListo = estadoActualNormalizado === "listo para entregar";
         const estadoEntregado = estadoActualNormalizado === "entregado";
+        const estadoPendiente = estadoActualNormalizado === "pendiente de cocina";
 
         const dynamicAction =
           typeof onMarkReady === "function" || typeof onMarkEntregado === "function"
@@ -148,8 +149,8 @@ export default function PedidoList({
                     disabled={seleccionDeshabilitada}
                     onChange={(event) => onToggleSelect?.(pedido.id, event.target.checked)}
                     title={
-                      seleccionDeshabilitada && pedido.estado
-                        ? `No disponible: pedido ${pedido.estado.toLowerCase()}`
+                      seleccionDeshabilitada && pedido.estado_pedido
+                        ? `No disponible: pedido ${pedido.estado_pedido.toLowerCase()}`
                         : "Seleccionar pedido"
                     }
                   />
@@ -166,16 +167,27 @@ export default function PedidoList({
                     )}
                     <span
                       className={`text-xs font-semibold uppercase tracking-wide px-2 py-1 rounded-full ${
-                        estadoActualNormalizado === "completado"
+                        estadoEntregado
                           ? "bg-green-100 text-green-700"
-                          : estadoActualNormalizado === "senado"
+                          : estadoPendiente
                           ? "bg-yellow-100 text-yellow-700"
-                          : estadoActualNormalizado === "en preparacion"
+                          : estadoEnPreparacion
                           ? "bg-blue-100 text-blue-700"
+                          : estadoListo
+                          ? "bg-purple-100 text-purple-700"
                           : "bg-gray-100 text-gray-700"
                       }`}
                     >
-                      {pedido.estado}
+                      {pedido.estado_pedido}
+                    </span>
+                    <span
+                      className={`text-xs font-semibold uppercase tracking-wide px-2 py-1 rounded-full ${
+                        pedido.estado_pago === 'Pagado totalmente'
+                          ? "bg-green-100 text-green-700"
+                          : "bg-orange-100 text-orange-700"
+                      }`}
+                    >
+                      {pedido.estado_pago}
                     </span>
                   </div>
                   <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">

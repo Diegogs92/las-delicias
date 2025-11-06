@@ -48,6 +48,9 @@ export interface Empleado {
 
 export type EmpleadoSummary = Pick<Empleado, 'id' | 'nombre' | 'usuario'>;
 
+export type EstadoPago = 'Señado' | 'Pagado totalmente';
+export type EstadoPedido = 'Pendiente de cocina' | 'En preparación' | 'Listo para entregar' | 'Entregado';
+
 export interface Pedido {
   id: string;
   cliente_id: string;
@@ -61,7 +64,8 @@ export interface Pedido {
   saldo_restante_pagado: boolean;
   medio_pago_saldo?: MedioPago;
   fecha_pago_saldo?: string;
-  estado: 'Señado' | 'En preparación' | 'Listo para entregar' | 'Entregado';
+  estado_pago: EstadoPago;
+  estado_pedido: EstadoPedido;
   en_espera?: boolean;
   empleado_toma_pedido_id?: string | null;
   empleado_entrega_pedido_id?: string | null;

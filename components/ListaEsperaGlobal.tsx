@@ -52,7 +52,7 @@ export default function ListaEsperaGlobal() {
         .from('pedidos')
         .select('*, cliente:clientes(*), sandwiches(*)')
         .eq('en_espera', true)
-        .neq('estado', 'Entregado')
+        .neq('estado_pedido', 'Entregado')
         .order('fecha_retiro', { ascending: true });
 
       if (pedidosError) throw pedidosError;
@@ -84,8 +84,8 @@ export default function ListaEsperaGlobal() {
 
       const { error } = await (supabase as any)
         .from('pedidos')
-        .update({ 
-          estado: 'Entregado', 
+        .update({
+          estado_pedido: 'Entregado',
           en_espera: false,
           empleado_entrega_id: employeeId,
           fecha_entrega: new Date().toISOString().split('T')[0]

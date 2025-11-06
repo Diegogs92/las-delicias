@@ -275,7 +275,7 @@ const startEdit = (empleado: Empleado) => {
       registro.pedidosAsignados += 1;
       registro.ventasTotales += Math.round(Number(pedido.precio_total ?? 0));
 
-      if (pedido.estado === 'Entregado') {
+      if (pedido.estado_pedido === 'Entregado') {
         registro.pedidosEntregados += 1;
       } else {
         registro.pedidosPendientes += 1;

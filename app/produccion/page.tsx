@@ -25,7 +25,7 @@ export default function ProduccionPage() {
         .from('pedidos')
         .select('*, sandwiches(*)')
         .eq('fecha_retiro', fechaSeleccionada)
-        .neq('estado', 'Cancelado');
+        .neq('estado_pedido', 'Cancelado');
 
       if (error) {
         console.error('Error fetching pedidos:', error);

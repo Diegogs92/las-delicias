@@ -10,10 +10,10 @@ export function normalizeEstado(estado?: string): string {
 }
 
 export function buildPedidoWhatsAppMessage(pedido: Pedido): string | null {
-  const estadoNormalizado = normalizeEstado(pedido.estado);
-  
-  // Solo generar mensaje para pedidos señados o completados
-  if (!['senado', 'en preparacion', 'listo para entregar', 'entregado'].includes(estadoNormalizado)) {
+  const estadoNormalizado = normalizeEstado(pedido.estado_pedido);
+
+  // Solo generar mensaje para pedidos válidos
+  if (!['pendiente de cocina', 'en preparacion', 'listo para entregar', 'entregado'].includes(estadoNormalizado)) {
     return null;
   }
 

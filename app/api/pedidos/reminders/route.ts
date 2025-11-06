@@ -54,7 +54,7 @@ export async function GET() {
       `
     )
     .eq('fecha_retiro', tomorrowStr)
-    .neq('estado', 'Entregado');
+    .neq('estado_pedido', 'Entregado');
 
   if (error) {
     return NextResponse.json(

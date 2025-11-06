@@ -302,7 +302,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         const { data: pedidos, error } = await supabase
           .from('pedidos')
           .select('sandwiches(*)')
-          .neq('estado', 'Cancelado');
+          .neq('estado_pedido', 'Cancelado');
 
         if (error) throw error;
 
@@ -611,12 +611,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
       const montoSenaNormalizado = Number.isFinite(montoSena) ? Math.round(montoSena) : 0;
       const sena = Math.min(Math.max(montoSenaNormalizado, 0), total);
-      let estado = pedido?.estado ?? 'Señado';
 
+      // Determinar estado_pago y estado_pedido
+      let estadoPago: 'Señado' | 'Pagado totalmente' = saldoRestantePagado ? 'Pagado totalmente' : 'Señado';
+      let estadoPedido: 'Pendiente de cocina' | 'En preparación' | 'Listo para entregar' | 'Entregado' =
+        pedido?.estado_pedido ?? 'Pendiente de cocina';
+
+      // Si es nuevo pedido, siempre empieza en 'Pendiente de cocina'
       if (!pedido) {
-        estado = saldoRestantePagado ? 'Listo para entregar' : 'Señado';
-      } else if (saldoRestantePagado && estado !== 'Entregado') {
-        estado = 'Listo para entregar';
+        estadoPedido = 'Pendiente de cocina';
       }
 
       let pedidoId = pedido?.id ?? '';
@@ -641,7 +644,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             saldo_restante_pagado: saldoRestantePagado,
             medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
             fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
-            estado,
+            estado_pago: estadoPago,
+            estado_pedido: estadoPedido,
           })
           .eq('id', pedido.id);
 
@@ -673,7 +677,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             saldo_restante_pagado: saldoRestantePagado,
             medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
             fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
-            estado,
+            estado_pago: estadoPago,
+            estado_pedido: estadoPedido,
             empleado_toma_pedido_id: employeeId,
           })
           .select()

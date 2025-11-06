@@ -287,12 +287,12 @@ export default function PedidosPage() {
     const dosHorasDespues = new Date(ahora.getTime() + 2 * 60 * 60 * 1000);
 
     const pedidosProximos = pedidos.filter((pedido) => {
-      const estadoNorm = normalizeEstado(pedido.estado);
+      const estadoNorm = normalizeEstado(pedido.estado_pedido);
       // Solo verificar pedidos en preparación o listos (no entregados ni cancelados)
       if (estadoNorm === 'entregado' || estadoNorm === 'cancelado') return false;
 
       const fechaHoraRetiro = new Date(`${pedido.fecha_retiro}T${pedido.hora_retiro}`);
-      
+
       // Verificar si está entre ahora y las próximas 2 horas
       return fechaHoraRetiro >= ahora && fechaHoraRetiro <= dosHorasDespues;
     });
@@ -346,14 +346,14 @@ export default function PedidosPage() {
       return filteredPedidos;
     }
     return filteredPedidos.filter(
-      (pedido) => (normalizeEstado(pedido.estado) || SIN_ESTADO_KEY) === activeEstado
+      (pedido) => (normalizeEstado(pedido.estado_pedido) || SIN_ESTADO_KEY) === activeEstado
     );
   }, [activeEstado, filteredPedidos]);
 
   const estadoChips: EstadoChip[] = useMemo(() => {
     const counts = new Map<string, number>();
     filteredPedidos.forEach((pedido) => {
-      const key = normalizeEstado(pedido.estado) || SIN_ESTADO_KEY;
+      const key = normalizeEstado(pedido.estado_pedido) || SIN_ESTADO_KEY;
       counts.set(key, (counts.get(key) ?? 0) + 1);
     });
 
@@ -388,10 +388,10 @@ export default function PedidosPage() {
     >();
 
     pedidosSegunEstado.forEach((pedido) => {
-      const key = normalizeEstado(pedido.estado) || SIN_ESTADO_KEY;
+      const key = normalizeEstado(pedido.estado_pedido) || SIN_ESTADO_KEY;
       if (!grouped.has(key)) {
         grouped.set(key, {
-          label: formatEstadoLabel(key, pedido.estado),
+          label: formatEstadoLabel(key, pedido.estado_pedido),
           pedidos: [],
         });
       }
@@ -468,7 +468,7 @@ export default function PedidosPage() {
 
   const handleMarcarListo = useCallback(
     async (pedido: Pedido) => {
-      const estadoActual = normalizeEstado(pedido.estado);
+      const estadoActual = normalizeEstado(pedido.estado_pedido);
 
       if (estadoActual === 'listo para entregar') {
         showToast('Este pedido ya está listo para entregar.', 'info');
@@ -485,7 +485,7 @@ export default function PedidosPage() {
         setPedidoListoEnProgreso(pedido.id);
         const { error } = await (supabase as any)
           .from('pedidos')
-          .update({ estado: 'Listo para entregar' })
+          .update({ estado_pedido: 'Listo para entregar' })
           .eq('id', pedido.id);
 
         if (error) throw error;
@@ -505,7 +505,7 @@ export default function PedidosPage() {
 
   const handleMarcarEntregado = useCallback(
     async (pedido: Pedido) => {
-      const estadoActual = normalizeEstado(pedido.estado);
+      const estadoActual = normalizeEstado(pedido.estado_pedido);
 
       if (!pedido.saldo_restante_pagado) {
         showToast(
@@ -529,8 +529,8 @@ export default function PedidosPage() {
         setPedidoEntregadoEnProgreso(pedido.id);
         const { error } = await (supabase as any)
           .from('pedidos')
-          .update({ 
-            estado: 'Entregado',
+          .update({
+            estado_pedido: 'Entregado',
             empleado_entrega_pedido_id: employeeId,
           })
           .eq('id', pedido.id);
@@ -553,8 +553,8 @@ export default function PedidosPage() {
 
   const handleToggleEspera = useCallback(
     async (pedido: Pedido) => {
-      const estadoActual = normalizeEstado(pedido.estado);
-      
+      const estadoActual = normalizeEstado(pedido.estado_pedido);
+
       // Permitir marcar en espera desde "En preparación" o "Listo para entregar"
       if (estadoActual !== 'en preparacion' && estadoActual !== 'listo para entregar') {
         showToast('Solo podés poner en espera pedidos en preparación o listos.', 'info');
@@ -562,7 +562,7 @@ export default function PedidosPage() {
       }
 
       const nuevoEstadoEspera = !pedido.en_espera;
-      
+
       try {
         const { error } = await (supabase as any)
           .from('pedidos')
@@ -572,8 +572,8 @@ export default function PedidosPage() {
         if (error) throw error;
 
         showToast(
-          nuevoEstadoEspera 
-            ? 'Cliente agregado a lista de espera.' 
+          nuevoEstadoEspera
+            ? 'Cliente agregado a lista de espera.'
             : 'Cliente quitado de lista de espera.',
           'success'
         );
@@ -617,7 +617,7 @@ export default function PedidosPage() {
       setImprimiendoComandas(true);
       const ids = pedidosSeleccionados.map((pedido) => pedido.id);
       const existingPrepVariants = pedidos
-        .map((pedido) => pedido.estado)
+        .map((pedido) => pedido.estado_pedido)
         .filter((estado) => Boolean(estado) && normalizeEstado(estado) === 'en preparacion')
         .map((estado) => String(estado));
 
@@ -632,7 +632,7 @@ export default function PedidosPage() {
       const setEstado = (estado: string) =>
         (supabase as any)
           .from('pedidos')
-          .update({ estado })
+          .update({ estado_pedido: estado })
           .in('id', ids);
 
       let lastConstraintError: any = null;
@@ -1019,7 +1019,7 @@ export default function PedidosPage() {
                     ? pedido.cliente.telefono.replace(/\D/g, '')
                     : '';
                   const telefonoWa = telefonoLimpio ? `https://wa.me/${telefonoLimpio}` : null;
-                  const estadoNormalizado = normalizeEstado(pedido.estado);
+                  const estadoNormalizado = normalizeEstado(pedido.estado_pedido);
                   const estaEnPreparacion = estadoNormalizado === 'en preparacion';
                   const estaListo = estadoNormalizado === 'listo para entregar';
                   const estaEntregado = estadoNormalizado === 'entregado';
@@ -1176,11 +1176,11 @@ export default function PedidosPage() {
                             </div>
                             <span
                               className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${getEstadoBadgeClass(
-                                pedido.estado
+                                pedido.estado_pedido
                               )}`}
                             >
-                              {getEstadoIcon(pedido.estado)}
-                              {formatEstadoLabel(estadoNormalizado, pedido.estado)}
+                              {getEstadoIcon(pedido.estado_pedido)}
+                              {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
                             </span>
                           </div>
                         </div>
