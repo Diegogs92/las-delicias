@@ -553,15 +553,7 @@ export default function PedidosPage() {
 
   const handleToggleEspera = useCallback(
     async (pedido: Pedido) => {
-      const estadoActual = normalizeEstado(pedido.estado_pedido);
-
-      // Permitir marcar en espera desde "En preparación" o "Listo para entregar"
-      if (estadoActual !== 'en preparacion' && estadoActual !== 'listo para entregar') {
-        showToast('Solo podés poner en espera pedidos en preparación o listos.', 'info');
-        return;
-      }
-
-      // Validar que esté pagado totalmente
+      // Solo validar que esté pagado totalmente
       if (pedido.estado_pago !== 'Pagado totalmente') {
         showToast('El pedido debe estar pagado totalmente para agregarlo a la lista de espera.', 'info');
         return;
@@ -1065,8 +1057,9 @@ export default function PedidosPage() {
                   const estaEnPreparacion = estadoNormalizado === 'en preparacion';
                   const estaListo = estadoNormalizado === 'listo para entregar';
                   const estaEntregado = estadoNormalizado === 'entregado';
+                  const estaCancelado = estadoNormalizado === 'cancelado';
                   const estaPagadoTotalmente = pedido.estado_pago === 'Pagado totalmente';
-                  const puedeEstarEnEspera = estaPagadoTotalmente && (estaPendienteCocina || estaEnPreparacion);
+                  const puedeEstarEnEspera = estaPagadoTotalmente && !estaEntregado && !estaCancelado;
                   const listoEnProgreso = pedidoListoEnProgreso === pedido.id;
                   const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
                   const dynamicAction = (() => {
@@ -1346,7 +1339,7 @@ export default function PedidosPage() {
                               Completar pago
                             </button>
                           )}
-                          {pedido.estado_pago === 'Pagado totalmente' && (estaEnPreparacion || estaListo) && !pedido.en_espera && (
+                          {puedeEstarEnEspera && !pedido.en_espera && (
                             <button
                               type="button"
                               onClick={() => handleToggleEspera(pedido)}
