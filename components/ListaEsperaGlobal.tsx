@@ -72,13 +72,8 @@ export default function ListaEsperaGlobal() {
     setConfirmingPedido(null);
     try {
       // Validar que el pedido esté completamente pagado
-      const totalPedido = pedido.precio_total || 0;
-      const senaPagada = pedido.sena || 0;
-      const saldoPendiente = totalPedido - senaPagada;
-      
-      // Si hay saldo pendiente y NO está pagado, no permitir entregar
-      if (saldoPendiente > 0 && !pedido.saldo_restante_pagado) {
-        showToast('El pedido tiene saldo pendiente. Debe estar completamente pagado para entregarse.', 'error');
+      if (pedido.estado_pago !== 'Pagado totalmente') {
+        showToast('El pedido debe estar pagado totalmente para poder entregarse.', 'error');
         return;
       }
 
@@ -87,8 +82,7 @@ export default function ListaEsperaGlobal() {
         .update({
           estado_pedido: 'Entregado',
           en_espera: false,
-          empleado_entrega_id: employeeId,
-          fecha_entrega: new Date().toISOString().split('T')[0]
+          empleado_entrega_pedido_id: employeeId
         })
         .eq('id', pedido.id);
 
