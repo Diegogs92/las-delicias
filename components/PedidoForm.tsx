@@ -785,7 +785,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       }
 
       const mensajeExito = pedido
-const mensajeExito = pedido
         ? '✅ Pedido actualizado correctamente'
         : paymentOnly
           ? '💰 Pago registrado correctamente'
