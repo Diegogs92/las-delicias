@@ -133,7 +133,10 @@ const formatDate = (dateString?: string | null) => {
 };
 
 const formatTime = (timeString?: string | null) => {
-  if (!timeString) return 'Sin horario';
+  if (!timeString) return 'Sin turno';
+  // Si es "Mañana" o "Tarde", retornar directamente
+  if (timeString === 'Mañana' || timeString === 'Tarde') return timeString;
+  // Si es hora específica (formato antiguo), retornar las primeras 5 caracteres
   return timeString.substring(0, 5);
 };
 

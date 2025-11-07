@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Timer, X, Clock, Box, CheckCircle } from 'lucide-react';
+import { Timer, X, Clock, CheckCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
 import { formatCurrency } from '@/lib/format';
@@ -126,7 +126,10 @@ export default function ListaEsperaGlobal() {
   };
 
   const formatTime = (timeString?: string | null) => {
-    if (!timeString) return 'Sin horario';
+    if (!timeString) return 'Sin turno';
+    // Si es "Mañana" o "Tarde", retornar directamente
+    if (timeString === 'Mañana' || timeString === 'Tarde') return timeString;
+    // Si es hora específica (formato antiguo), retornar las primeras 5 caracteres
     return timeString.substring(0, 5);
   };
 
@@ -184,18 +187,12 @@ export default function ListaEsperaGlobal() {
             <div className="overflow-y-auto max-h-[calc(90vh-80px)] p-6">
               <div className="space-y-4">
                 {pedidosEnEspera.map((pedido) => {
-                  const totalSandwiches = pedido.sandwiches?.reduce(
-                    (sum, s) => sum + Number(s.cantidad ?? 0),
-                    0
-                  ) ?? 0;
-                  const cajasNecesarias = Math.ceil(totalSandwiches / 50);
-
                   return (
                     <div
                       key={pedido.id}
                       className="border border-orange-200 rounded-lg p-4 bg-orange-50 dark:bg-dark-hover dark:border-orange-400/30"
                     >
-                      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div>
                           <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
                             Cliente
@@ -214,7 +211,7 @@ export default function ListaEsperaGlobal() {
                         </div>
                         <div>
                           <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
-                            Hora retiro
+                            Turno retiro
                           </h4>
                           <p className="text-sm font-bold text-primary-dark dark:text-white flex items-center gap-1">
                             <Clock className="w-3 h-3" />
@@ -231,15 +228,6 @@ export default function ListaEsperaGlobal() {
                                 {sandwich.cantidad}x {sandwich.variedad}
                               </p>
                             ))}
-                          </div>
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
-                            Cajas
-                          </h4>
-                          <div className="flex items-center gap-1 text-sm bg-amber-100 text-amber-800 px-2 py-1 rounded-full font-medium w-fit">
-                            <Box className="w-3 h-3" />
-                            <span>{cajasNecesarias} {cajasNecesarias === 1 ? 'caja' : 'cajas'}</span>
                           </div>
                         </div>
                       </div>

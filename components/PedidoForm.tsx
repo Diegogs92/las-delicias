@@ -43,66 +43,8 @@ const crearSandwichVacio = (): SandwichInput => ({
 const normalizarTelefono = (value: string) => value.replace(/\D/g, '');
 
 const generarHorariosPermitidos = (fecha: string) => {
-  if (!fecha) return [] as string[];
-
-  const date = new Date(`${fecha}T00:00:00`);
-  if (Number.isNaN(date.getTime())) {
-    return [] as string[];
-  }
-
-  const horarios: string[] = [];
-
-  const agregarRango = (
-    horaInicio: number,
-    minutoInicio: number,
-    horaFin: number,
-    minutoFin: number
-  ) => {
-    let currentHour = horaInicio;
-    let currentMinute = minutoInicio;
-
-    while (currentHour < horaFin || (currentHour === horaFin && currentMinute <= minutoFin)) {
-      horarios.push(
-        `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`
-      );
-      currentMinute += 15;
-      if (currentMinute >= 60) {
-        currentMinute = 0;
-        currentHour += 1;
-      }
-    }
-  };
-
-  // Fechas especiales de 2025
-  if (fecha === '2025-12-23' || fecha === '2025-12-30') {
-    // 23/12/2025 y 30/12/2025: 09:00-13:30 y 16:30-21:00
-    agregarRango(9, 0, 13, 30);
-    agregarRango(16, 30, 21, 0);
-  } else if (fecha === '2025-12-24' || fecha === '2025-12-31') {
-    // 24/12/2025 y 31/12/2025: 07:00-17:00
-    agregarRango(7, 0, 17, 0);
-  } else {
-    // A partir del 01/01/2026 o cualquier otra fecha: 06:00-21:00
-    const esDespuesDe2025 = date >= new Date('2026-01-01T00:00:00');
-    
-    if (esDespuesDe2025) {
-      // A partir del 01/01/2026: 06:00-21:00
-      agregarRango(6, 0, 21, 0);
-    } else {
-      // Fechas anteriores a 2026 (lógica original basada en día de la semana)
-      const day = date.getDay();
-      if (day === 0) {
-        // Domingo
-        agregarRango(7, 0, 13, 30);
-      } else {
-        // Lunes a sábado
-        agregarRango(6, 30, 13, 30);
-        agregarRango(16, 30, 21, 0);
-      }
-    }
-  }
-
-  return horarios;
+  // Siempre retornar las dos opciones: Mañana y Tarde
+  return ['Mañana', 'Tarde'];
 };
 
 const sumarDias = (fecha: string, dias: number) => {
@@ -497,7 +439,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const validarFormulario = () => {
     if (!fechaRetiro || !horaRetiro) {
-      showToast('Completa la fecha y la hora de retiro.', 'error');
+      showToast('Completa la fecha y el turno de retiro.', 'error');
       return false;
     }
 
@@ -1193,7 +1135,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 />
             </div>
             <div>
-              <label className="label-field">Hora</label>
+              <label className="label-field">Turno</label>
               <select
                 value={horaRetiro}
                 onChange={(event) => setHoraRetiro(event.target.value)}
@@ -1202,11 +1144,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 disabled={!fechaRetiro}
               >
                 <option value="">
-                  {!fechaRetiro ? 'Selecciona fecha primero' : 'Selecciona hora'}
+                  {!fechaRetiro ? 'Selecciona fecha primero' : 'Selecciona turno'}
                 </option>
-                {horariosDisponibles.map((hora) => (
-                  <option key={hora} value={hora}>
-                    {hora}
+                {horariosDisponibles.map((turno) => (
+                  <option key={turno} value={turno}>
+                    {turno}
                   </option>
                 ))}
               </select>
