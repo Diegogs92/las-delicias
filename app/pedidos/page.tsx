@@ -562,15 +562,10 @@ export default function PedidosPage() {
       const nuevoEstadoEspera = !pedido.en_espera;
 
       try {
-        // El constraint requiere que cuando en_espera = true, el estado debe ser "Listo para entregar"
+        // Simplemente actualizar el campo en_espera, sin cambiar el estado del pedido
         const updateData: any = { en_espera: nuevoEstadoEspera };
 
-        // Si vamos a poner en espera, SIEMPRE establecer el estado a "Listo para entregar"
-        if (nuevoEstadoEspera) {
-          updateData.estado_pedido = 'Listo para entregar';
-        }
-
-        const { data, error } = await (supabase as any)
+        const { error } = await (supabase as any)
           .from('pedidos')
           .update(updateData)
           .eq('id', pedido.id)
@@ -579,8 +574,14 @@ export default function PedidosPage() {
         if (error) {
           console.error('Error de Supabase:', error);
           const errorMsg = error?.message || '';
+
           if (errorMsg.includes('pedidos_en_espera_check')) {
-            throw new Error('Error al actualizar estado de espera. Contactá a soporte.');
+            // El constraint en la BD está mal configurado - necesita ser eliminado o modificado
+            showToast(
+              'Error: El constraint de la base de datos está mal configurado. Contactá a soporte para eliminar el constraint "pedidos_en_espera_check".',
+              'error'
+            );
+            return;
           }
           throw error;
         }
@@ -1059,6 +1060,7 @@ export default function PedidosPage() {
                   const estaEntregado = estadoNormalizado === 'entregado';
                   const estaCancelado = estadoNormalizado === 'cancelado';
                   const estaPagadoTotalmente = pedido.estado_pago === 'Pagado totalmente';
+                  // Solo puede estar en espera si está pagado totalmente y NO está entregado ni cancelado
                   const puedeEstarEnEspera = estaPagadoTotalmente && !estaEntregado && !estaCancelado;
                   const listoEnProgreso = pedidoListoEnProgreso === pedido.id;
                   const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
