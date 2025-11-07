@@ -561,6 +561,18 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       return;
     }
 
+    // Validación adicional de sandwiches antes de guardar
+    const sandwichesInvalidos = sandwiches.filter(
+      (s) => !s.variedad || !s.tipo_pan || !s.cantidad || s.cantidad < 1
+    );
+    
+    if (sandwichesInvalidos.length > 0) {
+      console.error('Sandwiches inválidos detectados:', sandwichesInvalidos);
+      showToast('Error: Hay sandwiches con datos incompletos. Verificá que todos tengan variedad, tipo de pan y cantidad válida.', 'error');
+      setMostrarConfirmacion(false);
+      return;
+    }
+
     setGuardando(true);
     setMostrarConfirmacion(false);
 
@@ -702,13 +714,26 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         codigoActual = nuevoPedido.codigo ?? codigoActual;
       }
 
-      const payloadSandwiches = sandwiches.map((sandwich) => ({
-        pedido_id: pedidoId,
-        variedad: sandwich.variedad,
-        cantidad: Math.max(1, Math.round(Number(sandwich.cantidad))),
-        precio_unitario: Math.round(sandwich.precio_unitario),
-        tipo_pan: sandwich.tipo_pan,
-      }));
+      const payloadSandwiches = sandwiches.map((sandwich) => {
+        const cantidad = Math.max(1, Math.round(Number(sandwich.cantidad)));
+        const precioUnitario = Math.round(sandwich.precio_unitario);
+        
+        // Validar que todos los campos estén presentes
+        if (!sandwich.variedad || !sandwich.tipo_pan || cantidad < 1 || precioUnitario < 1) {
+          console.error('Sandwich inválido:', { sandwich, cantidad, precioUnitario });
+          throw new Error('Hay un sandwich con datos incompletos. Verificá que todas las variedades tengan tipo de pan y cantidad.');
+        }
+        
+        return {
+          pedido_id: pedidoId,
+          variedad: sandwich.variedad,
+          cantidad,
+          precio_unitario: precioUnitario,
+          tipo_pan: sandwich.tipo_pan,
+        };
+      });
+
+      console.log('Insertando sandwiches:', payloadSandwiches);
 
       if (payloadSandwiches.length > 0) {
         const { error: insertSandwichesError } = await (supabase as any)
@@ -716,6 +741,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           .insert(payloadSandwiches);
 
         if (insertSandwichesError) {
+          console.error('Error insertando sandwiches:', insertSandwichesError);
           throw insertSandwichesError;
         }
       }
