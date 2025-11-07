@@ -10,6 +10,7 @@ import { normalizeEstado } from '@/lib/pedidos/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 export default function ListaEsperaGlobal() {
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
@@ -48,42 +49,28 @@ export default function ListaEsperaGlobal() {
   }, []);
 
   useEffect(() => {
+    const shouldRefetch = (payload: RealtimePostgresChangesPayload<Pedido>) => {
+      const nuevo = payload.new as Pedido | null;
+      const anterior = payload.old as Pedido | null;
+      const nuevoEnEspera = Boolean(nuevo?.en_espera);
+      const anteriorEnEspera = Boolean(anterior?.en_espera);
+      return nuevoEnEspera || anteriorEnEspera;
+    };
+
     void fetchPedidosEnEspera();
 
-    // Suscripción optimizada - escuchar TODOS los cambios en pedidos
     const channel = supabase
       .channel('pedidos-en-espera-realtime')
       .on(
         'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'pedidos'
-        },
-        (payload: any) => {
-          console.log('Pedido actualizado:', payload);
-          // Siempre refetch para asegurar actualización inmediata
-          void fetchPedidosEnEspera();
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'pedidos'
-        },
-        (payload: any) => {
-          console.log('Nuevo pedido creado:', payload);
-          // Solo refetch si el nuevo pedido está en espera
-          if (payload.new?.en_espera === true) {
+        { event: '*', schema: 'public', table: 'pedidos' },
+        (payload) => {
+          if (shouldRefetch(payload as RealtimePostgresChangesPayload<Pedido>)) {
             void fetchPedidosEnEspera();
           }
         }
       )
-      .subscribe((status) => {
-        console.log('Lista espera subscription:', status);
-      });
+      .subscribe();
 
     return () => {
       void supabase.removeChannel(channel);

@@ -1305,7 +1305,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       <ToastContainer />
 
       {mostrarConfirmacion && (
-        <div className="fixed inset-0 z-50 flex h-screen items-center justify-center bg-black/50 px-4">
+        <div className="fixed inset-0 z-[1000] flex min-h-screen items-center justify-center bg-black/50 px-4 py-10">
           <div className="w-full max-w-2xl">
             <div
               className="card relative w-full space-y-6 animate-slide-in max-h-[80vh] overflow-y-auto"
