@@ -77,6 +77,17 @@ export default function ListaEsperaGlobal() {
     };
   }, [fetchPedidosEnEspera]);
 
+  useEffect(() => {
+    const handler = () => {
+      void fetchPedidosEnEspera();
+    };
+
+    window.addEventListener('lista-espera-refresh', handler);
+    return () => {
+      window.removeEventListener('lista-espera-refresh', handler);
+    };
+  }, [fetchPedidosEnEspera]);
+
   const handleOpenModal = useCallback(async () => {
     const pedidos = await fetchPedidosEnEspera();
     if (pedidos.length === 0) {

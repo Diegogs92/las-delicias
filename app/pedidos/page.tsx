@@ -602,6 +602,7 @@ export default function PedidosPage() {
           'success'
         );
         await fetchPedidos();
+        dispatchListaEsperaRefresh();
       } catch (err: any) {
         console.error('Error actualizando estado de espera:', err);
         const mensaje = err?.message || 'No pudimos actualizar el estado de espera.';
@@ -1488,19 +1489,26 @@ export default function PedidosPage() {
 
     {/* Botón flotante de imprimir comanda */}
       {!loading && selectedPedidos.length > 0 && (
-        <button
-          type="button"
-          onClick={handleImprimirComanda}
-          disabled={imprimiendoComandas}
-          className="fixed bottom-6 left-6 z-[10000] flex items-center gap-2 bg-purple-600 text-white px-6 py-3 rounded-full shadow-2xl hover:bg-purple-700 transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-60 disabled:cursor-not-allowed dark:bg-purple-500 dark:hover:bg-purple-600"
-          title="Imprimir comanda de pedidos seleccionados"
-        >
-          <Printer className="w-5 h-5" />
-          <span className="whitespace-nowrap">
-            {imprimiendoComandas ? 'Procesando...' : `Imprimir comanda (${selectedPedidos.length})`}
-          </span>
-        </button>
+        <ModalPortal>
+          <button
+            type="button"
+            onClick={handleImprimirComanda}
+            disabled={imprimiendoComandas}
+            className="fixed bottom-6 left-6 z-[10000] flex items-center gap-2 bg-purple-600 text-white px-6 py-3 rounded-full shadow-2xl hover:bg-purple-700 transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-60 disabled:cursor-not-allowed dark:bg-purple-500 dark:hover:bg-purple-600"
+            title="Imprimir comanda de pedidos seleccionados"
+          >
+            <Printer className="w-5 h-5" />
+            <span className="whitespace-nowrap">
+              {imprimiendoComandas ? 'Procesando...' : `Imprimir comanda (${selectedPedidos.length})`}
+            </span>
+          </button>
+        </ModalPortal>
       )}
     </>
   );
 }
+const dispatchListaEsperaRefresh = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('lista-espera-refresh'));
+  }
+};
