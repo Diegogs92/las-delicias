@@ -1323,13 +1323,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       <ToastContainer />
 
       {mostrarConfirmacion && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
-          <div
-            className="card relative w-full max-w-2xl space-y-6 animate-slide-in my-auto"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="confirmacion-pedido-titulo"
-          >
+        <div className="fixed inset-0 z-50 bg-black/50 overflow-y-auto">
+          <div className="min-h-screen flex items-center justify-center px-4 py-6">
+            <div
+              className="card relative w-full max-w-2xl space-y-6 animate-slide-in my-auto"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirmacion-pedido-titulo"
+            >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 id="confirmacion-pedido-titulo" className="text-2xl font-semibold text-primary-dark dark:text-white">
@@ -1439,6 +1440,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               </button>
             </div>
           </div>
+        </div>
         </div>
       )}
     </form>
