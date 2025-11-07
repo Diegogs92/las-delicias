@@ -23,7 +23,7 @@ export default function ListaEsperaGlobal() {
   useEffect(() => {
     void fetchPedidosEnEspera();
 
-    // Suscripción optimizada - solo escuchar cambios relevantes
+    // Suscripción optimizada - escuchar TODOS los cambios en pedidos
     const channel = supabase
       .channel('pedidos-en-espera-realtime')
       .on(
@@ -31,12 +31,19 @@ export default function ListaEsperaGlobal() {
         {
           event: 'UPDATE',
           schema: 'public',
-          table: 'pedidos',
-          filter: 'en_espera=eq.true'
+          table: 'pedidos'
         },
-        (payload) => {
-          console.log('Pedido actualizado en espera:', payload);
-          void fetchPedidosEnEspera();
+        (payload: any) => {
+          console.log('Pedido actualizado:', payload);
+          // Refetch si el pedido tiene o tenía en_espera=true, o cambió su estado
+          const old_en_espera = payload.old?.en_espera;
+          const new_en_espera = payload.new?.en_espera;
+          const old_estado = payload.old?.estado_pedido;
+          const new_estado = payload.new?.estado_pedido;
+
+          if (old_en_espera || new_en_espera || old_estado !== new_estado) {
+            void fetchPedidosEnEspera();
+          }
         }
       )
       .on(
@@ -130,25 +137,31 @@ export default function ListaEsperaGlobal() {
     return timeString.substring(0, 5);
   };
 
-  if (pedidosEnEspera.length === 0 && !loading) return null;
+  const hayPedidosEnEspera = pedidosEnEspera.length > 0;
 
   return (
     <>
-      {/* Botón flotante */}
-      {pedidosEnEspera.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setShowModal(true)}
-          disabled={loading}
-          className="fixed bottom-6 right-6 z-[9999] flex items-center gap-2 bg-orange-600 text-white px-6 py-3 rounded-full shadow-2xl hover:bg-orange-700 transition-all duration-300 hover:scale-105 font-semibold animate-pulse disabled:opacity-50"
-          title="Ver lista de espera"
-        >
-          <Timer className="w-5 h-5" />
-          <span className="whitespace-nowrap">
-            {loading ? 'Cargando...' : `Lista de espera (${pedidosEnEspera.length})`}
-          </span>
-        </button>
-      )}
+      {/* Botón flotante - SIEMPRE visible */}
+      <button
+        type="button"
+        onClick={() => hayPedidosEnEspera && setShowModal(true)}
+        disabled={loading}
+        className={`fixed bottom-6 right-6 z-[9999] flex items-center gap-2 px-6 py-3 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-50 ${
+          hayPedidosEnEspera
+            ? 'bg-orange-600 text-white hover:bg-orange-700 animate-pulse'
+            : 'bg-green-50 text-green-700 border-2 border-green-500 hover:bg-green-100'
+        }`}
+        title={hayPedidosEnEspera ? 'Ver lista de espera' : 'No hay clientes esperando'}
+      >
+        <Timer className="w-5 h-5" />
+        <span className="whitespace-nowrap">
+          {loading
+            ? 'Cargando...'
+            : hayPedidosEnEspera
+              ? `Lista de espera (${pedidosEnEspera.length})`
+              : 'No hay clientes esperando'}
+        </span>
+      </button>
 
       {/* Modal */}
       {showModal && (
