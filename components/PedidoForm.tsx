@@ -1,6 +1,7 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -60,6 +61,21 @@ const sumarDias = (fecha: string, dias: number) => {
   const base = new Date(Date.UTC(anio, mes - 1, dia));
   base.setUTCDate(base.getUTCDate() + dias);
   return base.toISOString().slice(0, 10);
+};
+
+const ConfirmationPortal = ({ children }: { children: ReactNode }) => {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    return () => setMounted(false);
+  }, []);
+
+  if (!mounted || typeof document === 'undefined') {
+    return null;
+  }
+
+  return createPortal(children, document.body);
 };
 
 export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = false }: PedidoFormProps) {
@@ -538,6 +554,12 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       return;
     }
 
+    if (sandwiches.length === 0) {
+      showToast('Agregá al menos una variedad antes de confirmar.', 'error');
+      setMostrarConfirmacion(false);
+      return;
+    }
+
     // Validación adicional de sandwiches antes de guardar
     const sandwichesInvalidos = sandwiches.filter(
       (s) => !s.variedad || !s.tipo_pan || !s.cantidad || s.cantidad < 1
@@ -625,6 +647,38 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
       let pedidoId = pedido?.id ?? '';
       let codigoActual = pedido?.codigo ?? '';
+      let previousSandwiches: Sandwich[] = [];
+
+      if (pedido) {
+        const { data: existingSandwiches } = await (supabase as any)
+          .from('sandwiches')
+          .select('*')
+          .eq('pedido_id', pedido.id);
+
+        if (Array.isArray(existingSandwiches)) {
+          previousSandwiches = existingSandwiches as Sandwich[];
+        }
+      }
+
+      const revertPedidoSinDetalle = async () => {
+        if (!pedidoId) return;
+
+        if (!pedido) {
+          await (supabase as any).from('pedidos').delete().eq('id', pedidoId);
+        } else if (previousSandwiches.length > 0) {
+          await (supabase as any)
+            .from('sandwiches')
+            .insert(
+              previousSandwiches.map((item) => ({
+                pedido_id: pedidoId,
+                variedad: item.variedad,
+                cantidad: item.cantidad,
+                precio_unitario: item.precio_unitario,
+                tipo_pan: item.tipo_pan,
+              }))
+            );
+        }
+      };
 
       if (pedido) {
         if (!codigoActual) {
@@ -697,7 +751,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         const cantidad = Math.max(1, Math.round(Number(sandwich.cantidad)));
         const precioUnitario = Math.round(sandwich.precio_unitario);
         
-        // Validar que todos los campos estén presentes
+        // Validar que todos los campos están presentes
         if (!sandwich.variedad || !sandwich.tipo_pan || cantidad < 1 || precioUnitario < 1) {
           console.error('Sandwich inválido:', { sandwich, cantidad, precioUnitario });
           throw new Error('Hay un sandwich con datos incompletos. Verificá que todas las variedades tengan tipo de pan y cantidad.');
@@ -714,18 +768,24 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
       console.log('Insertando sandwiches:', payloadSandwiches);
 
-      if (payloadSandwiches.length > 0) {
-        const { error: insertSandwichesError } = await (supabase as any)
-          .from('sandwiches')
-          .insert(payloadSandwiches);
+      if (payloadSandwiches.length === 0) {
+        await revertPedidoSinDetalle();
+        showToast('Agregá al menos una variedad válida antes de guardar.', 'error');
+        return;
+      }
 
-        if (insertSandwichesError) {
-          console.error('Error insertando sandwiches:', insertSandwichesError);
-          throw insertSandwichesError;
-        }
+      const { error: insertSandwichesError } = await (supabase as any)
+        .from('sandwiches')
+        .insert(payloadSandwiches);
+
+      if (insertSandwichesError) {
+        console.error('Error insertando sandwiches:', insertSandwichesError);
+        await revertPedidoSinDetalle();
+        throw insertSandwichesError;
       }
 
       const mensajeExito = pedido
+const mensajeExito = pedido
         ? '✅ Pedido actualizado correctamente'
         : paymentOnly
           ? '💰 Pago registrado correctamente'
@@ -1305,14 +1365,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       <ToastContainer />
 
       {mostrarConfirmacion && (
-        <div className="fixed inset-0 z-[1000] flex min-h-screen items-center justify-center bg-black/50 px-4 py-10">
-          <div className="w-full max-w-2xl">
-            <div
-              className="card relative w-full space-y-6 animate-slide-in max-h-[80vh] overflow-y-auto"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="confirmacion-pedido-titulo"
-            >
+        <ConfirmationPortal>
+          <div className="fixed inset-0 z-[1000] flex min-h-screen items-center justify-center bg-black/50 px-4 py-10">
+            <div className="w-full max-w-2xl">
+              <div
+                className="card relative w-full space-y-6 animate-slide-in max-h-[80vh] overflow-y-auto"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="confirmacion-pedido-titulo"
+              >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 id="confirmacion-pedido-titulo" className="text-2xl font-semibold text-primary-dark dark:text-white">
@@ -1403,7 +1464,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               </ul>
             </div>
 
-            <div className="flex flex-wrap justify-end gap-3">
+              <div className="flex flex-wrap justify-end gap-3">
               <button
                 type="button"
                 onClick={cancelarConfirmacion}
@@ -1420,10 +1481,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               >
                 {guardando ? 'Guardando...' : pedido ? 'Actualizar ahora' : 'Confirmar pedido'}
               </button>
+              </div>
             </div>
           </div>
-        </div>
-        </div>
+          </div>
+        </ConfirmationPortal>
       )}
       <style jsx global>{`
         @keyframes pedido-heartbeat {

@@ -78,6 +78,8 @@ export default function ListaEsperaGlobal() {
   }, [fetchPedidosEnEspera]);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+
     const handler = () => {
       void fetchPedidosEnEspera();
     };
