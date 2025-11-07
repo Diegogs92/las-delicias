@@ -1305,10 +1305,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       <ToastContainer />
 
       {mostrarConfirmacion && (
-        <div className="fixed inset-0 z-50 flex min-h-screen items-center justify-center bg-black/50 px-4">
+        <div className="fixed inset-0 z-50 flex h-screen items-center justify-center bg-black/50 px-4">
           <div className="w-full max-w-2xl">
             <div
-              className="card relative w-full space-y-6 animate-slide-in max-h-[85vh] overflow-y-auto"
+              className="card relative w-full space-y-6 animate-slide-in max-h-[80vh] overflow-y-auto"
               role="dialog"
               aria-modal="true"
               aria-labelledby="confirmacion-pedido-titulo"

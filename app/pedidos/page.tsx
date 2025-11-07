@@ -1492,7 +1492,7 @@ export default function PedidosPage() {
         type="button"
         onClick={handleImprimirComanda}
         disabled={imprimiendoComandas}
-        className="fixed bottom-6 right-6 z-[9999] flex items-center gap-2 bg-purple-600 text-white px-6 py-3 rounded-full shadow-2xl hover:bg-purple-700 transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-60 disabled:cursor-not-allowed dark:bg-purple-500 dark:hover:bg-purple-600"
+        className="fixed bottom-6 left-6 z-[9999] flex items-center gap-2 bg-purple-600 text-white px-6 py-3 rounded-full shadow-2xl hover:bg-purple-700 transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-60 disabled:cursor-not-allowed dark:bg-purple-500 dark:hover:bg-purple-600"
         title="Imprimir comanda de pedidos seleccionados"
       >
         <Printer className="w-5 h-5" />
