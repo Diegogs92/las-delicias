@@ -4,6 +4,7 @@ import type { Pedido } from "@/types/database";
 import { Edit, Trash2, Phone, CheckCircle, ClipboardCheck, Send } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
 import { buildPedidoWhatsAppMessage, normalizeEstado } from "@/lib/pedidos/utils";
+import { formatHoraRetiroDisplay } from "@/lib/pedidos/turnos";
 
 interface PedidoListProps {
   pedidos: Pedido[];
@@ -35,11 +36,6 @@ const formatDate = (dateString?: string | null) => {
   return new Date(`${dateString}T00:00:00`).toLocaleDateString("es-AR");
 };
 
-const formatTime = (timeString?: string | null) => {
-  if (!timeString) return "Sin horario";
-  return timeString.substring(0, 5);
-};
-
 export default function PedidoList({
   pedidos,
   onEdit,
@@ -67,7 +63,9 @@ export default function PedidoList({
             pedido.codigo ? `Código: ${pedido.codigo}.` : "",
             pedido.fecha_retiro
               ? `Retiro: ${formatDate(pedido.fecha_retiro)}${
-                  pedido.hora_retiro ? ` a las ${formatTime(pedido.hora_retiro)}` : ""
+                  pedido.hora_retiro
+                    ? ` a las ${formatHoraRetiroDisplay(pedido.hora_retiro) || "horario a confirmar"}`
+                    : ""
                 }.`
               : "",
             `Total: ${formatCurrency(total)}.`,
@@ -230,7 +228,8 @@ export default function PedidoList({
                   <span className="font-medium">Fecha:</span> {formatDate(pedido.fecha_retiro)}
                 </p>
                 <p className="text-sm text-primary-dark dark:text-dark-text-secondary">
-                  <span className="font-medium">Hora:</span> {formatTime(pedido.hora_retiro)}
+                <span className="font-medium">Hora:</span>{" "}
+                {formatHoraRetiroDisplay(pedido.hora_retiro) || "Sin horario"}
                 </p>
               </div>
               <div>

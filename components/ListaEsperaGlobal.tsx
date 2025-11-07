@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/useToast';
 import { normalizeEstado } from '@/lib/pedidos/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
+import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 
 export default function ListaEsperaGlobal() {
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
@@ -125,14 +126,6 @@ export default function ListaEsperaGlobal() {
     }
   };
 
-  const formatTime = (timeString?: string | null) => {
-    if (!timeString) return 'Sin turno';
-    // Si es "Mañana" o "Tarde", retornar directamente
-    if (timeString === 'Mañana' || timeString === 'Tarde') return timeString;
-    // Si es hora específica (formato antiguo), retornar las primeras 5 caracteres
-    return timeString.substring(0, 5);
-  };
-
   const hayPedidosEnEspera = pedidosEnEspera.length > 0;
 
   return (
@@ -215,7 +208,7 @@ export default function ListaEsperaGlobal() {
                           </h4>
                           <p className="text-sm font-bold text-primary-dark dark:text-white flex items-center gap-1">
                             <Clock className="w-3 h-3" />
-                            {formatTime(pedido.hora_retiro)}
+                            {formatHoraRetiroDisplay(pedido.hora_retiro) || 'Sin turno'}
                           </p>
                         </div>
                         <div>

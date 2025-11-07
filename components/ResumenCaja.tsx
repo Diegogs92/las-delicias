@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { DollarSign, CreditCard, Smartphone, Banknote } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
@@ -25,11 +25,7 @@ export default function ResumenCaja() {
   });
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    void fetchResumen();
-  }, []);
-
-  const fetchResumen = async () => {
+  const fetchResumen = useCallback(async () => {
     const hoy = new Date().toISOString().split('T')[0];
     
     try {
@@ -86,7 +82,11 @@ export default function ResumenCaja() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    void fetchResumen();
+  }, [fetchResumen]);
 
   const getMedioPagoKey = (medio: string): keyof Omit<ResumenCaja, 'total'> => {
     const normalized = medio.toLowerCase();

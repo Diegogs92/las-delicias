@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ChefHat, RefreshCw, Calendar } from 'lucide-react';
 import type { Pedido, Sandwich } from '@/types/database';
@@ -18,7 +18,7 @@ export default function ProduccionPage() {
     return new Date().toISOString().split('T')[0];
   });
 
-  const fetchPedidos = async () => {
+  const fetchPedidos = useCallback(async () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -36,11 +36,11 @@ export default function ProduccionPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [fechaSeleccionada]);
 
   useEffect(() => {
     void fetchPedidos();
-  }, [fechaSeleccionada]);
+  }, [fetchPedidos]);
 
   const resumenPorVariedad = useMemo(() => {
     const mapa = new Map<string, VariedadResumen>();

@@ -30,6 +30,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import { normalizeEstado } from '@/lib/pedidos/utils';
+import { formatHoraRetiroDisplay, normalizeHoraRetiro } from '@/lib/pedidos/turnos';
 import { buildPedidosPdfHtml } from '@/lib/pedidos/pdf';
 import { useToast } from '@/hooks/useToast';
 import PedidoForm from '@/components/PedidoForm';
@@ -133,11 +134,8 @@ const formatDate = (dateString?: string | null) => {
 };
 
 const formatTime = (timeString?: string | null) => {
-  if (!timeString) return 'Sin turno';
-  // Si es "Mañana" o "Tarde", retornar directamente
-  if (timeString === 'Mañana' || timeString === 'Tarde') return timeString;
-  // Si es hora específica (formato antiguo), retornar las primeras 5 caracteres
-  return timeString.substring(0, 5);
+  const label = formatHoraRetiroDisplay(timeString);
+  return label || 'Sin turno';
 };
 
 const ordenarPedidosCronologicamente = (items: Pedido[]) =>
@@ -147,8 +145,8 @@ const ordenarPedidosCronologicamente = (items: Pedido[]) =>
     if (fechaA !== fechaB) {
       return fechaA.localeCompare(fechaB);
     }
-    const horaA = a.hora_retiro ?? '99:99';
-    const horaB = b.hora_retiro ?? '99:99';
+    const horaA = normalizeHoraRetiro(a.hora_retiro) || '99:99:99';
+    const horaB = normalizeHoraRetiro(b.hora_retiro) || '99:99:99';
     return horaA.localeCompare(horaB);
   });
 
@@ -161,7 +159,12 @@ const generarMensajeWhatsApp = (pedido: Pedido) => {
         year: 'numeric',
       })
     : 'fecha a confirmar';
-  const horaRetiro = pedido.hora_retiro ? pedido.hora_retiro.substring(0, 5) : 'horario a confirmar';
+  const horaRetiroDisplay = formatHoraRetiroDisplay(pedido.hora_retiro);
+  const horaRetiroMensaje = pedido.hora_retiro
+    ? horaRetiroDisplay && (horaRetiroDisplay === 'Mañana' || horaRetiroDisplay === 'Tarde')
+      ? `en el turno ${horaRetiroDisplay.toLowerCase()}`
+      : `a las ${horaRetiroDisplay}`
+    : 'en un horario a confirmar';
   const sena = Number(pedido.sena ?? 0);
   const total = Number(pedido.precio_total ?? 0);
   const saldo = Math.max(0, total - sena);
@@ -173,7 +176,7 @@ const generarMensajeWhatsApp = (pedido: Pedido) => {
     mensajePago = `Te recordamos que ya pagaste ${formatCurrency(sena)}, y te queda por pagar ${formatCurrency(saldo)}.`;
   }
   
-  const mensaje = `Hola ${nombreCliente}, te escribimos de Las Delicias! Tu pedido estará listo el ${fechaRetiro}, a las ${horaRetiro}. ${mensajePago} Te esperamos!`;
+  const mensaje = `Hola ${nombreCliente}, te escribimos de Las Delicias! Tu pedido estará listo el ${fechaRetiro}, ${horaRetiroMensaje}. ${mensajePago} Te esperamos!`;
   
   return encodeURIComponent(mensaje);
 };
@@ -292,8 +295,10 @@ export default function PedidosPage() {
       const estadoNorm = normalizeEstado(pedido.estado_pedido);
       // Solo verificar pedidos en preparación o listos (no entregados ni cancelados)
       if (estadoNorm === 'entregado' || estadoNorm === 'cancelado') return false;
+      if (!pedido.fecha_retiro) return false;
 
-      const fechaHoraRetiro = new Date(`${pedido.fecha_retiro}T${pedido.hora_retiro}`);
+      const horaNormalizada = normalizeHoraRetiro(pedido.hora_retiro) || '00:00';
+      const fechaHoraRetiro = new Date(`${pedido.fecha_retiro}T${horaNormalizada}`);
 
       // Verificar si está entre ahora y las próximas 2 horas
       return fechaHoraRetiro >= ahora && fechaHoraRetiro <= dosHorasDespues;
@@ -413,15 +418,17 @@ export default function PedidosPage() {
       switch (ordenamiento) {
         case 'fecha':
           pedidosOrdenados.sort((a, b) => {
-            const dateA = new Date(`${a.fecha_retiro}T${a.hora_retiro}`);
-            const dateB = new Date(`${b.fecha_retiro}T${b.hora_retiro}`);
-            return dateA.getTime() - dateB.getTime();
+            const fechaA = a.fecha_retiro ?? '9999-12-31';
+            const fechaB = b.fecha_retiro ?? '9999-12-31';
+            const horaA = normalizeHoraRetiro(a.hora_retiro) || '00:00';
+            const horaB = normalizeHoraRetiro(b.hora_retiro) || '00:00';
+            return `${fechaA}T${horaA}`.localeCompare(`${fechaB}T${horaB}`);
           });
           break;
         case 'hora':
           pedidosOrdenados.sort((a, b) => {
-            const timeA = a.hora_retiro || '00:00';
-            const timeB = b.hora_retiro || '00:00';
+            const timeA = normalizeHoraRetiro(a.hora_retiro) || '00:00';
+            const timeB = normalizeHoraRetiro(b.hora_retiro) || '00:00';
             return timeA.localeCompare(timeB);
           });
           break;

@@ -8,6 +8,12 @@ import { formatCurrency, toTitleCase } from '@/lib/format';
 import { VARIEDADES, PRECIO_VARIEDAD, VariedadNombre } from '@/lib/variedades';
 import type { Cliente, MedioPago, Pedido, TipoPan, Database, Sandwich } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
+import {
+  RETIRO_TURNOS,
+  formatHoraRetiroDisplay,
+  normalizeHoraRetiro,
+} from '@/lib/pedidos/turnos';
 
 interface PedidoFormProps {
   pedido?: Pedido | null;
@@ -42,10 +48,7 @@ const crearSandwichVacio = (): SandwichInput => ({
 
 const normalizarTelefono = (value: string) => value.replace(/\D/g, '');
 
-const generarHorariosPermitidos = (fecha: string) => {
-  // Siempre retornar las dos opciones: Mañana y Tarde
-  return ['Mañana', 'Tarde'];
-};
+const generarHorariosPermitidos = () => RETIRO_TURNOS;
 
 const sumarDias = (fecha: string, dias: number) => {
   if (!fecha) return '';
@@ -80,6 +83,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [totalSandwichesExistentes, setTotalSandwichesExistentes] = useState(0);
   const [verificandoLimite, setVerificandoLimite] = useState(true);
 
+  useLockBodyScroll(mostrarConfirmacion);
+
   const LIMITE_SANDWICHES = 15000;
   const FECHA_LIMITE = '2025-12-31';
   
@@ -101,7 +106,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   }, [limiteActivo, totalSandwichesExistentes, totalSandwichesNuevos, pedido]);
 
 
-  const horariosDisponibles = useMemo(() => generarHorariosPermitidos(fechaRetiro), [fechaRetiro]);
+  const horariosDisponibles = useMemo(() => generarHorariosPermitidos(), []);
   const fechaRetiroMinima = useMemo(() => {
     const fechaMinimaPorSena = sumarDias(fechaPagoSena, 1);
     const fechaMinimaAbsoluta = '2025-12-23';
@@ -142,6 +147,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     const date = new Date(`${fechaRetiro}T00:00:00`);
     return Number.isNaN(date.getTime()) ? fechaRetiro : date.toLocaleDateString('es-AR');
   }, [fechaRetiro]);
+  const horaRetiroFormateada = useMemo(
+    () => formatHoraRetiroDisplay(horaRetiro),
+    [horaRetiro]
+  );
   const resumenSandwiches = useMemo(
     () =>
       sandwiches.map((sandwich, index) => {
@@ -199,7 +208,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     setMontoSena(senaExistente);
     setSenaManual(true);
     setFechaRetiro(pedido.fecha_retiro ?? '');
-    setHoraRetiro(pedido.hora_retiro ?? '');
+    setHoraRetiro(normalizeHoraRetiro(pedido.hora_retiro) || '');
     setSaldoRestantePagado(Boolean(pedido.saldo_restante_pagado));
     setMedioPagoSaldo(pedido.medio_pago_saldo ?? 'Transferencia');
     setFechaPagoSaldo(pedido.fecha_pago_saldo ?? '');
@@ -438,7 +447,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   }, []);
 
   const validarFormulario = () => {
-    if (!fechaRetiro || !horaRetiro) {
+    const horaNormalizada = normalizeHoraRetiro(horaRetiro);
+    if (!fechaRetiro || !horaNormalizada) {
       showToast('Completa la fecha y el turno de retiro.', 'error');
       return false;
     }
@@ -517,6 +527,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
     setGuardando(true);
     setMostrarConfirmacion(false);
+
+    const horaRetiroNormalizada = normalizeHoraRetiro(horaRetiro);
 
     try {
       let clienteId = selectedClienteId;
@@ -604,7 +616,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             fecha_pago_sena: fechaPagoSena,
             medio_pago_sena: medioPagoSena,
             fecha_retiro: fechaRetiro,
-            hora_retiro: horaRetiro,
+            hora_retiro: horaRetiroNormalizada,
             saldo_restante_pagado: saldoRestantePagado,
             medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
             fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
@@ -637,7 +649,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             fecha_pago_sena: fechaPagoSena,
             medio_pago_sena: medioPagoSena,
             fecha_retiro: fechaRetiro,
-            hora_retiro: horaRetiro,
+            hora_retiro: horaRetiroNormalizada,
             saldo_restante_pagado: saldoRestantePagado,
             medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
             fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
@@ -1147,8 +1159,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                   {!fechaRetiro ? 'Selecciona fecha primero' : 'Selecciona turno'}
                 </option>
                 {horariosDisponibles.map((turno) => (
-                  <option key={turno} value={turno}>
-                    {turno}
+                  <option key={turno.value} value={turno.value}>
+                    {turno.label}
                   </option>
                 ))}
               </select>
@@ -1265,13 +1277,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       <ToastContainer />
 
       {mostrarConfirmacion && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6 overflow-y-auto">
-          <div
-            className="card relative w-full max-w-2xl space-y-6 animate-slide-in my-8"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="confirmacion-pedido-titulo"
-          >
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6">
+          <div className="w-full max-w-2xl">
+            <div
+              className="card relative w-full space-y-6 animate-slide-in max-h-[90vh] overflow-y-auto"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirmacion-pedido-titulo"
+            >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 id="confirmacion-pedido-titulo" className="text-2xl font-semibold text-primary-dark dark:text-white">
@@ -1315,7 +1328,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                   Retiro
                 </h4>
                 <p className="text-primary-dark dark:text-dark-text-secondary">
-                  {fechaRetiroFormateada} {horaRetiro ? `· ${horaRetiro}` : ''}
+                  {fechaRetiroFormateada} {horaRetiroFormateada ? `· ${horaRetiroFormateada}` : ''}
                 </p>
               </div>
 
@@ -1381,6 +1394,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               </button>
             </div>
           </div>
+        </div>
         </div>
       )}
     </form>

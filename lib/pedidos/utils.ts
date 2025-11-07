@@ -1,5 +1,6 @@
 import type { Pedido } from '@/types/database';
 import { formatCurrency } from '@/lib/format';
+import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 
 export function normalizeEstado(estado?: string): string {
   if (!estado) return '';
@@ -29,7 +30,12 @@ export function buildPedidoWhatsAppMessage(pedido: Pedido): string | null {
 
   const formatTime = (timeString?: string | null) => {
     if (!timeString) return null;
-    return timeString.substring(0, 5);
+    const display = formatHoraRetiroDisplay(timeString);
+    if (!display) return null;
+    if (display === 'Mañana' || display === 'Tarde') {
+      return `turno ${display.toLowerCase()}`;
+    }
+    return `a las ${display}`;
   };
 
   const mensajeParts = [
@@ -37,7 +43,7 @@ export function buildPedidoWhatsAppMessage(pedido: Pedido): string | null {
     pedido.codigo ? `Código: ${pedido.codigo}.` : null,
     pedido.fecha_retiro
       ? `Retiro: ${formatDate(pedido.fecha_retiro)}${
-          pedido.hora_retiro ? ` a las ${formatTime(pedido.hora_retiro)}` : ''
+          pedido.hora_retiro ? ` ${formatTime(pedido.hora_retiro)}` : ''
         }.`
       : null,
     `Total: ${formatCurrency(total)}.`,

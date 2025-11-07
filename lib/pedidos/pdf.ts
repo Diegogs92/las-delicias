@@ -1,4 +1,5 @@
 import type { Pedido, Sandwich } from '@/types/database';
+import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 
 const buildSandwichRows = (codigo: string, sandwiches: Sandwich[] = []) => {
   if (!Array.isArray(sandwiches) || sandwiches.length === 0) {
@@ -162,7 +163,7 @@ const buildPedidoSection = (pedido: Pedido) => {
         year: 'numeric',
       })
     : 'Sin fecha';
-  const horaRetiro = pedido.hora_retiro ? pedido.hora_retiro.substring(0, 5) : 'Sin hora';
+  const horaRetiro = formatHoraRetiroDisplay(pedido.hora_retiro) || 'Sin hora';
 
   const empleadoTomoPedido = pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar';
   const empleadoEntrego = pedido.empleado_entrega_pedido?.nombre ?? '';
