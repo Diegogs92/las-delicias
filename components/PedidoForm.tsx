@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -23,6 +23,7 @@ interface PedidoFormProps {
 }
 
 interface SandwichInput {
+  id: string;
   variedad: VariedadNombre | '';
   tipo_pan: TipoPan | '';
   cantidad: number;
@@ -40,6 +41,7 @@ const OPCIONES_CANTIDAD = Array.from(
 );
 
 const crearSandwichVacio = (): SandwichInput => ({
+  id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
   variedad: '',
   tipo_pan: '',
   cantidad: MIN_CANTIDAD,
@@ -69,6 +71,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [nuevoClienteNombre, setNuevoClienteNombre] = useState('');
   const [nuevoClienteTelefono, setNuevoClienteTelefono] = useState('');
   const [sandwiches, setSandwiches] = useState<SandwichInput[]>([crearSandwichVacio()]);
+  const [lastAddedSandwichId, setLastAddedSandwichId] = useState<string | null>(null);
   const [fechaPagoSena, setFechaPagoSena] = useState(() => new Date().toISOString().slice(0, 10));
   const [medioPagoSena, setMedioPagoSena] = useState<MedioPago>('Transferencia');
   const [montoSena, setMontoSena] = useState(0);
@@ -82,6 +85,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
   const [totalSandwichesExistentes, setTotalSandwichesExistentes] = useState(0);
   const [verificandoLimite, setVerificandoLimite] = useState(true);
+  const heartbeatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useLockBodyScroll(mostrarConfirmacion);
 
@@ -226,6 +230,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
     if (registros && registros.length > 0) {
       const mapeados: SandwichInput[] = registros.map((sandwich) => ({
+        id:
+          (typeof sandwich.id === 'string' && sandwich.id) ||
+          (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`),
         variedad: VARIEDADES.includes(sandwich.variedad as VariedadNombre)
           ? (sandwich.variedad as VariedadNombre)
           : '',
@@ -239,11 +246,20 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     } else {
       setSandwiches([crearSandwichVacio()]);
     }
+    setLastAddedSandwichId(null);
   }, [pedido]);
 
   useEffect(() => {
     void fetchClientes();
   }, [fetchClientes]);
+
+  useEffect(() => {
+    return () => {
+      if (heartbeatTimeoutRef.current) {
+        clearTimeout(heartbeatTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const fetchTotalSandwiches = async () => {
@@ -316,7 +332,16 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   }, [pedido, precioTotal, senaManual]);
 
   const agregarSandwich = () => {
-    setSandwiches((prev) => [...prev, crearSandwichVacio()]);
+    const nuevo = crearSandwichVacio();
+    setSandwiches((prev) => [...prev, nuevo]);
+    setLastAddedSandwichId(nuevo.id);
+    if (heartbeatTimeoutRef.current) {
+      clearTimeout(heartbeatTimeoutRef.current);
+    }
+    heartbeatTimeoutRef.current = setTimeout(() => {
+      setLastAddedSandwichId(null);
+      heartbeatTimeoutRef.current = null;
+    }, 900);
   };
 
   const eliminarSandwich = (index: number) => {
@@ -849,11 +874,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           {sandwiches.map((sandwich, index) => {
             const subtotal =
               Number(sandwich.precio_unitario ?? 0) * Number(sandwich.cantidad ?? 0);
+            const isRecentlyAdded = lastAddedSandwichId === sandwich.id;
 
             return (
               <div
-                key={`sandwich-${index}`}
-                className="rounded-xl border border-primary/30 bg-primary-light/20 p-4 dark:border-dark-border dark:bg-dark-hover"
+                key={sandwich.id ?? `sandwich-${index}`}
+                className={`rounded-xl border border-primary/30 bg-primary-light/20 p-4 dark:border-dark-border dark:bg-dark-hover transition-transform duration-300 ${
+                  isRecentlyAdded ? 'animate-pedido-heartbeat' : ''
+                }`}
               >
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div>
@@ -1277,10 +1305,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       <ToastContainer />
 
       {mostrarConfirmacion && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6">
+        <div className="fixed inset-0 z-50 flex min-h-screen items-center justify-center bg-black/50 px-4">
           <div className="w-full max-w-2xl">
             <div
-              className="card relative w-full space-y-6 animate-slide-in max-h-[90vh] overflow-y-auto"
+              className="card relative w-full space-y-6 animate-slide-in max-h-[85vh] overflow-y-auto"
               role="dialog"
               aria-modal="true"
               aria-labelledby="confirmacion-pedido-titulo"
@@ -1397,6 +1425,28 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         </div>
         </div>
       )}
+      <style jsx global>{`
+        @keyframes pedido-heartbeat {
+          0% {
+            transform: scale(1);
+          }
+          25% {
+            transform: scale(1.04);
+          }
+          50% {
+            transform: scale(1);
+          }
+          75% {
+            transform: scale(1.03);
+          }
+          100% {
+            transform: scale(1);
+          }
+        }
+        .animate-pedido-heartbeat {
+          animation: pedido-heartbeat 0.8s ease-in-out;
+        }
+      `}</style>
     </form>
   );
 }
