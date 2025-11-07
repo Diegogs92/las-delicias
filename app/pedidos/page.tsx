@@ -37,7 +37,6 @@ import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 import SkeletonLoader from '@/components/SkeletonLoader';
-import ListaEsperaGlobal from '@/components/ListaEsperaGlobal';
 
 const MEDIOS_PAGO = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
 
@@ -1511,9 +1510,6 @@ export default function PedidosPage() {
         </span>
       </button>
     )}
-
-    {/* Botón flotante de lista de espera */}
-    <ListaEsperaGlobal />
     </>
   );
 }

@@ -35,15 +35,8 @@ export default function ListaEsperaGlobal() {
         },
         (payload: any) => {
           console.log('Pedido actualizado:', payload);
-          // Refetch si el pedido tiene o tenía en_espera=true, o cambió su estado
-          const old_en_espera = payload.old?.en_espera;
-          const new_en_espera = payload.new?.en_espera;
-          const old_estado = payload.old?.estado_pedido;
-          const new_estado = payload.new?.estado_pedido;
-
-          if (old_en_espera || new_en_espera || old_estado !== new_estado) {
-            void fetchPedidosEnEspera();
-          }
+          // Siempre refetch para asegurar actualización inmediata
+          void fetchPedidosEnEspera();
         }
       )
       .on(
@@ -276,8 +269,8 @@ export default function ListaEsperaGlobal() {
 
       {/* Modal de confirmación de entrega */}
       {confirmingPedido && (
-        <div className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4">
-          <div className="w-full max-w-md rounded-xl bg-white shadow-2xl dark:bg-dark-card p-6">
+        <div className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4 overflow-y-auto">
+          <div className="w-full max-w-md rounded-xl bg-white shadow-2xl dark:bg-dark-card p-6 my-auto">
             <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">
               Entregar pedido
             </h3>
