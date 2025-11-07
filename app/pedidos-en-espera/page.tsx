@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { AlarmClock, ChefHat, RefreshCw, Timer, User } from 'lucide-react';
+import { AlarmClock, ChefHat, Timer, User } from 'lucide-react';
 import type { Pedido } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 
@@ -19,20 +19,19 @@ const formatTime = (value?: string | null) => {
   return display || value.substring(0, 5);
 };
 
-const calcularMinutosRestantes = (pedido: Pedido) => {
-  if (!pedido.fecha_retiro) return null;
-  const hora = pedido.hora_retiro?.substring(0, 5) || '23:59';
-  const fechaHora = new Date(`${pedido.fecha_retiro}T${hora}:00`);
+const calcularMinutosEnEspera = (pedido: Pedido) => {
+  const base =
+    pedido.updated_at ??
+    pedido.created_at ??
+    pedido.fecha_pago_sena ??
+    new Date().toISOString();
+  const fechaBase = new Date(base);
   const ahora = new Date();
-  const diff = fechaHora.getTime() - ahora.getTime();
-  return Math.round(diff / 60000);
+  return Math.max(0, Math.round((ahora.getTime() - fechaBase.getTime()) / 60000));
 };
 
-const getStatusBadge = (minutes: number | null) => {
-  if (minutes === null) return STATUS_COLORS[0];
-  const elapsed = Math.max(0, -minutes);
-  return STATUS_COLORS.find((status) => elapsed <= status.max) ?? STATUS_COLORS.at(-1)!;
-};
+const getStatusBadge = (minutes: number) =>
+  STATUS_COLORS.find((status) => minutes <= status.max) ?? STATUS_COLORS.at(-1)!;
 
 const formatFecha = (fecha?: string | null) => {
   if (!fecha) return 'Sin fecha';
@@ -48,35 +47,97 @@ const formatFecha = (fecha?: string | null) => {
 };
 
 export default function PedidosEnEsperaPage() {
-  const [pedidos, setPedidos] = useState<Pedido[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [rawPedidos, setRawPedidos] = useState<Pedido[]>([]);
+  const [displayedPedidos, setDisplayedPedidos] = useState<Pedido[]>([]);
+  const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
+  const [highlightIds, setHighlightIds] = useState<Set<string>>(new Set());
+  const [, forceTick] = useState(() => Date.now());
+  const removalTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchPedidos = useCallback(async () => {
-    setLoading(true);
     try {
       const { data, error } = await supabase
         .from('pedidos')
-        .select('*, cliente:clientes(apellido_nombre)')
+        .select('*, cliente:clientes(apellido_nombre), sandwiches(*)')
         .eq('en_espera', true)
         .neq('estado_pedido', 'Entregado')
-        .order('fecha_retiro', { ascending: true })
-        .order('hora_retiro', { ascending: true });
+        .order('updated_at', { ascending: true });
 
       if (error) {
         console.error('Error fetching pedidos en espera:', error);
         return;
       }
 
-      setPedidos((data as Pedido[]) ?? []);
-    } finally {
-      setLoading(false);
+      const next = (data as Pedido[]) ?? [];
+      setRawPedidos(next);
+      setDisplayedPedidos((prev) => {
+        if (prev.length === 0) {
+          return next;
+        }
+        const prevIds = new Set(prev.map((p) => p.id));
+        const nextIds = new Set(next.map((p) => p.id));
+        const removed = prev.filter((p) => !nextIds.has(p.id)).map((p) => p.id);
+        const added = next.filter((p) => !prevIds.has(p.id)).map((p) => p.id);
+
+        if (removed.length > 0) {
+          setRemovingIds(new Set(removed));
+          if (removalTimeoutRef.current) clearTimeout(removalTimeoutRef.current);
+          removalTimeoutRef.current = setTimeout(() => {
+            setRemovingIds(new Set());
+            setDisplayedPedidos(next);
+          }, 350);
+          return prev;
+        }
+
+        if (added.length > 0) {
+          setHighlightIds(new Set(added));
+          if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+          highlightTimeoutRef.current = setTimeout(() => setHighlightIds(new Set()), 1200);
+        }
+
+        return next;
+      });
+    } catch (error) {
+      console.error('Error general pedidos en espera:', error);
     }
   }, []);
 
   useEffect(() => {
     void fetchPedidos();
-    const intervalo = setInterval(() => void fetchPedidos(), 60_000);
-    return () => clearInterval(intervalo);
+    const interval = setInterval(() => forceTick(Date.now()), 60_000);
+    return () => clearInterval(interval);
+  }, [fetchPedidos]);
+
+  useEffect(() => {
+    return () => {
+      if (removalTimeoutRef.current) clearTimeout(removalTimeoutRef.current);
+      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('pedidos-en-espera-kds')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'pedidos' },
+        () => {
+          void fetchPedidos();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [fetchPedidos]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handler = () => void fetchPedidos();
+    window.addEventListener('lista-espera-refresh', handler);
+    return () => window.removeEventListener('lista-espera-refresh', handler);
   }, [fetchPedidos]);
 
   const nowString = new Intl.DateTimeFormat('es-AR', {
@@ -98,7 +159,7 @@ export default function PedidosEnEsperaPage() {
                 Pedidos en espera
               </h1>
               <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary mt-1">
-                Órdenes pendientes: {pedidos.length}
+                Órdenes pendientes: {rawPedidos.length}
               </p>
             </div>
             <div className="flex flex-col items-end gap-2 text-right">
@@ -111,15 +172,6 @@ export default function PedidosEnEsperaPage() {
                   year: 'numeric',
                 })}
               </p>
-              <button
-                type="button"
-                onClick={() => void fetchPedidos()}
-                className="inline-flex items-center gap-2 rounded-full bg-primary text-white px-4 py-2 text-sm font-semibold shadow hover:bg-primary-dark"
-                disabled={loading}
-              >
-                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                Actualizar
-              </button>
             </div>
           </div>
         </header>
@@ -141,7 +193,7 @@ export default function PedidosEnEsperaPage() {
           </div>
         </section>
 
-        {pedidos.length === 0 ? (
+        {displayedPedidos.length === 0 ? (
           <div className="rounded-3xl bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
             <ChefHat className="mx-auto h-16 w-16 text-primary dark:text-dark-accent" />
             <h2 className="mt-4 text-2xl font-bold text-primary-dark dark:text-white">
@@ -153,20 +205,20 @@ export default function PedidosEnEsperaPage() {
           </div>
         ) : (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {pedidos.map((pedido) => {
-              const minutos = calcularMinutosRestantes(pedido);
+            {displayedPedidos.map((pedido) => {
+              const minutos = calcularMinutosEnEspera(pedido);
               const badge = getStatusBadge(minutos);
-              const elapsedLabel =
-                minutos === null
-                  ? 'Sin horario'
-                  : minutos >= 0
-                    ? `${Math.abs(minutos)} min`
-                    : `${Math.abs(minutos)} min`;
 
               return (
                 <article
                   key={pedido.id}
-                  className="rounded-3xl border border-primary/20 bg-white/95 p-5 shadow-xl transition hover:shadow-2xl dark:border-dark-border dark:bg-dark-card"
+                  className={`rounded-3xl border border-primary/20 bg-white/95 p-5 shadow-xl transition dark:border-dark-border dark:bg-dark-card ${
+                    removingIds.has(pedido.id)
+                      ? 'animate-fade-out opacity-0'
+                      : highlightIds.has(pedido.id)
+                        ? 'animate-green-flash'
+                        : 'hover:shadow-2xl'
+                  }`}
                 >
                   <div className="flex items-start justify-between">
                     <div>
@@ -185,7 +237,7 @@ export default function PedidosEnEsperaPage() {
                       className={`flex flex-col items-center rounded-2xl px-3 py-2 text-xs font-semibold text-white ${badge.className}`}
                     >
                       <AlarmClock className="mb-1 h-4 w-4" />
-                      {elapsedLabel}
+                      {`${minutos} min`}
                     </div>
                   </div>
                   <div className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
@@ -219,6 +271,35 @@ export default function PedidosEnEsperaPage() {
           </div>
         )}
       </div>
+      <style jsx global>{`
+        @keyframes kds-fade-out {
+          0% {
+            opacity: 1;
+            transform: scale(1);
+          }
+          100% {
+            opacity: 0;
+            transform: scale(0.95);
+          }
+        }
+        @keyframes kds-green-flash {
+          0% {
+            box-shadow: 0 0 0 rgba(16, 185, 129, 0.6);
+          }
+          50% {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.6);
+          }
+          100% {
+            box-shadow: 0 0 0 rgba(16, 185, 129, 0.0);
+          }
+        }
+        .animate-fade-out {
+          animation: kds-fade-out 0.35s ease forwards;
+        }
+        .animate-green-flash {
+          animation: kds-green-flash 1s ease-out;
+        }
+      `}</style>
     </div>
   );
 }

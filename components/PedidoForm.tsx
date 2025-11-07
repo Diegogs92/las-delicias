@@ -112,8 +112,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [verificandoLimite, setVerificandoLimite] = useState(true);
   const heartbeatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [successInfo, setSuccessInfo] = useState<PedidoSuccessInfo | null>(null);
+  const [pendingSuccessFlag, setPendingSuccessFlag] = useState<boolean | null>(null);
 
-  const cerrarModalExito = () => setSuccessInfo(null);
+  const cerrarModalExito = () => {
+    setSuccessInfo(null);
+    if (pendingSuccessFlag !== null) {
+      onSuccess(pendingSuccessFlag);
+      setPendingSuccessFlag(null);
+    }
+  };
 
   useLockBodyScroll(mostrarConfirmacion || !!successInfo);
 
@@ -800,8 +807,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         ? '✅ Pedido actualizado correctamente'
         : paymentOnly
           ? '💰 Pago registrado correctamente'
-          : '🎉 ¡Pedido confirmado exitosamente!';
+          : '🎉 ¡Pedido tomado con éxito!';
 
+      setPendingSuccessFlag(!pedido);
       setSuccessInfo({
         message: mensajeExito,
         codigo: codigoActual || pedido?.codigo || null,
@@ -812,7 +820,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       });
 
       showToast(mensajeExito, 'success');
-      onSuccess(!pedido);
 
       if (!pedido) {
         setSandwiches([crearSandwichVacio()]);
@@ -847,6 +854,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       }
 
       showToast(mensaje, 'error');
+      setPendingSuccessFlag(null);
     } finally {
       setGuardando(false);
     }
