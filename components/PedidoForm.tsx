@@ -2,7 +2,7 @@
 
 import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Trash2, X } from 'lucide-react';
+import { CheckCircle, Plus, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency, toTitleCase } from '@/lib/format';
@@ -48,6 +48,15 @@ const crearSandwichVacio = (): SandwichInput => ({
   cantidad: MIN_CANTIDAD,
   precio_unitario: PRECIO_VARIEDAD,
 });
+
+interface PedidoSuccessInfo {
+  message: string;
+  codigo?: string | null;
+  cliente?: string | null;
+  fecha?: string | null;
+  turno?: string | null;
+  total?: string;
+}
 
 const normalizarTelefono = (value: string) => value.replace(/\D/g, '');
 
@@ -102,8 +111,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [totalSandwichesExistentes, setTotalSandwichesExistentes] = useState(0);
   const [verificandoLimite, setVerificandoLimite] = useState(true);
   const heartbeatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [successInfo, setSuccessInfo] = useState<PedidoSuccessInfo | null>(null);
 
-  useLockBodyScroll(mostrarConfirmacion);
+  const cerrarModalExito = () => setSuccessInfo(null);
+
+  useLockBodyScroll(mostrarConfirmacion || !!successInfo);
 
   const LIMITE_SANDWICHES = 15000;
   const FECHA_LIMITE = '2025-12-31';
@@ -790,6 +802,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           ? '💰 Pago registrado correctamente'
           : '🎉 ¡Pedido confirmado exitosamente!';
 
+      setSuccessInfo({
+        message: mensajeExito,
+        codigo: codigoActual || pedido?.codigo || null,
+        cliente: clienteResumenNombre,
+        fecha: fechaRetiroFormateada !== 'Sin fecha' ? fechaRetiroFormateada : null,
+        turno: horaRetiroFormateada || null,
+        total: formatCurrency(totalRedondeado),
+      });
+
       showToast(mensajeExito, 'success');
       onSuccess(!pedido);
 
@@ -1373,116 +1394,154 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 aria-modal="true"
                 aria-labelledby="confirmacion-pedido-titulo"
               >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h3 id="confirmacion-pedido-titulo" className="text-2xl font-semibold text-primary-dark dark:text-white">
-                  {pedido ? 'Confirmar actualización' : 'Confirmar nuevo pedido'}
-                </h3>
-                {pedido?.codigo && (
-                  <p className="text-lg font-semibold text-primary dark:text-dark-accent mt-1">
-                    Pedido #{pedido.codigo}
-                  </p>
-                )}
-                <p className="text-primary-dark dark:text-dark-text-secondary">
-                  Revisá los datos antes de {pedido ? 'actualizar' : 'crear'} el pedido.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={cancelarConfirmacion}
-                className="text-primary-dark dark:text-dark-text-secondary hover:text-primary"
-                aria-label="Cerrar confirmación"
-                disabled={guardando}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
-                  Cliente
-                </h4>
-                <p className="text-primary-dark dark:text-dark-text-secondary">
-                  {clienteResumenNombre}
-                </p>
-                <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                  {clienteResumenTelefono}
-                </p>
-              </div>
-
-              <div className="space-y-1">
-                <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
-                  Retiro
-                </h4>
-                <p className="text-primary-dark dark:text-dark-text-secondary">
-                  {fechaRetiroFormateada} {horaRetiroFormateada ? `· ${horaRetiroFormateada}` : ''}
-                </p>
-              </div>
-
-              <div className="space-y-1">
-                <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
-                  Seña
-                </h4>
-                <p className="text-primary-dark dark:text-dark-text-secondary">
-                  {formatCurrency(montoSena)} ({medioPagoSena})
-                </p>
-              </div>
-
-              <div className="space-y-1">
-                <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
-                  Saldo
-                </h4>
-                <p className="text-primary-dark dark:text-dark-text-secondary">
-                  {formatCurrency(saldoCalculado)}
-                </p>
-                {saldoRestantePagado && (
-                  <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                    Pagado el {fechaPagoSaldoFormateada || 'Sin fecha'} ({medioPagoSaldo})
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text mb-2">
-                Variedades
-              </h4>
-              <ul className="space-y-2 max-h-48 overflow-auto pr-2">
-                {resumenSandwiches.map((item) => (
-                  <li
-                    key={`resumen-sandwich-${item.id}`}
-                    className="flex items-center justify-between rounded-lg border border-primary/30 px-3 py-2 text-sm text-primary-dark dark:border-dark-border dark:text-dark-text"
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h3 id="confirmacion-pedido-titulo" className="text-2xl font-semibold text-primary-dark dark:text-white">
+                      {pedido ? 'Confirmar actualización' : 'Confirmar nuevo pedido'}
+                    </h3>
+                    {pedido?.codigo && (
+                      <p className="text-lg font-semibold text-primary dark:text-dark-accent mt-1">
+                        Pedido #{pedido.codigo}
+                      </p>
+                    )}
+                    <p className="text-primary-dark dark:text-dark-text-secondary">
+                      Revisá los datos antes de {pedido ? 'actualizar' : 'crear'} el pedido.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={cancelarConfirmacion}
+                    className="text-primary-dark dark:text-dark-text-secondary hover:text-primary"
+                    aria-label="Cerrar confirmación"
+                    disabled={guardando}
                   >
-                    <span className="mr-3">
-                      {item.cantidad} × {item.descripcion}
-                    </span>
-                    <span className="font-semibold">{item.subtotal}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
 
-              <div className="flex flex-wrap justify-end gap-3">
-              <button
-                type="button"
-                onClick={cancelarConfirmacion}
-                className="btn-secondary"
-                disabled={guardando}
-              >
-                Volver
-              </button>
-              <button
-                type="button"
-                onClick={confirmarPedido}
-                className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-                disabled={guardando}
-              >
-                {guardando ? 'Guardando...' : pedido ? 'Actualizar ahora' : 'Confirmar pedido'}
-              </button>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                      Cliente
+                    </h4>
+                    <p className="text-primary-dark dark:text-dark-text-secondary">
+                      {clienteResumenNombre}
+                    </p>
+                    <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                      {clienteResumenTelefono}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                      Retiro
+                    </h4>
+                    <p className="text-primary-dark dark:text-dark-text-secondary">
+                      {fechaRetiroFormateada} {horaRetiroFormateada ? `· ${horaRetiroFormateada}` : ''}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                      Seña
+                    </h4>
+                    <p className="text-primary-dark dark:text-dark-text-secondary">
+                      {formatCurrency(montoSena)} ({medioPagoSena})
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                      Saldo
+                    </h4>
+                    <p className="text-primary-dark dark:text-dark-text-secondary">
+                      {formatCurrency(saldoCalculado)}
+                    </p>
+                    {saldoRestantePagado && (
+                      <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                        Pagado el {fechaPagoSaldoFormateada || 'Sin fecha'} ({medioPagoSaldo})
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text mb-2">
+                    Variedades
+                  </h4>
+                  <ul className="space-y-2 max-h-48 overflow-auto pr-2">
+                    {resumenSandwiches.map((item) => (
+                      <li
+                        key={`resumen-sandwich-${item.id}`}
+                        className="flex items-center justify-between rounded-lg border border-primary/30 px-3 py-2 text-sm text-primary-dark dark:border-dark-border dark:text-dark-text"
+                      >
+                        <span className="mr-3">
+                          {item.cantidad} × {item.descripcion}
+                        </span>
+                        <span className="font-semibold">{item.subtotal}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={cancelarConfirmacion}
+                    className="btn-secondary"
+                    disabled={guardando}
+                  >
+                    Volver
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmarPedido}
+                    className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                    disabled={guardando}
+                  >
+                    {guardando ? 'Guardando...' : pedido ? 'Actualizar ahora' : 'Confirmar pedido'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
+        </ConfirmationPortal>
+      )}
+      {successInfo && (
+        <ConfirmationPortal>
+          <div className="fixed inset-0 z-[1000] flex min-h-screen items-center justify-center bg-black/50 px-4 py-10">
+            <div className="w-full max-w-sm">
+              <div className="card space-y-4 text-center">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
+                  <CheckCircle className="w-9 h-9" />
+                </div>
+                <h3 className="text-2xl font-semibold text-primary-dark dark:text-white">
+                  {successInfo.message}
+                </h3>
+                {successInfo.codigo && (
+                  <p className="text-lg font-semibold text-primary dark:text-dark-accent">
+                    Pedido #{successInfo.codigo}
+                  </p>
+                )}
+                <div className="text-sm text-primary-dark/80 dark:text-dark-text-secondary space-y-1">
+                  {successInfo.cliente && <p>Cliente: {successInfo.cliente}</p>}
+                  {successInfo.fecha && (
+                    <p>
+                      Retiro: {successInfo.fecha}
+                      {successInfo.turno ? ` · ${successInfo.turno}` : ''}
+                    </p>
+                  )}
+                  {successInfo.total && <p>Total: {successInfo.total}</p>}
+                </div>
+                <button
+                  type="button"
+                  onClick={cerrarModalExito}
+                  className="btn-primary w-full justify-center"
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
           </div>
         </ConfirmationPortal>
       )}

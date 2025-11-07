@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { Mail, MessageCircle } from 'lucide-react';
 
-const CONTACT_EMAIL = 'dgarciasantillan@gmail.com';
-const WHATSAPP_NUMBER = '543815151163';
+export const CONTACT_EMAIL = 'dgarciasantillan@gmail.com';
+export const WHATSAPP_NUMBER = '543815151163';
 
 export default function Footer() {
   return (
