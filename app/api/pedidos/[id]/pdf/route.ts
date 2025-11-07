@@ -4,7 +4,8 @@ import PDFDocument from 'pdfkit';
 import SVGtoPDF from 'svg-to-pdfkit';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Pedido } from '@/types/database';
+import type { Pedido, Sandwich } from '@/types/database';
+import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -46,16 +47,30 @@ const generatePedidoPdf = (pedido: Pedido) =>
       doc.moveDown(0.5);
     }
 
-    const codigo = pedido.codigo ?? pedido.id;
     const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
+    const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente';
+    const fechaRetiro = pedido.fecha_retiro
+      ? new Date(`${pedido.fecha_retiro}T00:00:00`).toLocaleDateString('es-AR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        })
+      : 'Sin fecha';
+    const horaRetiro = formatHoraRetiroDisplay(pedido.hora_retiro) || 'Sin horario';
+    const totalSandwiches = sandwiches.reduce(
+      (sum: number, current: Sandwich) => sum + Number(current.cantidad ?? 0),
+      0
+    );
 
     doc.fillColor('#d97706').fontSize(22).text('Comanda - Las Delicias');
     doc.moveDown(0.35);
-    doc.fillColor('#4b5563').fontSize(12).text(`Pedido ${codigo}`);
+    doc.fillColor('#4b5563').fontSize(12).text(`Cliente: ${nombreCliente}`);
+    doc.fillColor('#4b5563').text(`Retiro: ${fechaRetiro} · ${horaRetiro}`);
+    doc.fillColor('#4b5563').text(`Total: ${totalSandwiches} sandwiches`);
     doc.fillColor('#4b5563').text(`Emitido: ${new Date().toLocaleDateString('es-AR')}`);
 
     doc.moveDown(1);
-    doc.font('Helvetica-Bold').fontSize(13).fillColor('#111827').text('Código   Cant.   Descripción');
+    doc.font('Helvetica-Bold').fontSize(13).fillColor('#111827').text('Cant.   Descripción');
     doc.moveDown(0.2);
     doc.font('Helvetica').fontSize(12).fillColor('#1f2937');
 
@@ -69,10 +84,10 @@ const generatePedidoPdf = (pedido: Pedido) =>
           .filter(Boolean)
           .join(' ');
 
-        doc.text(`${codigo}   ${cantidad}   ${descripcion}`);
+        doc.text(`${cantidad}   ${descripcion}`);
       });
     } else {
-      doc.text(`${codigo}   0   Sin variedades registradas`);
+      doc.text(`0   Sin variedades registradas`);
     }
 
     doc.end();

@@ -6,7 +6,6 @@ import type { ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
 import {
-  Box,
   Calendar,
   CheckCircle,
   Clock,
@@ -1262,23 +1261,6 @@ export default function PedidosPage() {
                               <h4 className="text-sm font-semibold text-primary-dark dark:text-primary-dark-light">
                                 Sandwiches
                               </h4>
-                              {(() => {
-                                const totalSandwiches = pedido.sandwiches?.reduce(
-                                  (sum, s) => sum + Number(s.cantidad ?? 0),
-                                  0
-                                ) ?? 0;
-                                const cajasNecesarias = Math.ceil(totalSandwiches / 50);
-                                
-                                if (totalSandwiches > 0) {
-                                  return (
-                                    <div className="flex items-center gap-1 text-xs bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full font-medium">
-                                      <Box className="w-3 h-3" />
-                                      <span>{cajasNecesarias} {cajasNecesarias === 1 ? 'caja' : 'cajas'}</span>
-                                    </div>
-                                  );
-                                }
-                                return null;
-                              })()}
                             </div>
                             <div className="space-y-1.5">
                               {pedido.sandwiches?.map((sandwich) => (

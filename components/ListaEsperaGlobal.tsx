@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Timer, X, Clock, CheckCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
@@ -20,6 +20,32 @@ export default function ListaEsperaGlobal() {
   const { employeeId, userName } = useAuth();
 
   useLockBodyScroll(showModal || !!confirmingPedido);
+
+  const fetchPedidosEnEspera = useCallback(async () => {
+    try {
+      setLoading(true);
+      const { data: pedidos, error: pedidosError } = await supabase
+        .from('pedidos')
+        .select(
+          'id, codigo, precio_total, sena, fecha_retiro, hora_retiro, estado_pedido, estado_pago, en_espera, cliente:clientes(apellido_nombre), sandwiches(variedad, cantidad)'
+        )
+        .eq('en_espera', true)
+        .neq('estado_pedido', 'Entregado')
+        .order('fecha_retiro', { ascending: true })
+        .order('hora_retiro', { ascending: true });
+
+      if (pedidosError) throw pedidosError;
+
+      const registros = (pedidos as Pedido[]) ?? [];
+      setPedidosEnEspera(registros);
+      return registros;
+    } catch (err) {
+      console.error('Error fetching pedidos en espera:', err);
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     void fetchPedidosEnEspera();
@@ -62,28 +88,17 @@ export default function ListaEsperaGlobal() {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, []);
+  }, [fetchPedidosEnEspera]);
 
-  const fetchPedidosEnEspera = async () => {
-    try {
-      setLoading(true);
-      const { data: pedidos, error: pedidosError } = await supabase
-        .from('pedidos')
-        .select('id, codigo, precio_total, sena, fecha_retiro, hora_retiro, estado_pedido, estado_pago, en_espera, cliente:clientes(apellido_nombre), sandwiches(variedad, cantidad)')
-        .eq('en_espera', true)
-        .neq('estado_pedido', 'Entregado')
-        .order('fecha_retiro', { ascending: true })
-        .order('hora_retiro', { ascending: true });
-
-      if (pedidosError) throw pedidosError;
-
-      setPedidosEnEspera(pedidos as Pedido[]);
-    } catch (err) {
-      console.error('Error fetching pedidos en espera:', err);
-    } finally {
-      setLoading(false);
+  const handleOpenModal = useCallback(async () => {
+    const pedidos = await fetchPedidosEnEspera();
+    if (pedidos.length === 0) {
+      showToast('No hay clientes en lista de espera en este momento.', 'info');
+      setShowModal(false);
+      return;
     }
-  };
+    setShowModal(true);
+  }, [fetchPedidosEnEspera, showToast]);
 
   const handleMarcarListo = (pedido: Pedido) => {
     // Desde lista de espera: entregar directamente
@@ -133,19 +148,19 @@ export default function ListaEsperaGlobal() {
       {/* Botón flotante - SIEMPRE visible */}
       <button
         type="button"
-        onClick={() => hayPedidosEnEspera && setShowModal(true)}
+        onClick={handleOpenModal}
         disabled={loading}
         className={`fixed bottom-6 right-6 z-[9999] flex items-center gap-2 px-6 py-3 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-50 ${
           hayPedidosEnEspera
             ? 'bg-orange-600 text-white hover:bg-orange-700 animate-pulse'
             : 'bg-green-50 text-green-700 border-2 border-green-500 hover:bg-green-100'
         }`}
-        title={hayPedidosEnEspera ? 'Ver lista de espera' : 'No hay clientes esperando'}
+        title={hayPedidosEnEspera ? 'Ver lista de espera' : 'Actualizar lista de espera'}
       >
         <Timer className="w-5 h-5" />
         <span className="whitespace-nowrap">
           {loading
-            ? 'Cargando...'
+            ? 'Actualizando...'
             : hayPedidosEnEspera
               ? `Lista de espera (${pedidosEnEspera.length})`
               : 'No hay clientes esperando'}

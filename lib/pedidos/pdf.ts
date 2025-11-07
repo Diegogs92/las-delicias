@@ -1,11 +1,10 @@
 import type { Pedido, Sandwich } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 
-const buildSandwichRows = (codigo: string, sandwiches: Sandwich[] = []) => {
+const buildSandwichRows = (sandwiches: Sandwich[] = []) => {
   if (!Array.isArray(sandwiches) || sandwiches.length === 0) {
     return `
       <tr>
-        <td>${codigo}</td>
         <td>0</td>
         <td>Sin variedades registradas</td>
       </tr>
@@ -24,7 +23,6 @@ const buildSandwichRows = (codigo: string, sandwiches: Sandwich[] = []) => {
 
       return `
         <tr>
-          <td>${codigo}</td>
           <td>${cantidad}</td>
           <td>${descripcion}</td>
         </tr>
@@ -151,7 +149,6 @@ const wrapHtml = (bodyContent: string) => `
 `;
 
 const buildPedidoSection = (pedido: Pedido) => {
-  const codigo = pedido.codigo ?? 'Sin código';
   const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente desconocido';
   const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
   const totalSandwiches = sandwiches.reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
@@ -165,9 +162,6 @@ const buildPedidoSection = (pedido: Pedido) => {
     : 'Sin fecha';
   const horaRetiro = formatHoraRetiroDisplay(pedido.hora_retiro) || 'Sin hora';
 
-  const empleadoTomoPedido = pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar';
-  const empleadoEntrego = pedido.empleado_entrega_pedido?.nombre ?? '';
-
   return `
     <section class="pedido">
       <header>
@@ -175,24 +169,21 @@ const buildPedidoSection = (pedido: Pedido) => {
           <img src="/logo-las-delicias.svg" alt="Las Delicias" />
           <h1>Comanda - Las Delicias</h1>
         </div>
-        <p class="pedido-codigo">Pedido ${codigo}</p>
         <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Cliente: ${nombreCliente}</p>
-        <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Retiro: ${fechaRetiro} a las ${horaRetiro}</p>
+        <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Retiro: ${fechaRetiro} · ${horaRetiro}</p>
         <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Total: ${totalSandwiches} sandwiches</p>
-        <p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Tomó pedido: ${empleadoTomoPedido}</p>
-        ${empleadoEntrego ? `<p class="pedido-codigo" style="font-size: 16px; margin-top: 4px;">Entregó: ${empleadoEntrego}</p>` : ''}
+        <p class="pedido-codigo" style="font-size: 14px; margin-top: 4px;">Emitido: ${new Date().toLocaleDateString('es-AR')}</p>
       </header>
 
       <table>
         <thead>
           <tr>
-            <th>Código</th>
             <th>Cant.</th>
             <th>Descripción</th>
           </tr>
         </thead>
         <tbody>
-          ${buildSandwichRows(codigo, sandwiches)}
+          ${buildSandwichRows(sandwiches)}
         </tbody>
       </table>
     </section>
