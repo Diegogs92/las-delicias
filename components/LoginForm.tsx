@@ -40,7 +40,15 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-red-50 to-pink-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 px-4">
+    <div className="relative min-h-screen flex items-center justify-center bg-white/90 dark:bg-black/75 backdrop-blur-sm px-4">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        className="absolute right-4 top-4 inline-flex items-center justify-center rounded-full border border-primary/30 bg-white/90 text-primary shadow hover:bg-white dark:border-dark-border dark:bg-dark-card dark:text-yellow-300"
+        aria-label="Cambiar tema"
+      >
+        {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+      </button>
       <div className="absolute bottom-4 left-4 text-xs sm:text-sm text-primary-dark/90 dark:text-dark-text/80 space-y-1">
         <p>
           Desarrollado con <span role="img" aria-label="corazón">❤️</span> por DGS Solutions.
@@ -57,16 +65,8 @@ export default function LoginForm() {
         </div>
       </div>
       <div className="w-full max-w-md relative">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="absolute right-4 top-4 inline-flex items-center justify-center rounded-full border border-orange-200 bg-white text-orange-600 shadow hover:bg-orange-50 dark:border-gray-600 dark:bg-gray-700 dark:text-yellow-300"
-          aria-label="Cambiar tema"
-        >
-          {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-        </button>
         <div
-          className={`bg-white/95 dark:bg-gray-800/90 backdrop-blur-lg rounded-2xl shadow-2xl p-8 transition-all duration-300 border border-orange-100 dark:border-gray-700 ${
+          className={`bg-white/95 dark:bg-dark-card rounded-2xl shadow-2xl p-8 transition-all duration-300 border border-primary/20 dark:border-dark-border ${
             isShaking ? 'animate-shake' : 'animate-fade-in'
           }`}
         >
