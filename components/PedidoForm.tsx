@@ -1516,20 +1516,33 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       {successInfo && (
         <ConfirmationPortal>
           <div className="fixed inset-0 z-[1000] flex min-h-screen items-center justify-center bg-black/50 px-4 py-10">
-            <div className="w-full max-w-sm">
-              <div className="card space-y-4 text-center">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
+            <div className="w-full max-w-md">
+              <div className="relative rounded-[32px] border border-emerald-200 bg-gradient-to-b from-emerald-50 to-white px-8 py-10 text-center shadow-[0_25px_60px_rgba(16,185,129,0.25)]">
+                <button
+                  type="button"
+                  onClick={cerrarModalExito}
+                  aria-label="Cerrar confirmación"
+                  className="absolute right-5 top-5 text-emerald-800/60 transition hover:text-emerald-800"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-inner">
                   <CheckCircle className="w-9 h-9" />
                 </div>
-                <h3 className="text-2xl font-semibold text-primary-dark dark:text-white">
-                  {successInfo.message}
-                </h3>
-                {successInfo.codigo && (
-                  <p className="text-lg font-semibold text-primary dark:text-dark-accent">
-                    Pedido #{successInfo.codigo}
+                <p className="mt-4 text-xs font-semibold uppercase tracking-[0.4em] text-emerald-700">
+                  Operación exitosa
+                </p>
+                <div className="mt-3 space-y-1 text-emerald-900">
+                  <p className="text-xl font-semibold">
+                    {successInfo.codigo ? `Pedido ${successInfo.codigo}` : successInfo.message}
                   </p>
-                )}
-                <div className="text-sm text-primary-dark/80 dark:text-dark-text-secondary space-y-1">
+                  {successInfo.codigo && (
+                    <p className="text-base font-medium text-emerald-700">
+                      {successInfo.message.replace(/^[^A-Za-zÁÉÍÓÚáéíóúÜü0-9]+/, '').trim()}
+                    </p>
+                  )}
+                </div>
+                <div className="mt-4 space-y-1 text-sm text-emerald-800/80">
                   {successInfo.cliente && <p>Cliente: {successInfo.cliente}</p>}
                   {successInfo.fecha && (
                     <p>
@@ -1542,10 +1555,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 <button
                   type="button"
                   onClick={cerrarModalExito}
-                  className="btn-primary w-full justify-center"
+                  className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-emerald-500 px-4 py-3 text-base font-semibold text-white shadow-lg transition hover:bg-emerald-600"
                 >
                   Entendido
                 </button>
+                <div className="pointer-events-none absolute inset-x-1/3 -bottom-3 h-2 rounded-full bg-emerald-200/70 blur-md" />
               </div>
             </div>
           </div>

@@ -542,6 +542,7 @@ export default function PedidosPage() {
           .update({
             estado_pedido: 'Entregado',
             empleado_entrega_pedido_id: employeeId,
+            en_espera: false,
           })
           .eq('id', pedido.id);
 
