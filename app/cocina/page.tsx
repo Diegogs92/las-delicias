@@ -259,11 +259,9 @@ export default function CocinaPage() {
                           <span className="line-clamp-2 break-words">{nombreCliente}</span>
                         </p>
                       </div>
-                      <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-primary/10 bg-primary-light/70 px-3 py-4 text-primary-dark dark:border-dark-border dark:bg-dark-hover dark:text-white">
-                        <div className="flex items-center gap-3 rounded-2xl bg-white/90 px-4 py-3 text-primary dark:bg-dark-card">
-                          <Sandwich className="h-7 w-7" />
-                          <span className="text-3xl font-black">{totalSandwiches.toLocaleString('es-AR')}</span>
-                        </div>
+                      <div className="flex flex-1 items-center justify-center gap-3 text-primary-dark dark:text-white">
+                        <Sandwich className="h-10 w-10 text-primary" />
+                        <span className="text-4xl font-black">{totalSandwiches.toLocaleString('es-AR')}</span>
                       </div>
                       <button
                         type="button"
