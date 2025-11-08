@@ -238,32 +238,19 @@ export default function CocinaPage() {
                       key={pedido.id}
                       className="flex flex-col gap-2 rounded-2xl border border-primary/15 bg-white/95 p-3 shadow-sm transition hover:shadow-lg dark:border-dark-border dark:bg-dark-card aspect-square overflow-hidden"
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="space-y-1">
-                          <p className="text-[11px] uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
-                            Pedido
-                          </p>
-                          <h3 className="text-2xl font-black leading-tight text-primary-dark dark:text-white break-words">
-                            #{pedido.codigo ?? pedido.id.slice(0, 4).toUpperCase()}
-                          </h3>
-                          <p className="flex items-start gap-1.5 text-sm font-semibold text-primary-dark/80 dark:text-dark-text leading-tight">
-                            <User className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
-                            <span className="block max-h-10 overflow-hidden text-ellipsis">
-                              {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
-                            </span>
-                          </p>
-                        </div>
-                        <div className="rounded-2xl bg-primary-light/30 px-2.5 py-1.5 text-right text-primary dark:bg-dark-hover dark:text-white">
-                          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-primary-dark/70 dark:text-dark-text-secondary">
-                            Turno
-                          </p>
-                          <p className="text-lg font-black leading-tight">
-                            {formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}
-                          </p>
-                          <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                            {formatFechaBonita(pedido.fecha_retiro)}
-                          </p>
-                        </div>
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                          Pedido
+                        </p>
+                        <h3 className="text-xl font-black leading-tight text-primary-dark dark:text-white break-words">
+                          #{pedido.codigo ?? pedido.id.slice(0, 4).toUpperCase()}
+                        </h3>
+                        <p className="flex items-start gap-1.5 text-sm font-semibold text-primary-dark/80 dark:text-dark-text leading-tight">
+                          <User className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
+                          <span className="block max-h-11 overflow-hidden text-ellipsis">
+                            {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
+                          </span>
+                        </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5 rounded-2xl bg-primary-light/20 px-2.5 py-2 text-primary-dark dark:bg-dark-hover dark:text-white">
                         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/80 text-primary dark:bg-dark-card">
