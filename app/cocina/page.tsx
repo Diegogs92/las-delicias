@@ -230,32 +230,34 @@ export default function CocinaPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 auto-rows-fr">
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {enPreparacion.map((pedido) => {
                   const totalSandwiches = contarSandwiches(pedido);
                   return (
                     <article
                       key={pedido.id}
-                      className="flex h-full flex-col gap-3 rounded-2xl border border-primary/15 bg-white/95 p-4 shadow-sm transition hover:shadow-lg dark:border-dark-border dark:bg-dark-card"
+                      className="flex flex-col gap-2 rounded-2xl border border-primary/15 bg-white/95 p-4 shadow-sm transition hover:shadow-lg dark:border-dark-border dark:bg-dark-card aspect-square overflow-hidden"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
-                          <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                          <p className="text-xs uppercase tracking-[0.25em] text-primary-dark/60 dark:text-dark-text-secondary">
                             Pedido
                           </p>
-                          <h3 className="text-4xl font-black text-primary-dark dark:text-white">
+                          <h3 className="text-3xl font-black text-primary-dark dark:text-white">
                             #{pedido.codigo ?? pedido.id.slice(0, 4).toUpperCase()}
                           </h3>
-                          <p className="mt-1 flex items-center gap-1 text-lg text-primary-dark/80 dark:text-dark-text">
-                            <User className="h-5 w-5" />
-                            {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
+                          <p className="mt-1 flex items-start gap-2 text-base font-semibold text-primary-dark/80 dark:text-dark-text">
+                            <User className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                            <span className="leading-snug">
+                              {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
+                            </span>
                           </p>
                         </div>
                         <div className="rounded-2xl bg-primary-light/30 px-3 py-2 text-right text-primary dark:bg-dark-hover dark:text-white">
-                          <p className="text-xs font-semibold uppercase tracking-[0.4em] text-primary-dark/70 dark:text-dark-text-secondary">
+                          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:text-dark-text-secondary">
                             Turno
                           </p>
-                          <p className="text-2xl font-black">{formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}</p>
+                          <p className="text-xl font-black">{formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}</p>
                           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                             {formatFechaBonita(pedido.fecha_retiro)}
                           </p>
@@ -266,29 +268,29 @@ export default function CocinaPage() {
                           <Sandwich className="h-7 w-7" />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-primary-dark/60 dark:text-dark-text-secondary">
                             Total sándwiches
                           </p>
-                          <p className="text-3xl font-black leading-tight">
+                          <p className="text-2xl font-black leading-tight">
                             {totalSandwiches.toLocaleString('es-AR')}
                           </p>
                         </div>
                       </div>
-                      <div className="space-y-2 rounded-2xl bg-primary-light/10 p-3 dark:bg-dark-hover max-h-44 min-h-44 overflow-auto">
+                      <div className="flex-1 space-y-2 rounded-2xl bg-primary-light/10 p-3 dark:bg-dark-hover overflow-y-auto">
                         {(pedido.sandwiches ?? []).map((item) => (
                           <div
                             key={`${pedido.id}-${item.variedad}-${item.tipo_pan}`}
-                            className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2 text-base font-semibold text-primary-dark shadow-sm dark:bg-dark-card dark:text-dark-text"
+                            className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2 text-sm font-semibold text-primary-dark shadow-sm dark:bg-dark-card dark:text-dark-text"
                           >
                             <span>
                               {item.variedad}
                               {item.tipo_pan ? ` · ${item.tipo_pan}` : ''}
                             </span>
-                            <span className="text-primary">x{item.cantidad}</span>
+                            <span className="text-primary font-bold">x{item.cantidad}</span>
                           </div>
                         ))}
                         {(pedido.sandwiches?.length ?? 0) === 0 && (
-                          <p className="text-base text-primary-dark/60 dark:text-dark-text-secondary">
+                          <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
                             Sin variedades cargadas
                           </p>
                         )}
@@ -297,7 +299,7 @@ export default function CocinaPage() {
                         type="button"
                         onClick={() => handleMarcarListo(pedido)}
                         disabled={updatingId === pedido.id}
-                        className="mt-auto w-full rounded-2xl bg-emerald-600 px-4 py-3 text-xl font-semibold text-white shadow-lg transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="mt-auto w-full rounded-2xl bg-emerald-600 px-4 py-3 text-lg font-semibold text-white shadow-lg transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {updatingId === pedido.id ? 'Actualizando...' : 'Marcar listo para entregar'}
                       </button>
