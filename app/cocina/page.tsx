@@ -200,12 +200,12 @@ export default function CocinaPage() {
 
         <div className="grid gap-6 lg:grid-cols-3">
           <section className="lg:col-span-2 space-y-4">
-            <div className="flex items-center justify-between rounded-3xl bg-white/90 px-6 py-4 shadow-lg dark:bg-dark-card">
+            <div className="flex items-center justify-between rounded-3xl bg-white/90 px-5 py-4 shadow-lg dark:bg-dark-card">
               <div className="flex items-center gap-3">
                 <ChefHat className="h-6 w-6 text-primary" />
                 <div>
-                  <h2 className="text-xl font-bold text-primary-dark dark:text-white">En preparación</h2>
-                  <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                  <h2 className="text-2xl md:text-3xl font-extrabold text-primary-dark dark:text-white">En preparación</h2>
+                  <p className="text-base text-primary-dark/70 dark:text-dark-text-secondary">
                     Presioná el botón cuando el pedido salga de cocina.
                   </p>
                 </div>
@@ -236,40 +236,40 @@ export default function CocinaPage() {
                   return (
                     <article
                       key={pedido.id}
-                      className="rounded-3xl border border-primary/15 bg-white/95 p-6 shadow-lg transition hover:shadow-xl dark:border-dark-border dark:bg-dark-card"
+                      className="rounded-3xl border border-primary/15 bg-white/95 p-5 md:p-6 shadow-lg transition hover:shadow-2xl dark:border-dark-border dark:bg-dark-card"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
                           <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                             Pedido
                           </p>
-                          <h3 className="text-3xl font-extrabold text-primary-dark dark:text-white">
+                          <h3 className="text-4xl font-black text-primary-dark dark:text-white">
                             #{pedido.codigo ?? pedido.id.slice(0, 4).toUpperCase()}
                           </h3>
-                          <p className="mt-1 flex items-center gap-1 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                            <User className="h-4 w-4" />
+                          <p className="mt-1 flex items-center gap-1 text-lg text-primary-dark/80 dark:text-dark-text">
+                            <User className="h-5 w-5" />
                             {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
                           </p>
                         </div>
-                        <div className="rounded-2xl bg-primary-light/30 px-4 py-3 text-right text-primary dark:bg-dark-hover dark:text-white">
-                          <p className="text-xs font-semibold uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                        <div className="rounded-2xl bg-primary-light/30 px-3 py-2 text-right text-primary dark:bg-dark-hover dark:text-white">
+                          <p className="text-xs font-semibold uppercase tracking-[0.4em] text-primary-dark/70 dark:text-dark-text-secondary">
                             Turno
                           </p>
-                          <p className="text-lg font-bold">{formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}</p>
-                          <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                          <p className="text-2xl font-black">{formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}</p>
+                          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                             {formatFechaBonita(pedido.fecha_retiro)}
                           </p>
                         </div>
                       </div>
-                      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-primary-light/20 px-4 py-3 text-primary-dark dark:bg-dark-hover dark:text-white">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/80 text-primary dark:bg-dark-card">
-                          <Sandwich className="h-6 w-6" />
+                      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-primary-light/20 px-4 py-3 text-primary-dark dark:bg-dark-hover dark:text-white">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/80 text-primary dark:bg-dark-card">
+                          <Sandwich className="h-7 w-7" />
                         </div>
                         <div>
-                          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                             Total sándwiches
                           </p>
-                          <p className="text-2xl font-black leading-tight">
+                          <p className="text-3xl font-black leading-tight">
                             {totalSandwiches.toLocaleString('es-AR')}
                           </p>
                         </div>
@@ -278,7 +278,7 @@ export default function CocinaPage() {
                         {(pedido.sandwiches ?? []).map((item) => (
                           <div
                             key={`${pedido.id}-${item.variedad}-${item.tipo_pan}`}
-                            className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2 text-sm font-semibold text-primary-dark shadow-sm dark:bg-dark-card dark:text-dark-text"
+                            className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2 text-base font-semibold text-primary-dark shadow-sm dark:bg-dark-card dark:text-dark-text"
                           >
                             <span>
                               {item.variedad}
@@ -288,7 +288,7 @@ export default function CocinaPage() {
                           </div>
                         ))}
                         {(pedido.sandwiches?.length ?? 0) === 0 && (
-                          <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
+                          <p className="text-base text-primary-dark/60 dark:text-dark-text-secondary">
                             Sin variedades cargadas
                           </p>
                         )}
@@ -297,7 +297,7 @@ export default function CocinaPage() {
                         type="button"
                         onClick={() => handleMarcarListo(pedido)}
                         disabled={updatingId === pedido.id}
-                        className="mt-5 w-full rounded-2xl bg-emerald-600 px-4 py-3 text-lg font-semibold text-white shadow-lg transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="mt-4 w-full rounded-2xl bg-emerald-600 px-4 py-3 text-xl font-semibold text-white shadow-lg transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {updatingId === pedido.id ? 'Actualizando...' : 'Marcar listo para entregar'}
                       </button>
@@ -308,12 +308,12 @@ export default function CocinaPage() {
             )}
           </section>
 
-          <aside className="rounded-3xl border border-emerald-200 bg-white/95 p-5 shadow-xl dark:border-emerald-900/30 dark:bg-dark-card">
+          <aside className="rounded-3xl border border-emerald-200 bg-white/95 p-4 shadow-xl dark:border-emerald-900/30 dark:bg-dark-card">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <CheckCircle className="h-6 w-6 text-emerald-600" />
                 <div>
-                  <h2 className="text-xl font-bold text-emerald-700 dark:text-emerald-300">
+                  <h2 className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">
                     Listos para entregar
                   </h2>
                   <p className="text-xs uppercase tracking-[0.3em] text-emerald-700/70">
@@ -321,7 +321,7 @@ export default function CocinaPage() {
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-emerald-600/10 px-4 py-1 text-sm font-semibold text-emerald-700">
+              <span className="rounded-full bg-emerald-600/10 px-4 py-1 text-base font-semibold text-emerald-700">
                 {listos.length} pedidos
               </span>
             </div>
@@ -340,17 +340,17 @@ export default function CocinaPage() {
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <p className="text-sm font-bold">
+                      <p className="text-lg font-bold">
                         #{pedido.codigo ?? pedido.id.slice(0, 4).toUpperCase()}
                       </p>
-                      <span className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">
+                      <span className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700">
                         {formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}
                       </span>
                     </div>
-                    <p className="text-sm text-emerald-800/80">
+                    <p className="text-base text-emerald-800/80">
                       {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
                     </p>
-                    <p className="text-xs text-emerald-800/70">
+                    <p className="text-sm text-emerald-800/70">
                       {formatFechaBonita(pedido.fecha_retiro)} · {contarSandwiches(pedido)} piezas
                     </p>
                   </div>

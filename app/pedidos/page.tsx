@@ -772,6 +772,18 @@ export default function PedidosPage() {
     }
   };
 
+  const handleEditarPedido = useCallback(
+    (pedido: Pedido) => {
+      if (normalizeEstado(pedido.estado_pedido) === 'entregado') {
+        showToast('No se puede editar un pedido entregado.', 'info');
+        return;
+      }
+      setPaymentOnlyMode(false);
+      setEditingPedido(pedido);
+    },
+    [showToast]
+  );
+
   const handleSolicitarPagoSaldo = (pedido: Pedido) => {
     setPedidoParaPagar(pedido);
     setShowPaymentConfirm(true);
@@ -779,6 +791,12 @@ export default function PedidosPage() {
 
   const handleConfirmarPago = () => {
     if (pedidoParaPagar) {
+      if (normalizeEstado(pedidoParaPagar.estado_pedido) === 'entregado') {
+        showToast('No se puede editar un pedido entregado.', 'info');
+        setShowPaymentConfirm(false);
+        setPedidoParaPagar(null);
+        return;
+      }
       setPaymentOnlyMode(true);
       setEditingPedido(pedidoParaPagar);
       setShowPaymentConfirm(false);
@@ -1144,21 +1162,8 @@ export default function PedidosPage() {
                   return (
                     <div 
                       key={pedido.id} 
-                      className={`card hover:shadow-xl transition-shadow py-3 px-4 relative ${tieneSaldoPendiente && estadoNormalizado === 'listo para entregar' ? 'border-l-4 border-red-500' : ''}`}
+                      className={`card hover:shadow-2xl transition-shadow py-2.5 px-3 md:px-5 relative ${tieneSaldoPendiente && estadoNormalizado === 'listo para entregar' ? 'border-l-4 border-red-500' : ''}`}
                     >
-                      {/* Botón Ver PDF - esquina inferior izquierda */}
-                      {!estaPendienteCocina && (
-                        <button
-                          type="button"
-                          onClick={() => handleVerPdf(pedido)}
-                          className="absolute bottom-3 left-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gray-500 text-white hover:bg-gray-600 hover:shadow-lg hover:scale-105 z-10"
-                          title="Ver comanda impresa en PDF"
-                        >
-                          <FileText className="w-3.5 h-3.5" />
-                          Ver PDF
-                        </button>
-                      )}
-                      
                       <div className="flex flex-col gap-3">
                         <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                           <div className="flex items-start gap-2">
@@ -1169,15 +1174,28 @@ export default function PedidosPage() {
                               className="mt-0.5 h-4 w-4 accent-primary rounded border-primary/50"
                             />
                             <div>
-                              <h3 className="text-xl font-bold text-primary-dark dark:text-primary-dark-light">
+                              <h3 className="text-2xl md:text-3xl font-black text-primary-dark dark:text-primary-dark-light">
                                 {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
                               </h3>
-                              <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                                Código:{' '}
-                                <span className="font-semibold">
-                                  {pedido.codigo || 'Sin código'}
+                              <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-primary-dark/90 dark:text-dark-text">
+                                <span>
+                                  Código:{' '}
+                                  <span className="font-bold text-primary-dark dark:text-white">
+                                    {pedido.codigo || 'Sin código'}
+                                  </span>
                                 </span>
-                              </p>
+                                {!estaPendienteCocina && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleVerPdf(pedido)}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition-all bg-gray-500 text-white hover:bg-gray-600 hover:shadow-lg hover:scale-105"
+                                    title="Ver comanda impresa en PDF"
+                                  >
+                                    <FileText className="w-4 h-4" />
+                                    Ver PDF
+                                  </button>
+                                )}
+                              </div>
                               <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
                                 Tomó pedido:{' '}
                                 <span className="font-semibold">
@@ -1210,7 +1228,7 @@ export default function PedidosPage() {
                                     Sin teléfono
                                   </span>
                                 )}
-                                <span className="flex items-center gap-1">
+                                <span className="flex items-center gap-2 text-base">
                                   <Calendar className="w-4 h-4" />
                                   {formatDate(pedido.fecha_retiro)} - {formatTime(pedido.hora_retiro)}
                                 </span>
@@ -1221,8 +1239,13 @@ export default function PedidosPage() {
                             <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => setEditingPedido(pedido)}
-                                className="p-1.5 rounded-full border border-primary/40 text-primary-dark hover:bg-primary-light/60 transition-colors dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover"
+                                onClick={() => handleEditarPedido(pedido)}
+                                disabled={estaEntregado}
+                                className={`p-1.5 rounded-full border border-primary/40 text-primary-dark transition-colors dark:border-dark-border dark:text-dark-text ${
+                                  estaEntregado
+                                    ? 'opacity-40 cursor-not-allowed'
+                                    : 'hover:bg-primary-light/60 dark:hover:bg-dark-hover'
+                                }`}
                                 title="Editar pedido"
                                 aria-label="Editar pedido"
                               >
@@ -1242,7 +1265,7 @@ export default function PedidosPage() {
                             </div>
                             <div className="flex flex-col gap-1.5 items-end">
                               <span
-                                className={`px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1.5 ${getEstadoBadgeClass(
+                                className={`px-3 py-1.5 rounded-full text-base font-semibold flex items-center gap-1.5 ${getEstadoBadgeClass(
                                   pedido.estado_pedido
                                 )}`}
                               >
@@ -1250,7 +1273,7 @@ export default function PedidosPage() {
                                 {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
                               </span>
                               <span
-                                className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                                className={`px-3 py-1.5 rounded-full text-base font-semibold ${
                                   pedido.estado_pago === 'Pagado totalmente'
                                     ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                                     : 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
@@ -1265,7 +1288,7 @@ export default function PedidosPage() {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div>
                             <div className="flex items-center justify-between mb-1.5">
-                              <h4 className="text-sm font-semibold text-primary-dark dark:text-primary-dark-light">
+                              <h4 className="text-base font-semibold text-primary-dark dark:text-primary-dark-light">
                                 Sandwiches
                               </h4>
                             </div>
@@ -1273,7 +1296,7 @@ export default function PedidosPage() {
                               {pedido.sandwiches?.map((sandwich) => (
                                 <div
                                   key={sandwich.id}
-                                  className="text-xs border-l-2 border-primary pl-2"
+                            className="text-sm border-l-2 border-primary pl-2"
                                 >
                                   <div className="font-semibold text-primary-dark dark:text-primary-dark-light">
                                     {sandwich.cantidad}x {sandwich.variedad ?? 'Sandwich'}
@@ -1356,7 +1379,7 @@ export default function PedidosPage() {
                               type="button"
                               onClick={() => dynamicAction.action?.()}
                               disabled={dynamicAction.disabled}
-                              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:shadow-lg hover:scale-105 ${dynamicAction.className}`}
+                              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-base font-semibold transition-all hover:shadow-lg hover:scale-105 ${dynamicAction.className}`}
                             >
                               <dynamicAction.icon className="w-4 h-4" />
                               {dynamicAction.label}
