@@ -230,13 +230,13 @@ export default function CocinaPage() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3 auto-rows-fr">
                 {enPreparacion.map((pedido) => {
                   const totalSandwiches = contarSandwiches(pedido);
                   return (
                     <article
                       key={pedido.id}
-                      className="rounded-3xl border border-primary/15 bg-white/95 p-5 md:p-6 shadow-lg transition hover:shadow-2xl dark:border-dark-border dark:bg-dark-card"
+                      className="flex flex-col gap-3 rounded-3xl border border-primary/15 bg-white/95 p-4 shadow-lg transition hover:shadow-2xl dark:border-dark-border dark:bg-dark-card"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
@@ -261,7 +261,7 @@ export default function CocinaPage() {
                           </p>
                         </div>
                       </div>
-                      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-primary-light/20 px-4 py-3 text-primary-dark dark:bg-dark-hover dark:text-white">
+                      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-primary-light/20 px-3 py-2 text-primary-dark dark:bg-dark-hover dark:text-white">
                         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/80 text-primary dark:bg-dark-card">
                           <Sandwich className="h-7 w-7" />
                         </div>
@@ -274,7 +274,7 @@ export default function CocinaPage() {
                           </p>
                         </div>
                       </div>
-                      <div className="mt-4 space-y-2 rounded-2xl bg-primary-light/10 p-4 dark:bg-dark-hover">
+                      <div className="space-y-2 rounded-2xl bg-primary-light/10 p-3 dark:bg-dark-hover max-h-44 overflow-auto">
                         {(pedido.sandwiches ?? []).map((item) => (
                           <div
                             key={`${pedido.id}-${item.variedad}-${item.tipo_pan}`}
@@ -297,7 +297,7 @@ export default function CocinaPage() {
                         type="button"
                         onClick={() => handleMarcarListo(pedido)}
                         disabled={updatingId === pedido.id}
-                        className="mt-4 w-full rounded-2xl bg-emerald-600 px-4 py-3 text-xl font-semibold text-white shadow-lg transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="mt-auto w-full rounded-2xl bg-emerald-600 px-4 py-3 text-xl font-semibold text-white shadow-lg transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {updatingId === pedido.id ? 'Actualizando...' : 'Marcar listo para entregar'}
                       </button>
