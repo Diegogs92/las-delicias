@@ -272,18 +272,13 @@ export default function CocinaPage() {
                           {estaActualizando ? '...' : 'Marcar listo'}
                         </button>
                       </div>
-                      <div className="mt-2 flex items-end justify-between text-primary-dark dark:text-white">
-                        <div className="flex items-center gap-2">
-                          <Sandwich className="h-6 w-6 text-primary" />
-                          <span className="text-3xl font-black leading-none">
-                            {totalSandwiches.toLocaleString('es-AR')}
-                          </span>
-                        </div>
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                          sándwiches
+                      <div className="mt-2 flex items-center gap-2 text-primary-dark dark:text-white">
+                        <Sandwich className="h-6 w-6 text-primary" />
+                        <span className="text-3xl font-black leading-none">
+                          {totalSandwiches.toLocaleString('es-AR')}
                         </span>
                       </div>
-                      <div className="mt-3 flex-1 space-y-1 rounded-2xl bg-primary-light/40 p-2 text-xs font-semibold text-primary-dark dark:bg-dark-hover dark:text-dark-text">
+                      <div className="mt-3 flex-1 space-y-1 rounded-2xl bg-primary-light/20 p-1.5 text-xs font-semibold text-primary-dark dark:bg-dark-hover dark:text-dark-text">
                         {(pedido.sandwiches ?? []).length === 0 ? (
                           <p className="text-primary-dark/60 dark:text-dark-text-secondary">Sin variedades cargadas</p>
                         ) : (

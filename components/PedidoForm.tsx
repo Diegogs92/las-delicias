@@ -268,19 +268,28 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     }
 
     if (registros && registros.length > 0) {
-      const mapeados: SandwichInput[] = registros.map((sandwich) => ({
-        id:
-          (typeof sandwich.id === 'string' && sandwich.id) ||
-          (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`),
-        variedad: VARIEDADES.includes(sandwich.variedad as VariedadNombre)
+      const mapeados: SandwichInput[] = registros.map((sandwich) => {
+        const variedad = VARIEDADES.includes(sandwich.variedad as VariedadNombre)
           ? (sandwich.variedad as VariedadNombre)
-          : '',
-        tipo_pan: (sandwich.tipo_pan as TipoPan | null) ?? '',
-        cantidad: OPCIONES_CANTIDAD.includes(Number(sandwich.cantidad))
-          ? Number(sandwich.cantidad)
-          : MIN_CANTIDAD,
-        precio_unitario: PRECIO_VARIEDAD,
-      }));
+          : '';
+        const esSurtido = variedad === 'Surtidos' || variedad === 'Surtidos sin verduras';
+        const cantidadDb = Number(sandwich.cantidad ?? 0);
+        const cantidadNormalizada = Number.isFinite(cantidadDb) ? Math.round(cantidadDb) : 0;
+
+        return {
+          id:
+            (typeof sandwich.id === 'string' && sandwich.id) ||
+            (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`),
+          variedad,
+          tipo_pan: (sandwich.tipo_pan as TipoPan | null) ?? '',
+          cantidad: esSurtido
+            ? Math.max(1, cantidadNormalizada)
+            : OPCIONES_CANTIDAD.includes(cantidadNormalizada)
+              ? cantidadNormalizada
+              : MIN_CANTIDAD,
+          precio_unitario: PRECIO_VARIEDAD,
+        };
+      });
       setSandwiches(mapeados.length ? mapeados : [crearSandwichVacio()]);
     } else {
       setSandwiches([crearSandwichVacio()]);
@@ -786,13 +795,18 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       }
 
       const payloadSandwiches = sandwiches.map((sandwich) => {
-        const cantidad = Math.max(1, Math.round(Number(sandwich.cantidad)));
-        const precioUnitario = Math.round(sandwich.precio_unitario);
+        const esSurtido = sandwich.variedad === 'Surtidos' || sandwich.variedad === 'Surtidos sin verduras';
+        const cantidadRaw = Number(sandwich.cantidad ?? 0);
+        const cantidadNormalizada = Number.isFinite(cantidadRaw) ? Math.round(cantidadRaw) : 0;
+        const cantidad = esSurtido
+          ? Math.max(1, cantidadNormalizada)
+          : Math.max(MIN_CANTIDAD, cantidadNormalizada);
+        const precioUnitario = Math.max(1, Math.round(Number(sandwich.precio_unitario)));
         
-        // Validar que todos los campos están presentes
+        // Validar que todos los campos est�n presentes
         if (!sandwich.variedad || !sandwich.tipo_pan || cantidad < 1 || precioUnitario < 1) {
-          console.error('Sandwich inválido:', { sandwich, cantidad, precioUnitario });
-          throw new Error('Hay un sandwich con datos incompletos. Verificá que todas las variedades tengan tipo de pan y cantidad.');
+          console.error('Sandwich inv�lido:', { sandwich, cantidad, precioUnitario });
+          throw new Error('Hay un sandwich con datos incompletos. Verific� que todas las variedades tengan tipo de pan y cantidad.');
         }
         
         return {
