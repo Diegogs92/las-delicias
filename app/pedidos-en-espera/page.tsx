@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { AlarmClock, ChefHat, Timer, User } from 'lucide-react';
+import { AlarmClock, ChefHat, Timer, User, Sandwich } from 'lucide-react';
 import type { Pedido } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { subscribeListaEsperaRefresh } from '@/lib/listaEsperaEvents';
+import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 const STATUS_COLORS = [
   { max: 10, label: '0-10 min', className: 'bg-emerald-500', text: 'text-emerald-100' },
@@ -118,13 +119,23 @@ export default function PedidosEnEsperaPage() {
   }, []);
 
   useEffect(() => {
+    const shouldRefetch = (payload: RealtimePostgresChangesPayload<Pedido>) => {
+      const nuevo = payload.new as Pedido | null;
+      const anterior = payload.old as Pedido | null;
+      const nuevoEnEspera = Boolean(nuevo?.en_espera) && nuevo?.estado_pedido !== 'Entregado';
+      const anteriorEnEspera = Boolean(anterior?.en_espera) && anterior?.estado_pedido !== 'Entregado';
+      return nuevoEnEspera || anteriorEnEspera;
+    };
+
     const channel = supabase
       .channel('pedidos-en-espera-kds')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'pedidos' },
-        () => {
-          void fetchPedidos();
+        (payload) => {
+          if (shouldRefetch(payload as RealtimePostgresChangesPayload<Pedido>)) {
+            void fetchPedidos();
+          }
         }
       )
       .subscribe();
@@ -143,7 +154,6 @@ export default function PedidosEnEsperaPage() {
   const nowString = new Intl.DateTimeFormat('es-AR', {
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
   }).format(new Date());
 
   return (
@@ -208,6 +218,7 @@ export default function PedidosEnEsperaPage() {
             {displayedPedidos.map((pedido) => {
               const minutos = calcularMinutosEnEspera(pedido);
               const badge = getStatusBadge(minutos);
+              const totalSandwiches = (pedido.sandwiches ?? []).reduce((sum, item) => sum + (Number(item.cantidad) || 0), 0);
 
               return (
                 <article
@@ -243,6 +254,17 @@ export default function PedidosEnEsperaPage() {
                   <div className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                     <p>{formatFecha(pedido.fecha_retiro)}</p>
                     <p>Turno: {formatTime(pedido.hora_retiro)}</p>
+                  </div>
+                  <div className="mt-4 flex items-center gap-3 rounded-2xl bg-primary-light/30 px-4 py-3 text-primary-dark dark:bg-dark-hover dark:text-white">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/80 text-primary dark:bg-dark-card">
+                      <Sandwich className="h-7 w-7" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                        Total sándwiches
+                      </p>
+                      <p className="text-4xl font-black leading-tight">{totalSandwiches.toLocaleString('es-AR')}</p>
+                    </div>
                   </div>
                   <div className="mt-4 space-y-2 rounded-2xl bg-primary-light/20 p-3 dark:bg-dark-hover">
                     {(pedido.sandwiches ?? []).map((item) => (

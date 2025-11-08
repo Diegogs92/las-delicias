@@ -12,7 +12,7 @@ interface ToastProps {
   duration?: number;
 }
 
-export default function Toast({ message, type, onClose, duration = 3000 }: ToastProps) {
+export default function Toast({ message, type, onClose, duration = 4000 }: ToastProps) {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -30,65 +30,84 @@ export default function Toast({ message, type, onClose, duration = 3000 }: Toast
   const getIcon = () => {
     switch (type) {
       case 'success':
-        return <CheckCircle className="w-6 h-6 text-green-600 dark:text-green-400" />;
+        return <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-300" />;
       case 'error':
-        return <AlertCircle className="w-6 h-6 text-red-600 dark:text-red-400" />;
+        return <AlertCircle className="w-8 h-8 text-red-600 dark:text-red-300" />;
       case 'info':
-        return <Info className="w-6 h-6 text-blue-600 dark:text-blue-400" />;
+        return <Info className="w-8 h-8 text-blue-600 dark:text-blue-300" />;
     }
   };
 
   const getStyles = () => {
     switch (type) {
       case 'success':
-        return 'bg-green-50 border-green-200 text-green-900 dark:bg-green-900/20 dark:border-green-700 dark:text-green-200';
+        return {
+          container: 'bg-green-50 border-green-200 text-green-900 dark:bg-green-900/30 dark:border-green-700 dark:text-green-100',
+          badge: 'bg-green-100 text-green-600 dark:bg-green-700/50 dark:text-green-100',
+          button: 'bg-green-600 hover:bg-green-700 text-white',
+        };
       case 'error':
-        return 'bg-red-50 border-red-200 text-red-900 dark:bg-red-900/20 dark:border-red-700 dark:text-red-200';
+        return {
+          container: 'bg-red-50 border-red-200 text-red-900 dark:bg-red-900/30 dark:border-red-700 dark:text-red-100',
+          badge: 'bg-red-100 text-red-600 dark:bg-red-700/50 dark:text-red-100',
+          button: 'bg-red-600 hover:bg-red-700 text-white',
+        };
       case 'info':
-        return 'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-900/20 dark:border-blue-700 dark:text-blue-200';
+      default:
+        return {
+          container: 'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-900/30 dark:border-blue-700 dark:text-blue-100',
+          badge: 'bg-blue-100 text-blue-600 dark:bg-blue-700/50 dark:text-blue-100',
+          button: 'bg-blue-600 hover:bg-blue-700 text-white',
+        };
     }
   };
 
+  const styles = getStyles();
+
   return (
-    <div 
-      className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[10000] flex items-center gap-3 px-5 py-4 rounded-lg border-2 shadow-2xl max-w-md transition-all duration-300 ${getStyles()} ${
-        isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
-      }`}
-      style={{
-        animation: isVisible ? 'toast-pop 0.4s ease-out' : 'none'
-      }}
-    >
-      <div className={`${type === 'success' ? 'animate-bounce-once' : ''}`}>
-        {getIcon()}
-      </div>
-      <p className="flex-1 font-medium text-base">{message}</p>
-      <button
-        onClick={onClose}
-        className="hover:opacity-70 transition-opacity"
-        aria-label="Cerrar"
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center px-4 py-6">
+      <div
+        className={`relative w-full max-w-md rounded-3xl border-2 shadow-2xl px-8 py-7 text-center transition-all duration-300 ${styles.container} ${
+          isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
+        }`}
       >
-        <X className="w-5 h-5" />
-      </button>
+        <button
+          onClick={() => {
+            setIsVisible(false);
+            setTimeout(onClose, 200);
+          }}
+          aria-label="Cerrar notificación"
+          className="absolute right-4 top-4 text-current opacity-70 transition hover:opacity-100"
+        >
+          <X className="w-5 h-5" />
+        </button>
+        <div className="flex flex-col items-center gap-3">
+          <div className={`flex h-16 w-16 items-center justify-center rounded-full ${styles.badge} ${type === 'success' ? 'animate-bounce-once' : ''}`}>
+            {getIcon()}
+          </div>
+          <p className="text-lg font-semibold leading-snug">{message}</p>
+          <button
+            onClick={() => {
+              setIsVisible(false);
+              setTimeout(onClose, 200);
+            }}
+            className={`w-full rounded-2xl px-4 py-2 font-semibold transition ${styles.button}`}
+          >
+            Entendido
+          </button>
+        </div>
+        <div
+          className="absolute inset-x-0 -bottom-2 mx-auto h-2 w-32 rounded-full bg-black/10 dark:bg-white/10"
+          aria-hidden="true"
+        />
+      </div>
       <style jsx>{`
-        @keyframes toast-pop {
-          0% {
-            transform: translate(-50%, -50%) scale(0.8);
-            opacity: 0;
-          }
-          50% {
-            transform: translate(-50%, -50%) scale(1.05);
-          }
-          100% {
-            transform: translate(-50%, -50%) scale(1);
-            opacity: 1;
-          }
-        }
         @keyframes bounce-once {
           0%, 100% {
             transform: scale(1);
           }
           50% {
-            transform: scale(1.2);
+            transform: scale(1.15);
           }
         }
         .animate-bounce-once {

@@ -819,8 +819,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         total: formatCurrency(totalRedondeado),
       });
 
-      showToast(mensajeExito, 'success');
-
       if (!pedido) {
         setSandwiches([crearSandwichVacio()]);
         setSelectedClienteId('');
