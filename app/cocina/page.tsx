@@ -279,12 +279,15 @@ export default function CocinaPage() {
                           sándwiches
                         </span>
                       </div>
-                      <div className="mt-3 flex-1 space-y-2 overflow-y-auto rounded-2xl bg-primary-light/60 p-3 text-sm font-semibold text-primary-dark dark:bg-dark-hover dark:text-dark-text">
+                      <div className="mt-3 flex-1 space-y-1.5 rounded-2xl bg-primary-light/40 p-3 text-xs font-semibold text-primary-dark dark:bg-dark-hover dark:text-dark-text">
                         {(pedido.sandwiches ?? []).length === 0 ? (
-                          <p className="text-xs font-normal text-primary-dark/60 dark:text-dark-text-secondary">Sin variedades cargadas</p>
+                          <p className="text-primary-dark/60 dark:text-dark-text-secondary">Sin variedades cargadas</p>
                         ) : (
-                          (pedido.sandwiches ?? []).map((item) => (
-                            <div key={`${pedido.id}-${item.variedad}-${item.tipo_pan}`} className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-1.5 text-primary dark:bg-dark-card dark:text-dark-text">
+                          (pedido.sandwiches ?? []).slice(0, 3).map((item) => (
+                            <div
+                              key={`${pedido.id}-${item.variedad}-${item.tipo_pan}`}
+                              className="flex items-center justify-between gap-2 rounded-xl bg-white/80 px-2.5 py-1 text-primary dark:bg-dark-card dark:text-dark-text"
+                            >
                               <span className="truncate">
                                 {item.variedad}
                                 {item.tipo_pan ? ` · ${item.tipo_pan}` : ''}
@@ -292,6 +295,11 @@ export default function CocinaPage() {
                               <span className="text-primary font-black">x{item.cantidad}</span>
                             </div>
                           ))
+                        )}
+                        {(pedido.sandwiches ?? []).length > 3 && (
+                          <p className="text-right text-[11px] font-medium text-primary-dark/70 dark:text-dark-text-secondary">
+                            +{(pedido.sandwiches ?? []).length - 3} variedad(es)
+                          </p>
                         )}
                       </div>
                     </article>
