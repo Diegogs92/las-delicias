@@ -6,7 +6,6 @@ import { Package, Users, TrendingUp, PlusCircle, UserCheck, ChefHat } from 'luci
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
-import ContadorSandwiches from '@/components/ContadorSandwiches';
 import ResumenCaja from '@/components/ResumenCaja';
 import SkeletonLoader from '@/components/SkeletonLoader';
 import { FECHAS_CAPACIDAD_DESTACADAS } from '@/lib/capacidad';
@@ -140,9 +139,6 @@ export default function Home() {
           Sistema de Gestión de Pedidos
         </p>
       </div>
-
-      {/* Contador de sandwiches */}
-      <ContadorSandwiches />
 
       {/* Resumen de caja */}
       <ResumenCaja />
