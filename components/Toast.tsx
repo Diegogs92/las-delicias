@@ -63,6 +63,17 @@ export default function Toast({ message, type, onClose, duration = 4000 }: Toast
   };
 
   const styles = getStyles();
+  const getLabel = () => {
+    switch (type) {
+      case 'success':
+        return 'Operación exitosa';
+      case 'error':
+        return 'Ocurrió un problema';
+      case 'info':
+      default:
+        return 'Atención';
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center px-4 py-6">
@@ -81,11 +92,14 @@ export default function Toast({ message, type, onClose, duration = 4000 }: Toast
         >
           <X className="w-5 h-5" />
         </button>
-        <div className="flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-4">
           <div className={`flex h-16 w-16 items-center justify-center rounded-full ${styles.badge} ${type === 'success' ? 'animate-bounce-once' : ''}`}>
             {getIcon()}
           </div>
-          <p className="text-lg font-semibold leading-snug">{message}</p>
+          <div className="space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] opacity-70">{getLabel()}</p>
+            <p className="text-lg font-semibold leading-snug">{message}</p>
+          </div>
           <button
             onClick={() => {
               setIsVisible(false);

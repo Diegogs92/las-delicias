@@ -21,14 +21,14 @@ const formatTime = (value?: string | null) => {
   return display || value.substring(0, 5);
 };
 
-const calcularMinutosEnEspera = (pedido: Pedido) => {
+const calcularMinutosEnEspera = (pedido: Pedido, referenceDate: Date) => {
   const base =
     pedido.updated_at ??
     pedido.created_at ??
     pedido.fecha_pago_sena ??
     new Date().toISOString();
   const fechaBase = new Date(base);
-  const ahora = new Date();
+  const ahora = referenceDate;
   return Math.max(0, Math.round((ahora.getTime() - fechaBase.getTime()) / 60000));
 };
 
@@ -53,7 +53,7 @@ export default function PedidosEnEsperaPage() {
   const [displayedPedidos, setDisplayedPedidos] = useState<Pedido[]>([]);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   const [highlightIds, setHighlightIds] = useState<Set<string>>(new Set());
-  const [, forceTick] = useState(() => Date.now());
+  const [now, setNow] = useState(() => new Date());
   const removalTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -107,7 +107,7 @@ export default function PedidosEnEsperaPage() {
 
   useEffect(() => {
     void fetchPedidos();
-    const interval = setInterval(() => forceTick(Date.now()), 60_000);
+    const interval = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(interval);
   }, [fetchPedidos]);
 
@@ -122,9 +122,7 @@ export default function PedidosEnEsperaPage() {
     const shouldRefetch = (payload: RealtimePostgresChangesPayload<Pedido>) => {
       const nuevo = payload.new as Pedido | null;
       const anterior = payload.old as Pedido | null;
-      const nuevoEnEspera = Boolean(nuevo?.en_espera) && nuevo?.estado_pedido !== 'Entregado';
-      const anteriorEnEspera = Boolean(anterior?.en_espera) && anterior?.estado_pedido !== 'Entregado';
-      return nuevoEnEspera || anteriorEnEspera;
+      return Boolean(nuevo?.en_espera) || Boolean(anterior?.en_espera);
     };
 
     const channel = supabase
@@ -151,10 +149,14 @@ export default function PedidosEnEsperaPage() {
     });
   }, [fetchPedidos]);
 
-  const nowString = new Intl.DateTimeFormat('es-AR', {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date());
+  const nowString = useMemo(
+    () =>
+      new Intl.DateTimeFormat('es-AR', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(now),
+    [now]
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary-light/20 via-white to-primary-light/10 dark:from-dark-bg dark:via-dark-card dark:to-dark-bg px-4 py-6 text-primary-dark dark:text-white">
@@ -216,7 +218,7 @@ export default function PedidosEnEsperaPage() {
         ) : (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {displayedPedidos.map((pedido) => {
-              const minutos = calcularMinutosEnEspera(pedido);
+              const minutos = calcularMinutosEnEspera(pedido, now);
               const badge = getStatusBadge(minutos);
               const totalSandwiches = (pedido.sandwiches ?? []).reduce((sum, item) => sum + (Number(item.cantidad) || 0), 0);
 
