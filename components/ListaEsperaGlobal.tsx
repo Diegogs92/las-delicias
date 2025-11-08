@@ -11,7 +11,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
-import { emitListaEsperaRefresh, subscribeListaEsperaRefresh } from '@/lib/listaEsperaEvents';
+import {
+  emitListaEsperaRefresh,
+  subscribeListaEsperaRefresh,
+  type ListaEsperaEventSource,
+} from '@/lib/listaEsperaEvents';
 
 export default function ListaEsperaGlobal() {
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
@@ -23,7 +27,7 @@ export default function ListaEsperaGlobal() {
 
   useLockBodyScroll(showModal || !!confirmingPedido);
 
-  const fetchPedidosEnEspera = useCallback(async () => {
+  const fetchPedidosEnEspera = useCallback(async (options?: { broadcast?: ListaEsperaEventSource }) => {
     try {
       setLoading(true);
       const { data: pedidos, error: pedidosError } = await supabase
@@ -40,6 +44,9 @@ export default function ListaEsperaGlobal() {
 
       const registros = (pedidos as Pedido[]) ?? [];
       setPedidosEnEspera(registros);
+      if (options?.broadcast) {
+        emitListaEsperaRefresh(options.broadcast);
+      }
       return registros;
     } catch (err) {
       console.error('Error fetching pedidos en espera:', err);
@@ -67,7 +74,7 @@ export default function ListaEsperaGlobal() {
         { event: '*', schema: 'public', table: 'pedidos' },
         (payload) => {
           if (shouldRefetch(payload as RealtimePostgresChangesPayload<Pedido>)) {
-            void fetchPedidosEnEspera();
+            void fetchPedidosEnEspera({ broadcast: 'realtime' });
           }
         }
       )
@@ -79,11 +86,10 @@ export default function ListaEsperaGlobal() {
   }, [fetchPedidosEnEspera]);
 
   useEffect(() => {
-    const handler = () => {
+    return subscribeListaEsperaRefresh((source) => {
+      if (source === 'realtime') return;
       void fetchPedidosEnEspera();
-    };
-
-    return subscribeListaEsperaRefresh(handler);
+    });
   }, [fetchPedidosEnEspera]);
 
   const handleOpenModal = useCallback(async () => {
