@@ -155,7 +155,7 @@ export default function Home() {
               Capacidad especial
             </p>
             <h2 className="text-2xl font-bold text-primary-dark dark:text-white">
-              Producción 23, 24, 30 y 31 de diciembre
+              Capacidad Fiestas 2025
             </h2>
             <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
               Seguimiento en tiempo real de los cupos de 12.000 sándwiches por día.
