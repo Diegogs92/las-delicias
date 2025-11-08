@@ -107,8 +107,14 @@ export default function PedidosEnEsperaPage() {
 
   useEffect(() => {
     void fetchPedidos();
-    const interval = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(interval);
+    const clockInterval = setInterval(() => setNow(new Date()), 30_000);
+    const refreshInterval = setInterval(() => {
+      void fetchPedidos();
+    }, 4000);
+    return () => {
+      clearInterval(clockInterval);
+      clearInterval(refreshInterval);
+    };
   }, [fetchPedidos]);
 
   useEffect(() => {
@@ -147,6 +153,16 @@ export default function PedidosEnEsperaPage() {
     return subscribeListaEsperaRefresh(() => {
       void fetchPedidos();
     });
+  }, [fetchPedidos]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (!document.hidden) {
+        void fetchPedidos();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, [fetchPedidos]);
 
   const nowString = useMemo(

@@ -27,12 +27,15 @@ export default function ListaEsperaGlobal() {
 
   useLockBodyScroll(showModal || !!confirmingPedido);
 
-  const fetchPedidosEnEspera = useCallback(async (options?: { broadcast?: ListaEsperaEventSource }) => {
-    try {
-      setLoading(true);
-      const { data: pedidos, error: pedidosError } = await supabase
-        .from('pedidos')
-        .select(
+  const fetchPedidosEnEspera = useCallback(
+    async (options?: { broadcast?: ListaEsperaEventSource; silent?: boolean }) => {
+      try {
+        if (!options?.silent) {
+          setLoading(true);
+        }
+        const { data: pedidos, error: pedidosError } = await supabase
+          .from('pedidos')
+          .select(
           'id, codigo, precio_total, sena, fecha_retiro, hora_retiro, estado_pedido, estado_pago, en_espera, cliente:clientes(apellido_nombre), sandwiches(variedad, cantidad)'
         )
         .eq('en_espera', true)
@@ -42,19 +45,23 @@ export default function ListaEsperaGlobal() {
 
       if (pedidosError) throw pedidosError;
 
-      const registros = (pedidos as Pedido[]) ?? [];
-      setPedidosEnEspera(registros);
-      if (options?.broadcast) {
-        emitListaEsperaRefresh(options.broadcast);
+        const registros = (pedidos as Pedido[]) ?? [];
+        setPedidosEnEspera(registros);
+        if (options?.broadcast) {
+          emitListaEsperaRefresh(options.broadcast);
+        }
+        return registros;
+      } catch (err) {
+        console.error('Error fetching pedidos en espera:', err);
+        return [];
+      } finally {
+        if (!options?.silent) {
+          setLoading(false);
+        }
       }
-      return registros;
-    } catch (err) {
-      console.error('Error fetching pedidos en espera:', err);
-      return [];
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   useEffect(() => {
     const shouldRefetch = (payload: RealtimePostgresChangesPayload<Pedido>) => {
@@ -74,7 +81,7 @@ export default function ListaEsperaGlobal() {
         { event: '*', schema: 'public', table: 'pedidos' },
         (payload) => {
           if (shouldRefetch(payload as RealtimePostgresChangesPayload<Pedido>)) {
-            void fetchPedidosEnEspera({ broadcast: 'realtime' });
+            void fetchPedidosEnEspera({ broadcast: 'realtime', silent: true });
           }
         }
       )
@@ -88,8 +95,25 @@ export default function ListaEsperaGlobal() {
   useEffect(() => {
     return subscribeListaEsperaRefresh((source) => {
       if (source === 'realtime') return;
-      void fetchPedidosEnEspera();
+      void fetchPedidosEnEspera({ silent: true });
     });
+  }, [fetchPedidosEnEspera]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      void fetchPedidosEnEspera({ silent: true });
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [fetchPedidosEnEspera]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (!document.hidden) {
+        void fetchPedidosEnEspera({ silent: true });
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, [fetchPedidosEnEspera]);
 
   const handleOpenModal = useCallback(async () => {
@@ -131,7 +155,7 @@ export default function ListaEsperaGlobal() {
       const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
       showToast(`Pedido entregado: ${codigoPedido} (${nombreCliente})`, 'success');
       
-      await fetchPedidosEnEspera();
+      await fetchPedidosEnEspera({ broadcast: 'manual', silent: true });
       emitListaEsperaRefresh();
       
       // Cerrar modal si ya no hay pedidos en espera
