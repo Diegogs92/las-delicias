@@ -34,9 +34,11 @@ export default function CocinaPage() {
   const [highlightReadyIds, setHighlightReadyIds] = useState<Set<string>>(new Set());
   const readyHighlightTimeout = useRef<NodeJS.Timeout | null>(null);
 
-  const fetchPedidos = useCallback(async () => {
+  const fetchPedidos = useCallback(async (options?: { silent?: boolean }) => {
     try {
-      setLoading(true);
+      if (!options?.silent) {
+        setLoading(true);
+      }
       const { data, error } = await supabase
         .from('pedidos')
         .select('*, cliente:clientes(apellido_nombre), sandwiches(*)')
@@ -69,14 +71,16 @@ export default function CocinaPage() {
       console.error('Error cargando pedidos de cocina:', error);
       showToast('No pudimos actualizar la vista de cocina.', 'error');
     } finally {
-      setLoading(false);
+      if (!options?.silent) {
+        setLoading(false);
+      }
     }
   }, [showToast]);
 
   useEffect(() => {
     void fetchPedidos();
     const fallback = setInterval(() => {
-      void fetchPedidos();
+      void fetchPedidos({ silent: true });
     }, 8000);
     return () => clearInterval(fallback);
   }, [fetchPedidos]);
@@ -99,7 +103,7 @@ export default function CocinaPage() {
         { event: '*', schema: 'public', table: 'pedidos' },
         (payload) => {
           if (shouldRefetch(payload as any)) {
-            void fetchPedidos();
+            void fetchPedidos({ silent: true });
           }
         }
       )
@@ -136,7 +140,7 @@ export default function CocinaPage() {
         const codigoPedido = pedido.codigo || `#${pedido.id.slice(0, 4).toUpperCase()}`;
         showToast(`Pedido ${codigoPedido} pasó a listo para entregar.`, 'success');
         emitListaEsperaRefresh();
-        await fetchPedidos();
+        await fetchPedidos({ silent: true });
       } catch (error) {
         console.error('Error marcando pedido como listo:', error);
         showToast('No pudimos actualizar el pedido.', 'error');
