@@ -230,13 +230,13 @@ export default function CocinaPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3 auto-rows-fr">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 auto-rows-fr">
                 {enPreparacion.map((pedido) => {
                   const totalSandwiches = contarSandwiches(pedido);
                   return (
                     <article
                       key={pedido.id}
-                      className="flex flex-col gap-3 rounded-3xl border border-primary/15 bg-white/95 p-4 shadow-lg transition hover:shadow-2xl dark:border-dark-border dark:bg-dark-card"
+                      className="flex h-full flex-col gap-3 rounded-2xl border border-primary/15 bg-white/95 p-4 shadow-sm transition hover:shadow-lg dark:border-dark-border dark:bg-dark-card"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
@@ -274,7 +274,7 @@ export default function CocinaPage() {
                           </p>
                         </div>
                       </div>
-                      <div className="space-y-2 rounded-2xl bg-primary-light/10 p-3 dark:bg-dark-hover max-h-44 overflow-auto">
+                      <div className="space-y-2 rounded-2xl bg-primary-light/10 p-3 dark:bg-dark-hover max-h-44 min-h-44 overflow-auto">
                         {(pedido.sandwiches ?? []).map((item) => (
                           <div
                             key={`${pedido.id}-${item.variedad}-${item.tipo_pan}`}
@@ -351,7 +351,7 @@ export default function CocinaPage() {
                       {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
                     </p>
                     <p className="text-sm text-emerald-800/70">
-                      {formatFechaBonita(pedido.fecha_retiro)} · {contarSandwiches(pedido)} piezas
+                      {formatFechaBonita(pedido.fecha_retiro)} · {contarSandwiches(pedido)} sandwiches
                     </p>
                   </div>
                 ))
