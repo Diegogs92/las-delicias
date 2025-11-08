@@ -75,17 +75,19 @@ export default function Navigation() {
               Nuevos Pedidos
             </Link>
 
-            <Link
-              href="/clientes"
-              className={`flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out ${
-                isActive('/clientes')
-                  ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md scale-105'
-                  : 'text-white hover:bg-primary-dark hover:shadow-md hover:scale-105'
-              }`}
-            >
-              <Users className="w-5 h-5 mr-2" />
-              Clientes
-            </Link>
+            {isAdmin && (
+              <Link
+                href="/clientes"
+                className={`flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out ${
+                  isActive('/clientes')
+                    ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md scale-105'
+                    : 'text-white hover:bg-primary-dark hover:shadow-md hover:scale-105'
+                }`}
+              >
+                <Users className="w-5 h-5 mr-2" />
+                Clientes
+              </Link>
+            )}
             <Link
               href="/pedidos-en-espera"
               className={`flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out ${
@@ -216,18 +218,20 @@ export default function Navigation() {
                 Nuevos Pedidos
               </Link>
 
-              <Link
-                href="/clientes"
-                onClick={closeMenu}
-                className={`flex items-center px-4 py-3 rounded-lg transition-all duration-300 ease-in-out ${
-                  isActive('/clientes')
-                    ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md'
-                    : 'text-white hover:bg-primary-dark'
-                }`}
-              >
-                <Users className="w-5 h-5 mr-3" />
-                Clientes
-              </Link>
+              {isAdmin && (
+                <Link
+                  href="/clientes"
+                  onClick={closeMenu}
+                  className={`flex items-center px-4 py-3 rounded-lg transition-all duración-300 ease-in-out ${
+                    isActive('/clientes')
+                      ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md'
+                      : 'text-white hover:bg-primary-dark'
+                  }`}
+                >
+                  <Users className="w-5 h-5 mr-3" />
+                  Clientes
+                </Link>
+              )}
               <Link
                 href="/pedidos-en-espera"
                 onClick={closeMenu}
