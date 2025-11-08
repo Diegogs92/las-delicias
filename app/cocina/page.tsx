@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
-import { ChefHat, CheckCircle, User, Sandwich, ThumbsUp } from 'lucide-react';
+import { ChefHat, CheckCircle, User, Sandwich } from 'lucide-react';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado } from '@/lib/pedidos/utils';
@@ -241,7 +241,7 @@ export default function CocinaPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {enPreparacion.map((pedido) => {
                   const totalSandwiches = contarSandwiches(pedido);
                   const numeroPedido = obtenerNumeroPedido(pedido);
@@ -260,22 +260,18 @@ export default function CocinaPage() {
                         </p>
                       </div>
                       <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-primary/10 bg-primary-light/70 px-3 py-4 text-primary-dark dark:border-dark-border dark:bg-dark-hover dark:text-white">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/90 text-primary dark:bg-dark-card">
+                        <div className="flex items-center gap-3 rounded-2xl bg-white/90 px-4 py-3 text-primary dark:bg-dark-card">
                           <Sandwich className="h-7 w-7" />
-                        </div>
-                        <div className="flex items-center gap-2 text-3xl font-black">
-                          <span className="text-primary-dark/60 dark:text-dark-text-secondary">x</span>
-                          <span>{totalSandwiches.toLocaleString('es-AR')}</span>
+                          <span className="text-3xl font-black">{totalSandwiches.toLocaleString('es-AR')}</span>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleMarcarListo(pedido)}
                         disabled={estaActualizando}
-                        className="mt-3 flex h-11 w-11 items-center justify-center self-center rounded-full border border-emerald-200 bg-white text-emerald-600 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-200"
-                        aria-label="Marcar listo"
+                        className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 py-2 text-center text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200"
                       >
-                        <ThumbsUp className={`${estaActualizando ? 'animate-pulse text-emerald-800' : ''} h-5 w-5`} />
+                        {estaActualizando ? 'Actualizando…' : 'Marcar como listo'}
                       </button>
                     </article>
                   );
