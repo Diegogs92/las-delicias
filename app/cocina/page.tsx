@@ -246,23 +246,24 @@ export default function CocinaPage() {
                   const totalSandwiches = contarSandwiches(pedido);
                   const numeroPedido = obtenerNumeroPedido(pedido);
                   const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre';
+                  const estaActualizando = updatingId === pedido.id;
                   return (
                     <article
                       key={pedido.id}
-                      className="flex h-full flex-col gap-5 rounded-2xl border border-primary/15 bg-white/95 p-5 text-primary-dark shadow-sm transition hover:shadow-lg dark:border-dark-border dark:bg-dark-card dark:text-white"
+                      className="flex aspect-square flex-col rounded-2xl border border-primary/15 bg-white/95 p-4 text-primary-dark shadow-sm transition hover:shadow-lg dark:border-dark-border dark:bg-dark-card dark:text-white"
                     >
-                      <div className="space-y-3">
-                        <h3 className="text-4xl font-black leading-tight">{numeroPedido}</h3>
-                        <p className="flex items-center gap-1.5 text-lg font-semibold text-primary-dark/85 dark:text-dark-text">
-                          <User className="h-5 w-5 flex-shrink-0" />
+                      <div className="space-y-2">
+                        <h3 className="text-3xl font-black leading-tight">{numeroPedido}</h3>
+                        <p className="flex items-center gap-1.5 text-base font-semibold text-primary-dark/85 dark:text-dark-text">
+                          <User className="h-4 w-4 flex-shrink-0" />
                           <span className="line-clamp-2 break-words">{nombreCliente}</span>
                         </p>
                       </div>
-                      <div className="flex flex-col items-center gap-3 rounded-2xl border border-primary/10 bg-primary-light/70 px-4 py-6 text-primary-dark dark:border-dark-border dark:bg-dark-hover dark:text-white">
-                        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/90 text-primary dark:bg-dark-card">
-                          <Sandwich className="h-8 w-8" />
+                      <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-primary/10 bg-primary-light/70 px-3 py-4 text-primary-dark dark:border-dark-border dark:bg-dark-hover dark:text-white">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/90 text-primary dark:bg-dark-card">
+                          <Sandwich className="h-7 w-7" />
                         </div>
-                        <div className="flex items-center gap-3 text-4xl font-black">
+                        <div className="flex items-center gap-2 text-3xl font-black">
                           <span className="text-primary-dark/60 dark:text-dark-text-secondary">x</span>
                           <span>{totalSandwiches.toLocaleString('es-AR')}</span>
                         </div>
@@ -270,11 +271,11 @@ export default function CocinaPage() {
                       <button
                         type="button"
                         onClick={() => handleMarcarListo(pedido)}
-                        disabled={updatingId === pedido.id}
-                        className="mt-auto flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200"
+                        disabled={estaActualizando}
+                        className="mt-3 flex h-11 w-11 items-center justify-center self-center rounded-full border border-emerald-200 bg-white text-emerald-600 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-200"
+                        aria-label="Marcar listo"
                       >
-                        <ThumbsUp className={`h-4 w-4 ${updatingId === pedido.id ? 'animate-pulse' : ''}`} />
-                        {updatingId === pedido.id ? 'Actualizando...' : 'Marcar listo'}
+                        <ThumbsUp className={`${estaActualizando ? 'animate-pulse text-emerald-800' : ''} h-5 w-5`} />
                       </button>
                     </article>
                   );
