@@ -15,6 +15,7 @@ import {
   formatHoraRetiroDisplay,
   normalizeHoraRetiro,
 } from '@/lib/pedidos/turnos';
+import { formatFechaCortaEs, getCapacidadPorFecha } from '@/lib/capacidad';
 
 interface PedidoFormProps {
   pedido?: Pedido | null;
@@ -48,24 +49,6 @@ const crearSandwichVacio = (): SandwichInput => ({
   cantidad: MIN_CANTIDAD,
   precio_unitario: PRECIO_VARIEDAD,
 });
-
-const CAPACIDAD_POR_FECHA: Record<string, number> = {
-  '2025-12-23': 12000,
-  '2025-12-24': 12000,
-  '2025-12-30': 12000,
-  '2025-12-31': 12000,
-};
-
-const formatFechaCortaEs = (fecha: string) => {
-  try {
-    return new Date(`${fecha}T00:00:00`).toLocaleDateString('es-AR', {
-      day: '2-digit',
-      month: '2-digit',
-    });
-  } catch {
-    return fecha;
-  }
-};
 
 interface PedidoSuccessInfo {
   message: string;
@@ -142,10 +125,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   useLockBodyScroll(mostrarConfirmacion || !!successInfo);
 
-  const limiteActual = useMemo(() => {
-    if (!fechaRetiro) return null;
-    return CAPACIDAD_POR_FECHA[fechaRetiro] ?? null;
-  }, [fechaRetiro]);
+  const limiteActual = useMemo(() => getCapacidadPorFecha(fechaRetiro), [fechaRetiro]);
 
   const limiteActivo = Boolean(limiteActual);
 

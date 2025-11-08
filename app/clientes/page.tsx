@@ -71,8 +71,9 @@ export default function ClientesPage() {
   }, [clientes, searchTerm]);
 
   useEffect(() => {
+    if (!isAdmin) return;
     void fetchClientes();
-  }, [fetchClientes]);
+  }, [fetchClientes, isAdmin]);
 
   useEffect(() => {
     filterClientes();
@@ -167,6 +168,17 @@ export default function ClientesPage() {
       showToast('Error al eliminar el cliente', 'error');
     }
   };
+
+  if (!isAdmin) {
+    return (
+      <div className="card max-w-3xl mx-auto text-center space-y-4">
+        <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Acceso restringido</h1>
+        <p className="text-primary-dark/70 dark:text-dark-text-secondary">
+          Sólo los administradores pueden administrar la base de clientes.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto">

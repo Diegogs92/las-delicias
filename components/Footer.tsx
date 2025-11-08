@@ -11,9 +11,8 @@ export default function Footer() {
     <footer className="mt-8 border-t border-primary/15 bg-primary/90 text-white dark:border-dark-border/60 dark:bg-dark-card/95">
       <div className="container mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-3 text-sm sm:flex-row sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-2 text-base font-semibold sm:flex-row">
-          <span role="img" aria-label="Robot developer" className="text-2xl">🤖</span>
           <p className="text-white">
-            Creado con <span role="img" aria-label="Corazón">❤️</span> por DGS Solutions
+            Creado con dedicación por DGS Solutions
           </p>
         </div>
 

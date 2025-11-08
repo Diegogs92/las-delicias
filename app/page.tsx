@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import ContadorSandwiches from '@/components/ContadorSandwiches';
 import ResumenCaja from '@/components/ResumenCaja';
 import SkeletonLoader from '@/components/SkeletonLoader';
+import { FECHAS_CAPACIDAD_DESTACADAS } from '@/lib/capacidad';
 
 interface ResumenPedidos {
   pedidosTotales: number;
@@ -29,6 +30,14 @@ const resumenInicial: ResumenPedidos = {
   saldosPagados: 0,
   saldosPendientes: 0,
 };
+
+const CAPACIDAD_BASE = FECHAS_CAPACIDAD_DESTACADAS.reduce(
+  (acc, item) => {
+    acc[item.date] = 0;
+    return acc;
+  },
+  {} as Record<string, number>
+);
 
 function calcularResumen(pedidos: any[]): ResumenPedidos {
   if (!pedidos.length) {
@@ -69,6 +78,9 @@ export default function Home() {
   const [resumenHistorico, setResumenHistorico] = useState<ResumenPedidos>(resumenInicial);
   const [loadingDia, setLoadingDia] = useState(true);
   const [loadingHistorico, setLoadingHistorico] = useState(true);
+  const [capacidadEspecial, setCapacidadEspecial] = useState<Record<string, number>>(() => ({
+    ...CAPACIDAD_BASE,
+  }));
 
   useEffect(() => {
     void fetchResumenes();
@@ -95,9 +107,22 @@ export default function Home() {
 
       if (!pedidosHistoricosResponse.error && pedidosHistoricosResponse.data) {
         setResumenHistorico(calcularResumen(pedidosHistoricosResponse.data));
+        const capacidadMap = { ...CAPACIDAD_BASE };
+        pedidosHistoricosResponse.data.forEach((pedido: any) => {
+          const fecha = pedido.fecha_retiro;
+          if (!fecha || capacidadMap[fecha] === undefined) return;
+          const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
+          const totalSandwichesPedido = sandwiches.reduce(
+            (sum: number, sandwich: any) => sum + Number(sandwich.cantidad ?? 0),
+            0
+          );
+          capacidadMap[fecha] += totalSandwichesPedido;
+        });
+        setCapacidadEspecial(capacidadMap);
       } else {
         console.error('Error al obtener resumen histórico:', pedidosHistoricosResponse.error);
         setResumenHistorico({ ...resumenInicial });
+        setCapacidadEspecial({ ...CAPACIDAD_BASE });
       }
     } finally {
       setLoadingDia(false);
@@ -121,6 +146,55 @@ export default function Home() {
 
       {/* Resumen de caja */}
       <ResumenCaja />
+
+      {/* Capacidad especial */}
+      <section className="card mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/70 dark:text-dark-text-secondary">
+              Capacidad especial
+            </p>
+            <h2 className="text-2xl font-bold text-primary-dark dark:text-white">
+              Producción 23, 24, 30 y 31 de diciembre
+            </h2>
+            <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
+              Seguimiento en tiempo real de los cupos de 12.000 sándwiches por día.
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FECHAS_CAPACIDAD_DESTACADAS.map(({ date, label, capacidad }) => {
+            const ocupado = capacidadEspecial[date] ?? 0;
+            const restante = Math.max(capacidad - ocupado, 0);
+            const porcentaje = Math.min(100, Math.round((ocupado / capacidad) * 100));
+            return (
+              <div
+                key={date}
+                className="rounded-2xl border border-primary/15 bg-white/95 p-4 shadow-sm dark:border-dark-border dark:bg-dark-card"
+              >
+                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  {label}
+                </p>
+                <p className="text-3xl font-extrabold text-primary-dark dark:text-white">
+                  {capacidad.toLocaleString('es-AR')} <span className="text-base font-semibold">cupos</span>
+                </p>
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                  Usados: {ocupado.toLocaleString('es-AR')}
+                </p>
+                <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                  Disponible: {restante.toLocaleString('es-AR')}
+                </p>
+                <div className="mt-3 h-2 rounded-full bg-primary/10 dark:bg-dark-hover">
+                  <div
+                    className="h-2 rounded-full bg-primary dark:bg-dark-accent transition-all duration-500"
+                    style={{ width: `${porcentaje}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Resumen del día */}
       <div className="card mb-8 bg-gradient-to-r from-primary-light to-primary-medium dark:from-dark-card dark:to-dark-hover">
