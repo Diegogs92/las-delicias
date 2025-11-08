@@ -37,6 +37,7 @@ import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 import SkeletonLoader from '@/components/SkeletonLoader';
+import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 
 const MEDIOS_PAGO = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
 
@@ -514,6 +515,7 @@ export default function PedidosPage() {
   const handleMarcarEntregado = useCallback(
     async (pedido: Pedido) => {
       const estadoActual = normalizeEstado(pedido.estado_pedido);
+      const estabaEnEspera = Boolean(pedido.en_espera);
 
       if (pedido.estado_pago !== 'Pagado totalmente') {
         showToast(
@@ -549,6 +551,9 @@ export default function PedidosPage() {
         const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
         showToast(`Pedido ${codigoPedido} (${nombreCliente}) entregado por ${userName || 'empleado'}.`, 'success');
         await fetchPedidos();
+        if (estabaEnEspera) {
+          emitListaEsperaRefresh();
+        }
       } catch (err) {
         console.error('Error actualizando pedido:', err);
         showToast('No pudimos marcar el pedido como entregado.', 'error');
@@ -602,7 +607,7 @@ export default function PedidosPage() {
           'success'
         );
         await fetchPedidos();
-        dispatchListaEsperaRefresh();
+        emitListaEsperaRefresh();
       } catch (err: any) {
         console.error('Error actualizando estado de espera:', err);
         const mensaje = err?.message || 'No pudimos actualizar el estado de espera.';
@@ -1507,8 +1512,3 @@ export default function PedidosPage() {
     </>
   );
 }
-const dispatchListaEsperaRefresh = () => {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('lista-espera-refresh'));
-  }
-};

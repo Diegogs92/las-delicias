@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
+import { emitListaEsperaRefresh, subscribeListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 
 export default function ListaEsperaGlobal() {
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
@@ -78,16 +79,11 @@ export default function ListaEsperaGlobal() {
   }, [fetchPedidosEnEspera]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
     const handler = () => {
       void fetchPedidosEnEspera();
     };
 
-    window.addEventListener('lista-espera-refresh', handler);
-    return () => {
-      window.removeEventListener('lista-espera-refresh', handler);
-    };
+    return subscribeListaEsperaRefresh(handler);
   }, [fetchPedidosEnEspera]);
 
   const handleOpenModal = useCallback(async () => {
@@ -130,6 +126,7 @@ export default function ListaEsperaGlobal() {
       showToast(`Pedido entregado: ${codigoPedido} (${nombreCliente})`, 'success');
       
       await fetchPedidosEnEspera();
+      emitListaEsperaRefresh();
       
       // Cerrar modal si ya no hay pedidos en espera
       if (pedidosEnEspera.length <= 1) {

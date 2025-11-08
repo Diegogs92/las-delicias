@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AlarmClock, ChefHat, Timer, User } from 'lucide-react';
 import type { Pedido } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { subscribeListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 
 const STATUS_COLORS = [
   { max: 10, label: '0-10 min', className: 'bg-emerald-500', text: 'text-emerald-100' },
@@ -134,10 +135,9 @@ export default function PedidosEnEsperaPage() {
   }, [fetchPedidos]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handler = () => void fetchPedidos();
-    window.addEventListener('lista-espera-refresh', handler);
-    return () => window.removeEventListener('lista-espera-refresh', handler);
+    return subscribeListaEsperaRefresh(() => {
+      void fetchPedidos();
+    });
   }, [fetchPedidos]);
 
   const nowString = new Intl.DateTimeFormat('es-AR', {
