@@ -236,48 +236,61 @@ export default function CocinaPage() {
                   return (
                     <article
                       key={pedido.id}
-                      className="grid h-full grid-rows-[auto_auto_1fr_auto] gap-2 rounded-2xl border border-primary/15 bg-white/95 p-4 shadow-sm transition hover:shadow-lg dark:border-dark-border dark:bg-dark-card aspect-square overflow-hidden"
+                      className="grid h-full grid-rows-[auto_auto_1fr_auto] gap-3 rounded-2xl border border-primary/15 bg-white/95 p-4 shadow-sm transition hover:shadow-lg dark:border-dark-border dark:bg-dark-card aspect-square overflow-hidden"
                     >
                       <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
-                          <span className="uppercase tracking-[0.25em]">Pedido</span>
-                          <span className="rounded-full bg-primary-light/70 px-2 py-0.5 text-[10px] font-semibold tracking-[0.1em] text-primary-dark dark:bg-dark-hover dark:text-white">
+                        <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.25em] text-primary-dark/60 dark:text-dark-text-secondary">
+                          <span>Pedido</span>
+                          <span className="rounded-full bg-primary-light/80 px-2 py-0.5 text-[10px] font-semibold tracking-[0.1em] text-primary-dark dark:bg-dark-hover dark:text-white">
                             {formatFechaBonita(pedido.fecha_retiro)}
                           </span>
                         </div>
-                        <h3 className="text-2xl font-black leading-tight text-primary-dark dark:text-white break-words">
-                          #{pedido.codigo ?? pedido.id.slice(0, 4).toUpperCase()}
-                        </h3>
                         <div className="flex items-start justify-between gap-2">
-                          <p className="flex flex-1 items-start gap-1.5 text-sm font-semibold text-primary-dark/80 dark:text-dark-text leading-snug">
-                            <User className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                            <span className="break-words">
-                              {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
-                            </span>
-                          </p>
-                          <span className="text-[11px] font-semibold text-primary-dark/60 dark:text-dark-text-secondary">
+                          <h3 className="text-2xl font-black leading-tight text-primary-dark dark:text-white">
+                            #{pedido.codigo ?? pedido.id.slice(0, 4).toUpperCase()}
+                          </h3>
+                          <span className="text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
                             {formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}
                           </span>
                         </div>
+                        <p className="flex items-start gap-1.5 text-sm font-semibold text-primary-dark/80 dark:text-dark-text leading-snug max-h-12 overflow-hidden">
+                          <User className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                          <span className="break-words">
+                            {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
+                          </span>
+                        </p>
                       </div>
-                      <div className="flex items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-primary-light/40 px-3 py-2 text-primary-dark dark:border-dark-border dark:bg-dark-hover dark:text-white">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/80 text-primary dark:bg-dark-card">
-                          <Sandwich className="h-6 w-6" />
+                      <div className="grid grid-cols-2 gap-3 text-primary-dark dark:text-white">
+                        <div className="rounded-2xl border border-primary/10 bg-primary-light/60 px-3 py-2 dark:border-dark-border dark:bg-dark-hover">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/70 dark:text-dark-text-secondary">
+                            Turno
+                          </p>
+                          <p className="text-lg font-bold">
+                            {formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}
+                          </p>
+                          <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                            {pedido.fecha_retiro ? formatFechaBonita(pedido.fecha_retiro) : 'Sin fecha'}
+                          </p>
                         </div>
-                        <div>
-                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
-                            Total sándwiches
-                          </p>
-                          <p className="text-2xl font-black leading-tight">
-                            {totalSandwiches.toLocaleString('es-AR')}
-                          </p>
+                        <div className="flex items-center gap-3 rounded-2xl border border-primary/10 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card">
+                          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary dark:bg-dark-hover">
+                            <Sandwich className="h-6 w-6" />
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/70 dark:text-dark-text-secondary">
+                              Total sándwiches
+                            </p>
+                            <p className="text-2xl font-black leading-tight">
+                              {totalSandwiches.toLocaleString('es-AR')}
+                            </p>
+                          </div>
                         </div>
                       </div>
-                      <div className="space-y-2 rounded-2xl bg-white/90 p-3 text-primary-dark dark:bg-dark-hover overflow-y-auto">
+                      <div className="space-y-2 rounded-2xl border border-primary/10 bg-white/95 p-3 text-primary-dark dark:border-dark-border dark:bg-dark-hover overflow-y-auto">
                         {(pedido.sandwiches ?? []).map((item) => (
                           <div
                             key={`${pedido.id}-${item.variedad}-${item.tipo_pan}`}
-                            className="flex items-start justify-between gap-2 rounded-xl border border-primary/10 bg-white px-3 py-1.5 text-sm font-semibold text-primary-dark shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                            className="flex items-start justify-between gap-2 rounded-xl bg-primary-light/40 px-3 py-1.5 text-sm font-semibold text-primary-dark dark:bg-dark-card dark:text-dark-text"
                           >
                             <span className="flex-1 leading-snug break-words">
                               {item.variedad}
