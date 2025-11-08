@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Home, Package, Users, Sun, Moon, Menu, X, PlusCircle, UserCheck, LogOut, Clock8 } from 'lucide-react';
+import { Home, Package, Users, Sun, Moon, Menu, X, PlusCircle, UserCheck, LogOut, Clock8, ChefHat } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useState } from 'react';
@@ -96,6 +96,18 @@ export default function Navigation() {
             >
               <Clock8 className="w-5 h-5 mr-2" />
               Pedidos en espera
+            </Link>
+
+            <Link
+              href="/cocina"
+              className={`flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out ${
+                isActive('/cocina')
+                  ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md scale-105'
+                  : 'text-white hover:bg-primary-dark hover:shadow-md hover:scale-105'
+              }`}
+            >
+              <ChefHat className="w-5 h-5 mr-2" />
+              Cocina
             </Link>
 
             {isAdmin && (
@@ -227,6 +239,19 @@ export default function Navigation() {
               >
                 <Clock8 className="w-5 h-5 mr-3" />
                 Pedidos en espera
+              </Link>
+
+              <Link
+                href="/cocina"
+                onClick={closeMenu}
+                className={`flex items-center px-4 py-3 rounded-lg transition-all duration-300 ease-in-out ${
+                  isActive('/cocina')
+                    ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md'
+                    : 'text-white hover:bg-primary-dark'
+                }`}
+              >
+                <ChefHat className="w-5 h-5 mr-3" />
+                Cocina
               </Link>
 
               {isAdmin && (

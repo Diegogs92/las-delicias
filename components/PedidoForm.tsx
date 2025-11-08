@@ -49,6 +49,24 @@ const crearSandwichVacio = (): SandwichInput => ({
   precio_unitario: PRECIO_VARIEDAD,
 });
 
+const CAPACIDAD_POR_FECHA: Record<string, number> = {
+  '2025-12-23': 12000,
+  '2025-12-24': 12000,
+  '2025-12-30': 12000,
+  '2025-12-31': 12000,
+};
+
+const formatFechaCortaEs = (fecha: string) => {
+  try {
+    return new Date(`${fecha}T00:00:00`).toLocaleDateString('es-AR', {
+      day: '2-digit',
+      month: '2-digit',
+    });
+  } catch {
+    return fecha;
+  }
+};
+
 interface PedidoSuccessInfo {
   message: string;
   codigo?: string | null;
@@ -124,25 +142,31 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   useLockBodyScroll(mostrarConfirmacion || !!successInfo);
 
-  const LIMITE_SANDWICHES = 15000;
-  const FECHA_LIMITE = '2025-12-31';
-  
-  const limiteActivo = useMemo(() => {
-    const fechaActual = new Date();
-    const fechaLimite = new Date(FECHA_LIMITE);
-    return fechaActual <= fechaLimite;
-  }, []);
+  const limiteActual = useMemo(() => {
+    if (!fechaRetiro) return null;
+    return CAPACIDAD_POR_FECHA[fechaRetiro] ?? null;
+  }, [fechaRetiro]);
+
+  const limiteActivo = Boolean(limiteActual);
 
   const totalSandwichesNuevos = useMemo(() => {
     return sandwiches.reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
   }, [sandwiches]);
 
   const limiteSuperado = useMemo(() => {
-    if (!limiteActivo) return false;
-    // Si estamos editando, no contar los sandwiches del pedido actual
-    const totalActual = pedido ? totalSandwichesExistentes : totalSandwichesExistentes;
-    return (totalActual + totalSandwichesNuevos) > LIMITE_SANDWICHES;
-  }, [limiteActivo, totalSandwichesExistentes, totalSandwichesNuevos, pedido]);
+    if (!limiteActivo || !limiteActual) return false;
+    return totalSandwichesExistentes + totalSandwichesNuevos > limiteActual;
+  }, [limiteActivo, limiteActual, totalSandwichesExistentes, totalSandwichesNuevos]);
+
+  const cupoInfo = useMemo(() => {
+    if (!limiteActivo || !limiteActual) {
+      return { total: 0, restante: 0, porcentaje: 0 };
+    }
+    const total = totalSandwichesExistentes + totalSandwichesNuevos;
+    const restante = Math.max(0, limiteActual - total);
+    const porcentaje = limiteActual === 0 ? 0 : (total / limiteActual) * 100;
+    return { total, restante, porcentaje };
+  }, [limiteActivo, limiteActual, totalSandwichesExistentes, totalSandwichesNuevos]);
 
 
   const horariosDisponibles = useMemo(() => generarHorariosPermitidos(), []);
@@ -298,26 +322,41 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   useEffect(() => {
     const fetchTotalSandwiches = async () => {
-      if (!limiteActivo) {
+      if (!limiteActivo || !fechaRetiro) {
+        setTotalSandwichesExistentes(0);
         setVerificandoLimite(false);
         return;
       }
 
+      setVerificandoLimite(true);
+
       try {
         const { data: pedidos, error } = await supabase
           .from('pedidos')
-          .select('sandwiches(*)')
+          .select('id, fecha_retiro, sandwiches(cantidad)')
+          .eq('fecha_retiro', fechaRetiro)
           .neq('estado_pedido', 'Cancelado');
 
         if (error) throw error;
 
-        const total = (pedidos as any[])?.reduce((sum, p) => {
-          const sandwichesPedido = p.sandwiches?.reduce(
-            (subSum: number, s: any) => subSum + Number(s.cantidad ?? 0),
-            0
-          ) ?? 0;
-          return sum + sandwichesPedido;
-        }, 0) ?? 0;
+        let total =
+          (pedidos as any[])?.reduce((sum, pedidoRow) => {
+            const subtotal =
+              pedidoRow.sandwiches?.reduce(
+                (subSum: number, sandwich: any) => subSum + Number(sandwich.cantidad ?? 0),
+                0
+              ) ?? 0;
+            return sum + subtotal;
+          }, 0) ?? 0;
+
+        if (pedido && pedido.fecha_retiro === fechaRetiro) {
+          const totalPedidoRegistrado =
+            pedido.sandwiches?.reduce(
+              (sum, sandwich) => sum + Number((sandwich as any).cantidad ?? 0),
+              0
+            ) ?? 0;
+          total = Math.max(0, total - totalPedidoRegistrado);
+        }
 
         setTotalSandwichesExistentes(total);
       } catch (err) {
@@ -328,7 +367,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     };
 
     void fetchTotalSandwiches();
-  }, [limiteActivo]);
+  }, [limiteActivo, fechaRetiro, pedido]);
 
   useEffect(() => {
     void cargarPedido();
@@ -551,10 +590,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const guardarPedido = async () => {
     if (guardando) return;
 
-    // Validar límite de sandwiches (solo para pedidos nuevos)
-    if (!pedido && limiteSuperado) {
+    // Validar límite de sandwiches en fechas con cupo
+    if (limiteActivo && limiteSuperado && fechaRetiro && limiteActual) {
       showToast(
-        `No se puede crear el pedido. Se superaría el límite de ${LIMITE_SANDWICHES.toLocaleString('es-AR')} sandwiches hasta el 31/12/2025.`,
+        `No hay capacidad para el ${formatFechaCortaEs(fechaRetiro)}. Límite diario: ${limiteActual.toLocaleString('es-AR')} sándwiches.`,
         'error'
       );
       setMostrarConfirmacion(false);
@@ -1334,41 +1373,41 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       )}
 
       {/* Advertencia de límite */}
-      {!pedido && limiteActivo && verificandoLimite && (
+      {limiteActivo && verificandoLimite && (
         <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
           <p className="text-sm text-blue-800 dark:text-blue-200">
-            Verificando disponibilidad de capacidad...
+            Verificando disponibilidad para el {fechaRetiro ? formatFechaCortaEs(fechaRetiro) : 'día seleccionado'}...
           </p>
         </div>
       )}
       
-      {!pedido && limiteActivo && !verificandoLimite && (
+      {limiteActivo && !verificandoLimite && (
         <div className={`p-4 border rounded-lg ${
           limiteSuperado 
             ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800' 
-            : (totalSandwichesExistentes + totalSandwichesNuevos) >= LIMITE_SANDWICHES * 0.9
+            : cupoInfo.porcentaje >= 90
             ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800'
             : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
         }`}>
           {limiteSuperado ? (
             <p className="text-sm font-semibold text-red-800 dark:text-red-200">
-              ⚠️ No se puede crear este pedido. Se superaría el límite de {LIMITE_SANDWICHES.toLocaleString('es-AR')} sandwiches hasta el 31/12/2025.
+              ⚠️ No se puede confirmar este pedido. El límite para el {fechaRetiro ? formatFechaCortaEs(fechaRetiro) : 'día seleccionado'} es de {limiteActual?.toLocaleString('es-AR')} sándwiches.
               <br />
               <span className="text-xs">
-                Actualmente: {totalSandwichesExistentes.toLocaleString('es-AR')} + Este pedido: {totalSandwichesNuevos} = {(totalSandwichesExistentes + totalSandwichesNuevos).toLocaleString('es-AR')}
+                Actualmente: {totalSandwichesExistentes.toLocaleString('es-AR')} + Este pedido: {totalSandwichesNuevos.toLocaleString('es-AR')} = {cupoInfo.total.toLocaleString('es-AR')}
               </span>
             </p>
-          ) : (totalSandwichesExistentes + totalSandwichesNuevos) >= LIMITE_SANDWICHES * 0.9 ? (
+          ) : cupoInfo.porcentaje >= 90 ? (
             <p className="text-sm font-semibold text-orange-800 dark:text-orange-200">
-              ⚠️ Cerca del límite: {((totalSandwichesExistentes + totalSandwichesNuevos) / LIMITE_SANDWICHES * 100).toFixed(1)}% de capacidad
+              ⚠️ Cerca del límite para el {fechaRetiro ? formatFechaCortaEs(fechaRetiro) : 'día seleccionado'}: {cupoInfo.porcentaje.toFixed(1)}% ocupado.
               <br />
               <span className="text-xs">
-                Quedan {(LIMITE_SANDWICHES - totalSandwichesExistentes - totalSandwichesNuevos).toLocaleString('es-AR')} sandwiches disponibles
+                Quedan {cupoInfo.restante.toLocaleString('es-AR')} sándwiches disponibles
               </span>
             </p>
           ) : (
             <p className="text-sm text-green-800 dark:text-green-200">
-              ✅ Capacidad disponible: {(LIMITE_SANDWICHES - totalSandwichesExistentes - totalSandwichesNuevos).toLocaleString('es-AR')} sandwiches
+              ✅ Capacidad disponible: {cupoInfo.restante.toLocaleString('es-AR')} sándwiches para el {fechaRetiro ? formatFechaCortaEs(fechaRetiro) : 'día seleccionado'}
             </p>
           )}
         </div>
@@ -1382,7 +1421,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         <button
           type="submit"
           className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-          disabled={guardando || (!pedido && limiteSuperado)}
+          disabled={guardando || (limiteActivo && limiteSuperado)}
         >
           {pedido ? 'Actualizar pedido' : 'Crear pedido'}
         </button>

@@ -245,7 +245,7 @@ export default function PedidosEnEsperaPage() {
                     removingIds.has(pedido.id)
                       ? 'animate-fade-out opacity-0'
                       : highlightIds.has(pedido.id)
-                        ? 'animate-green-flash'
+                        ? 'animate-green-pulse'
                         : 'hover:shadow-2xl'
                   }`}
                 >
@@ -322,22 +322,25 @@ export default function PedidosEnEsperaPage() {
             transform: scale(0.95);
           }
         }
-        @keyframes kds-green-flash {
+        @keyframes kds-green-pulse {
           0% {
-            box-shadow: 0 0 0 rgba(16, 185, 129, 0.6);
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+            transform: translateZ(0) scale(1);
           }
           50% {
-            box-shadow: 0 0 25px rgba(16, 185, 129, 0.6);
+            box-shadow: 0 0 20px 6px rgba(16, 185, 129, 0.35);
+            transform: translateZ(0) scale(1.02);
           }
           100% {
-            box-shadow: 0 0 0 rgba(16, 185, 129, 0.0);
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            transform: translateZ(0) scale(1);
           }
         }
         .animate-fade-out {
           animation: kds-fade-out 0.35s ease forwards;
         }
-        .animate-green-flash {
-          animation: kds-green-flash 1s ease-out;
+        .animate-green-pulse {
+          animation: kds-green-pulse 1.4s ease-out;
         }
       `}</style>
     </div>
