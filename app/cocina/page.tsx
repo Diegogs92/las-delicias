@@ -252,41 +252,45 @@ export default function CocinaPage() {
                       key={pedido.id}
                       className="flex aspect-square flex-col rounded-2xl border border-primary/15 bg-white/95 p-4 text-primary-dark shadow-sm transition hover:shadow-lg dark:border-dark-border dark:bg-dark-card dark:text-white"
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                          <p className="text-[10px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
                             Pedido
                           </p>
                           <h3 className="text-3xl font-black leading-tight">{numeroPedido}</h3>
+                          <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-primary-dark/85 dark:text-dark-text">
+                            <User className="h-4 w-4 flex-shrink-0" />
+                            <span className="line-clamp-2 break-words">{nombreCliente}</span>
+                          </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleMarcarListo(pedido)}
                           disabled={estaActualizando}
-                          className="rounded-xl border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-900/40 dark:bg-dark-card dark:text-emerald-200"
+                          className="rounded-lg border border-emerald-200 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-900/40 dark:bg-dark-card dark:text-emerald-200"
                         >
-                          {estaActualizando ? 'Actualizando…' : 'Marcar listo'}
+                          {estaActualizando ? '...' : 'Marcar listo'}
                         </button>
                       </div>
-                      <p className="mt-1 flex items-center gap-1.5 text-base font-semibold text-primary-dark/85 dark:text-dark-text">
-                        <User className="h-4 w-4 flex-shrink-0" />
-                        <span className="line-clamp-2 break-words">{nombreCliente}</span>
-                      </p>
-                      <div className="mt-2 flex items-center gap-2 text-primary-dark dark:text-white">
-                        <Sandwich className="h-7 w-7 text-primary" />
-                        <span className="text-3xl font-black">{totalSandwiches.toLocaleString('es-AR')}</span>
-                        <span className="text-xs font-semibold uppercase tracking-[0.25em] text-primary-dark/60 dark:text-dark-text-secondary">
+                      <div className="mt-2 flex items-end justify-between text-primary-dark dark:text-white">
+                        <div className="flex items-center gap-2">
+                          <Sandwich className="h-6 w-6 text-primary" />
+                          <span className="text-3xl font-black leading-none">
+                            {totalSandwiches.toLocaleString('es-AR')}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                           sándwiches
                         </span>
                       </div>
-                      <div className="mt-3 flex-1 space-y-1.5 rounded-2xl bg-primary-light/40 p-3 text-xs font-semibold text-primary-dark dark:bg-dark-hover dark:text-dark-text">
+                      <div className="mt-3 flex-1 space-y-1 rounded-2xl bg-primary-light/40 p-2 text-xs font-semibold text-primary-dark dark:bg-dark-hover dark:text-dark-text">
                         {(pedido.sandwiches ?? []).length === 0 ? (
                           <p className="text-primary-dark/60 dark:text-dark-text-secondary">Sin variedades cargadas</p>
                         ) : (
                           (pedido.sandwiches ?? []).slice(0, 3).map((item) => (
                             <div
                               key={`${pedido.id}-${item.variedad}-${item.tipo_pan}`}
-                              className="flex items-center justify-between gap-2 rounded-xl bg-white/80 px-2.5 py-1 text-primary dark:bg-dark-card dark:text-dark-text"
+                              className="flex items-center justify-between gap-2 rounded-xl bg-white/80 px-2 py-0.5 text-primary dark:bg-dark-card dark:text-dark-text"
                             >
                               <span className="truncate">
                                 {item.variedad}
