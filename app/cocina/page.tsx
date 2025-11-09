@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
-import { ChefHat, CheckCircle } from 'lucide-react';
+import { ChefHat, Check, CheckCircle } from 'lucide-react';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado } from '@/lib/pedidos/utils';
@@ -269,29 +269,35 @@ export default function CocinaPage() {
                       aria-label={`Marcar pedido ${numeroPedido} como listo para entregar`}
                       onClick={handleCardAction}
                       onKeyDown={handleCardKeyDown}
-                      className={`group relative flex aspect-square flex-col rounded-2xl border border-primary/15 bg-white/95 p-4 text-primary-dark shadow-sm transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-dark-border dark:bg-dark-card dark:text-white ${
+                      className={`group relative flex aspect-square flex-col rounded-2xl border border-primary/15 bg-white/95 p-5 text-primary-dark shadow-sm transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-dark-border dark:bg-dark-card dark:text-white ${
                         estaActualizando
                           ? 'cursor-progress opacity-60'
                           : 'cursor-pointer hover:-translate-y-1 hover:border-emerald-300 hover:bg-emerald-50 dark:hover:border-emerald-600 dark:hover:bg-emerald-900/20'
                       }`}
                     >
-                      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+                      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
                         <p className="text-[11px] uppercase tracking-[0.4em] text-primary-dark/60 transition group-hover:text-emerald-700 dark:text-dark-text-secondary dark:group-hover:text-emerald-300">
                           Pedido
                         </p>
-                        <h3 className="text-5xl font-black leading-none transition group-hover:text-emerald-700 dark:group-hover:text-emerald-200">
+                        <h3 className="text-6xl font-black leading-none transition group-hover:text-emerald-700 md:text-7xl dark:group-hover:text-emerald-200">
                           {numeroPedido}
                         </h3>
-                        <p
-                          className={`text-sm font-semibold transition ${
-                            estaActualizando
-                              ? 'text-primary-dark/70 dark:text-dark-text'
-                              : 'text-emerald-700 opacity-0 group-hover:opacity-100 dark:text-emerald-200'
-                          }`}
-                        >
-                          {estaActualizando ? 'Marcando...' : 'Listo para entregar'}
-                        </p>
+                        <span className="text-sm font-semibold text-emerald-700 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100 dark:text-emerald-200">
+                          Listo para entregar
+                        </span>
                       </div>
+                      <button
+                        type="button"
+                        aria-label={`Marcar pedido ${numeroPedido} como listo para entregar`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleCardAction();
+                        }}
+                        disabled={estaActualizando}
+                        className="pointer-events-none absolute bottom-4 right-4 flex h-12 w-12 items-center justify-center rounded-full border border-emerald-400 bg-white text-emerald-600 opacity-0 shadow-lg transition focus-visible:pointer-events-auto group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-700 dark:bg-dark-card dark:text-emerald-200"
+                      >
+                        <Check className="h-6 w-6" />
+                      </button>
                       {estaActualizando && (
                         <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-white/70 text-sm font-semibold text-primary-dark backdrop-blur dark:bg-dark-card/70 dark:text-white">
                           Procesando...
