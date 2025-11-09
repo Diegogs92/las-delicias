@@ -28,7 +28,7 @@ export default function LoginForm() {
     setIsSubmitting(false);
 
     if (!success) {
-      setError('Usuario o contraseña incorrectos');
+      setError('Usuario o contrasena incorrectos');
       setIsShaking(true);
       setPassword('');
 
@@ -40,18 +40,18 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-white/90 dark:bg-black/75 backdrop-blur-sm px-4">
+    <div className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-light/60 via-white to-primary/15 dark:from-dark-bg dark:via-dark-card dark:to-black px-4 py-10">
       <button
         type="button"
         onClick={toggleTheme}
-        className="absolute right-4 top-4 inline-flex items-center justify-center rounded-full border border-primary/30 bg-white/90 text-primary shadow hover:bg-white dark:border-dark-border dark:bg-dark-card dark:text-yellow-300"
+        className="absolute right-4 top-4 inline-flex items-center justify-center rounded-full border border-primary/30 bg-white text-primary shadow hover:bg-primary-light/40 dark:border-dark-border dark:bg-dark-card dark:text-yellow-200"
         aria-label="Cambiar tema"
       >
         {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
       </button>
-      <div className="absolute bottom-4 left-4 text-xs sm:text-sm text-primary-dark/90 dark:text-dark-text/80 space-y-1">
+      <div className="absolute bottom-4 left-4 text-xs sm:text-sm text-primary-dark/80 dark:text-dark-text/80 space-y-1">
         <p>
-          Desarrollado con <span role="img" aria-label="corazón">❤️</span> por DGS Solutions.
+          Desarrollado con <span role="img" aria-label="corazon">&hearts;</span> por DGS Solutions.
         </p>
         <div className="flex flex-col gap-1">
           <Link href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-1 hover:underline">
@@ -66,7 +66,7 @@ export default function LoginForm() {
       </div>
       <div className="w-full max-w-md relative">
         <div
-          className={`bg-white/95 dark:bg-dark-card rounded-2xl shadow-2xl p-8 transition-all duration-300 border border-primary/20 dark:border-dark-border ${
+          className={`bg-white/95 dark:bg-dark-card/90 rounded-3xl shadow-2xl p-8 transition-all duration-300 border border-primary/15 dark:border-dark-border ${
             isShaking ? 'animate-shake' : 'animate-fade-in'
           }`}
         >
@@ -80,11 +80,11 @@ export default function LoginForm() {
                 priority
               />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+            <h1 className="text-3xl font-extrabold text-primary-dark dark:text-white mb-2">
               Las Delicias
             </h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              Ingresá tu usuario y contraseña para continuar
+            <p className="text-primary-dark/70 dark:text-dark-text">
+              Ingresa tu usuario y contrasena para continuar
             </p>
           </div>
 
@@ -92,19 +92,19 @@ export default function LoginForm() {
             <div>
               <label
                 htmlFor="username"
-                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                className="block text-sm font-semibold text-primary-dark dark:text-dark-text mb-2"
               >
                 Usuario
               </label>
               <div className="relative">
-                <User className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
+                <User className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-primary/60 dark:text-dark-text/60" />
                 <input
                   type="text"
                   id="username"
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all duration-200"
-                  placeholder="Ingresá tu usuario"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-primary/20 bg-white/95 text-primary-dark shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white transition-all duration-200"
+                  placeholder="Ingresa tu usuario"
                   autoFocus
                   required
                 />
@@ -113,30 +113,30 @@ export default function LoginForm() {
             <div>
               <label
                 htmlFor="password"
-                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                className="block text-sm font-semibold text-primary-dark dark:text-dark-text mb-2"
               >
-                Contraseña
+                Contrasena
               </label>
               <input
                 type="password"
                 id="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all duración-200"
-                placeholder="Ingresá tu contraseña"
+                className="w-full px-4 py-3 rounded-xl border border-primary/20 bg-white/95 text-primary-dark shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white transition-all duration-200"
+                placeholder="Ingresa tu contrasena"
                 required
               />
             </div>
 
             {error && (
-              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
+              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-xl text-sm">
                 {error}
               </div>
             )}
 
             <button
               type="submit"
-              className="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-semibold py-3 px-4 rounded-lg transition-all duración-200 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+              className="w-full bg-gradient-to-r from-primary to-primary-dark hover:from-primary-dark hover:to-primary text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
               disabled={isSubmitting}
             >
               {isSubmitting ? (

@@ -1,5 +1,6 @@
 import type { Pedido, Sandwich } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 
 const buildSandwichRows = (sandwiches: Sandwich[] = []) => {
   if (!Array.isArray(sandwiches) || sandwiches.length === 0) {
@@ -150,7 +151,7 @@ const wrapHtml = (bodyContent: string) => `
 
 const buildPedidoSection = (pedido: Pedido) => {
   const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente desconocido';
-  const codigoPedido = pedido.codigo ?? `#${pedido.id.slice(0, 4).toUpperCase()}`;
+  const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`);
   const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
   const totalSandwiches = sandwiches.reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
   

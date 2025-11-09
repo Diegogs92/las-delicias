@@ -177,7 +177,7 @@ export default function ListaEsperaGlobal() {
         type="button"
         onClick={handleOpenModal}
         disabled={loading}
-        className={`fixed bottom-6 right-6 z-[9999] flex items-center gap-2 px-6 py-3 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-50 ${
+        className={`fixed bottom-24 sm:bottom-16 lg:bottom-12 right-4 sm:right-6 z-[9999] flex items-center gap-2 px-6 py-3 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-50 ${
           hayPedidosEnEspera
             ? 'bg-orange-600 text-white hover:bg-orange-700 animate-pulse'
             : 'bg-green-50 text-green-700 border-2 border-green-500 hover:bg-green-100'
