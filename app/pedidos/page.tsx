@@ -29,7 +29,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { normalizeEstado } from '@/lib/pedidos/utils';
+import { normalizeEstado, formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { formatHoraRetiroDisplay, normalizeHoraRetiro } from '@/lib/pedidos/turnos';
 import { buildPedidosPdfHtml } from '@/lib/pedidos/pdf';
 import { useToast } from '@/hooks/useToast';
@@ -150,6 +150,11 @@ const ordenarPedidosCronologicamente = (items: Pedido[]) =>
     const horaB = normalizeHoraRetiro(b.hora_retiro) || '99:99:99';
     return horaA.localeCompare(horaB);
   });
+
+const codigoFallback = (pedido: Pedido) => `#${pedido.id.slice(0, 4).toUpperCase()}`;
+
+const getCodigoDisplay = (pedido: Pedido, fallback?: string) =>
+  formatCodigoDisplay(pedido.codigo, fallback ?? codigoFallback(pedido));
 
 const formatFechaFiltro = (fecha?: string | null) => {
   if (!fecha) return '';
@@ -412,7 +417,13 @@ export default function PedidosPage() {
         const nombre = pedido.cliente?.apellido_nombre?.toLowerCase() ?? '';
         const telefono = pedido.cliente?.telefono ?? '';
         const codigo = pedido.codigo?.toLowerCase() ?? '';
-        return nombre.includes(term) || telefono.includes(term) || codigo.includes(term);
+        const codigoNormalizado = getCodigoDisplay(pedido).toLowerCase();
+        return (
+          nombre.includes(term) ||
+          telefono.includes(term) ||
+          codigo.includes(term) ||
+          codigoNormalizado.includes(term)
+        );
       });
     }
 
@@ -634,7 +645,7 @@ export default function PedidosPage() {
 
         if (error) throw error;
 
-        const codigoPedido = pedido.codigo || 'Sin código';
+        const codigoPedido = getCodigoDisplay(pedido, 'Sin código');
         showToast(`Pedido ${codigoPedido} marcado como listo para entregar.`, 'success');
         await fetchPedidos();
       } catch (err) {
@@ -683,7 +694,7 @@ export default function PedidosPage() {
 
         if (error) throw error;
 
-        const codigoPedido = pedido.codigo || 'Sin código';
+        const codigoPedido = getCodigoDisplay(pedido, 'Sin código');
         const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
         showToast(`Pedido ${codigoPedido} (${nombreCliente}) entregado por ${userName || 'empleado'}.`, 'success');
         await fetchPedidos();
@@ -735,7 +746,7 @@ export default function PedidosPage() {
           throw error;
         }
 
-        const codigoPedido = pedido.codigo || 'Sin código';
+        const codigoPedido = getCodigoDisplay(pedido, 'Sin código');
         showToast(
           nuevoEstadoEspera
             ? `Pedido ${codigoPedido} agregado a lista de espera.`
@@ -1268,7 +1279,7 @@ export default function PedidosPage() {
                                 <span>
                                   Código:{' '}
                                   <span className="font-bold text-primary-dark dark:text-white">
-                                    {pedido.codigo || 'Sin código'}
+                                    {getCodigoDisplay(pedido, 'Sin código')}
                                   </span>
                                 </span>
                                 {!estaPendienteCocina && (

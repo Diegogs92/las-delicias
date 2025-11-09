@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
 import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
-import { normalizeEstado } from '@/lib/pedidos/utils';
+import { normalizeEstado, formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
@@ -151,7 +151,7 @@ export default function ListaEsperaGlobal() {
 
       if (error) throw error;
 
-      const codigoPedido = pedido.codigo || `#${pedido.id}`;
+      const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id}`);
       const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
       showToast(`Pedido entregado: ${codigoPedido} (${nombreCliente})`, 'success');
       
@@ -241,7 +241,7 @@ export default function ListaEsperaGlobal() {
                             Pedido #
                           </h4>
                           <p className="text-sm font-bold text-primary-dark dark:text-white">
-                            {pedido.codigo || 'Sin código'}
+                            {formatCodigoDisplay(pedido.codigo, 'Sin código')}
                           </p>
                         </div>
                         <div>
@@ -299,7 +299,9 @@ export default function ListaEsperaGlobal() {
             </h3>
             <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
               ¿Confirmar entrega del pedido{' '}
-              <span className="font-semibold">{confirmingPedido.codigo || `#${confirmingPedido.id}`}</span>
+              <span className="font-semibold">
+                {formatCodigoDisplay(confirmingPedido.codigo, `#${confirmingPedido.id}`)}
+              </span>
               {' '}({confirmingPedido.cliente?.apellido_nombre || 'Cliente'})?
             </p>
             <div className="flex justify-end gap-3">

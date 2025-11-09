@@ -7,7 +7,7 @@ import type { Pedido } from '@/types/database';
 import { ChefHat, Check, CheckCircle } from 'lucide-react';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { useToast } from '@/hooks/useToast';
-import { normalizeEstado } from '@/lib/pedidos/utils';
+import { normalizeEstado, stripLeadingZeros, formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 
 const formatFechaBonita = (fecha?: string | null) => {
@@ -25,11 +25,6 @@ const formatFechaBonita = (fecha?: string | null) => {
 
 const contarSandwiches = (pedido: Pedido) =>
   (pedido.sandwiches ?? []).reduce((sum, item) => sum + Number(item.cantidad ?? 0), 0);
-
-const stripLeadingZeros = (value: string) => {
-  const trimmed = value.replace(/^0+/, '');
-  return trimmed.length > 0 ? trimmed : '0';
-};
 
 const obtenerNumeroPedido = (pedido: Pedido) => {
   const digits = (pedido.codigo ?? '').replace(/\D/g, '');
@@ -155,7 +150,7 @@ export default function CocinaPage() {
 
         if (error) throw error;
 
-        const codigoPedido = pedido.codigo || `#${pedido.id.slice(0, 4).toUpperCase()}`;
+        const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`);
         showToast(`Pedido ${codigoPedido} pasó a listo para entregar.`, 'success');
         emitListaEsperaRefresh();
         await fetchPedidos({ silent: true });
@@ -355,7 +350,7 @@ export default function CocinaPage() {
                   >
                     <div className="flex items-center justify-between">
                       <p className="text-lg font-bold">
-                        #{pedido.codigo ?? pedido.id.slice(0, 4).toUpperCase()}
+                        {formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)}
                       </p>
                       <span className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700">
                         {formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}

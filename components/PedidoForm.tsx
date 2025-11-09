@@ -16,6 +16,7 @@ import {
   normalizeHoraRetiro,
 } from '@/lib/pedidos/turnos';
 import { formatFechaCortaEs, getCapacidadPorFecha } from '@/lib/capacidad';
+import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 
 interface PedidoFormProps {
   pedido?: Pedido | null;
@@ -114,6 +115,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const heartbeatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [successInfo, setSuccessInfo] = useState<PedidoSuccessInfo | null>(null);
   const [pendingSuccessFlag, setPendingSuccessFlag] = useState<boolean | null>(null);
+  const codigoPedidoDisplay = pedido
+    ? formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)
+    : null;
+  const successCodigoDisplay = successInfo?.codigo ? formatCodigoDisplay(successInfo.codigo) : null;
 
   const cerrarModalExito = () => {
     setSuccessInfo(null);
@@ -530,7 +535,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     const ultimoCodigo = filas[0]?.codigo ?? '';
     const match = ultimoCodigo.match(/(\d+)$/);
     const numeroActual = match ? parseInt(match[1], 10) : 0;
-    const siguiente = String(numeroActual + 1).padStart(7, '0');
+    const siguiente = String(numeroActual + 1);
     return `DEL-${siguiente}`;
   }, []);
 
@@ -1438,9 +1443,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                     <h3 id="confirmacion-pedido-titulo" className="text-2xl font-semibold text-primary-dark dark:text-white">
                       {pedido ? 'Confirmar actualización' : 'Confirmar nuevo pedido'}
                     </h3>
-                    {pedido?.codigo && (
+                    {codigoPedidoDisplay && (
                       <p className="text-lg font-semibold text-primary dark:text-dark-accent mt-1">
-                        Pedido #{pedido.codigo}
+                        Pedido {codigoPedidoDisplay}
                       </p>
                     )}
                     <p className="text-primary-dark dark:text-dark-text-secondary">
@@ -1567,9 +1572,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 </p>
                 <div className="mt-3 space-y-1 text-emerald-900">
                   <p className="text-xl font-semibold">
-                    {successInfo.codigo ? `Pedido ${successInfo.codigo}` : successInfo.message}
+                    {successCodigoDisplay ? `Pedido ${successCodigoDisplay}` : successInfo.message}
                   </p>
-                  {successInfo.codigo && (
+                  {successCodigoDisplay && (
                     <p className="text-base font-medium text-emerald-700">
                       {successInfo.message.replace(/^[^A-Za-zÁÉÍÓÚáéíóúÜü0-9]+/, '').trim()}
                     </p>

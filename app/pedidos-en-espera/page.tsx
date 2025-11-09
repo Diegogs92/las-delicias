@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AlarmClock, ChefHat, Timer, User, Sandwich } from 'lucide-react';
 import type { Pedido } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { subscribeListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
@@ -255,7 +256,7 @@ export default function PedidosEnEsperaPage() {
                         Pedido
                       </p>
                       <h2 className="text-3xl font-extrabold text-primary-dark dark:text-white">
-                        #{pedido.codigo ?? pedido.id.slice(0, 4).toUpperCase()}
+                        {formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)}
                       </h2>
                       <p className="mt-1 flex items-center gap-1 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                         <User className="h-4 w-4" />

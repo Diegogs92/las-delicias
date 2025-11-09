@@ -10,6 +10,21 @@ export function normalizeEstado(estado?: string): string {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
+export const stripLeadingZeros = (value: string) => {
+  const trimmed = value.replace(/^0+/, '');
+  return trimmed.length > 0 ? trimmed : '0';
+};
+
+export const formatCodigoDisplay = (codigo?: string | null, fallback?: string) => {
+  if (!codigo) return fallback ?? 'Sin código';
+  const match = codigo.match(/^(.*?)(\d+)(\D*)$/);
+  if (match) {
+    const [, prefix, digits, suffix] = match;
+    return `${prefix}${stripLeadingZeros(digits)}${suffix ?? ''}`;
+  }
+  return codigo;
+};
+
 export function buildPedidoWhatsAppMessage(pedido: Pedido): string | null {
   const estadoNormalizado = normalizeEstado(pedido.estado_pedido);
 
@@ -40,7 +55,7 @@ export function buildPedidoWhatsAppMessage(pedido: Pedido): string | null {
 
   const mensajeParts = [
     `Hola ${clienteNombre}, te recordamos tu pedido en Las Delicias.`,
-    pedido.codigo ? `Código: ${pedido.codigo}.` : null,
+    pedido.codigo ? `Código: ${formatCodigoDisplay(pedido.codigo)}.` : null,
     pedido.fecha_retiro
       ? `Retiro: ${formatDate(pedido.fecha_retiro)}${
           pedido.hora_retiro ? ` ${formatTime(pedido.hora_retiro)}` : ''
