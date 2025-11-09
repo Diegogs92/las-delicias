@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Home, Package, Users, Sun, Moon, Menu, X, PlusCircle, UserCheck, LogOut, Clock8, ChefHat } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useState } from 'react';
@@ -16,285 +17,151 @@ export default function Navigation() {
   const displayName = userName || roleLabel;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const isActive = (path: string) => {
-    return pathname === path;
-  };
-
+  const isActive = (path: string) => pathname === path;
   const closeMenu = () => setIsMenuOpen(false);
 
+  const navLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
+    { href: '/', label: 'Inicio', icon: Home },
+    { href: '/pedidos', label: 'Pedidos', icon: Package },
+    { href: '/nuevos-pedidos', label: 'Nuevos pedidos', icon: PlusCircle },
+    ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
+    { href: '/pedidos-en-espera', label: 'Pedidos en espera', icon: Clock8 },
+    { href: '/cocina', label: 'Cocina', icon: ChefHat },
+    ...(isAdmin ? [{ href: '/empleados', label: 'Empleados', icon: UserCheck }] : []),
+  ];
+
+  const sessionLabel = displayName || roleLabel;
+
   return (
-    <nav className="sticky top-0 z-40 bg-primary/90 dark:bg-dark-card/85 shadow-lg transition-all duration-300 ease-in-out backdrop-blur-sm supports-[backdrop-filter]:bg-primary/70 supports-[backdrop-filter]:backdrop-blur-lg">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
-          <Link href="/" className="flex items-center gap-2 md:gap-3 transition-transform duration-300 hover:scale-105" onClick={closeMenu}>
-            <Image
-              src="/logo-las-delicias.svg"
-              alt="Las Delicias Logo"
-              width={40}
-              height={40}
-              className="bg-white dark:bg-dark-bg rounded-full p-1 transition-all duration-300"
-            />
-            <span className="text-white dark:text-white text-xl md:text-2xl font-bold">Las Delicias</span>
-          </Link>
+    <nav className="sticky top-0 z-40 border-b border-white/40 bg-white/70 shadow-[0_10px_40px_rgba(0,0,0,0.05)] backdrop-blur-xl transition-colors duration-300 dark:border-dark-border/60 dark:bg-dark-bg/70 supports-[backdrop-filter]:bg-white/40 supports-[backdrop-filter]:backdrop-blur-2xl dark:supports-[backdrop-filter]:bg-dark-bg/50">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-4 px-4">
+        <Link
+          href="/"
+          className="flex items-center gap-2 md:gap-3 transition-transform duration-300 hover:scale-105"
+          onClick={closeMenu}
+        >
+          <Image
+            src="/logo-las-delicias.svg"
+            alt="Las Delicias Logo"
+            width={40}
+            height={40}
+            className="rounded-full bg-white p-1 transition-all duration-300 dark:bg-dark-bg"
+          />
+          <span className="text-lg font-semibold text-primary-dark dark:text-white md:text-xl">Las Delicias</span>
+        </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center space-x-4">
-            <Link
-              href="/"
-              className={`flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out ${
-                isActive('/')
-                  ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md scale-105'
-                  : 'text-white hover:bg-primary-dark hover:shadow-md hover:scale-105'
-              }`}
-            >
-              <Home className="w-5 h-5 mr-2" />
-              Inicio
-            </Link>
-
-            <Link
-              href="/pedidos"
-              className={`flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out ${
-                isActive('/pedidos')
-                  ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md scale-105'
-                  : 'text-white hover:bg-primary-dark hover:shadow-md hover:scale-105'
-              }`}
-            >
-              <Package className="w-5 h-5 mr-2" />
-              Pedidos
-            </Link>
-
-            <Link
-              href="/nuevos-pedidos"
-              className={`flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out ${
-                isActive('/nuevos-pedidos')
-                  ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md scale-105'
-                  : 'text-white hover:bg-primary-dark hover:shadow-md hover:scale-105'
-              }`}
-            >
-              <PlusCircle className="w-5 h-5 mr-2" />
-              Nuevos Pedidos
-            </Link>
-
-            {isAdmin && (
+        <div className="hidden flex-1 items-center gap-4 lg:flex">
+          <div className="flex flex-1 flex-wrap items-center gap-1 rounded-2xl border border-white/50 bg-white/70 px-2 py-1 text-sm font-semibold text-primary-dark shadow-inner backdrop-blur dark:border-white/10 dark:bg-dark-card/70 dark:text-white/80">
+            {navLinks.map(({ href, label, icon: Icon }) => (
               <Link
-                href="/clientes"
-                className={`flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out ${
-                  isActive('/clientes')
-                    ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md scale-105'
-                    : 'text-white hover:bg-primary-dark hover:shadow-md hover:scale-105'
+                key={href}
+                href={href}
+                className={`flex items-center gap-1.5 rounded-xl px-3 py-2 transition-all ${
+                  isActive(href)
+                    ? 'bg-primary/15 text-primary shadow-sm dark:bg-primary/20 dark:text-white'
+                    : 'text-primary-dark/70 hover:bg-white hover:text-primary-dark dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white'
                 }`}
               >
-                <Users className="w-5 h-5 mr-2" />
-                Clientes
+                <Icon className="h-4 w-4" />
+                <span className="text-sm">{label}</span>
               </Link>
-            )}
-            <Link
-              href="/pedidos-en-espera"
-              className={`flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out ${
-                isActive('/pedidos-en-espera')
-                  ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md scale-105'
-                  : 'text-white hover:bg-primary-dark hover:shadow-md hover:scale-105'
-              }`}
-            >
-              <Clock8 className="w-5 h-5 mr-2" />
-              Pedidos en espera
-            </Link>
-
-            <Link
-              href="/cocina"
-              className={`flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out ${
-                isActive('/cocina')
-                  ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md scale-105'
-                  : 'text-white hover:bg-primary-dark hover:shadow-md hover:scale-105'
-              }`}
-            >
-              <ChefHat className="w-5 h-5 mr-2" />
-              Cocina
-            </Link>
-
-            {isAdmin && (
-              <Link
-                href="/empleados"
-                className={`flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out ${
-                  isActive('/empleados')
-                    ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md scale-105'
-                    : 'text-white hover:bg-primary-dark hover:shadow-md hover:scale-105'
-                }`}
-              >
-                <UserCheck className="w-5 h-5 mr-2" />
-                Empleados
-              </Link>
-            )}
-
-            {/* Toggle de modo oscuro */}
-            <button
-              onClick={toggleTheme}
-              className="flex items-center px-4 py-2 rounded-lg transition-all duration-300 ease-in-out text-white hover:bg-primary-dark hover:shadow-md hover:scale-110"
-              title={isDark ? 'Modo claro' : 'Modo oscuro'}
-            >
-              {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
-
-            {displayName && (
-              <span className="px-4 py-2 rounded-lg bg-white text-primary font-semibold dark:bg-dark-accent dark:text-black shadow-md">
-                Hola, {displayName}
-              </span>
-            )}
-
-            {roleLabel && (
-              <button
-                onClick={logout}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500 text-white font-semibold hover:bg-red-600 transition-all duration-300 hover:shadow-md"
-              >
-                <LogOut className="w-5 h-5" />
-                Cerrar sesión
-              </button>
-            )}
+            ))}
           </div>
 
-          {/* Mobile Menu Button & Theme Toggle */}
-          <div className="flex lg:hidden items-center gap-2">
-            <button
-              onClick={toggleTheme}
-              className="flex items-center p-2 rounded-lg transition-all duration-300 ease-in-out text-white hover:bg-primary-dark"
-              title={isDark ? 'Modo claro' : 'Modo oscuro'}
-            >
-              {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
-            {displayName && (
-              <span className="px-3 py-1 rounded-lg bg-white text-primary font-semibold dark:bg-dark-accent dark:text-black text-sm">
-                {displayName}
-              </span>
+          <div className="flex items-center gap-3 rounded-2xl border border-white/50 bg-white/80 px-4 py-2 text-primary-dark shadow-lg backdrop-blur dark:border-white/10 dark:bg-dark-card/70 dark:text-white">
+            {sessionLabel && (
+              <div className="leading-tight">
+                <p className="text-[10px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/50">Sesion</p>
+                <p className="text-sm font-semibold">
+                  {displayName || roleLabel}
+                  {displayName && roleLabel ? ` (${roleLabel})` : ''}
+                </p>
+              </div>
+            )}
+            {sessionLabel && (
+              <button
+                onClick={logout}
+                className="flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-500 to-rose-600 px-3 py-1.5 text-sm font-semibold text-white shadow-md transition hover:shadow-lg"
+              >
+                <LogOut className="h-4 w-4" />
+                Salir
+              </button>
             )}
             <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="flex items-center p-2 rounded-lg transition-all duration-300 ease-in-out text-white hover:bg-primary-dark"
+              onClick={toggleTheme}
+              className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
+              title={isDark ? 'Modo claro' : 'Modo oscuro'}
             >
-              {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Navigation Menu */}
-        {isMenuOpen && (
-          <div className="lg:hidden pb-4">
-            <div className="flex flex-col space-y-2">
+        <div className="flex flex-1 items-center justify-end gap-2 lg:hidden">
+          {sessionLabel && (
+            <span className="rounded-full border border-white/60 bg-white/80 px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm dark:border-white/10 dark:bg-dark-card/70 dark:text-white">
+              {displayName || roleLabel}
+            </span>
+          )}
+          <button
+            onClick={() => setIsMenuOpen((prev) => !prev)}
+            className="rounded-full border border-white/60 bg-white/80 p-2 text-primary-dark shadow-sm transition hover:shadow-md dark:border-white/10 dark:bg-dark-card/70 dark:text-white"
+          >
+            {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+
+      {isMenuOpen && (
+        <div className="border-t border-white/40 bg-white/80 px-4 pb-6 pt-4 text-primary-dark shadow-lg backdrop-blur dark:border-dark-border/60 dark:bg-dark-card/80 dark:text-white lg:hidden">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-3">
+            {navLinks.map(({ href, label, icon: Icon }) => (
               <Link
-                href="/"
+                key={href}
+                href={href}
                 onClick={closeMenu}
-                className={`flex items-center px-4 py-3 rounded-lg transition-all duration-300 ease-in-out ${
-                  isActive('/')
-                    ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md'
-                    : 'text-white hover:bg-primary-dark'
+                className={`flex items-center gap-3 rounded-2xl px-4 py-3 transition ${
+                  isActive(href)
+                    ? 'bg-primary/10 text-primary-dark shadow-sm dark:bg-primary/20 dark:text-white'
+                    : 'text-primary-dark/70 hover:bg-white hover:text-primary-dark dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white'
                 }`}
               >
-                <Home className="w-5 h-5 mr-3" />
-                Inicio
+                <Icon className="h-5 w-5" />
+                {label}
               </Link>
+            ))}
 
-              <Link
-                href="/pedidos"
-                onClick={closeMenu}
-                className={`flex items-center px-4 py-3 rounded-lg transition-all duration-300 ease-in-out ${
-                  isActive('/pedidos')
-                    ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md'
-                    : 'text-white hover:bg-primary-dark'
-                }`}
-              >
-                <Package className="w-5 h-5 mr-3" />
-                Pedidos
-              </Link>
-
-              <Link
-                href="/nuevos-pedidos"
-                onClick={closeMenu}
-                className={`flex items-center px-4 py-3 rounded-lg transition-all duration-300 ease-in-out ${
-                  isActive('/nuevos-pedidos')
-                    ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md'
-                    : 'text-white hover:bg-primary-dark'
-                }`}
-              >
-                <PlusCircle className="w-5 h-5 mr-3" />
-                Nuevos Pedidos
-              </Link>
-
-              {isAdmin && (
-                <Link
-                  href="/clientes"
-                  onClick={closeMenu}
-                  className={`flex items-center px-4 py-3 rounded-lg transition-all duración-300 ease-in-out ${
-                    isActive('/clientes')
-                      ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md'
-                      : 'text-white hover:bg-primary-dark'
-                  }`}
-                >
-                  <Users className="w-5 h-5 mr-3" />
-                  Clientes
-                </Link>
-              )}
-              <Link
-                href="/pedidos-en-espera"
-                onClick={closeMenu}
-                className={`flex items-center px-4 py-3 rounded-lg transition-all duration-300 ease-in-out ${
-                  isActive('/pedidos-en-espera')
-                    ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md'
-                    : 'text-white hover:bg-primary-dark'
-                }`}
-              >
-                <Clock8 className="w-5 h-5 mr-3" />
-                Pedidos en espera
-              </Link>
-
-              <Link
-                href="/cocina"
-                onClick={closeMenu}
-                className={`flex items-center px-4 py-3 rounded-lg transition-all duration-300 ease-in-out ${
-                  isActive('/cocina')
-                    ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md'
-                    : 'text-white hover:bg-primary-dark'
-                }`}
-              >
-                <ChefHat className="w-5 h-5 mr-3" />
-                Cocina
-              </Link>
-
-              {isAdmin && (
-                <Link
-                  href="/empleados"
-                  onClick={closeMenu}
-                  className={`flex items-center px-4 py-3 rounded-lg transition-all duration-300 ease-in-out ${
-                    isActive('/empleados')
-                      ? 'bg-white text-primary dark:bg-dark-accent dark:text-black shadow-md'
-                      : 'text-white hover:bg-primary-dark'
-                  }`}
-                >
-                  <UserCheck className="w-5 h-5 mr-3" />
-                  Empleados
-                </Link>
-              )}
-
-              {roleLabel && (
-                <div className="flex flex-col gap-3 px-4 py-3 rounded-lg bg-white text-primary font-semibold dark:bg-dark-card dark:text-dark-accent">
-                  <span>
-                    Sesión: {displayName || roleLabel}
-                    {displayName && roleLabel ? ` (${roleLabel})` : ''}
-                  </span>
+            {sessionLabel && (
+              <div className="rounded-2xl border border-white/50 bg-white/90 p-4 text-primary-dark shadow-inner dark:border-white/10 dark:bg-dark-card/70 dark:text-white">
+                <p className="text-[11px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/60">Sesion</p>
+                <p className="text-base font-semibold">
+                  {displayName || roleLabel}
+                  {displayName && roleLabel ? ` (${roleLabel})` : ''}
+                </p>
+                <div className="mt-3 flex items-center gap-2">
                   <button
                     onClick={() => {
                       closeMenu();
                       logout();
                     }}
-                    className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-red-500 text-white font-semibold hover:bg-red-600 transition-all duration-300"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-rose-500 to-rose-600 px-3 py-2 text-sm font-semibold text-white shadow-md transition hover:shadow-lg"
                   >
-                    <LogOut className="w-5 h-5" />
-                    Cerrar sesión
+                    <LogOut className="h-4 w-4" />
+                    Cerrar sesion
+                  </button>
+                  <button
+                    onClick={toggleTheme}
+                    className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
+                    title={isDark ? 'Modo claro' : 'Modo oscuro'}
+                  >
+                    {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                   </button>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </nav>
   );
 }
