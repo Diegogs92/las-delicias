@@ -1266,26 +1266,6 @@ export default function PedidosPage() {
                       (acc, sandwich) => acc + Number(sandwich.cantidad ?? 0),
                       0
                     ) ?? 0;
-                  const timelineItems = [
-                    {
-                      label: 'Entrega',
-                      value: `${formatDate(pedido.fecha_retiro)} | ${formatTime(pedido.hora_retiro)}`,
-                      accent: 'bg-primary',
-                    },
-                    {
-                      label: 'Estado de pago',
-                      value: pedido.estado_pago,
-                      accent: pedido.estado_pago === 'Pagado totalmente' ? 'bg-emerald-500' : 'bg-amber-500',
-                    },
-                    {
-                      label: 'Saldo',
-                      value:
-                        saldoPendiente > 0
-                          ? `${formatCurrency(saldoPendiente)} pendiente`
-                          : 'Sin saldo pendiente',
-                      accent: saldoPendiente > 0 ? 'bg-red-500' : 'bg-emerald-500',
-                    },
-                  ];
                   const saldoCritico = tieneSaldoPendiente && estadoNormalizado === 'listo para entregar';
 
                   return (
@@ -1310,7 +1290,7 @@ export default function PedidosPage() {
                                   {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
                                 </h3>
                                 <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark dark:bg-primary/20 dark:text-white">
-                                  {getCodigoDisplay(pedido, 'Sin c\u00f3digo')}
+                                  {getCodigoDisplay(pedido, 'Sin código')}
                                 </span>
                                 {pedido.en_espera && (
                                   <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
@@ -1321,7 +1301,7 @@ export default function PedidosPage() {
                               <div className="flex flex-wrap items-center gap-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                                 <span className="inline-flex items-center gap-1 font-semibold">
                                   <Tag className="h-4 w-4 text-primary" />
-                                  Tom\u00f3: {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
+                                  Tomó: {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
                                 </span>
                                 <span className="inline-flex items-center gap-1">
                                   <Calendar className="h-4 w-4 text-primary" />
@@ -1330,7 +1310,7 @@ export default function PedidosPage() {
                                 {pedido.empleado_entrega_pedido && (
                                   <span className="inline-flex items-center gap-1">
                                     <CheckCircle className="h-4 w-4 text-emerald-500" />
-                                    Entreg\u00f3: {pedido.empleado_entrega_pedido.nombre}
+                                    Entregó: {pedido.empleado_entrega_pedido.nombre}
                                   </span>
                                 )}
                               </div>
@@ -1398,13 +1378,13 @@ export default function PedidosPage() {
                             ) : (
                               <span className="inline-flex items-center gap-2 text-xs font-semibold text-red-500">
                                 <Phone className="h-4 w-4" />
-                                Sin tel\u00e9fono
+                                Sin teléfono
                               </span>
                             )}
                           </div>
                         </div>
 
-                        <div className="grid gap-3 lg:grid-cols-[1.3fr_0.9fr]">
+                        <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
                           <div className="rounded-xl border border-primary/10 bg-primary/5 p-3 dark:border-white/10 dark:bg-white/5">
                             <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-[0.3em] text-primary-dark/70 dark:text-dark-text-secondary">
                               <span className="font-semibold">Pedido</span>
@@ -1430,11 +1410,11 @@ export default function PedidosPage() {
                                   </div>
                                 ))
                               ) : (
-                                <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">Sin \u00edtems cargados.</p>
+                                <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">Sin ítems cargados.</p>
                               )}
                             </div>
                           </div>
-                          <div className="flex flex-col gap-3">
+                          <div className="flex flex-col">
                             <div className="rounded-xl border border-primary/10 p-3 dark:border-white/10">
                               <h4 className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                                 Pagos
@@ -1448,7 +1428,7 @@ export default function PedidosPage() {
                                 </div>
                                 <div className="flex items-center justify-between">
                                   <span>
-                                    Se\u00f1a {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}
+                                    Seña {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}
                                   </span>
                                   <span className="font-semibold text-primary">
                                     {formatCurrency(Number(pedido.sena ?? 0))}
@@ -1471,25 +1451,6 @@ export default function PedidosPage() {
                                 )}
                               </div>
                             </div>
-                            <div className="rounded-xl border border-dashed border-primary/20 p-3 dark:border-white/10">
-                              <h4 className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                                Seguimiento
-                              </h4>
-                              <div className="mt-2 space-y-3">
-                                {timelineItems.map((item, index) => (
-                                  <div key={item.label} className="relative pl-6 text-sm">
-                                    <span className={`absolute left-0 top-1.5 h-3 w-3 rounded-full ${item.accent}`}></span>
-                                    {index < timelineItems.length - 1 && (
-                                      <span className="absolute left-1.5 top-4 h-5 w-px bg-primary/20 dark:bg-dark-border"></span>
-                                    )}
-                                    <p className="text-xs uppercase tracking-wide text-primary-dark/60 dark:text-dark-text-secondary">
-                                      {item.label}
-                                    </p>
-                                    <p className="font-semibold text-primary-dark dark:text-white">{item.value}</p>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
                           </div>
                         </div>
 
@@ -1510,7 +1471,7 @@ export default function PedidosPage() {
                               type="button"
                               onClick={() => handleToggleEspera(pedido)}
                               className="inline-flex items-center gap-2 rounded-xl border-2 border-orange-300 bg-orange-50 px-3.5 py-1.5 text-sm font-semibold text-orange-900 transition hover:bg-orange-100"
-                              title="Cliente lleg\u00f3 antes - Marcar en espera"
+                              title="Cliente llegó antes - Marcar en espera"
                             >
                               <Timer className="h-4 w-4" />
                               Poner en espera
