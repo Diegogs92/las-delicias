@@ -282,7 +282,13 @@ export default function CocinaPage() {
                         <h3 className="text-5xl font-black leading-none transition group-hover:text-emerald-700 dark:group-hover:text-emerald-200">
                           {numeroPedido}
                         </h3>
-                        <p className="text-sm font-semibold text-primary-dark/60 transition group-hover:text-emerald-700 dark:text-dark-text-secondary dark:group-hover:text-emerald-200">
+                        <p
+                          className={`text-sm font-semibold transition ${
+                            estaActualizando
+                              ? 'text-primary-dark/70 dark:text-dark-text'
+                              : 'text-emerald-700 opacity-0 group-hover:opacity-100 dark:text-emerald-200'
+                          }`}
+                        >
                           {estaActualizando ? 'Marcando...' : 'Listo para entregar'}
                         </p>
                       </div>
