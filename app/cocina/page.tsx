@@ -267,7 +267,7 @@ export default function CocinaPage() {
                         {estaActualizando ? '...' : 'Listo para entregar'}
                       </button>
 
-                      <div className="pointer-events-none absolute inset-1 rounded-2xl bg-primary-dark/85 p-4 text-white opacity-0 backdrop-blur-sm transition duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+                      <div className="pointer-events-none absolute inset-x-3 top-3 bottom-[4.5rem] translate-y-2 rounded-2xl bg-primary-dark/90 p-4 text-white opacity-0 shadow-2xl backdrop-blur-md transition-all duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 group-focus-within:pointer-events-auto">
                         <div className="flex h-full flex-col gap-3 text-sm">
                           <div>
                             <p className="text-[10px] uppercase tracking-[0.3em] text-primary-light/80">
