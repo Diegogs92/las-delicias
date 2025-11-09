@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
-import { ChefHat, CheckCircle, User, Sandwich } from 'lucide-react';
+import { ChefHat, CheckCircle } from 'lucide-react';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado } from '@/lib/pedidos/utils';
@@ -243,65 +244,53 @@ export default function CocinaPage() {
             ) : (
               <div className="grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {enPreparacion.map((pedido) => {
-                  const totalSandwiches = contarSandwiches(pedido);
                   const numeroPedido = obtenerNumeroPedido(pedido);
-                  const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre';
                   const estaActualizando = updatingId === pedido.id;
+
+                  const handleCardAction = () => {
+                    if (!estaActualizando) {
+                      void handleMarcarListo(pedido);
+                    }
+                  };
+
+                  const handleCardKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleCardAction();
+                    }
+                  };
+
                   return (
                     <article
                       key={pedido.id}
-                      className="group relative flex aspect-square flex-col rounded-2xl border border-primary/15 bg-white/95 p-4 text-primary-dark shadow-sm transition hover:shadow-xl focus-within:ring-2 focus-within:ring-primary/40 dark:border-dark-border dark:bg-dark-card dark:text-white"
+                      role="button"
+                      tabIndex={0}
+                      aria-disabled={estaActualizando}
+                      aria-label={`Marcar pedido ${numeroPedido} como listo para entregar`}
+                      onClick={handleCardAction}
+                      onKeyDown={handleCardKeyDown}
+                      className={`group relative flex aspect-square flex-col rounded-2xl border border-primary/15 bg-white/95 p-4 text-primary-dark shadow-sm transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-dark-border dark:bg-dark-card dark:text-white ${
+                        estaActualizando
+                          ? 'cursor-progress opacity-60'
+                          : 'cursor-pointer hover:-translate-y-1 hover:border-emerald-300 hover:bg-emerald-50 dark:hover:border-emerald-600 dark:hover:bg-emerald-900/20'
+                      }`}
                     >
                       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-                        <p className="text-[11px] uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                        <p className="text-[11px] uppercase tracking-[0.4em] text-primary-dark/60 transition group-hover:text-emerald-700 dark:text-dark-text-secondary dark:group-hover:text-emerald-300">
                           Pedido
                         </p>
-                        <h3 className="text-5xl font-black leading-none">{numeroPedido}</h3>
+                        <h3 className="text-5xl font-black leading-none transition group-hover:text-emerald-700 dark:group-hover:text-emerald-200">
+                          {numeroPedido}
+                        </h3>
+                        <p className="text-sm font-semibold text-primary-dark/60 transition group-hover:text-emerald-700 dark:text-dark-text-secondary dark:group-hover:text-emerald-200">
+                          {estaActualizando ? 'Marcando...' : 'Listo para entregar'}
+                        </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleMarcarListo(pedido)}
-                        disabled={estaActualizando}
-                        className="mt-auto w-full rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-900/50 dark:bg-emerald-900/10 dark:text-emerald-200"
-                      >
-                        {estaActualizando ? '...' : 'Listo para entregar'}
-                      </button>
-
-                      <div className="pointer-events-none absolute inset-x-3 top-3 bottom-[4.5rem] translate-y-2 rounded-2xl bg-primary-dark/90 p-4 text-white opacity-0 shadow-2xl backdrop-blur-md transition-all duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 group-focus-within:pointer-events-auto">
-                        <div className="flex h-full flex-col gap-3 text-sm">
-                          <div>
-                            <p className="text-[10px] uppercase tracking-[0.3em] text-primary-light/80">
-                              Detalle del pedido
-                            </p>
-                            <p className="mt-1 flex items-center gap-2 text-base font-semibold">
-                              <User className="h-4 w-4" />
-                              <span className="line-clamp-2">{nombreCliente}</span>
-                            </p>
-                            <p className="mt-1 flex items-center gap-2 text-sm font-medium text-primary-light">
-                              <Sandwich className="h-4 w-4" />
-                              {totalSandwiches.toLocaleString('es-AR')} sandwiches
-                            </p>
-                          </div>
-                          <div className="flex-1 overflow-y-auto rounded-xl bg-white/5 p-2 text-xs font-medium text-white/90">
-                            {(pedido.sandwiches ?? []).length === 0 ? (
-                              <p className="text-white/70">Sin variedades cargadas</p>
-                            ) : (
-                              (pedido.sandwiches ?? []).map((item) => (
-                                <div
-                                  key={`${pedido.id}-${item.variedad}-${item.tipo_pan}`}
-                                  className="flex items-center justify-between gap-2 rounded-lg bg-white/10 px-2 py-1"
-                                >
-                                  <span className="truncate">
-                                    {item.variedad}
-                                    {item.tipo_pan ? ` - ${item.tipo_pan}` : ''}
-                                  </span>
-                                  <span className="font-semibold text-primary-light">x{item.cantidad}</span>
-                                </div>
-                              ))
-                            )}
-                          </div>
+                      {estaActualizando && (
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-white/70 text-sm font-semibold text-primary-dark backdrop-blur dark:bg-dark-card/70 dark:text-white">
+                          Procesando...
                         </div>
-                      </div>
+                      )}
                     </article>
                   );
                 })}
