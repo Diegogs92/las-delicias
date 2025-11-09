@@ -24,10 +24,10 @@ export default function RootLayout({
       <body>
         <AuthProvider>
           <AuthGuard>
-            <div className="min-h-screen bg-white/90 dark:bg-black/70 backdrop-blur-sm transition-colors">
+            <div className="min-h-screen bg-gradient-to-br from-primary-light/40 via-white to-primary-light/10 dark:from-dark-bg dark:via-black dark:to-dark-card transition-colors">
               <div className="flex min-h-screen flex-col">
                 <Navigation />
-                <main className="container mx-auto w-full flex-1 px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8 max-w-7xl bg-white/90 dark:bg-black/70 rounded-2xl shadow-xl">
+                <main className="flex-1 w-full px-4 sm:px-8 md:px-12 py-6 sm:py-8 md:py-10 bg-white/95 dark:bg-dark-bg/80 transition-colors">
                   {children}
                 </main>
                 <Footer />
