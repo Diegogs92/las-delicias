@@ -28,6 +28,7 @@ import {
   XCircle,
   ArrowUpDown,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { normalizeEstado } from '@/lib/pedidos/utils';
 import { formatHoraRetiroDisplay, normalizeHoraRetiro } from '@/lib/pedidos/turnos';
 import { buildPedidosPdfHtml } from '@/lib/pedidos/pdf';
@@ -150,6 +151,18 @@ const ordenarPedidosCronologicamente = (items: Pedido[]) =>
     return horaA.localeCompare(horaB);
   });
 
+const formatFechaFiltro = (fecha?: string | null) => {
+  if (!fecha) return '';
+  try {
+    return new Date(`${fecha}T00:00:00`).toLocaleDateString('es-AR', {
+      day: '2-digit',
+      month: 'short',
+    });
+  } catch {
+    return fecha ?? '';
+  }
+};
+
 const generarMensajeWhatsApp = (pedido: Pedido) => {
   const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
   const fechaRetiro = pedido.fecha_retiro
@@ -187,6 +200,14 @@ interface EstadoChip {
   count: number;
 }
 
+interface AppliedFilterChip {
+  key: string;
+  label: string;
+  value: string;
+  icon: LucideIcon;
+  onClear: () => void;
+}
+
 export default function PedidosPage() {
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [filteredPedidos, setFilteredPedidos] = useState<Pedido[]>([]);
@@ -213,6 +234,75 @@ export default function PedidosPage() {
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, employeeId, userName } = useAuth();
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const setDateRange = useCallback((desde: string, hasta: string) => {
+    setFechaDesde(desde);
+    setFechaHasta(hasta);
+  }, []);
+
+  const applyTodayFilter = useCallback(() => {
+    const hoy = new Date().toISOString().split('T')[0];
+    setDateRange(hoy, hoy);
+  }, [setDateRange]);
+
+  const applyTomorrowFilter = useCallback(() => {
+    const manana = new Date();
+    manana.setDate(manana.getDate() + 1);
+    const mananaStr = manana.toISOString().split('T')[0];
+    setDateRange(mananaStr, mananaStr);
+  }, [setDateRange]);
+
+  const applyWeekFilter = useCallback(() => {
+    const hoy = new Date();
+    const finSemana = new Date();
+    finSemana.setDate(hoy.getDate() + 7);
+    setDateRange(hoy.toISOString().split('T')[0], finSemana.toISOString().split('T')[0]);
+  }, [setDateRange]);
+
+  const clearDateFilters = useCallback(() => {
+    setFechaDesde('');
+    setFechaHasta('');
+  }, []);
+
+  const handleResetFilterFields = useCallback(() => {
+    clearDateFilters();
+    setMedioPagoFiltro('');
+  }, [clearDateFilters]);
+
+  const handleClearToolbarFilters = useCallback(() => {
+    handleResetFilterFields();
+    setSearchTerm('');
+  }, [handleResetFilterFields]);
+
+  const quickDatePresets = useMemo(
+    () => [
+      {
+        key: 'hoy',
+        label: 'Hoy',
+        action: applyTodayFilter,
+        className: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-200',
+      },
+      {
+        key: 'manana',
+        label: 'Manana',
+        action: applyTomorrowFilter,
+        className: 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-200',
+      },
+      {
+        key: 'semana',
+        label: 'Semana',
+        action: applyWeekFilter,
+        className: 'bg-purple-50 text-purple-700 dark:bg-purple-900/20 dark:text-purple-200',
+      },
+      {
+        key: 'limpiar',
+        label: 'Limpiar',
+        action: clearDateFilters,
+        className: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
+      },
+    ],
+    [applyTodayFilter, applyTomorrowFilter, applyWeekFilter, clearDateFilters]
+  );
 
   useLockBodyScroll(Boolean(editingPedido));
 
@@ -468,12 +558,57 @@ export default function PedidosPage() {
       0
     );
     const totalSandwiches = filteredPedidos.reduce(
-      (sum, p) => sum + (p.sandwiches?.reduce((s, sandwich) => s + Number(sandwich.cantidad ?? 0), 0) ?? 0),
+      (sum, p) =>
+        sum +
+        (p.sandwiches?.reduce((s, sandwich) => s + Number(sandwich.cantidad ?? 0), 0) ?? 0),
       0
     );
 
     return { total, senas, saldosPagados, saldosPendientes, totalSandwiches };
   }, [filteredPedidos]);
+
+  const appliedFilters = useMemo<AppliedFilterChip[]>(() => {
+    const filters: AppliedFilterChip[] = [];
+    const trimmedSearch = searchTerm.trim();
+
+    if (trimmedSearch) {
+      filters.push({
+        key: 'search',
+        label: 'Busqueda',
+        value: `“${trimmedSearch}”`,
+        icon: Search,
+        onClear: () => setSearchTerm(''),
+      });
+    }
+
+    if (medioPagoFiltro) {
+      filters.push({
+        key: 'medio',
+        label: 'Medio de pago',
+        value: medioPagoFiltro,
+        icon: DollarSign,
+        onClear: () => setMedioPagoFiltro(''),
+      });
+    }
+
+    if (fechaDesde || fechaHasta) {
+      const desde = fechaDesde ? formatFechaFiltro(fechaDesde) : 'Cualquiera';
+      const hasta = fechaHasta ? formatFechaFiltro(fechaHasta) : 'Cualquiera';
+      const value =
+        fechaDesde && fechaHasta && fechaDesde === fechaHasta ? desde : `${desde} → ${hasta}`;
+      filters.push({
+        key: 'fechas',
+        label: 'Fechas',
+        value,
+        icon: Calendar,
+        onClear: () => clearDateFilters(),
+      });
+    }
+
+    return filters;
+  }, [searchTerm, medioPagoFiltro, fechaDesde, fechaHasta, clearDateFilters]);
+
+  const appliedFiltersCount = appliedFilters.length;
 
   const handleMarcarListo = useCallback(
     async (pedido: Pedido) => {
@@ -854,79 +989,94 @@ export default function PedidosPage() {
             <span className="font-semibold">{filteredPedidos.length}</span> resultado{filteredPedidos.length !== 1 ? 's' : ''} encontrado{filteredPedidos.length !== 1 ? 's' : ''}
           </div>
         )}
-        {/* Filtros rápidos de fecha */}
-        <div className="flex flex-wrap gap-2 mb-4">
-          <span className="text-sm font-medium text-primary-dark dark:text-dark-text-secondary self-center">
-            Filtros rápidos:
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              const hoy = new Date().toISOString().split('T')[0];
-              setFechaDesde(hoy);
-              setFechaHasta(hoy);
-            }}
-            className="px-3 py-1.5 text-sm rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50"
-          >
-            Hoy
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const manana = new Date();
-              manana.setDate(manana.getDate() + 1);
-              const mananaStr = manana.toISOString().split('T')[0];
-              setFechaDesde(mananaStr);
-              setFechaHasta(mananaStr);
-            }}
-            className="px-3 py-1.5 text-sm rounded-lg bg-green-100 text-green-700 hover:bg-green-200 transition-colors dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50"
-          >
-            Mañana
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const hoy = new Date();
-              const finSemana = new Date();
-              finSemana.setDate(hoy.getDate() + 7);
-              setFechaDesde(hoy.toISOString().split('T')[0]);
-              setFechaHasta(finSemana.toISOString().split('T')[0]);
-            }}
-            className="px-3 py-1.5 text-sm rounded-lg bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors dark:bg-purple-900/30 dark:text-purple-400 dark:hover:bg-purple-900/50"
-          >
-            Esta semana
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFechaDesde('');
-              setFechaHasta('');
-            }}
-            className="px-3 py-1.5 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-          >
-            Limpiar fechas
-          </button>
+        <div className="mt-6 space-y-3 rounded-3xl border border-primary/10 bg-white/80 p-4 shadow-sm dark:border-dark-border/60 dark:bg-dark-card/60">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Agenda
+              </span>
+              {quickDatePresets.map((preset) => (
+                <button
+                  key={preset.key}
+                  type="button"
+                  onClick={preset.action}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm transition ${preset.className}`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 rounded-full border border-primary/30 bg-white px-3 py-1 shadow-sm dark:border-dark-border dark:bg-dark-bg">
+                <ArrowUpDown className="h-4 w-4 text-primary-dark dark:text-white" />
+                <select
+                  value={ordenamiento}
+                  onChange={(e) =>
+                    setOrdenamiento(e.target.value as 'fecha' | 'hora' | 'monto' | 'apellido')
+                  }
+                  className="bg-transparent text-sm font-semibold text-primary-dark focus:outline-none dark:text-white"
+                >
+                  <option value="fecha">Fecha de retiro</option>
+                  <option value="hora">Hora de retiro</option>
+                  <option value="monto">Monto (mayor a menor)</option>
+                  <option value="apellido">Apellido cliente</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFilters(true)}
+                className="flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/20 dark:border-primary/40 dark:bg-primary/20 dark:text-white"
+              >
+                <Filter className="h-4 w-4" />
+                <span className="hidden sm:inline">Panel</span>
+                {appliedFiltersCount > 0 && (
+                  <span className="rounded-full bg-white/60 px-2 text-xs text-primary-dark dark:bg-white/20 dark:text-white">
+                    {appliedFiltersCount}
+                  </span>
+                )}
+              </button>
+              {appliedFiltersCount > 0 && (
+                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-dark dark:bg-primary/20 dark:text-white">
+                  {appliedFiltersCount} filtro{appliedFiltersCount !== 1 ? 's' : ''} aplicados
+                </span>
+              )}
+            </div>
+          </div>
+          {appliedFiltersCount > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {appliedFilters.map((chip) => {
+                const Icon = chip.icon;
+                return (
+                  <span
+                    key={chip.key}
+                    className="flex items-center gap-2 rounded-full border border-primary/20 bg-white px-3 py-1 text-sm font-medium text-primary-dark shadow-sm dark:border-white/20 dark:bg-dark-bg dark:text-white"
+                  >
+                    <Icon className="h-3.5 w-3.5 text-primary" />
+                    <span>
+                      <span className="font-semibold">{chip.label}:</span> {chip.value}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={chip.onClear}
+                      className="rounded-full bg-primary/10 p-1 text-primary-dark hover:bg-primary/20 dark:bg-white/10 dark:text-white"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                );
+              })}
+              <button
+                type="button"
+                onClick={handleClearToolbarFilters}
+                className="text-sm font-semibold text-primary underline-offset-4 hover:underline dark:text-white"
+              >
+                Limpiar todo
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Ordenamiento */}
-        <div className="flex items-center gap-2 mb-4">
-          <ArrowUpDown className="w-4 h-4 text-primary-dark dark:text-dark-text-secondary" />
-          <span className="text-sm font-medium text-primary-dark dark:text-dark-text-secondary">
-            Ordenar por:
-          </span>
-          <select
-            value={ordenamiento}
-            onChange={(e) => setOrdenamiento(e.target.value as 'fecha' | 'hora' | 'monto' | 'apellido')}
-            className="px-3 py-1.5 text-sm rounded-lg border border-primary/30 bg-white dark:bg-dark-card dark:border-dark-border text-primary-dark dark:text-dark-text hover:border-primary dark:hover:border-primary transition-colors"
-          >
-            <option value="fecha">Fecha de retiro</option>
-            <option value="hora">Hora de retiro</option>
-            <option value="monto">Monto (mayor a menor)</option>
-            <option value="apellido">Apellido cliente</option>
-          </select>
-        </div>
-
-        <div className="flex flex-wrap gap-3 mb-4">
+        <div className="mt-6 mb-4 flex flex-wrap gap-3">
           {estadoChips.map((chip) => {
             const isActive = chip.value === activeEstado;
             return (
@@ -952,69 +1102,6 @@ export default function PedidosPage() {
             );
           })}
         </div>
-
-        <button
-          type="button"
-          onClick={() => setShowFilters((prev) => !prev)}
-          className="btn-secondary flex items-center gap-2"
-        >
-          <Filter className="w-5 h-5" />
-          {showFilters ? 'Ocultar filtros' : 'Más filtros'}
-        </button>
-
-        {showFilters && (
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <label className="label-field">Medio de pago</label>
-              <select
-                value={medioPagoFiltro}
-                onChange={(e) => setMedioPagoFiltro(e.target.value)}
-                className="input-field"
-              >
-                <option value="">Todos</option>
-                {MEDIOS_PAGO.map((medio) => (
-                  <option key={medio} value={medio}>
-                    {medio}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="label-field">Fecha desde</label>
-              <input
-                type="date"
-                value={fechaDesde}
-                onChange={(e) => setFechaDesde(e.target.value)}
-                className="input-field"
-              />
-            </div>
-
-            <div>
-              <label className="label-field">Fecha hasta</label>
-              <input
-                type="date"
-                value={fechaHasta}
-                onChange={(e) => setFechaHasta(e.target.value)}
-                className="input-field"
-              />
-            </div>
-
-            <div className="md:col-span-2 lg:col-span-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setMedioPagoFiltro('');
-                  setFechaDesde('');
-                  setFechaHasta('');
-                }}
-                className="btn-secondary"
-              >
-                Limpiar filtros
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="card mb-8">
@@ -1511,6 +1598,104 @@ export default function PedidosPage() {
             </div>
           </div>
         </ModalPortal>
+      )}
+
+      {showFilters && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-sm"
+          onClick={() => setShowFilters(false)}
+        >
+          <div
+            className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl dark:bg-dark-card"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-primary/10 px-5 py-4 dark:border-dark-border">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/60">
+                  Panel de filtros
+                </p>
+                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                  Ajusta la busqueda
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFilters(false)}
+                className="rounded-full border border-primary/20 p-2 text-primary-dark hover:bg-primary/10 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+              <div>
+                <label className="label-field">Medio de pago</label>
+                <select
+                  value={medioPagoFiltro}
+                  onChange={(e) => setMedioPagoFiltro(e.target.value)}
+                  className="input-field"
+                >
+                  <option value="">Todos</option>
+                  {MEDIOS_PAGO.map((medio) => (
+                    <option key={medio} value={medio}>
+                      {medio}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="label-field">Fecha desde</label>
+                  <input
+                    type="date"
+                    value={fechaDesde}
+                    onChange={(e) => setFechaDesde(e.target.value)}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="label-field">Fecha hasta</label>
+                  <input
+                    type="date"
+                    value={fechaHasta}
+                    onChange={(e) => setFechaHasta(e.target.value)}
+                    className="input-field"
+                  />
+                </div>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-primary-dark dark:text-white">Atajos rapidos</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {quickDatePresets.map((preset) => (
+                    <button
+                      key={`drawer-${preset.key}`}
+                      type="button"
+                      onClick={preset.action}
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm transition ${preset.className}`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 border-t border-primary/10 px-5 py-4 dark:border-dark-border">
+              <button
+                type="button"
+                onClick={handleResetFilterFields}
+                className="rounded-xl border border-primary/20 px-4 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+              >
+                Limpiar filtros
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowFilters(false)}
+                className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-primary-dark"
+              >
+                Aplicar
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <ToastContainer />

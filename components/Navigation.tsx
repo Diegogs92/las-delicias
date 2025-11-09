@@ -72,10 +72,7 @@ export default function Navigation() {
             {sessionLabel && (
               <div className="leading-tight">
                 <p className="text-[10px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/50">Sesion</p>
-                <p className="text-sm font-semibold">
-                  {displayName || roleLabel}
-                  {displayName && roleLabel ? ` (${roleLabel})` : ''}
-                </p>
+                <p className="text-sm font-semibold">{displayName || roleLabel}</p>
               </div>
             )}
             {sessionLabel && (
@@ -134,10 +131,7 @@ export default function Navigation() {
             {sessionLabel && (
               <div className="rounded-2xl border border-white/50 bg-white/90 p-4 text-primary-dark shadow-inner dark:border-white/10 dark:bg-dark-card/70 dark:text-white">
                 <p className="text-[11px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/60">Sesion</p>
-                <p className="text-base font-semibold">
-                  {displayName || roleLabel}
-                  {displayName && roleLabel ? ` (${roleLabel})` : ''}
-                </p>
+                <p className="text-base font-semibold">{displayName || roleLabel}</p>
                 <div className="mt-3 flex items-center gap-2">
                   <button
                     onClick={() => {
