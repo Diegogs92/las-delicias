@@ -26,15 +26,21 @@ const formatFechaBonita = (fecha?: string | null) => {
 const contarSandwiches = (pedido: Pedido) =>
   (pedido.sandwiches ?? []).reduce((sum, item) => sum + Number(item.cantidad ?? 0), 0);
 
+const stripLeadingZeros = (value: string) => {
+  const trimmed = value.replace(/^0+/, '');
+  return trimmed.length > 0 ? trimmed : '0';
+};
+
 const obtenerNumeroPedido = (pedido: Pedido) => {
   const digits = (pedido.codigo ?? '').replace(/\D/g, '');
   if (digits) {
     const numero = Number(digits);
-    return Number.isNaN(numero) ? digits : numero.toString();
+    const base = Number.isNaN(numero) ? digits : numero.toString();
+    return stripLeadingZeros(base);
   }
   const backupDigits = pedido.id.replace(/\D/g, '');
-  if (backupDigits) return backupDigits.slice(-4);
-  return pedido.id.slice(0, 4).toUpperCase();
+  if (backupDigits) return stripLeadingZeros(backupDigits).slice(-4);
+  return stripLeadingZeros(pedido.id.slice(0, 4).toUpperCase());
 };
 
 export default function CocinaPage() {
@@ -245,6 +251,13 @@ export default function CocinaPage() {
               <div className="grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {enPreparacion.map((pedido) => {
                   const numeroPedido = obtenerNumeroPedido(pedido);
+                  const numeroLength = numeroPedido.length;
+                  const numeroSizeClass =
+                    numeroLength >= 5
+                      ? 'text-5xl md:text-6xl'
+                      : numeroLength === 4
+                      ? 'text-6xl md:text-7xl'
+                      : 'text-7xl md:text-8xl';
                   const estaActualizando = updatingId === pedido.id;
 
                   const handleCardAction = () => {
@@ -279,7 +292,9 @@ export default function CocinaPage() {
                         <p className="text-[11px] uppercase tracking-[0.4em] text-primary-dark/60 transition group-hover:text-emerald-700 dark:text-dark-text-secondary dark:group-hover:text-emerald-300">
                           Pedido
                         </p>
-                        <h3 className="text-6xl font-black leading-none transition group-hover:text-emerald-700 md:text-7xl dark:group-hover:text-emerald-200">
+                        <h3
+                          className={`${numeroSizeClass} font-black leading-none transition group-hover:text-emerald-700 dark:group-hover:text-emerald-200`}
+                        >
                           {numeroPedido}
                         </h3>
                       </div>
