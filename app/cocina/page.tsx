@@ -282,9 +282,6 @@ export default function CocinaPage() {
                         <h3 className="text-6xl font-black leading-none transition group-hover:text-emerald-700 md:text-7xl dark:group-hover:text-emerald-200">
                           {numeroPedido}
                         </h3>
-                        <span className="text-sm font-semibold text-emerald-700 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100 dark:text-emerald-200">
-                          Listo para entregar
-                        </span>
                       </div>
                       <button
                         type="button"
