@@ -1291,12 +1291,12 @@ export default function PedidosPage() {
                   return (
                     <div
                       key={pedido.id}
-                      className={`rounded-3xl border border-primary/15 bg-white/90 p-5 shadow-[0_25px_65px_rgba(15,23,42,0.08)] transition-all duration-300 dark:border-dark-border/60 dark:bg-dark-card/70 ${
+                      className={`rounded-2xl border border-primary/10 bg-white/90 p-4 sm:p-5 shadow-xl transition-all duration-300 dark:border-dark-border/60 dark:bg-dark-card/70 ${
                         isSelected ? 'ring-2 ring-primary/40' : ''
                       } ${saldoCritico ? 'border-l-4 border-l-red-400' : ''}`}
                     >
-                      <div className="flex flex-col gap-4">
-                        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                      <div className="flex flex-col gap-3">
+                        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                           <div className="flex flex-1 items-start gap-3">
                             <input
                               type="checkbox"
@@ -1304,13 +1304,13 @@ export default function PedidosPage() {
                               onChange={(e) => togglePedidoSeleccion(pedido.id, e.target.checked)}
                               className="mt-1 h-5 w-5 rounded-full border-2 border-primary/40 text-primary accent-primary focus:ring-primary"
                             />
-                            <div className="space-y-3">
-                              <div className="flex flex-wrap items-center gap-3">
+                            <div className="space-y-2">
+                              <div className="flex flex-wrap items-center gap-2">
                                 <h3 className="text-2xl font-black text-primary-dark dark:text-primary-dark-light">
                                   {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
                                 </h3>
                                 <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark dark:bg-primary/20 dark:text-white">
-                                  {getCodigoDisplay(pedido, 'Sin c?digo')}
+                                  {getCodigoDisplay(pedido, 'Sin c\u00f3digo')}
                                 </span>
                                 {pedido.en_espera && (
                                   <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
@@ -1318,10 +1318,10 @@ export default function PedidosPage() {
                                   </span>
                                 )}
                               </div>
-                              <div className="flex flex-wrap items-center gap-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                              <div className="flex flex-wrap items-center gap-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                                 <span className="inline-flex items-center gap-1 font-semibold">
                                   <Tag className="h-4 w-4 text-primary" />
-                                  Tom?: {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
+                                  Tom\u00f3: {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
                                 </span>
                                 <span className="inline-flex items-center gap-1">
                                   <Calendar className="h-4 w-4 text-primary" />
@@ -1330,11 +1330,11 @@ export default function PedidosPage() {
                                 {pedido.empleado_entrega_pedido && (
                                   <span className="inline-flex items-center gap-1">
                                     <CheckCircle className="h-4 w-4 text-emerald-500" />
-                                    Entreg?: {pedido.empleado_entrega_pedido.nombre}
+                                    Entreg\u00f3: {pedido.empleado_entrega_pedido.nombre}
                                   </span>
                                 )}
                               </div>
-                              <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                              <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
                                 <span
                                   className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${getEstadoBadgeClass(
                                     pedido.estado_pedido
@@ -1389,35 +1389,35 @@ export default function PedidosPage() {
                                 href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 rounded-full bg-green-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600"
-                                title="Enviar mensaje de WhatsApp"
-                              >
+                              className="inline-flex items-center gap-2 rounded-full bg-green-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600"
+                              title="Enviar mensaje de WhatsApp"
+                            >
                                 <MessageCircle className="h-4 w-4" />
                                 Enviar WhatsApp
                               </a>
                             ) : (
                               <span className="inline-flex items-center gap-2 text-xs font-semibold text-red-500">
                                 <Phone className="h-4 w-4" />
-                                Sin tel?fono
+                                Sin tel\u00e9fono
                               </span>
                             )}
                           </div>
                         </div>
 
-                        <div className="grid gap-4 lg:grid-cols-[1.4fr_0.9fr]">
-                          <div className="rounded-2xl border border-primary/10 bg-primary/5 p-4 dark:border-white/10 dark:bg-white/5">
-                            <div className="mb-3 flex items-center justify-between text-xs uppercase tracking-[0.35em] text-primary-dark/70 dark:text-dark-text-secondary">
+                        <div className="grid gap-3 lg:grid-cols-[1.3fr_0.9fr]">
+                          <div className="rounded-xl border border-primary/10 bg-primary/5 p-3 dark:border-white/10 dark:bg-white/5">
+                            <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-[0.3em] text-primary-dark/70 dark:text-dark-text-secondary">
                               <span className="font-semibold">Pedido</span>
                               <span className="font-semibold">
                                 {totalSandwiches} {totalSandwiches === 1 ? 'unidad' : 'unidades'}
                               </span>
                             </div>
-                            <div className="space-y-3">
+                            <div className="space-y-2">
                               {pedido.sandwiches?.length ? (
                                 pedido.sandwiches.map((sandwich) => (
                                   <div
                                     key={sandwich.id}
-                                    className="rounded-2xl bg-white/80 p-3 text-sm shadow-sm ring-1 ring-primary/5 dark:bg-dark-card/70"
+                                    className="rounded-xl bg-white/90 p-2.5 text-sm shadow-sm ring-1 ring-primary/5 dark:bg-dark-card/70"
                                   >
                                     <div className="flex items-center justify-between font-semibold text-primary-dark dark:text-primary-dark-light">
                                       <span>
@@ -1430,13 +1430,13 @@ export default function PedidosPage() {
                                   </div>
                                 ))
                               ) : (
-                                <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">Sin ?tems cargados.</p>
+                                <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">Sin \u00edtems cargados.</p>
                               )}
                             </div>
                           </div>
-                          <div className="flex flex-col gap-4">
-                            <div className="rounded-2xl border border-primary/10 p-4 dark:border-white/10">
-                              <h4 className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                          <div className="flex flex-col gap-3">
+                            <div className="rounded-xl border border-primary/10 p-3 dark:border-white/10">
+                              <h4 className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                                 Pagos
                               </h4>
                               <div className="mt-3 space-y-2 text-sm text-primary-dark dark:text-primary-dark-light">
@@ -1448,7 +1448,7 @@ export default function PedidosPage() {
                                 </div>
                                 <div className="flex items-center justify-between">
                                   <span>
-                                    Se?a {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}
+                                    Se\u00f1a {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}
                                   </span>
                                   <span className="font-semibold text-primary">
                                     {formatCurrency(Number(pedido.sena ?? 0))}
@@ -1471,16 +1471,16 @@ export default function PedidosPage() {
                                 )}
                               </div>
                             </div>
-                            <div className="rounded-2xl border border-dashed border-primary/20 p-4 dark:border-white/10">
-                              <h4 className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                            <div className="rounded-xl border border-dashed border-primary/20 p-3 dark:border-white/10">
+                              <h4 className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                                 Seguimiento
                               </h4>
-                              <div className="mt-3 space-y-4">
+                              <div className="mt-2 space-y-3">
                                 {timelineItems.map((item, index) => (
                                   <div key={item.label} className="relative pl-6 text-sm">
                                     <span className={`absolute left-0 top-1.5 h-3 w-3 rounded-full ${item.accent}`}></span>
                                     {index < timelineItems.length - 1 && (
-                                      <span className="absolute left-1.5 top-4 h-6 w-px bg-primary/20 dark:bg-dark-border"></span>
+                                      <span className="absolute left-1.5 top-4 h-5 w-px bg-primary/20 dark:bg-dark-border"></span>
                                     )}
                                     <p className="text-xs uppercase tracking-wide text-primary-dark/60 dark:text-dark-text-secondary">
                                       {item.label}
@@ -1493,12 +1493,12 @@ export default function PedidosPage() {
                           </div>
                         </div>
 
-                        <div className="mt-4 flex flex-wrap gap-2 border-t border-primary/10 pt-4">
+                        <div className="mt-3 flex flex-wrap gap-2 border-t border-primary/10 pt-3">
                           {pedido.estado_pago !== 'Pagado totalmente' && (
                             <button
                               type="button"
                               onClick={() => handleSolicitarPagoSaldo(pedido)}
-                              className="inline-flex items-center gap-2 rounded-xl bg-amber-500/90 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
+                              className="inline-flex items-center gap-2 rounded-xl bg-amber-500/90 px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
                               title="Completar pago del saldo pendiente"
                             >
                               <DollarSign className="h-4 w-4" />
@@ -1509,8 +1509,8 @@ export default function PedidosPage() {
                             <button
                               type="button"
                               onClick={() => handleToggleEspera(pedido)}
-                              className="inline-flex items-center gap-2 rounded-xl border-2 border-orange-300 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-900 transition hover:bg-orange-100"
-                              title="Cliente lleg? antes - Marcar en espera"
+                              className="inline-flex items-center gap-2 rounded-xl border-2 border-orange-300 bg-orange-50 px-3.5 py-1.5 text-sm font-semibold text-orange-900 transition hover:bg-orange-100"
+                              title="Cliente lleg\u00f3 antes - Marcar en espera"
                             >
                               <Timer className="h-4 w-4" />
                               Poner en espera
@@ -1521,7 +1521,7 @@ export default function PedidosPage() {
                               type="button"
                               onClick={() => dynamicAction.action?.()}
                               disabled={dynamicAction.disabled}
-                              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                                 dynamicAction.disabled ? 'cursor-not-allowed opacity-60' : ''
                               } ${dynamicAction.className}`}
                             >
@@ -1533,7 +1533,7 @@ export default function PedidosPage() {
                             <button
                               type="button"
                               onClick={() => handleVerPdf(pedido)}
-                              className="inline-flex items-center gap-2 rounded-xl border border-primary/20 px-4 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-white"
+                              className="inline-flex items-center gap-2 rounded-xl border border-primary/20 px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-white"
                             >
                               <FileText className="h-4 w-4" />
                               Ver comanda
