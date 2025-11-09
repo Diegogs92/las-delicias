@@ -1254,209 +1254,254 @@ export default function PedidosPage() {
                   })();
 
                   const isSelected = selectedPedidos.includes(pedido.id);
-                  const tieneSaldoPendiente = !pedido.saldo_restante_pagado && 
+                  const tieneSaldoPendiente =
+                    !pedido.saldo_restante_pagado &&
                     (Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)) > 0;
+                  const saldoPendiente = Math.max(
+                    0,
+                    Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)
+                  );
+                  const totalSandwiches =
+                    pedido.sandwiches?.reduce(
+                      (acc, sandwich) => acc + Number(sandwich.cantidad ?? 0),
+                      0
+                    ) ?? 0;
+                  const timelineItems = [
+                    {
+                      label: 'Entrega',
+                      value: `${formatDate(pedido.fecha_retiro)} | ${formatTime(pedido.hora_retiro)}`,
+                      accent: 'bg-primary',
+                    },
+                    {
+                      label: 'Estado de pago',
+                      value: pedido.estado_pago,
+                      accent: pedido.estado_pago === 'Pagado totalmente' ? 'bg-emerald-500' : 'bg-amber-500',
+                    },
+                    {
+                      label: 'Saldo',
+                      value:
+                        saldoPendiente > 0
+                          ? `${formatCurrency(saldoPendiente)} pendiente`
+                          : 'Sin saldo pendiente',
+                      accent: saldoPendiente > 0 ? 'bg-red-500' : 'bg-emerald-500',
+                    },
+                  ];
+                  const saldoCritico = tieneSaldoPendiente && estadoNormalizado === 'listo para entregar';
 
                   return (
-                    <div 
-                      key={pedido.id} 
-                      className={`card hover:shadow-2xl transition-shadow py-2.5 px-3 md:px-5 relative ${tieneSaldoPendiente && estadoNormalizado === 'listo para entregar' ? 'border-l-4 border-red-500' : ''}`}
+                    <div
+                      key={pedido.id}
+                      className={`rounded-3xl border border-primary/15 bg-white/90 p-5 shadow-[0_25px_65px_rgba(15,23,42,0.08)] transition-all duration-300 dark:border-dark-border/60 dark:bg-dark-card/70 ${
+                        isSelected ? 'ring-2 ring-primary/40' : ''
+                      } ${saldoCritico ? 'border-l-4 border-l-red-400' : ''}`}
                     >
-                      <div className="flex flex-col gap-3">
-                        <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
-                          <div className="flex items-start gap-2">
+                      <div className="flex flex-col gap-4">
+                        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                          <div className="flex flex-1 items-start gap-3">
                             <input
                               type="checkbox"
                               checked={isSelected}
                               onChange={(e) => togglePedidoSeleccion(pedido.id, e.target.checked)}
-                              className="mt-0.5 h-4 w-4 accent-primary rounded border-primary/50"
+                              className="mt-1 h-5 w-5 rounded-full border-2 border-primary/40 text-primary accent-primary focus:ring-primary"
                             />
-                            <div>
-                              <h3 className="text-2xl md:text-3xl font-black text-primary-dark dark:text-primary-dark-light">
-                                {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
-                              </h3>
-                              <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-primary-dark/90 dark:text-dark-text">
-                                <span>
-                                  Código:{' '}
-                                  <span className="font-bold text-primary-dark dark:text-white">
-                                    {getCodigoDisplay(pedido, 'Sin código')}
-                                  </span>
+                            <div className="space-y-3">
+                              <div className="flex flex-wrap items-center gap-3">
+                                <h3 className="text-2xl font-black text-primary-dark dark:text-primary-dark-light">
+                                  {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
+                                </h3>
+                                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark dark:bg-primary/20 dark:text-white">
+                                  {getCodigoDisplay(pedido, 'Sin c?digo')}
                                 </span>
-                                {!estaPendienteCocina && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleVerPdf(pedido)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition-all bg-gray-500 text-white hover:bg-gray-600 hover:shadow-lg hover:scale-105"
-                                    title="Ver comanda impresa en PDF"
-                                  >
-                                    <FileText className="w-4 h-4" />
-                                    Ver PDF
-                                  </button>
+                                {pedido.en_espera && (
+                                  <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
+                                    En espera
+                                  </span>
                                 )}
                               </div>
-                              <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                                Tomó pedido:{' '}
-                                <span className="font-semibold">
-                                  {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
+                              <div className="flex flex-wrap items-center gap-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                                <span className="inline-flex items-center gap-1 font-semibold">
+                                  <Tag className="h-4 w-4 text-primary" />
+                                  Tom?: {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
                                 </span>
-                              </p>
-                              {pedido.empleado_entrega_pedido && (
-                                <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                                  Entregó:{' '}
-                                  <span className="font-semibold">
-                                    {pedido.empleado_entrega_pedido.nombre}
-                                  </span>
-                                </p>
-                              )}
-                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-primary-dark dark:text-dark-text-secondary">
-                                {telefonoWa ? (
-                                  <a
-                                    href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex items-center gap-1 px-3 py-1 rounded-full bg-green-500 text-white hover:bg-green-600 transition-all duration-300 hover:scale-105 font-medium"
-                                    title="Enviar mensaje de WhatsApp"
-                                  >
-                                    <MessageCircle className="w-4 h-4" />
-                                    Enviar WhatsApp
-                                  </a>
-                                ) : (
-                                  <span className="flex items-center gap-1 text-red-500">
-                                    <Phone className="w-4 h-4" />
-                                    Sin teléfono
+                                <span className="inline-flex items-center gap-1">
+                                  <Calendar className="h-4 w-4 text-primary" />
+                                  Entrega {formatDate(pedido.fecha_retiro)} | {formatTime(pedido.hora_retiro)}
+                                </span>
+                                {pedido.empleado_entrega_pedido && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <CheckCircle className="h-4 w-4 text-emerald-500" />
+                                    Entreg?: {pedido.empleado_entrega_pedido.nombre}
                                   </span>
                                 )}
-                                <span className="flex items-center gap-2 text-base">
-                                  <Calendar className="w-4 h-4" />
-                                  {formatDate(pedido.fecha_retiro)} - {formatTime(pedido.hora_retiro)}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                                <span
+                                  className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${getEstadoBadgeClass(
+                                    pedido.estado_pedido
+                                  )}`}
+                                >
+                                  {getEstadoIcon(pedido.estado_pedido)}
+                                  {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
+                                </span>
+                                <span
+                                  className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${
+                                    pedido.estado_pago === 'Pagado totalmente'
+                                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-100'
+                                      : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-100'
+                                  }`}
+                                >
+                                  <DollarSign className="h-4 w-4" />
+                                  {pedido.estado_pago}
                                 </span>
                               </div>
                             </div>
                           </div>
-                          <div className="flex flex-col items-end gap-1.5 min-w-[140px]">
-                            <div className="flex items-center gap-1.5">
+                          <div className="flex flex-col items-end gap-3">
+                            <div className="flex items-center gap-2">
                               <button
                                 type="button"
                                 onClick={() => handleEditarPedido(pedido)}
                                 disabled={estaEntregado}
-                                className={`p-1.5 rounded-full border border-primary/40 text-primary-dark transition-colors dark:border-dark-border dark:text-dark-text ${
+                                className={`rounded-full border border-primary/40 p-1.5 text-primary-dark transition-colors dark:border-dark-border dark:text-dark-text ${
                                   estaEntregado
-                                    ? 'opacity-40 cursor-not-allowed'
+                                    ? 'cursor-not-allowed opacity-40'
                                     : 'hover:bg-primary-light/60 dark:hover:bg-dark-hover'
                                 }`}
                                 title="Editar pedido"
                                 aria-label="Editar pedido"
                               >
-                                <Edit className="w-3.5 h-3.5" />
+                                <Edit className="h-4 w-4" />
                               </button>
                               {isAdmin && (
                                 <button
                                   type="button"
                                   onClick={() => handleDelete(pedido.id)}
-                                  className="p-1.5 rounded-full border border-red-300 text-red-600 hover:bg-red-50 transition-colors dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
+                                  className="rounded-full border border-red-200 p-1.5 text-red-600 transition-colors hover:bg-red-50 dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
                                   title="Eliminar pedido"
                                   aria-label="Eliminar pedido"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Trash2 className="h-4 w-4" />
                                 </button>
                               )}
                             </div>
-                            <div className="flex flex-col gap-1.5 items-end">
-                              <span
-                                className={`px-3 py-1.5 rounded-full text-base font-semibold flex items-center gap-1.5 ${getEstadoBadgeClass(
-                                  pedido.estado_pedido
-                                )}`}
+                            {telefonoWa ? (
+                              <a
+                                href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 rounded-full bg-green-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600"
+                                title="Enviar mensaje de WhatsApp"
                               >
-                                {getEstadoIcon(pedido.estado_pedido)}
-                                {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
+                                <MessageCircle className="h-4 w-4" />
+                                Enviar WhatsApp
+                              </a>
+                            ) : (
+                              <span className="inline-flex items-center gap-2 text-xs font-semibold text-red-500">
+                                <Phone className="h-4 w-4" />
+                                Sin tel?fono
                               </span>
-                              <span
-                                className={`px-3 py-1.5 rounded-full text-base font-semibold ${
-                                  pedido.estado_pago === 'Pagado totalmente'
-                                    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                                    : 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
-                                }`}
-                              >
-                                {pedido.estado_pago}
-                              </span>
-                            </div>
+                            )}
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                          <div>
-                            <div className="flex items-center justify-between mb-1.5">
-                              <h4 className="text-base font-semibold text-primary-dark dark:text-primary-dark-light">
-                                Sandwiches
-                              </h4>
+                        <div className="grid gap-4 lg:grid-cols-[1.4fr_0.9fr]">
+                          <div className="rounded-2xl border border-primary/10 bg-primary/5 p-4 dark:border-white/10 dark:bg-white/5">
+                            <div className="mb-3 flex items-center justify-between text-xs uppercase tracking-[0.35em] text-primary-dark/70 dark:text-dark-text-secondary">
+                              <span className="font-semibold">Pedido</span>
+                              <span className="font-semibold">
+                                {totalSandwiches} {totalSandwiches === 1 ? 'unidad' : 'unidades'}
+                              </span>
                             </div>
-                            <div className="space-y-1.5">
-                              {pedido.sandwiches?.map((sandwich) => (
-                                <div
-                                  key={sandwich.id}
-                            className="text-sm border-l-2 border-primary pl-2"
-                                >
-                                  <div className="font-semibold text-primary-dark dark:text-primary-dark-light">
-                                    {sandwich.cantidad}x {sandwich.variedad ?? 'Sandwich'}
+                            <div className="space-y-3">
+                              {pedido.sandwiches?.length ? (
+                                pedido.sandwiches.map((sandwich) => (
+                                  <div
+                                    key={sandwich.id}
+                                    className="rounded-2xl bg-white/80 p-3 text-sm shadow-sm ring-1 ring-primary/5 dark:bg-dark-card/70"
+                                  >
+                                    <div className="flex items-center justify-between font-semibold text-primary-dark dark:text-primary-dark-light">
+                                      <span>
+                                        {sandwich.cantidad}x {sandwich.variedad ?? 'Sandwich'}
+                                      </span>
+                                      <span className="text-xs font-medium text-primary-dark/50 dark:text-dark-text-secondary">
+                                        {sandwich.tipo_pan ? `Pan ${sandwich.tipo_pan}` : 'Pan sin especificar'}
+                                      </span>
+                                    </div>
                                   </div>
-                                  <div className="text-xs text-primary-dark/70 dark:text-primary-dark-light/70">
-                                    <span className="font-medium">Pan:</span>{' '}
-                                    {sandwich.tipo_pan || 'No especificado'}
-                                  </div>
-                                </div>
-                              ))}
-                              {(!pedido.sandwiches || pedido.sandwiches.length === 0) && (
-                                <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                                  Sin ítems cargados.
-                                </p>
-                              )}
-                            </div>
-                          </div>
-
-                          <div>
-                            <h4 className="text-sm font-semibold text-primary-dark mb-1.5">Pagos</h4>
-                            <div className="text-xs text-primary-dark dark:text-primary-dark-light space-y-0.5">
-                              <p>Total: {formatCurrency(Number(pedido.precio_total ?? 0))}</p>
-                              <p>
-                                Seña: {formatCurrency(Number(pedido.sena ?? 0))}{' '}
-                                {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}
-                              </p>
-                              {pedido.saldo_restante_pagado ? (
-                                <p className="text-green-600 font-semibold">
-                                  Saldo pagado{' '}
-                                  {formatCurrency(
-                                    Math.max(
-                                      0,
-                                      Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)
-                                    )
-                                  )}
-                                  {pedido.medio_pago_saldo ? ` (${pedido.medio_pago_saldo})` : ''}
-                                </p>
+                                ))
                               ) : (
-                                <p className="text-red-600 font-semibold flex items-center gap-1">
-                                  <span className="inline-block w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
-                                  Saldo pendiente{' '}
-                                  {formatCurrency(
-                                    Math.max(
-                                      0,
-                                      Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)
-                                    )
-                                  )}
-                                </p>
+                                <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">Sin ?tems cargados.</p>
                               )}
+                            </div>
+                          </div>
+                          <div className="flex flex-col gap-4">
+                            <div className="rounded-2xl border border-primary/10 p-4 dark:border-white/10">
+                              <h4 className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                                Pagos
+                              </h4>
+                              <div className="mt-3 space-y-2 text-sm text-primary-dark dark:text-primary-dark-light">
+                                <div className="flex items-center justify-between">
+                                  <span>Total</span>
+                                  <span className="font-semibold">
+                                    {formatCurrency(Number(pedido.precio_total ?? 0))}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                  <span>
+                                    Se?a {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}
+                                  </span>
+                                  <span className="font-semibold text-primary">
+                                    {formatCurrency(Number(pedido.sena ?? 0))}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                  <span>Saldo</span>
+                                  <span
+                                    className={`font-semibold ${
+                                      saldoPendiente > 0 ? 'text-red-600' : 'text-emerald-600'
+                                    }`}
+                                  >
+                                    {saldoPendiente > 0 ? formatCurrency(saldoPendiente) : 'Pagado'}
+                                  </span>
+                                </div>
+                                {pedido.medio_pago_saldo && (
+                                  <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                    Medio saldo: {pedido.medio_pago_saldo}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="rounded-2xl border border-dashed border-primary/20 p-4 dark:border-white/10">
+                              <h4 className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                                Seguimiento
+                              </h4>
+                              <div className="mt-3 space-y-4">
+                                {timelineItems.map((item, index) => (
+                                  <div key={item.label} className="relative pl-6 text-sm">
+                                    <span className={`absolute left-0 top-1.5 h-3 w-3 rounded-full ${item.accent}`}></span>
+                                    {index < timelineItems.length - 1 && (
+                                      <span className="absolute left-1.5 top-4 h-6 w-px bg-primary/20 dark:bg-dark-border"></span>
+                                    )}
+                                    <p className="text-xs uppercase tracking-wide text-primary-dark/60 dark:text-dark-text-secondary">
+                                      {item.label}
+                                    </p>
+                                    <p className="font-semibold text-primary-dark dark:text-white">{item.value}</p>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
                           </div>
                         </div>
 
-                        <div className="mt-3 flex flex-wrap justify-end gap-2">
+                        <div className="mt-4 flex flex-wrap gap-2 border-t border-primary/10 pt-4">
                           {pedido.estado_pago !== 'Pagado totalmente' && (
                             <button
                               type="button"
                               onClick={() => handleSolicitarPagoSaldo(pedido)}
-                              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-amber-500 text-white hover:bg-amber-600 hover:shadow-lg hover:scale-105"
+                              className="inline-flex items-center gap-2 rounded-xl bg-amber-500/90 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
                               title="Completar pago del saldo pendiente"
                             >
-                              <DollarSign className="w-4 h-4" />
+                              <DollarSign className="h-4 w-4" />
                               Completar pago
                             </button>
                           )}
@@ -1464,29 +1509,41 @@ export default function PedidosPage() {
                             <button
                               type="button"
                               onClick={() => handleToggleEspera(pedido)}
-                              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-orange-100 text-orange-900 hover:bg-orange-200 border-2 border-orange-300 hover:border-orange-400 hover:scale-105"
-                              title="Cliente llegó antes - Marcar en espera"
+                              className="inline-flex items-center gap-2 rounded-xl border-2 border-orange-300 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-900 transition hover:bg-orange-100"
+                              title="Cliente lleg? antes - Marcar en espera"
                             >
-                              <Timer className="w-4 h-4" />
+                              <Timer className="h-4 w-4" />
                               Poner en espera
                             </button>
                           )}
-                          {/* Botón de acción dinámica (solo si no es Ver PDF) */}
                           {dynamicAction.action && dynamicAction.label && dynamicAction.label !== 'Ver comanda' && (
                             <button
                               type="button"
                               onClick={() => dynamicAction.action?.()}
                               disabled={dynamicAction.disabled}
-                              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-base font-semibold transition-all hover:shadow-lg hover:scale-105 ${dynamicAction.className}`}
+                              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                                dynamicAction.disabled ? 'cursor-not-allowed opacity-60' : ''
+                              } ${dynamicAction.className}`}
                             >
-                              <dynamicAction.icon className="w-4 h-4" />
+                              <dynamicAction.icon className="h-4 w-4" />
                               {dynamicAction.label}
+                            </button>
+                          )}
+                          {!estaPendienteCocina && (
+                            <button
+                              type="button"
+                              onClick={() => handleVerPdf(pedido)}
+                              className="inline-flex items-center gap-2 rounded-xl border border-primary/20 px-4 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-white"
+                            >
+                              <FileText className="h-4 w-4" />
+                              Ver comanda
                             </button>
                           )}
                         </div>
                       </div>
                     </div>
                   );
+
                 })}
               </div>
             </section>
