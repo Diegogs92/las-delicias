@@ -1362,6 +1362,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 onChangeRaw={(event) => event.preventDefault()}
                 shouldCloseOnSelect
                 required
+                selectsMultiple={false}
               />
             </div>
             <div>
