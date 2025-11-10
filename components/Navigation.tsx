@@ -7,7 +7,9 @@ import { Home, Package, Users, Sun, Moon, Menu, X, PlusCircle, UserCheck, LogOut
 import type { LucideIcon } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import type { Pedido } from '@/types/database';
 
 const VISTAS_SIN_CHROME = new Set(['tablet', 'tv']);
 
@@ -19,6 +21,10 @@ export default function Navigation() {
   const roleLabel = role === 'admin' ? 'Administrador' : role === 'user' ? 'Empleado' : null;
   const displayName = userName || roleLabel;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [counts, setCounts] = useState<{ espera: number | null; cocina: number | null }>({
+    espera: null,
+    cocina: null,
+  });
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   const hideChrome = vistaActual ? VISTAS_SIN_CHROME.has(vistaActual) : false;
 
@@ -28,6 +34,88 @@ export default function Navigation() {
 
   const isActive = (path: string) => pathname === path;
   const closeMenu = () => setIsMenuOpen(false);
+
+  const fetchCounts = useCallback(async () => {
+    try {
+      const [esperaRes, cocinaRes] = await Promise.all([
+        supabase
+          .from('pedidos')
+          .select('id', { count: 'exact', head: true })
+          .eq('en_espera', true)
+          .neq('estado_pedido', 'Entregado'),
+        supabase
+          .from('pedidos')
+          .select('id', { count: 'exact', head: true })
+          .in('estado_pedido', ['En preparación', 'Listo para entregar']),
+      ]);
+
+      return {
+        espera: esperaRes.count ?? 0,
+        cocina: cocinaRes.count ?? 0,
+      };
+    } catch (error) {
+      console.error('Error obteniendo contadores de navegación:', error);
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const refreshCounts = async () => {
+      const next = await fetchCounts();
+      if (next && isMounted) {
+        setCounts(next);
+      }
+    };
+
+    void refreshCounts();
+
+    const affectsCounters = (pedido: Partial<Pedido> | null | undefined) => {
+      if (!pedido) return false;
+      const estado = pedido.estado_pedido ?? '';
+      return (
+        Boolean(pedido.en_espera) ||
+        estado === 'En preparación' ||
+        estado === 'Listo para entregar'
+      );
+    };
+
+    const channel = supabase
+      .channel('nav-pedidos-counts')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos' }, (payload) => {
+        if (affectsCounters(payload.new as Pedido | null) || affectsCounters(payload.old as Pedido | null)) {
+          void refreshCounts();
+        }
+      })
+      .subscribe();
+
+    const interval = setInterval(() => {
+      void refreshCounts();
+    }, 8000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+      void supabase.removeChannel(channel);
+    };
+  }, [fetchCounts]);
+
+  const badgeByRoute: Record<string, number | null> = {
+    '/pedidos-en-espera': counts.espera,
+    '/cocina': counts.cocina,
+  };
+
+  const renderLabel = (label: string, badgeValue: number | null, variant: 'desktop' | 'mobile') => (
+    <span className={`flex items-center gap-1 ${variant === 'mobile' ? 'text-base' : 'text-sm'}`}>
+      <span>{label}</span>
+      {typeof badgeValue === 'number' && (
+        <span className="inline-flex h-5 min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 text-[11px] font-bold text-primary dark:bg-white/20 dark:text-white">
+          {badgeValue > 99 ? '99+' : badgeValue}
+        </span>
+      )}
+    </span>
+  );
 
   const navLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
     { href: '/', label: 'Inicio', icon: Home },
@@ -72,7 +160,7 @@ export default function Navigation() {
                 }`}
               >
                 <Icon className="h-4 w-4" />
-                <span className="text-sm">{label}</span>
+                {renderLabel(label, badgeByRoute[href] ?? null, 'desktop')}
               </Link>
             ))}
           </div>
@@ -133,7 +221,7 @@ export default function Navigation() {
                 }`}
               >
                 <Icon className="h-5 w-5" />
-                {label}
+                {renderLabel(label, badgeByRoute[href] ?? null, 'mobile')}
               </Link>
             ))}
 
