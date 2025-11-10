@@ -116,7 +116,7 @@ export default function Navigation() {
   const navLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
     { href: '/', label: 'Inicio', icon: Home },
     { href: '/pedidos', label: 'Pedidos', icon: Package },
-    { href: '/nuevos-pedidos', label: 'Nuevos pedidos', icon: PlusCircle },
+    { href: '/nuevos-pedidos', label: 'Nuevo pedido', icon: PlusCircle },
     ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
     { href: '/pedidos-en-espera', label: 'Pedidos en espera', icon: Clock8 },
     { href: '/cocina', label: 'Cocina', icon: ChefHat },

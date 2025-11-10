@@ -8,16 +8,20 @@ type TonePulse = {
   offset?: number;
   type?: OscillatorType;
   volume?: number;
+  attack?: number;
+  release?: number;
 };
 
 const ENTER_SEQUENCE: TonePulse[] = [
-  { frequency: 880, duration: 0.18, offset: 0, type: 'triangle', volume: 0.06 },
-  { frequency: 1040, duration: 0.16, offset: 0.19, type: 'triangle', volume: 0.05 },
+  { frequency: 659.25, duration: 0.32, offset: 0, type: 'sine', volume: 0.035, attack: 0.035, release: 0.18 },
+  { frequency: 880, duration: 0.28, offset: 0.2, type: 'sine', volume: 0.032, attack: 0.03, release: 0.16 },
+  { frequency: 1046.5, duration: 0.26, offset: 0.38, type: 'sine', volume: 0.028, attack: 0.02, release: 0.14 },
 ];
 
 const EXIT_SEQUENCE: TonePulse[] = [
-  { frequency: 520, duration: 0.25, offset: 0, type: 'sawtooth', volume: 0.05 },
-  { frequency: 360, duration: 0.3, offset: 0.18, type: 'sawtooth', volume: 0.045 },
+  { frequency: 587.33, duration: 0.34, offset: 0, type: 'sine', volume: 0.03, attack: 0.04, release: 0.22 },
+  { frequency: 440, duration: 0.3, offset: 0.2, type: 'sine', volume: 0.028, attack: 0.03, release: 0.18 },
+  { frequency: 329.63, duration: 0.24, offset: 0.38, type: 'sine', volume: 0.025, attack: 0.02, release: 0.13 },
 ];
 
 const getAudioContextClass = () => {
@@ -55,20 +59,36 @@ export function useOrderSounds() {
 
       const baseTime = ctx.currentTime;
       sequence.forEach((tone) => {
-        const { frequency, duration = 0.25, offset = 0, type = 'triangle', volume = 0.05 } = tone;
+        const {
+          frequency,
+          duration = 0.3,
+          offset = 0,
+          type = 'sine',
+          volume = 0.035,
+          attack = 0.02,
+          release = 0.14,
+        } = tone;
         if (frequency <= 0) return;
 
         const oscillator = ctx.createOscillator();
         const gainNode = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(4200, baseTime + offset);
+        filter.Q.setValueAtTime(0.8, baseTime + offset);
         oscillator.type = type;
         oscillator.frequency.setValueAtTime(frequency, baseTime + offset);
 
         const startTime = baseTime + offset;
         const stopTime = startTime + duration;
-        gainNode.gain.setValueAtTime(volume, startTime);
-        gainNode.gain.linearRampToValueAtTime(0.0001, stopTime);
+        const sustainEnd = Math.max(startTime + attack, stopTime - release);
 
-        oscillator.connect(gainNode).connect(ctx.destination);
+        gainNode.gain.setValueAtTime(0.0001, startTime);
+        gainNode.gain.linearRampToValueAtTime(volume, startTime + attack);
+        gainNode.gain.setValueAtTime(volume, sustainEnd);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, stopTime);
+
+        oscillator.connect(gainNode).connect(filter).connect(ctx.destination);
         oscillator.start(startTime);
         oscillator.stop(stopTime + 0.05);
       });
@@ -95,4 +115,3 @@ export function useOrderSounds() {
 
   return { playEnterSound, playExitSound };
 }
-
