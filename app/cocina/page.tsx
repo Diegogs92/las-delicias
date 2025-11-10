@@ -40,6 +40,8 @@ const obtenerNumeroPedido = (pedido: Pedido) => {
   return stripLeadingZeros(pedido.id.slice(0, 4).toUpperCase());
 };
 
+const READY_HIGHLIGHT_ANIMATION_MS = 1100;
+
 export default function CocinaPage() {
   const searchParams = useSearchParams();
   const vistaActual = searchParams.get('vista')?.toLowerCase();
@@ -81,7 +83,7 @@ export default function CocinaPage() {
         if (nuevos.length > 0) {
           setHighlightReadyIds(new Set(nuevos));
           if (readyHighlightTimeout.current) clearTimeout(readyHighlightTimeout.current);
-          readyHighlightTimeout.current = setTimeout(() => setHighlightReadyIds(new Set()), 1400);
+          readyHighlightTimeout.current = setTimeout(() => setHighlightReadyIds(new Set()), READY_HIGHLIGHT_ANIMATION_MS);
         }
         return listosParaEntrega;
       });
@@ -391,19 +393,27 @@ export default function CocinaPage() {
         @keyframes cocina-ready-pulse {
           0% {
             box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
-            transform: scale(1);
+            transform: translateY(-6px) scale(0.97);
+            opacity: 0.9;
           }
-          50% {
-            box-shadow: 0 0 20px 8px rgba(16, 185, 129, 0.25);
-            transform: scale(1.01);
+          55% {
+            box-shadow: 0 25px 45px -25px rgba(16, 185, 129, 0.45);
+            transform: translateY(0) scale(1);
+            opacity: 1;
           }
           100% {
             box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-            transform: scale(1);
+            transform: translateY(0) scale(1);
+            opacity: 1;
           }
         }
         .cocina-ready-highlight {
-          animation: cocina-ready-pulse 1.5s ease-out;
+          animation: cocina-ready-pulse 0.95s cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .cocina-ready-highlight {
+            animation: none !important;
+          }
         }
       `}</style>
     </div>

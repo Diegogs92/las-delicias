@@ -18,6 +18,9 @@ const STATUS_COLORS = [
   { max: Infinity, label: '+30 min', className: 'bg-rose-500', text: 'text-rose-100' },
 ];
 
+const WAITLIST_REMOVAL_ANIMATION_MS = 420;
+const WAITLIST_HIGHLIGHT_ANIMATION_MS = 1100;
+
 const formatTime = (value?: string | null) => {
   if (!value) return 'Sin horario';
   const display = formatHoraRetiroDisplay(value);
@@ -94,14 +97,14 @@ export default function PedidosEnEsperaPage() {
           removalTimeoutRef.current = setTimeout(() => {
             setRemovingIds(new Set());
             setDisplayedPedidos(next);
-          }, 350);
+          }, WAITLIST_REMOVAL_ANIMATION_MS);
           return prev;
         }
 
         if (added.length > 0) {
           setHighlightIds(new Set(added));
           if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
-          highlightTimeoutRef.current = setTimeout(() => setHighlightIds(new Set()), 1200);
+          highlightTimeoutRef.current = setTimeout(() => setHighlightIds(new Set()), WAITLIST_HIGHLIGHT_ANIMATION_MS);
         }
 
         return next;
@@ -335,20 +338,27 @@ export default function PedidosEnEsperaPage() {
         @keyframes kds-fade-out {
           0% {
             opacity: 1;
-            transform: scale(1);
+            transform: translateY(0) scale(1);
+            filter: blur(0px);
+          }
+          45% {
+            opacity: 0.85;
+            transform: translateY(-4px) scale(0.995);
+            filter: blur(0px);
           }
           100% {
             opacity: 0;
-            transform: scale(0.95);
+            transform: translateY(16px) scale(0.96);
+            filter: blur(6px);
           }
         }
         @keyframes kds-green-pulse {
           0% {
             box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
-            transform: translateZ(0) scale(1);
+            transform: translateZ(0) scale(0.985);
           }
-          50% {
-            box-shadow: 0 0 20px 6px rgba(16, 185, 129, 0.35);
+          55% {
+            box-shadow: 0 20px 25px -15px rgba(16, 185, 129, 0.35);
             transform: translateZ(0) scale(1.02);
           }
           100% {
@@ -357,10 +367,16 @@ export default function PedidosEnEsperaPage() {
           }
         }
         .animate-fade-out {
-          animation: kds-fade-out 0.35s ease forwards;
+          animation: kds-fade-out 0.42s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
         }
         .animate-green-pulse {
-          animation: kds-green-pulse 1.4s ease-out;
+          animation: kds-green-pulse 1.1s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .animate-fade-out,
+          .animate-green-pulse {
+            animation: none !important;
+          }
         }
       `}</style>
     </div>
