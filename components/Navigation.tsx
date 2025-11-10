@@ -28,10 +28,6 @@ export default function Navigation() {
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   const hideChrome = vistaActual ? VISTAS_SIN_CHROME.has(vistaActual) : false;
 
-  if (hideChrome) {
-    return null;
-  }
-
   const isActive = (path: string) => pathname === path;
   const closeMenu = () => setIsMenuOpen(false);
 
@@ -128,6 +124,10 @@ export default function Navigation() {
   ];
 
   const sessionLabel = displayName || roleLabel;
+
+  if (hideChrome) {
+    return null;
+  }
 
   return (
     <nav className="sticky top-0 z-40 border-b border-white/40 bg-white/70 shadow-[0_10px_40px_rgba(0,0,0,0.05)] backdrop-blur-xl transition-colors duration-300 dark:border-dark-border/60 dark:bg-dark-bg/70 supports-[backdrop-filter]:bg-white/40 supports-[backdrop-filter]:backdrop-blur-2xl dark:supports-[backdrop-filter]:bg-dark-bg/50">
