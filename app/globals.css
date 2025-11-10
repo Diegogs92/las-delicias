@@ -93,28 +93,40 @@ input[type="number"] {
 }
 
 .react-datepicker {
-  border: 1px solid rgba(120, 88, 33, 0.3);
+  border: 1px solid rgba(120, 88, 33, 0.25);
   border-radius: 1rem;
   font-family: inherit;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+  background: #fffdf8;
+  color: #2f2414;
 }
 
 .react-datepicker__header {
-  background-color: #fbfafa;
-  border-bottom: 1px solid rgba(120, 88, 33, 0.25);
+  background-color: #fbf5ed;
+  border-bottom: 1px solid rgba(120, 88, 33, 0.2);
   padding: 1rem 0.5rem;
 }
 
+.react-datepicker__triangle,
+.react-datepicker__triangle::before {
+  border-bottom-color: #fbf5ed !important;
+}
+
 .dark .react-datepicker {
-  background-color: #1a1714;
-  border-color: rgba(255, 255, 255, 0.1);
-  color: #f5efe7;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+  background-color: #221a13;
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f4ede3;
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.65);
 }
 
 .dark .react-datepicker__header {
-  background-color: #14110f;
-  border-bottom-color: rgba(255, 255, 255, 0.08);
+  background-color: #1a140f;
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+.dark .react-datepicker__triangle,
+.dark .react-datepicker__triangle::before {
+  border-bottom-color: #1a140f !important;
 }
 
 .react-datepicker__day,
@@ -122,10 +134,22 @@ input[type="number"] {
   width: 2.3rem;
   line-height: 2.3rem;
   margin: 0.15rem;
+  color: #5c4525;
+}
+
+.react-datepicker__day-name {
+  font-weight: 600;
+  text-transform: lowercase;
+  color: rgba(47, 36, 20, 0.7);
+}
+
+.react-datepicker__day:hover {
+  border-radius: 999px;
+  background-color: rgba(245, 166, 3, 0.12);
 }
 
 .react-datepicker__day--disabled {
-  color: rgba(120, 88, 33, 0.35) !important;
+  color: rgba(120, 88, 33, 0.28) !important;
 }
 
 .react-datepicker__day--selected,
@@ -134,8 +158,21 @@ input[type="number"] {
   color: #1a1714 !important;
 }
 
+.dark .react-datepicker__day,
+.dark .react-datepicker__day-name {
+  color: rgba(248, 237, 217, 0.85);
+}
+
+.dark .react-datepicker__day-name {
+  color: rgba(248, 237, 217, 0.6);
+}
+
+.dark .react-datepicker__day:hover {
+  background-color: rgba(245, 166, 3, 0.18);
+}
+
 .dark .react-datepicker__day--disabled {
-  color: rgba(245, 239, 231, 0.25) !important;
+  color: rgba(248, 237, 217, 0.28) !important;
 }
 
 .dark .react-datepicker__day--selected,
