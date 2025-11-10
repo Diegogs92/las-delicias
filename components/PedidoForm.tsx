@@ -1,9 +1,9 @@
 'use client';
 
-import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ComponentType, FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle, Plus, Trash2, X } from 'lucide-react';
-import DatePicker, { registerLocale } from 'react-datepicker';
+import DatePicker, { DatePickerProps, registerLocale } from 'react-datepicker';
 import { es } from 'date-fns/locale';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -21,6 +21,18 @@ import { formatFechaCortaEs, getCapacidadPorFecha } from '@/lib/capacidad';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 
 registerLocale('es', es);
+
+type SingleDatePickerProps = Omit<
+  DatePickerProps,
+  'selectsRange' | 'selectsMultiple' | 'onChange'
+> & {
+  onChange?: (
+    date: Date | null,
+    event?: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>
+  ) => void;
+};
+
+const SingleDatePicker = DatePicker as ComponentType<SingleDatePickerProps>;
 
 interface PedidoFormProps {
   pedido?: Pedido | null;
@@ -1349,7 +1361,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="label-field">Fecha</label>
-              <DatePicker
+              <SingleDatePicker
                 selected={fechaRetiroDate}
                 onChange={(date) => {
                   const normalized = Array.isArray(date) ? date[0] ?? null : date;
@@ -1365,7 +1377,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 onChangeRaw={(event) => event.preventDefault()}
                 shouldCloseOnSelect
                 required
-                selectsMultiple={false}
               />
             </div>
             <div>
