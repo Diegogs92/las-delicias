@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import type { KeyboardEvent } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
@@ -40,6 +41,9 @@ const obtenerNumeroPedido = (pedido: Pedido) => {
 };
 
 export default function CocinaPage() {
+  const searchParams = useSearchParams();
+  const vistaActual = searchParams.get('vista')?.toLowerCase();
+  const esVistaTablet = vistaActual === 'tablet';
   const { showToast, ToastContainer } = useToast();
   const [enPreparacion, setEnPreparacion] = useState<Pedido[]>([]);
   const [listos, setListos] = useState<Pedido[]>([]);
@@ -210,16 +214,18 @@ export default function CocinaPage() {
                   </p>
                 </div>
               </div>
-              <Link
-                href="/cocina?vista=tablet"
-                target="_blank"
-                rel="noopener noreferrer"
-                prefetch={false}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-white hover:text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200"
-              >
-                <TabletSmartphone className="h-4 w-4" />
-                Ir a vista de tablet
-              </Link>
+              {!esVistaTablet && (
+                <Link
+                  href="/cocina?vista=tablet"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  prefetch={false}
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-white hover:text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200"
+                >
+                  <TabletSmartphone className="h-4 w-4" />
+                  Ir a vista de tablet
+                </Link>
+              )}
             </div>
           </div>
         </header>

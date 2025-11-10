@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { AlarmClock, ChefHat, Timer, User, Sandwich, Tv } from 'lucide-react';
 import type { Pedido } from '@/types/database';
@@ -51,6 +52,9 @@ const formatFecha = (fecha?: string | null) => {
 };
 
 export default function PedidosEnEsperaPage() {
+  const searchParams = useSearchParams();
+  const vistaActual = searchParams.get('vista')?.toLowerCase();
+  const esVistaTv = vistaActual === 'tv';
   const [rawPedidos, setRawPedidos] = useState<Pedido[]>([]);
   const [displayedPedidos, setDisplayedPedidos] = useState<Pedido[]>([]);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
@@ -204,16 +208,18 @@ export default function PedidosEnEsperaPage() {
                   })}
                 </p>
               </div>
-              <Link
-                href="/cocina?vista=tv"
-                target="_blank"
-                rel="noopener noreferrer"
-                prefetch={false}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-white hover:text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200 sm:w-auto"
-              >
-                <Tv className="h-4 w-4" />
-                Ir a vista de TV
-              </Link>
+              {!esVistaTv && (
+                <Link
+                  href="/cocina?vista=tv"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  prefetch={false}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-white hover:text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200 sm:w-auto"
+                >
+                  <Tv className="h-4 w-4" />
+                  Ir a vista de TV
+                </Link>
+              )}
             </div>
           </div>
         </header>
