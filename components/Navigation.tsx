@@ -130,7 +130,7 @@ export default function Navigation() {
   }
 
   return (
-    <nav className="sticky top-0 z-40 border-b border-white/40 bg-white/70 shadow-[0_10px_40px_rgba(0,0,0,0.05)] backdrop-blur-xl transition-colors duration-300 dark:border-dark-border/60 dark:bg-dark-bg/70 supports-[backdrop-filter]:bg-white/40 supports-[backdrop-filter]:backdrop-blur-2xl dark:supports-[backdrop-filter]:bg-dark-bg/50">
+    <nav className="sticky top-0 z-40 border-b border-white/30 bg-white/55 shadow-[0_10px_40px_rgba(0,0,0,0.05)] backdrop-blur-2xl backdrop-saturate-150 transition-colors duration-300 dark:border-dark-border/50 dark:bg-dark-bg/60 supports-[backdrop-filter]:bg-white/25 dark:supports-[backdrop-filter]:bg-dark-bg/40">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-4 px-4">
         <Link
           href="/"
@@ -148,7 +148,7 @@ export default function Navigation() {
         </Link>
 
         <div className="hidden flex-1 items-center gap-4 lg:flex">
-          <div className="flex flex-1 flex-wrap items-center gap-1 rounded-2xl border border-white/50 bg-white/70 px-2 py-1 text-sm font-semibold text-primary-dark shadow-inner backdrop-blur dark:border-white/10 dark:bg-dark-card/70 dark:text-white/80">
+          <div className="flex flex-1 flex-wrap items-center gap-1 rounded-2xl border border-white/40 bg-white/45 px-2 py-1 text-sm font-semibold text-primary-dark shadow-inner backdrop-blur dark:border-white/10 dark:bg-dark-card/60 dark:text-white/80">
             {navLinks.map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}
@@ -165,7 +165,7 @@ export default function Navigation() {
             ))}
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-white/50 bg-white/80 px-4 py-2 text-primary-dark shadow-lg backdrop-blur dark:border-white/10 dark:bg-dark-card/70 dark:text-white">
+          <div className="flex items-center gap-3 rounded-2xl border border-white/35 bg-white/60 px-4 py-2 text-primary-dark shadow-lg backdrop-blur backdrop-saturate-150 dark:border-white/10 dark:bg-dark-card/60 dark:text-white">
             {sessionLabel && (
               <div className="leading-tight">
                 <p className="text-[10px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/50">Sesion</p>
@@ -193,13 +193,13 @@ export default function Navigation() {
 
         <div className="flex flex-1 items-center justify-end gap-2 lg:hidden">
           {sessionLabel && (
-            <span className="rounded-full border border-white/60 bg-white/80 px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm dark:border-white/10 dark:bg-dark-card/70 dark:text-white">
+            <span className="rounded-full border border-white/50 bg-white/60 px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm backdrop-blur dark:border-white/10 dark:bg-dark-card/60 dark:text-white">
               {displayName || roleLabel}
             </span>
           )}
           <button
             onClick={() => setIsMenuOpen((prev) => !prev)}
-            className="rounded-full border border-white/60 bg-white/80 p-2 text-primary-dark shadow-sm transition hover:shadow-md dark:border-white/10 dark:bg-dark-card/70 dark:text-white"
+            className="rounded-full border border-white/50 bg-white/60 p-2 text-primary-dark shadow-sm transition hover:shadow-md backdrop-blur dark:border-white/10 dark:bg-dark-card/60 dark:text-white"
           >
             {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -207,7 +207,7 @@ export default function Navigation() {
       </div>
 
       {isMenuOpen && (
-        <div className="border-t border-white/40 bg-white/80 px-4 pb-6 pt-4 text-primary-dark shadow-lg backdrop-blur dark:border-dark-border/60 dark:bg-dark-card/80 dark:text-white lg:hidden">
+        <div className="border-t border-white/30 bg-white/70 px-4 pb-6 pt-4 text-primary-dark shadow-lg backdrop-blur dark:border-dark-border/50 dark:bg-dark-card/70 dark:text-white lg:hidden">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-3">
             {navLinks.map(({ href, label, icon: Icon }) => (
               <Link
@@ -226,7 +226,7 @@ export default function Navigation() {
             ))}
 
             {sessionLabel && (
-              <div className="rounded-2xl border border-white/50 bg-white/90 p-4 text-primary-dark shadow-inner dark:border-white/10 dark:bg-dark-card/70 dark:text-white">
+              <div className="rounded-2xl border border-white/40 bg-white/75 p-4 text-primary-dark shadow-inner backdrop-blur dark:border-white/10 dark:bg-dark-card/60 dark:text-white">
                 <p className="text-[11px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/60">Sesion</p>
                 <p className="text-base font-semibold">{displayName || roleLabel}</p>
                 <div className="mt-3 flex items-center gap-2">

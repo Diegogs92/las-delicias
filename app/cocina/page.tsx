@@ -41,6 +41,10 @@ const obtenerNumeroPedido = (pedido: Pedido) => {
 };
 
 const READY_HIGHLIGHT_ANIMATION_MS = 1100;
+const READY_REMOVAL_ANIMATION_MS = 420;
+
+const haveSameOrder = (prev: Pedido[], next: Pedido[]) =>
+  prev.length === next.length && prev.every((pedido, index) => pedido.id === next[index]?.id);
 
 export default function CocinaPage() {
   const searchParams = useSearchParams();
@@ -52,7 +56,9 @@ export default function CocinaPage() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [highlightReadyIds, setHighlightReadyIds] = useState<Set<string>>(new Set());
+  const [removingReadyIds, setRemovingReadyIds] = useState<Set<string>>(new Set());
   const readyHighlightTimeout = useRef<NodeJS.Timeout | null>(null);
+  const readyRemovalTimeout = useRef<NodeJS.Timeout | null>(null);
 
   const fetchPedidos = useCallback(async (options?: { silent?: boolean }) => {
     try {
@@ -77,14 +83,42 @@ export default function CocinaPage() {
       );
 
       setEnPreparacion(enPrep);
+      const triggerHighlight = (ids: string[]) => {
+        setHighlightReadyIds(new Set(ids));
+        if (readyHighlightTimeout.current) clearTimeout(readyHighlightTimeout.current);
+        readyHighlightTimeout.current = setTimeout(
+          () => setHighlightReadyIds(new Set()),
+          READY_HIGHLIGHT_ANIMATION_MS
+        );
+      };
+
       setListos((prev) => {
         const prevIds = new Set(prev.map((p) => p.id));
-        const nuevos = listosParaEntrega.filter((pedido) => !prevIds.has(pedido.id)).map((p) => p.id);
-        if (nuevos.length > 0) {
-          setHighlightReadyIds(new Set(nuevos));
-          if (readyHighlightTimeout.current) clearTimeout(readyHighlightTimeout.current);
-          readyHighlightTimeout.current = setTimeout(() => setHighlightReadyIds(new Set()), READY_HIGHLIGHT_ANIMATION_MS);
+        const nextIds = new Set(listosParaEntrega.map((p) => p.id));
+        const removed = prev.filter((pedido) => !nextIds.has(pedido.id)).map((p) => p.id);
+        const added = listosParaEntrega.filter((pedido) => !prevIds.has(pedido.id)).map((p) => p.id);
+
+        if (removed.length > 0) {
+          setRemovingReadyIds(new Set(removed));
+          if (readyRemovalTimeout.current) clearTimeout(readyRemovalTimeout.current);
+          readyRemovalTimeout.current = setTimeout(() => {
+            setRemovingReadyIds(new Set());
+            setListos(listosParaEntrega);
+            if (added.length > 0) {
+              triggerHighlight(added);
+            }
+          }, READY_REMOVAL_ANIMATION_MS);
+          return prev;
         }
+
+        if (added.length > 0) {
+          triggerHighlight(added);
+        }
+
+        if (haveSameOrder(prev, listosParaEntrega)) {
+          return prev;
+        }
+
         return listosParaEntrega;
       });
     } catch (error) {
@@ -137,6 +171,7 @@ export default function CocinaPage() {
   useEffect(() => {
     return () => {
       if (readyHighlightTimeout.current) clearTimeout(readyHighlightTimeout.current);
+      if (readyRemovalTimeout.current) clearTimeout(readyRemovalTimeout.current);
     };
   }, []);
 
@@ -360,29 +395,34 @@ export default function CocinaPage() {
                   Aún no hay pedidos listos esperando retiro.
                 </p>
               ) : (
-                listos.map((pedido) => (
-                  <div
-                    key={pedido.id}
-                    className={`rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900 shadow-sm dark:border-emerald-900/40 dark:bg-emerald-900/20 ${
-                      highlightReadyIds.has(pedido.id) ? 'cocina-ready-highlight' : ''
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <p className="text-lg font-bold">
-                        {formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)}
+                listos.map((pedido) => {
+                  const isRemoving = removingReadyIds.has(pedido.id);
+                  const shouldHighlight = highlightReadyIds.has(pedido.id) && !isRemoving;
+
+                  return (
+                    <div
+                      key={pedido.id}
+                      className={`rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900 shadow-sm dark:border-emerald-900/40 dark:bg-emerald-900/20 ${
+                        shouldHighlight ? 'cocina-ready-highlight' : ''
+                      } ${isRemoving ? 'cocina-ready-leave' : ''}`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <p className="text-lg font-bold">
+                          {formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)}
+                        </p>
+                        <span className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700">
+                          {formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}
+                        </span>
+                      </div>
+                      <p className="text-base text-emerald-800/80">
+                        {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
                       </p>
-                      <span className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700">
-                        {formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}
-                      </span>
+                      <p className="text-sm text-emerald-800/70">
+                        {formatFechaBonita(pedido.fecha_retiro)} • {contarSandwiches(pedido)} sandwiches
+                      </p>
                     </div>
-                    <p className="text-base text-emerald-800/80">
-                      {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
-                    </p>
-                    <p className="text-sm text-emerald-800/70">
-                      {formatFechaBonita(pedido.fecha_retiro)} · {contarSandwiches(pedido)} sandwiches
-                    </p>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </aside>
@@ -410,8 +450,28 @@ export default function CocinaPage() {
         .cocina-ready-highlight {
           animation: cocina-ready-pulse 0.95s cubic-bezier(0.22, 0.61, 0.36, 1);
         }
+        @keyframes cocina-ready-leave {
+          0% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0px);
+          }
+          30% {
+            opacity: 0.85;
+            transform: translateY(-4px) scale(0.995);
+          }
+          100% {
+            opacity: 0;
+            transform: translateY(18px) scale(0.92);
+            filter: blur(6px);
+          }
+        }
+        .cocina-ready-leave {
+          animation: cocina-ready-leave 0.42s cubic-bezier(0.2, 0.75, 0.4, 1) forwards;
+        }
         @media (prefers-reduced-motion: reduce) {
-          .cocina-ready-highlight {
+          .cocina-ready-highlight,
+          .cocina-ready-leave {
             animation: none !important;
           }
         }

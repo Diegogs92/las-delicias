@@ -289,7 +289,7 @@ export default function PedidosPage() {
       },
       {
         key: 'manana',
-        label: 'Manana',
+        label: 'Mañana',
         action: applyTomorrowFilter,
         className: 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-200',
       },
