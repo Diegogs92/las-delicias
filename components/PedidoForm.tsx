@@ -1351,7 +1351,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               <label className="label-field">Fecha</label>
               <DatePicker
                 selected={fechaRetiroDate}
-                onChange={(date) => handleFechaRetiroChange(date)}
+                onChange={(date) => {
+                  const normalized = Array.isArray(date) ? date[0] ?? null : date;
+                  handleFechaRetiroChange(normalized);
+                }}
                 minDate={fechaRetiroMinimaDate ?? undefined}
                 filterDate={(date) => esFechaDisponible(date)}
                 locale="es"
