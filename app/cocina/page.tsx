@@ -193,11 +193,11 @@ export default function CocinaPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="rounded-2xl border border-primary/20 bg-white/90 px-4 py-3 text-center dark:border-dark-border dark:bg-dark-hover">
                   <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                    En preparaciÛn
+                    En preparaci√≥n
                   </p>
                   <p className="text-3xl font-black text-primary-dark">{resumen.totalPrep}</p>
                   <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                    {resumen.sandwichesPrep.toLocaleString('es-AR')} s·ndwiches
+                    {resumen.sandwichesPrep.toLocaleString('es-AR')} s√°ndwiches
                   </p>
                 </div>
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center dark:border-emerald-900/40 dark:bg-emerald-900/20">
@@ -206,7 +206,7 @@ export default function CocinaPage() {
                   </p>
                   <p className="text-3xl font-black text-emerald-600">{resumen.totalListos}</p>
                   <p className="text-xs text-emerald-700">
-                    {resumen.sandwichesListos.toLocaleString('es-AR')} s·ndwiches
+                    {resumen.sandwichesListos.toLocaleString('es-AR')} s√°ndwiches
                   </p>
                 </div>
               </div>
