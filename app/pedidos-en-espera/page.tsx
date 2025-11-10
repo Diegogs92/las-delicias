@@ -10,6 +10,7 @@ import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { subscribeListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
+import { useOrderSounds } from '@/hooks/useOrderSounds';
 
 const STATUS_COLORS = [
   { max: 10, label: '0-10 min', className: 'bg-emerald-500', text: 'text-emerald-100' },
@@ -65,6 +66,9 @@ export default function PedidosEnEsperaPage() {
   const [now, setNow] = useState(() => new Date());
   const removalTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const { playEnterSound, playExitSound } = useOrderSounds();
+  const waitlistSnapshotRef = useRef<Set<string>>(new Set());
+  const waitlistSnapshotHydrated = useRef(false);
 
   const fetchPedidos = useCallback(async () => {
     try {
@@ -81,6 +85,23 @@ export default function PedidosEnEsperaPage() {
       }
 
       const next = (data as Pedido[]) ?? [];
+      const nextIds = new Set(next.map((pedido) => pedido.id));
+      const prevIds = waitlistSnapshotRef.current;
+      const entered = [...nextIds].filter((id) => !prevIds.has(id));
+      const exited = [...prevIds].filter((id) => !nextIds.has(id));
+
+      if (waitlistSnapshotHydrated.current) {
+        if (entered.length > 0) {
+          playEnterSound();
+        }
+        if (exited.length > 0) {
+          playExitSound();
+        }
+      } else {
+        waitlistSnapshotHydrated.current = true;
+      }
+
+      waitlistSnapshotRef.current = nextIds;
       setRawPedidos(next);
       setDisplayedPedidos((prev) => {
         if (prev.length === 0) {
@@ -112,7 +133,7 @@ export default function PedidosEnEsperaPage() {
     } catch (error) {
       console.error('Error general pedidos en espera:', error);
     }
-  }, []);
+  }, [playEnterSound, playExitSound]);
 
   useEffect(() => {
     void fetchPedidos();
