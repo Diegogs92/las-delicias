@@ -210,7 +210,7 @@ export default function PedidosEnEsperaPage() {
               </div>
               {!esVistaTv && (
                 <Link
-                  href="/cocina?vista=tv"
+                  href="/pedidos-en-espera?vista=tv"
                   target="_blank"
                   rel="noopener noreferrer"
                   prefetch={false}
