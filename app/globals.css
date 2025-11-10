@@ -1,3 +1,5 @@
+@import 'react-datepicker/dist/react-datepicker.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -88,4 +90,56 @@ input[type="number"] {
 
 .animate-fade-in {
   animation: fadeInUp 0.45s ease-out forwards;
+}
+
+.react-datepicker {
+  border: 1px solid rgba(120, 88, 33, 0.3);
+  border-radius: 1rem;
+  font-family: inherit;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+
+.react-datepicker__header {
+  background-color: #fbfafa;
+  border-bottom: 1px solid rgba(120, 88, 33, 0.25);
+  padding: 1rem 0.5rem;
+}
+
+.dark .react-datepicker {
+  background-color: #1a1714;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5efe7;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+}
+
+.dark .react-datepicker__header {
+  background-color: #14110f;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.react-datepicker__day,
+.react-datepicker__day-name {
+  width: 2.3rem;
+  line-height: 2.3rem;
+  margin: 0.15rem;
+}
+
+.react-datepicker__day--disabled {
+  color: rgba(120, 88, 33, 0.35) !important;
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+  background-color: #f5a603 !important;
+  color: #1a1714 !important;
+}
+
+.dark .react-datepicker__day--disabled {
+  color: rgba(245, 239, 231, 0.25) !important;
+}
+
+.dark .react-datepicker__day--selected,
+.dark .react-datepicker__day--keyboard-selected {
+  background-color: #f5a603 !important;
+  color: #0f0d0a !important;
 }

@@ -3,6 +3,8 @@
 import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle, Plus, Trash2, X } from 'lucide-react';
+import DatePicker, { registerLocale } from 'react-datepicker';
+import es from 'date-fns/locale/es';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency, toTitleCase } from '@/lib/format';
@@ -17,6 +19,8 @@ import {
 } from '@/lib/pedidos/turnos';
 import { formatFechaCortaEs, getCapacidadPorFecha } from '@/lib/capacidad';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
+
+registerLocale('es', es);
 
 interface PedidoFormProps {
   pedido?: Pedido | null;
@@ -47,8 +51,7 @@ const FECHAS_RETIRO_ESPECIALES_2025 = ['2025-12-23', '2025-12-24', '2025-12-30',
 const FECHA_RETIRO_LIBRE_DESDE = '2026-01-01';
 const FECHA_RETIRO_MINIMA_ABSOLUTA = FECHAS_RETIRO_ESPECIALES_2025[0];
 const FECHAS_RETIRO_ESPECIALES_SET = new Set<string>(FECHAS_RETIRO_ESPECIALES_2025);
-const FECHAS_PERMITIDAS_DESCRIPCION =
-  'Solo se puede retirar el 23/12, 24/12, 30/12 y 31/12 de 2025, o cualquier dia a partir del 01/01/2026.';
+const MENSAJE_FECHA_NO_DISPONIBLE = 'La fecha seleccionada no está disponible para retiros.';
 
 const esFechaRetiroPermitida = (fecha?: string | null) => {
   if (!fecha) return false;
@@ -68,6 +71,20 @@ const obtenerProximaFechaPermitida = (fechaReferencia?: string | null) => {
     }
   }
   return FECHA_RETIRO_LIBRE_DESDE;
+};
+
+const toDateFromInputValue = (value?: string | null) => {
+  if (!value) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  if ([year, month, day].some((num) => Number.isNaN(num))) return null;
+  return new Date(year, month - 1, day);
+};
+
+const formatDateToISO = (date: Date) => {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+  return `${year}-${month}-${day}`;
 };
 
 const crearSandwichVacio = (): SandwichInput => ({
@@ -190,6 +207,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         : FECHA_RETIRO_MINIMA_ABSOLUTA;
     return obtenerProximaFechaPermitida(base);
   }, [fechaPagoSena]);
+  const fechaRetiroMinimaDate = useMemo(
+    () => toDateFromInputValue(fechaRetiroMinima),
+    [fechaRetiroMinima]
+  );
 
   const precioTotal = useMemo(
     () =>
@@ -219,31 +240,37 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     ? nuevoClienteTelefono.trim() || 'Sin teléfono'
     : clienteSeleccionado?.telefono?.trim() || 'Sin teléfono';
   const fechaRetiroFormateada = useMemo(() => {
-    if (!fechaRetiro) return 'Sin fecha';
-    const date = new Date(`${fechaRetiro}T00:00:00`);
-    return Number.isNaN(date.getTime()) ? fechaRetiro : date.toLocaleDateString('es-AR');
+    const date = toDateFromInputValue(fechaRetiro);
+    if (!date) return 'Sin fecha';
+    return date.toLocaleDateString('es-AR');
   }, [fechaRetiro]);
   const horaRetiroFormateada = useMemo(
     () => formatHoraRetiroDisplay(horaRetiro),
     [horaRetiro]
   );
+  const fechaRetiroDate = useMemo(() => toDateFromInputValue(fechaRetiro), [fechaRetiro]);
+  const esFechaDisponible = useCallback(
+    (date: Date) => esFechaRetiroPermitida(formatDateToISO(date)),
+    []
+  );
 
   const handleFechaRetiroChange = useCallback(
-    (value: string) => {
-      if (!value) {
+    (date: Date | null) => {
+      if (!date) {
         setFechaRetiro('');
         setHoraRetiro('');
         return;
       }
 
-      if (!esFechaRetiroPermitida(value)) {
+      const normalized = formatDateToISO(date);
+      if (!esFechaRetiroPermitida(normalized)) {
         setFechaRetiro('');
         setHoraRetiro('');
-        showToast(FECHAS_PERMITIDAS_DESCRIPCION, 'info');
+        showToast(MENSAJE_FECHA_NO_DISPONIBLE, 'info');
         return;
       }
 
-      setFechaRetiro(value);
+      setFechaRetiro(normalized);
       setHoraRetiro('');
     },
     [showToast]
@@ -1268,7 +1295,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         <div className="card space-y-4">
           <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Pago de seña</h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="label-field">Monto de seña</label>
               <input
@@ -1297,20 +1324,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 required
               />
             </div>
-            <div>
-              <label className="label-field">Fecha de seña</label>
-              <input
-                type="date"
-                value={fechaPagoSena}
-                className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
-                disabled
-                readOnly
-              />
-              <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
-                Se completa automáticamente al crear el pedido.
-              </p>
-            </div>
-            <div>
+<div>
               <label className="label-field">Medio de pago</label>
               <select
                 value={medioPagoSena}
@@ -1335,17 +1349,20 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="label-field">Fecha</label>
-                <input
-                  type="date"
-                  value={fechaRetiro}
-                  min={fechaRetiroMinima || undefined}
-                  onChange={(event) => handleFechaRetiroChange(event.target.value)}
-                  className="input-field"
-                  required
-                />
-                <p className="mt-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                  {FECHAS_PERMITIDAS_DESCRIPCION}
-                </p>
+              <DatePicker
+                selected={fechaRetiroDate}
+                onChange={(date) => handleFechaRetiroChange(date)}
+                minDate={fechaRetiroMinimaDate ?? undefined}
+                filterDate={(date) => esFechaDisponible(date)}
+                locale="es"
+                dateFormat="dd/MM/yyyy"
+                placeholderText="dd/mm/aaaa"
+                calendarStartDay={1}
+                className="input-field cursor-pointer"
+                onChangeRaw={(event) => event.preventDefault()}
+                shouldCloseOnSelect
+                required
+              />
             </div>
             <div>
               <label className="label-field">Turno</label>
