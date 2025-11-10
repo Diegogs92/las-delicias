@@ -287,24 +287,22 @@ export default function CocinaPage() {
                         <p className="text-[11px] uppercase tracking-[0.4em] text-primary-dark/60 transition group-hover:text-emerald-700 dark:text-dark-text-secondary dark:group-hover:text-emerald-300">
                           Pedido
                         </p>
-                        <h3
-                          className={`${numeroSizeClass} font-black leading-none transition group-hover:text-emerald-700 dark:group-hover:text-emerald-200`}
-                        >
-                          {numeroPedido}
-                        </h3>
+                        <div className="relative flex w-full flex-1 items-center justify-center">
+                          <h3
+                            className={`${numeroSizeClass} font-black leading-none transition duration-200 group-hover:opacity-0 group-focus-within:opacity-0`}
+                          >
+                            {numeroPedido}
+                          </h3>
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-700 opacity-0 shadow-lg transition duration-200 group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100 dark:from-emerald-900/40 dark:to-emerald-800/30 dark:text-emerald-200">
+                              <Check className="h-10 w-10 md:h-12 md:w-12" />
+                              <span className="sr-only">
+                                Marcar pedido {numeroPedido} como listo para entregar
+                              </span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        aria-label={`Marcar pedido ${numeroPedido} como listo para entregar`}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          handleCardAction();
-                        }}
-                        disabled={estaActualizando}
-                        className="pointer-events-none absolute bottom-4 right-4 flex h-12 w-12 items-center justify-center rounded-full border border-emerald-400 bg-white text-emerald-600 opacity-0 shadow-lg transition focus-visible:pointer-events-auto group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-700 dark:bg-dark-card dark:text-emerald-200"
-                      >
-                        <Check className="h-6 w-6" />
-                      </button>
                       {estaActualizando && (
                         <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-white/70 text-sm font-semibold text-primary-dark backdrop-blur dark:bg-dark-card/70 dark:text-white">
                           Procesando...
