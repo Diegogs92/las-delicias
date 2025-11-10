@@ -56,7 +56,7 @@ export default function CocinaPage() {
       const { data, error } = await supabase
         .from('pedidos')
         .select('*, cliente:clientes(apellido_nombre), sandwiches(*)')
-        .in('estado_pedido', ['En preparación', 'Listo para entregar'])
+        .in('estado_pedido', ['En preparaciÃÂ³n', 'Listo para entregar'])
         .order('fecha_retiro', { ascending: true })
         .order('hora_retiro', { ascending: true });
 
@@ -103,7 +103,7 @@ export default function CocinaPage() {
     const shouldRefetch = (payload: { new: Pedido | null; old: Pedido | null }) => {
       const nuevo = payload.new;
       const anterior = payload.old;
-      const estadosSeguidos = new Set(['En preparación', 'Listo para entregar']);
+      const estadosSeguidos = new Set(['En preparaciÃÂ³n', 'Listo para entregar']);
       return (
         (nuevo && estadosSeguidos.has(nuevo.estado_pedido)) ||
         (anterior && estadosSeguidos.has(anterior.estado_pedido))
@@ -138,7 +138,7 @@ export default function CocinaPage() {
     async (pedido: Pedido) => {
       const estadoActual = normalizeEstado(pedido.estado_pedido);
       if (estadoActual !== 'en preparacion') {
-        showToast('Sólo podés marcar como listo un pedido en preparación.', 'info');
+        showToast('SÃÂ³lo podÃÂ©s marcar como listo un pedido en preparaciÃÂ³n.', 'info');
         return;
       }
 
@@ -152,7 +152,7 @@ export default function CocinaPage() {
         if (error) throw error;
 
         const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`);
-        showToast(`Pedido ${codigoPedido} pasó a listo para entregar.`, 'success');
+        showToast(`Pedido ${codigoPedido} pasÃÂ³ a listo para entregar.`, 'success');
         emitListaEsperaRefresh();
         await fetchPedidos({ silent: true });
       } catch (error) {
@@ -183,21 +183,21 @@ export default function CocinaPage() {
                 Cocina
               </p>
               <h1 className="text-4xl font-extrabold tracking-tight text-primary-dark dark:text-white">
-                Control de preparación
+                Control de preparaciÃÂ³n
               </h1>
               <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
-                Gestioná los pedidos que están entrando y saliendo de cocina en tiempo real.
+                GestionÃÂ¡ los pedidos que estÃÂ¡n entrando y saliendo de cocina en tiempo real.
               </p>
             </div>
             <div className="flex w-full flex-col gap-4 md:w-auto md:items-end">
               <div className="grid grid-cols-2 gap-4">
                 <div className="rounded-2xl border border-primary/20 bg-white/90 px-4 py-3 text-center dark:border-dark-border dark:bg-dark-hover">
                   <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                    En preparaci�n
+                    En preparaciÃ³n
                   </p>
                   <p className="text-3xl font-black text-primary-dark">{resumen.totalPrep}</p>
                   <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                    {resumen.sandwichesPrep.toLocaleString('es-AR')} s�ndwiches
+                    {resumen.sandwichesPrep.toLocaleString('es-AR')} sÃ¡ndwiches
                   </p>
                 </div>
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center dark:border-emerald-900/40 dark:bg-emerald-900/20">
@@ -206,7 +206,7 @@ export default function CocinaPage() {
                   </p>
                   <p className="text-3xl font-black text-emerald-600">{resumen.totalListos}</p>
                   <p className="text-xs text-emerald-700">
-                    {resumen.sandwichesListos.toLocaleString('es-AR')} s�ndwiches
+                    {resumen.sandwichesListos.toLocaleString('es-AR')} sÃ¡ndwiches
                   </p>
                 </div>
               </div>
@@ -230,9 +230,9 @@ export default function CocinaPage() {
               <div className="flex items-center gap-3">
                 <ChefHat className="h-6 w-6 text-primary" />
                 <div>
-                  <h2 className="text-2xl md:text-3xl font-extrabold text-primary-dark dark:text-white">En preparación</h2>
+                  <h2 className="text-2xl md:text-3xl font-extrabold text-primary-dark dark:text-white">En preparaciÃÂ³n</h2>
                   <p className="text-base text-primary-dark/70 dark:text-dark-text-secondary">
-                    Presioná el botón cuando el pedido salga de cocina.
+                    PresionÃÂ¡ el botÃÂ³n cuando el pedido salga de cocina.
                   </p>
                 </div>
               </div>
@@ -249,10 +249,10 @@ export default function CocinaPage() {
               <div className="rounded-3xl bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
                 <ChefHat className="mx-auto h-16 w-16 text-primary/70 dark:text-dark-accent" />
                 <h3 className="mt-4 text-2xl font-bold text-primary-dark dark:text-white">
-                  No hay pedidos en preparación
+                  No hay pedidos en preparaciÃÂ³n
                 </h3>
                 <p className="mt-2 text-primary-dark/60 dark:text-dark-text-secondary">
-                  Los pedidos aparecerán aquí apenas entren a cocina.
+                  Los pedidos aparecerÃÂ¡n aquÃÂ­ apenas entren a cocina.
                 </p>
               </div>
             ) : (
@@ -349,7 +349,7 @@ export default function CocinaPage() {
             <div className="mt-4 space-y-3">
               {listos.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-emerald-300 px-4 py-6 text-center text-sm text-emerald-700 dark:text-emerald-200">
-                  Aún no hay pedidos listos esperando retiro.
+                  AÃÂºn no hay pedidos listos esperando retiro.
                 </p>
               ) : (
                 listos.map((pedido) => (
@@ -371,7 +371,7 @@ export default function CocinaPage() {
                       {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
                     </p>
                     <p className="text-sm text-emerald-800/70">
-                      {formatFechaBonita(pedido.fecha_retiro)} · {contarSandwiches(pedido)} sandwiches
+                      {formatFechaBonita(pedido.fecha_retiro)} ÃÂ· {contarSandwiches(pedido)} sandwiches
                     </p>
                   </div>
                 ))

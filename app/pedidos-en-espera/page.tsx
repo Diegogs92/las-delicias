@@ -189,7 +189,7 @@ export default function PedidosEnEsperaPage() {
                 Pedidos en espera
               </h1>
               <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary mt-1">
-                Órdenes pendientes: {rawPedidos.length}
+                Ãârdenes pendientes: {rawPedidos.length}
               </p>
             </div>
             <div className="flex w-full flex-col gap-3 text-right sm:w-auto sm:items-end">
@@ -230,7 +230,7 @@ export default function PedidosEnEsperaPage() {
             </div>
             <div className="flex items-center gap-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
               <Timer className="h-4 w-4" />
-              El color indica cuántos minutos lleva esperando cada pedido.
+              El color indica cuÃÂ¡ntos minutos lleva esperando cada pedido.
             </div>
           </div>
         </section>
@@ -242,7 +242,7 @@ export default function PedidosEnEsperaPage() {
               No hay pedidos en lista de espera
             </h2>
             <p className="mt-2 text-primary-dark/70 dark:text-dark-text-secondary">
-              Cuando llegue un cliente antes de que su pedido esté listo, aparecerá aquí.
+              Cuando llegue un cliente antes de que su pedido estÃÂ© listo, aparecerÃÂ¡ aquÃÂ­.
             </p>
           </div>
         ) : (
@@ -293,7 +293,7 @@ export default function PedidosEnEsperaPage() {
                     </div>
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                        Total sándwiches
+                        Total sÃÂ¡ndwiches
                       </p>
                       <p className="text-4xl font-black leading-tight">{totalSandwiches.toLocaleString('es-AR')}</p>
                     </div>
@@ -306,7 +306,7 @@ export default function PedidosEnEsperaPage() {
                       >
                         <span>
                           {item.variedad}
-                          {item.tipo_pan ? ` · ${item.tipo_pan}` : ''}
+                          {item.tipo_pan ? ` ÃÂ· ${item.tipo_pan}` : ''}
                         </span>
                         <span className="text-primary">
                           x{item.cantidad}

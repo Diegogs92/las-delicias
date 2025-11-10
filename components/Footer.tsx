@@ -20,7 +20,7 @@ export default function Footer() {
       <div className="container mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-2 text-xs sm:flex-row sm:gap-3 sm:px-6 sm:py-2.5 lg:px-8">
         <div className="flex flex-col items-center gap-2 text-base font-semibold sm:flex-row">
           <p className="text-white">
-            Creado con <span aria-label="Corazón" role="img">❤️</span> por DGS Solutions
+            Creado con <span aria-label="CorazÃ³n" role="img">â¤ï¸</span> por DGS Solutions
           </p>
         </div>
 
