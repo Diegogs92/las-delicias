@@ -43,6 +43,33 @@ const OPCIONES_CANTIDAD = Array.from(
   (_, index) => MIN_CANTIDAD + index * STEP_CANTIDAD
 );
 
+const FECHAS_RETIRO_ESPECIALES_2025 = ['2025-12-23', '2025-12-24', '2025-12-30', '2025-12-31'] as const;
+const FECHA_RETIRO_LIBRE_DESDE = '2026-01-01';
+const FECHA_RETIRO_MINIMA_ABSOLUTA = FECHAS_RETIRO_ESPECIALES_2025[0];
+const FECHAS_RETIRO_ESPECIALES_SET = new Set(FECHAS_RETIRO_ESPECIALES_2025);
+const FECHAS_PERMITIDAS_DESCRIPCION =
+  'Solo se puede retirar el 23/12, 24/12, 30/12 y 31/12 de 2025, o cualquier dia a partir del 01/01/2026.';
+
+const esFechaRetiroPermitida = (fecha?: string | null) => {
+  if (!fecha) return false;
+  return fecha >= FECHA_RETIRO_LIBRE_DESDE || FECHAS_RETIRO_ESPECIALES_SET.has(fecha);
+};
+
+const obtenerProximaFechaPermitida = (fechaReferencia?: string | null) => {
+  if (!fechaReferencia) {
+    return FECHA_RETIRO_MINIMA_ABSOLUTA;
+  }
+  if (fechaReferencia >= FECHA_RETIRO_LIBRE_DESDE) {
+    return fechaReferencia;
+  }
+  for (const fecha of FECHAS_RETIRO_ESPECIALES_2025) {
+    if (fecha >= fechaReferencia) {
+      return fecha;
+    }
+  }
+  return FECHA_RETIRO_LIBRE_DESDE;
+};
+
 const crearSandwichVacio = (): SandwichInput => ({
   id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
   variedad: '',
@@ -157,10 +184,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const horariosDisponibles = useMemo(() => generarHorariosPermitidos(), []);
   const fechaRetiroMinima = useMemo(() => {
     const fechaMinimaPorSena = sumarDias(fechaPagoSena, 1);
-    const fechaMinimaAbsoluta = '2025-12-23';
-    
-    // Retornar la fecha mayor entre la fecha mínima por seña y el 23/12/2025
-    return fechaMinimaPorSena > fechaMinimaAbsoluta ? fechaMinimaPorSena : fechaMinimaAbsoluta;
+    const base =
+      fechaMinimaPorSena && fechaMinimaPorSena > FECHA_RETIRO_MINIMA_ABSOLUTA
+        ? fechaMinimaPorSena
+        : FECHA_RETIRO_MINIMA_ABSOLUTA;
+    return obtenerProximaFechaPermitida(base);
   }, [fechaPagoSena]);
 
   const precioTotal = useMemo(
@@ -198,6 +226,27 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const horaRetiroFormateada = useMemo(
     () => formatHoraRetiroDisplay(horaRetiro),
     [horaRetiro]
+  );
+
+  const handleFechaRetiroChange = useCallback(
+    (value: string) => {
+      if (!value) {
+        setFechaRetiro('');
+        setHoraRetiro('');
+        return;
+      }
+
+      if (!esFechaRetiroPermitida(value)) {
+        setFechaRetiro('');
+        setHoraRetiro('');
+        showToast(FECHAS_PERMITIDAS_DESCRIPCION, 'info');
+        return;
+      }
+
+      setFechaRetiro(value);
+      setHoraRetiro('');
+    },
+    [showToast]
   );
   const resumenSandwiches = useMemo(
     () =>
@@ -1290,13 +1339,13 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                   type="date"
                   value={fechaRetiro}
                   min={fechaRetiroMinima || undefined}
-                  onChange={(event) => {
-                    setFechaRetiro(event.target.value);
-                    setHoraRetiro('');
-                  }}
+                  onChange={(event) => handleFechaRetiroChange(event.target.value)}
                   className="input-field"
                   required
                 />
+                <p className="mt-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                  {FECHAS_PERMITIDAS_DESCRIPCION}
+                </p>
             </div>
             <div>
               <label className="label-field">Turno</label>

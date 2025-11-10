@@ -11,7 +11,6 @@ import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado, stripLeadingZeros, formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
-import { useOrderSounds } from '@/hooks/useOrderSounds';
 
 const formatFechaBonita = (fecha?: string | null) => {
   if (!fecha) return 'Sin fecha';
@@ -60,9 +59,6 @@ export default function CocinaPage() {
   const [removingReadyIds, setRemovingReadyIds] = useState<Set<string>>(new Set());
   const readyHighlightTimeout = useRef<NodeJS.Timeout | null>(null);
   const readyRemovalTimeout = useRef<NodeJS.Timeout | null>(null);
-  const { playEnterSound, playExitSound } = useOrderSounds();
-  const kitchenPresenceSnapshot = useRef<Set<string>>(new Set());
-  const kitchenSnapshotHydrated = useRef(false);
 
   const fetchPedidos = useCallback(async (options?: { silent?: boolean }) => {
     try {
@@ -85,24 +81,6 @@ export default function CocinaPage() {
       const listosParaEntrega = registros.filter(
         (pedido) => normalizeEstado(pedido.estado_pedido) === 'listo para entregar'
       );
-
-      const nextKitchenIds = new Set([...enPrep, ...listosParaEntrega].map((pedido) => pedido.id));
-      const prevKitchenIds = kitchenPresenceSnapshot.current;
-      const enteredKitchen = [...nextKitchenIds].filter((id) => !prevKitchenIds.has(id));
-      const exitedKitchen = [...prevKitchenIds].filter((id) => !nextKitchenIds.has(id));
-
-      if (kitchenSnapshotHydrated.current) {
-        if (enteredKitchen.length > 0) {
-          playEnterSound();
-        }
-        if (exitedKitchen.length > 0) {
-          playExitSound();
-        }
-      } else {
-        kitchenSnapshotHydrated.current = true;
-      }
-
-      kitchenPresenceSnapshot.current = nextKitchenIds;
 
       setEnPreparacion(enPrep);
       const triggerHighlight = (ids: string[]) => {
@@ -151,7 +129,7 @@ export default function CocinaPage() {
         setLoading(false);
       }
     }
-  }, [playEnterSound, playExitSound, showToast]);
+  }, [showToast]);
 
   useEffect(() => {
     void fetchPedidos();

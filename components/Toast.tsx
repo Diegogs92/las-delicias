@@ -42,22 +42,25 @@ export default function Toast({ message, type, onClose, duration = 4000 }: Toast
     switch (type) {
       case 'success':
         return {
-          container: 'bg-green-50 border-green-200 text-green-900 dark:bg-green-900/30 dark:border-green-700 dark:text-green-100',
-          badge: 'bg-green-100 text-green-600 dark:bg-green-700/50 dark:text-green-100',
-          button: 'bg-green-600 hover:bg-green-700 text-white',
+          container:
+            'bg-green-50 border-green-200 text-green-900 dark:bg-green-950 dark:border-green-600 dark:text-green-50',
+          badge: 'bg-green-100 text-green-600 dark:bg-green-800 dark:text-green-50',
+          button: 'bg-green-600 hover:bg-green-700 text-white dark:bg-green-500 dark:hover:bg-green-400',
         };
       case 'error':
         return {
-          container: 'bg-red-50 border-red-200 text-red-900 dark:bg-red-900/30 dark:border-red-700 dark:text-red-100',
-          badge: 'bg-red-100 text-red-600 dark:bg-red-700/50 dark:text-red-100',
-          button: 'bg-red-600 hover:bg-red-700 text-white',
+          container:
+            'bg-red-50 border-red-200 text-red-900 dark:bg-red-950 dark:border-red-600 dark:text-red-50',
+          badge: 'bg-red-100 text-red-600 dark:bg-red-800 dark:text-red-50',
+          button: 'bg-red-600 hover:bg-red-700 text-white dark:bg-red-500 dark:hover:bg-red-400',
         };
       case 'info':
       default:
         return {
-          container: 'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-900/30 dark:border-blue-700 dark:text-blue-100',
-          badge: 'bg-blue-100 text-blue-600 dark:bg-blue-700/50 dark:text-blue-100',
-          button: 'bg-blue-600 hover:bg-blue-700 text-white',
+          container:
+            'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-950 dark:border-blue-600 dark:text-blue-50',
+          badge: 'bg-blue-100 text-blue-600 dark:bg-blue-800 dark:text-blue-50',
+          button: 'bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-500 dark:hover:bg-blue-400',
         };
     }
   };
