@@ -1,10 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
-import { ChefHat, Check, CheckCircle } from 'lucide-react';
+import { ChefHat, Check, CheckCircle, TabletSmartphone } from 'lucide-react';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado, stripLeadingZeros, formatCodigoDisplay } from '@/lib/pedidos/utils';
@@ -188,25 +189,37 @@ export default function CocinaPage() {
                 Gestioná los pedidos que están entrando y saliendo de cocina en tiempo real.
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-primary/20 bg-white/90 px-4 py-3 text-center dark:border-dark-border dark:bg-dark-hover">
-                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  En preparación
-                </p>
-                <p className="text-3xl font-black text-primary-dark">{resumen.totalPrep}</p>
-                <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                  {resumen.sandwichesPrep.toLocaleString('es-AR')} sándwiches
-                </p>
+            <div className="flex w-full flex-col gap-4 md:w-auto md:items-end">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="rounded-2xl border border-primary/20 bg-white/90 px-4 py-3 text-center dark:border-dark-border dark:bg-dark-hover">
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    En preparaci�n
+                  </p>
+                  <p className="text-3xl font-black text-primary-dark">{resumen.totalPrep}</p>
+                  <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                    {resumen.sandwichesPrep.toLocaleString('es-AR')} s�ndwiches
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center dark:border-emerald-900/40 dark:bg-emerald-900/20">
+                  <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">
+                    Listos para entregar
+                  </p>
+                  <p className="text-3xl font-black text-emerald-600">{resumen.totalListos}</p>
+                  <p className="text-xs text-emerald-700">
+                    {resumen.sandwichesListos.toLocaleString('es-AR')} s�ndwiches
+                  </p>
+                </div>
               </div>
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center dark:border-emerald-900/40 dark:bg-emerald-900/20">
-                <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">
-                  Listos para entregar
-                </p>
-                <p className="text-3xl font-black text-emerald-600">{resumen.totalListos}</p>
-                <p className="text-xs text-emerald-700">
-                  {resumen.sandwichesListos.toLocaleString('es-AR')} sándwiches
-                </p>
-              </div>
+              <Link
+                href="/cocina?vista=tablet"
+                target="_blank"
+                rel="noopener noreferrer"
+                prefetch={false}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-white hover:text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200"
+              >
+                <TabletSmartphone className="h-4 w-4" />
+                Ir a vista de tablet
+              </Link>
             </div>
           </div>
         </header>

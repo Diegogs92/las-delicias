@@ -2,11 +2,19 @@
 
 import Link from 'next/link';
 import { Mail, MessageCircle } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 
 export const CONTACT_EMAIL = 'dgarciasantillan@gmail.com';
 export const WHATSAPP_NUMBER = '543815151163';
+const VISTAS_SIN_CHROME = new Set(['tablet', 'tv']);
 
 export default function Footer() {
+  const searchParams = useSearchParams();
+  const vistaActual = searchParams.get('vista')?.toLowerCase();
+  if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) {
+    return null;
+  }
+
   return (
     <footer className="mt-10 border-t border-primary/10 bg-primary/85 text-white dark:border-dark-border/50 dark:bg-dark-card/90">
       <div className="container mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-2 text-xs sm:flex-row sm:gap-3 sm:px-6 sm:py-2.5 lg:px-8">

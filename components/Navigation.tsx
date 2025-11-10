@@ -2,20 +2,29 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Home, Package, Users, Sun, Moon, Menu, X, PlusCircle, UserCheck, LogOut, Clock8, ChefHat } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useState } from 'react';
 
+const VISTAS_SIN_CHROME = new Set(['tablet', 'tv']);
+
 export default function Navigation() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { isDark, toggleTheme } = useTheme();
   const { isAdmin, role, logout, userName } = useAuth();
   const roleLabel = role === 'admin' ? 'Administrador' : role === 'user' ? 'Empleado' : null;
   const displayName = userName || roleLabel;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const vistaActual = searchParams.get('vista')?.toLowerCase();
+  const hideChrome = vistaActual ? VISTAS_SIN_CHROME.has(vistaActual) : false;
+
+  if (hideChrome) {
+    return null;
+  }
 
   const isActive = (path: string) => pathname === path;
   const closeMenu = () => setIsMenuOpen(false);

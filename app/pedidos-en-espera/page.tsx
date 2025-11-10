@@ -1,8 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { AlarmClock, ChefHat, Timer, User, Sandwich } from 'lucide-react';
+import { AlarmClock, ChefHat, Timer, User, Sandwich, Tv } from 'lucide-react';
 import type { Pedido } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
@@ -191,16 +192,28 @@ export default function PedidosEnEsperaPage() {
                 Órdenes pendientes: {rawPedidos.length}
               </p>
             </div>
-            <div className="flex flex-col items-end gap-2 text-right">
-              <p className="text-3xl font-bold">{nowString}</p>
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                {new Date().toLocaleDateString('es-AR', {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })}
-              </p>
+            <div className="flex w-full flex-col gap-3 text-right sm:w-auto sm:items-end">
+              <div className="flex flex-col items-end gap-2 text-right">
+                <p className="text-3xl font-bold">{nowString}</p>
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                  {new Date().toLocaleDateString('es-AR', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </p>
+              </div>
+              <Link
+                href="/cocina?vista=tv"
+                target="_blank"
+                rel="noopener noreferrer"
+                prefetch={false}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-white hover:text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200 sm:w-auto"
+              >
+                <Tv className="h-4 w-4" />
+                Ir a vista de TV
+              </Link>
             </div>
           </div>
         </header>
