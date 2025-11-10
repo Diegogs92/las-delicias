@@ -1261,19 +1261,18 @@ export default function PedidosPage() {
                     0,
                     Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)
                   );
+                  const saldoPagado = Boolean(pedido.saldo_restante_pagado) || saldoPendiente <= 0;
                   const totalSandwiches =
                     pedido.sandwiches?.reduce(
                       (acc, sandwich) => acc + Number(sandwich.cantidad ?? 0),
                       0
                     ) ?? 0;
-                  const saldoCritico = tieneSaldoPendiente && estadoNormalizado === 'listo para entregar';
-
                   return (
                     <div
                       key={pedido.id}
                       className={`rounded-2xl border border-primary/10 bg-white/90 p-4 sm:p-5 shadow-xl transition-all duration-300 dark:border-dark-border/60 dark:bg-dark-card/70 ${
                         isSelected ? 'ring-2 ring-primary/40' : ''
-                      } ${saldoCritico ? 'border-l-4 border-l-red-400' : ''}`}
+                      }`}
                     >
                       <div className="flex flex-col gap-3">
                         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -1438,10 +1437,10 @@ export default function PedidosPage() {
                                   <span>Saldo</span>
                                   <span
                                     className={`font-semibold ${
-                                      saldoPendiente > 0 ? 'text-red-600' : 'text-emerald-600'
+                                      saldoPagado ? 'text-emerald-600' : 'text-red-600'
                                     }`}
                                   >
-                                    {saldoPendiente > 0 ? formatCurrency(saldoPendiente) : 'Pagado'}
+                                    {formatCurrency(saldoPendiente)}
                                   </span>
                                 </div>
                                 {pedido.medio_pago_saldo && (
