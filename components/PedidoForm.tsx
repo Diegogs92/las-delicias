@@ -67,6 +67,44 @@ const FECHA_RETIRO_MINIMA_ABSOLUTA = FECHAS_RETIRO_ESPECIALES_2025[0];
 const FECHAS_RETIRO_ESPECIALES_SET = new Set<string>(FECHAS_RETIRO_ESPECIALES_2025);
 const MENSAJE_FECHA_NO_DISPONIBLE = 'La fecha seleccionada no está disponible para retiros.';
 
+const NAVIDAD_DATES = ['2025-12-23', '2025-12-24'] as const;
+const FIN_ANIO_DATES = ['2025-12-30', '2025-12-31'] as const;
+const NUEVO_ANIO_DESDE = '2026-01-01';
+const CODIGO_PAD_LENGTH = 6;
+
+type CodigoScope =
+  | { type: 'navidad'; dates: readonly string[] }
+  | { type: 'fin'; dates: readonly string[] }
+  | { type: 'nuevoAno'; fromDate: string }
+  | { type: 'default'; excludeDates?: readonly string[] };
+
+const parseCodigoNumber = (codigo?: string | null) => {
+  if (!codigo) return 0;
+  const digits = codigo.replace(/\D/g, '');
+  const numeric = Number(digits);
+  return Number.isFinite(numeric) ? numeric : 0;
+};
+
+const obtenerScopeCodigo = (fecha?: string | null): CodigoScope => {
+  if (!fecha) {
+    return { type: 'default' };
+  }
+
+  if (NAVIDAD_DATES.includes(fecha)) {
+    return { type: 'navidad', dates: NAVIDAD_DATES };
+  }
+
+  if (FIN_ANIO_DATES.includes(fecha)) {
+    return { type: 'fin', dates: FIN_ANIO_DATES };
+  }
+
+  if (fecha >= NUEVO_ANIO_DESDE) {
+    return { type: 'nuevoAno', fromDate: NUEVO_ANIO_DESDE };
+  }
+
+  return { type: 'default', excludeDates: [...NAVIDAD_DATES, ...FIN_ANIO_DATES] };
+};
+
 const esFechaRetiroPermitida = (fecha?: string | null) => {
   if (!fecha) return false;
   return fecha >= FECHA_RETIRO_LIBRE_DESDE || FECHAS_RETIRO_ESPECIALES_SET.has(fecha);
@@ -199,10 +237,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const comboSugerido = useMemo(() => {
     if (totalSandwichesNuevos === 48) {
-      return { count: 2, label: '2 combos surtidos' };
+      return { count: 2, target: 50 };
     }
     if (totalSandwichesNuevos === 96) {
-      return { count: 4, label: '4 combos surtidos' };
+      return { count: 4, target: 100 };
     }
     return null;
   }, [totalSandwichesNuevos]);
@@ -626,25 +664,41 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     return true;
   };
 
-  const generarCodigoPedido = useCallback(async (): Promise<string> => {
-    const { data, error } = await (supabase as any)
-      .from('pedidos')
-      .select('codigo')
-      .order('created_at', { ascending: false })
-      .limit(1);
+  const generarCodigoPedido = useCallback(
+    async (targetFecha?: string): Promise<string> => {
+      const fechaObjetivo = targetFecha ?? fechaRetiro;
+      const scope = obtenerScopeCodigo(fechaObjetivo);
+      let query = (supabase as any)
+        .from('pedidos')
+        .select('codigo')
+        .order('codigo', { ascending: false })
+        .limit(100);
 
-    if (error) {
-      console.error('Error generando código:', error);
-      throw error;
-    }
+      if (scope.type === 'navidad' || scope.type === 'fin') {
+        query = query.in('fecha_retiro', scope.dates);
+      } else if (scope.type === 'nuevoAno') {
+        query = query.gte('fecha_retiro', scope.fromDate);
+      } else if (scope.excludeDates) {
+        query = query.not('fecha_retiro', 'in', scope.excludeDates);
+      }
 
-    const filas = Array.isArray(data) ? (data as Array<{ codigo: string | null }>) : [];
-    const ultimoCodigo = filas[0]?.codigo ?? '';
-    const match = ultimoCodigo.match(/(\d+)$/);
-    const numeroActual = match ? parseInt(match[1], 10) : 0;
-    const siguiente = String(numeroActual + 1);
-    return `DEL-${siguiente}`;
-  }, []);
+      const { data, error } = await query;
+
+      if (error) {
+        console.error('Error generando código:', error);
+        throw error;
+      }
+
+      const filas = Array.isArray(data) ? (data as Array<{ codigo: string | null }>) : [];
+      const maxCodigo = filas.reduce(
+        (max, row) => Math.max(max, parseCodigoNumber(row.codigo)),
+        0
+      );
+      const siguienteNumero = maxCodigo + 1;
+      return String(siguienteNumero).padStart(CODIGO_PAD_LENGTH, '0');
+    },
+    [fechaRetiro]
+  );
 
   const validarFormulario = () => {
     const horaNormalizada = normalizeHoraRetiro(horaRetiro);
@@ -841,7 +895,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
       if (pedido) {
         if (!codigoActual) {
-          codigoActual = await generarCodigoPedido();
+          codigoActual = await generarCodigoPedido(fechaRetiro);
         }
 
         const { error: updateError } = await (supabase as any)
@@ -874,7 +928,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         pedidoId = pedido.id;
       } else {
         if (!codigoActual) {
-          codigoActual = await generarCodigoPedido();
+          codigoActual = await generarCodigoPedido(fechaRetiro);
         }
 
         const { data: nuevoPedido, error: insertError } = await (supabase as any)
@@ -1304,37 +1358,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         </div>
       ) : (
       <>
-      {!paymentOnly && sandwiches.some(s => s.variedad && s.tipo_pan && s.cantidad > 0) && (
-      <div className="card space-y-3">
-        <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
-        <p className="text-primary-dark dark:text-dark-text">
-          Sandwiches: <span className="font-semibold">{totalSandwichesNuevos}</span>
-        </p>
-        {comboSugerido && comboSeleccionado && (
-          <p className="text-primary-dark dark:text-dark-text">
-            Combo seleccionado:{' '}
-            <span className="font-semibold">
-              {comboSugerido.count} {comboSeleccionado}
-            </span>
-          </p>
-        )}
-        <p className="text-primary-dark dark:text-dark-text">
-          Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
-        </p>
-        <p className="text-primary-dark dark:text-dark-text">
-          Seña: <span className="font-semibold">{formatCurrency(montoSena)}</span>
-        </p>
-        <p className="text-primary-dark dark:text-dark-text">
-          Saldo: <span className="font-semibold">{formatCurrency(saldoCalculado)}</span>
-        </p>
-      </div>
-      )}
-
       {!paymentOnly && comboSugerido && (
         <div className="card space-y-3">
-          <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Armá los combos</h3>
+          <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+            Completa tu pedido para llegar a {comboSugerido.target}
+          </h3>
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            Con {totalSandwichesNuevos} sándwiches podés armar {comboSugerido.count}.
+            Con {totalSandwichesNuevos} sándwiches mantenés la opción de elegir {comboSugerido.count}{' '}
+            combos surtidos (con o sin verduras).
           </p>
           <div className="flex flex-wrap gap-3">
             {['Surtidos', 'Surtidos sin verduras'].map((opcion) => (
@@ -1357,6 +1388,32 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               Elegí si preferís los surtidos con verduras o sin verduras.
             </p>
           )}
+        </div>
+      )}
+
+      {!paymentOnly && sandwiches.some((s) => s.variedad && s.tipo_pan && s.cantidad > 0) && (
+        <div className="card space-y-3">
+          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
+          <p className="text-primary-dark dark:text-dark-text">
+            Sandwiches: <span className="font-semibold">{totalSandwichesNuevos}</span>
+          </p>
+          {comboSugerido && comboSeleccionado && (
+            <p className="text-primary-dark dark:text-dark-text">
+              Combo seleccionado:{' '}
+              <span className="font-semibold">
+                {comboSugerido.count} {comboSeleccionado}
+              </span>
+            </p>
+          )}
+          <p className="text-primary-dark dark:text-dark-text">
+            Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
+          </p>
+          <p className="text-primary-dark dark:text-dark-text">
+            Señá: <span className="font-semibold">{formatCurrency(montoSena)}</span>
+          </p>
+          <p className="text-primary-dark dark:text-dark-text">
+            Saldo: <span className="font-semibold">{formatCurrency(saldoCalculado)}</span>
+          </p>
         </div>
       )}
 
