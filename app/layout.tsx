@@ -4,6 +4,7 @@ import Navigation from "@/components/Navigation";
 import { AuthProvider } from "@/contexts/AuthContext";
 import AuthGuard from "@/components/AuthGuard";
 import Footer from "@/components/Footer";
+import ListosFloatingCard from "@/components/ListosFloatingCard";
 
 export const metadata: Metadata = {
   title: "Las Delicias - Gestión de Pedidos",
@@ -32,6 +33,7 @@ export default function RootLayout({
                 </main>
                 <Footer />
               </div>
+              <ListosFloatingCard />
             </div>
           </AuthGuard>
         </AuthProvider>

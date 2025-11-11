@@ -208,111 +208,108 @@ export default function CocinaPage() {
           </div>
         </header>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <section className="lg:col-span-2 space-y-4">
-            <div className="flex items-center justify-between rounded-3xl bg-white/90 px-5 py-4 shadow-lg dark:bg-dark-card">
-              <div className="flex items-center gap-3">
-                <ChefHat className="h-6 w-6 text-primary" />
-                <div>
-                  <h2 className="text-2xl md:text-3xl font-extrabold text-primary-dark dark:text-white">En preparación</h2>
-                  <p className="text-base text-primary-dark/70 dark:text-dark-text-secondary">
-                    Presioná el botón cuando el pedido salga de cocina.
-                  </p>
-                </div>
-              </div>
-              <span className="rounded-full bg-primary-light/30 px-4 py-1 text-sm font-semibold text-primary-dark dark:bg-dark-hover dark:text-white">
-                {enPreparacion.length} pedidos
-              </span>
-            </div>
-
-            {loading ? (
-              <div className="rounded-3xl bg-white/80 p-10 text-center text-primary-dark/70 shadow-lg dark:bg-dark-card">
-                Actualizando pedidos...
-              </div>
-            ) : enPreparacion.length === 0 ? (
-              <div className="rounded-3xl bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
-                <ChefHat className="mx-auto h-16 w-16 text-primary/70 dark:text-dark-accent" />
-                <h3 className="mt-4 text-2xl font-bold text-primary-dark dark:text-white">
-                  No hay pedidos en preparación
-                </h3>
-                <p className="mt-2 text-primary-dark/60 dark:text-dark-text-secondary">
-                  Los pedidos aparecerán aquí apenas entren a cocina.
+        <section className="space-y-4">
+          <div className="flex items-center justify-between rounded-3xl bg-white/90 px-5 py-4 shadow-lg dark:bg-dark-card">
+            <div className="flex items-center gap-3">
+              <ChefHat className="h-6 w-6 text-primary" />
+              <div>
+                <h2 className="text-2xl md:text-3xl font-extrabold text-primary-dark dark:text-white">En preparación</h2>
+                <p className="text-base text-primary-dark/70 dark:text-dark-text-secondary">
+                  Presioná el botón cuando el pedido salga de cocina.
                 </p>
               </div>
-            ) : (
-              <div className="grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {enPreparacion.map((pedido) => {
-                  const numeroPedido = obtenerNumeroPedido(pedido);
-                  const numeroLength = numeroPedido.length;
-                  const numeroSizeClass =
-                    numeroLength >= 5
-                      ? 'text-5xl md:text-6xl'
-                      : numeroLength === 4
-                      ? 'text-6xl md:text-7xl'
-                      : 'text-7xl md:text-8xl';
-                  const estaActualizando = updatingId === pedido.id;
+            </div>
+            <span className="rounded-full bg-primary-light/30 px-4 py-1 text-sm font-semibold text-primary-dark dark:bg-dark-hover dark:text-white">
+              {enPreparacion.length} pedidos
+            </span>
+          </div>
 
-                  const handleCardAction = () => {
-                    if (!estaActualizando) {
-                      void handleMarcarListo(pedido);
-                    }
-                  };
+          {loading ? (
+            <div className="rounded-3xl bg-white/80 p-10 text-center text-primary-dark/70 shadow-lg dark:bg-dark-card">
+              Actualizando pedidos...
+            </div>
+          ) : enPreparacion.length === 0 ? (
+            <div className="rounded-3xl bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
+              <ChefHat className="mx-auto h-16 w-16 text-primary/70 dark:text-dark-accent" />
+              <h3 className="mt-4 text-2xl font-bold text-primary-dark dark:text-white">
+                No hay pedidos en preparación
+              </h3>
+              <p className="mt-2 text-primary-dark/60 dark:text-dark-text-secondary">
+                Los pedidos aparecerán aquí apenas entren a cocina.
+              </p>
+            </div>
+          ) : (
+            <div className="grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {enPreparacion.map((pedido) => {
+                const numeroPedido = obtenerNumeroPedido(pedido);
+                const numeroLength = numeroPedido.length;
+                const numeroSizeClass =
+                  numeroLength >= 5
+                    ? 'text-5xl md:text-6xl'
+                    : numeroLength === 4
+                    ? 'text-6xl md:text-7xl'
+                    : 'text-7xl md:text-8xl';
+                const estaActualizando = updatingId === pedido.id;
 
-                  const handleCardKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      handleCardAction();
-                    }
-                  };
+                const handleCardAction = () => {
+                  if (!estaActualizando) {
+                    void handleMarcarListo(pedido);
+                  }
+                };
 
-                  return (
-                    <article
-                      key={pedido.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-disabled={estaActualizando}
-                      aria-label={`Marcar pedido ${numeroPedido} como listo para entregar`}
-                      onClick={handleCardAction}
-                      onKeyDown={handleCardKeyDown}
-                      className={`group relative flex aspect-square flex-col rounded-2xl border border-primary/15 bg-white/95 p-5 text-primary-dark shadow-sm transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-dark-border dark:bg-dark-card dark:text-white ${
-                        estaActualizando
-                          ? 'cursor-progress opacity-60'
-                          : 'cursor-pointer hover:-translate-y-1 hover:border-emerald-300 hover:bg-emerald-50 dark:hover:border-emerald-600 dark:hover:bg-emerald-900/20'
-                      }`}
-                    >
-                      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-                        <p className="text-[11px] uppercase tracking-[0.4em] text-primary-dark/60 transition group-hover:text-emerald-700 dark:text-dark-text-secondary dark:group-hover:text-emerald-300">
-                          Pedido
-                        </p>
-                        <div className="relative flex w-full flex-1 items-center justify-center">
-                          <h3
-                            className={`${numeroSizeClass} font-black leading-none transition duration-200 group-hover:opacity-0 group-focus-within:opacity-0`}
-                          >
-                            {numeroPedido}
-                          </h3>
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-700 opacity-0 shadow-lg transition duration-200 group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100 dark:from-emerald-900/40 dark:to-emerald-800/30 dark:text-emerald-200">
-                              <Check className="h-10 w-10 md:h-12 md:w-12" />
-                              <span className="sr-only">
-                                Marcar pedido {numeroPedido} como listo para entregar
-                              </span>
-                            </div>
+                const handleCardKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    handleCardAction();
+                  }
+                };
+
+                return (
+                  <article
+                    key={pedido.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-disabled={estaActualizando}
+                    aria-label={`Marcar pedido ${numeroPedido} como listo para entregar`}
+                    onClick={handleCardAction}
+                    onKeyDown={handleCardKeyDown}
+                    className={`group relative flex aspect-square flex-col rounded-2xl border border-primary/15 bg-white/95 p-5 text-primary-dark shadow-sm transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-dark-border dark:bg-dark-card dark:text-white ${
+                      estaActualizando
+                        ? 'cursor-progress opacity-60'
+                        : 'cursor-pointer hover:-translate-y-1 hover:border-emerald-300 hover:bg-emerald-50 dark:hover:border-emerald-600 dark:hover:bg-emerald-900/20'
+                    }`}
+                  >
+                    <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+                      <p className="text-[11px] uppercase tracking-[0.4em] text-primary-dark/60 transition group-hover:text-emerald-700 dark:text-dark-text-secondary dark:group-hover:text-emerald-300">
+                        Pedido
+                      </p>
+                      <div className="relative flex w-full flex-1 items-center justify-center">
+                        <h3
+                          className={`${numeroSizeClass} font-black leading-none transition duration-200 group-hover:opacity-0 group-focus-within:opacity-0`}
+                        >
+                          {numeroPedido}
+                        </h3>
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-700 opacity-0 shadow-lg transition duration-200 group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100 dark:from-emerald-900/40 dark:to-emerald-800/30 dark:text-emerald-200">
+                            <Check className="h-10 w-10 md:h-12 md:w-12" />
+                            <span className="sr-only">
+                              Marcar pedido {numeroPedido} como listo para entregar
+                            </span>
                           </div>
                         </div>
                       </div>
-                      {estaActualizando && (
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-white/70 text-sm font-semibold text-primary-dark backdrop-blur dark:bg-dark-card/70 dark:text-white">
-                          Procesando...
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-        </div>
+                    </div>
+                    {estaActualizando && (
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-white/70 text-sm font-semibold text-primary-dark backdrop-blur dark:bg-dark-card/70 dark:text-white">
+                        Procesando...
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
       <ToastContainer />
     </div>
