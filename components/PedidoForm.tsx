@@ -49,6 +49,7 @@ interface SandwichInput {
   tipo_pan: TipoPan | '';
   cantidad: number;
   precio_unitario: number;
+  esCombo?: boolean;
 }
 
 const TIPOS_PAN: TipoPan[] = ['Miga blanco', 'Miga negro'];
@@ -77,6 +78,11 @@ type CodigoScope =
   | { type: 'fin'; dates: readonly string[] }
   | { type: 'nuevoAno'; fromDate: string }
   | { type: 'default'; excludeDates?: readonly string[] };
+
+const COMBO_OPTIONS: { value: ComboTipo; label: string }[] = [
+  { value: 'Surtidos', label: 'Sándwiches surtidos' },
+  { value: 'Surtidos sin verduras', label: 'Sándwiches sin verduras' },
+];
 
 const parseCodigoNumber = (codigo?: string | null) => {
   if (!codigo) return 0;
@@ -237,21 +243,51 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     return sandwiches.reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
   }, [sandwiches]);
 
+  const totalSandwichesSinCombos = useMemo(() => {
+    return sandwiches
+      .filter((sandwich) => !sandwich.esCombo)
+      .reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
+  }, [sandwiches]);
+
   const comboSugerido = useMemo(() => {
-    if (totalSandwichesNuevos === 48) {
+    if (totalSandwichesSinCombos === 48) {
       return { count: 2, target: 50 };
     }
-    if (totalSandwichesNuevos === 96) {
+    if (totalSandwichesSinCombos === 96) {
       return { count: 4, target: 100 };
     }
     return null;
-  }, [totalSandwichesNuevos]);
+  }, [totalSandwichesSinCombos]);
 
   useEffect(() => {
     if (!comboSugerido) {
       setComboSeleccionado('');
+      setSandwiches((prev) => prev.filter((sandwich) => !sandwich.esCombo));
     }
   }, [comboSugerido]);
+
+  useEffect(() => {
+    if (comboSeleccionado && !sandwiches.some((sandwich) => sandwich.esCombo)) {
+      setComboSeleccionado('');
+    }
+  }, [comboSeleccionado, sandwiches]);
+
+  const handleComboSelection = (variedad: ComboTipo) => {
+    if (!comboSugerido) return;
+    setComboSeleccionado(variedad);
+    setSandwiches((prev) => {
+      const base = prev.filter((sandwich) => !sandwich.esCombo);
+      const comboEntry: SandwichInput = {
+        id: `combo-${variedad}-${Date.now()}`,
+        variedad,
+        tipo_pan: TIPOS_PAN[0],
+        cantidad: comboSugerido.count,
+        precio_unitario: PRECIO_VARIEDAD,
+        esCombo: true,
+      };
+      return [comboEntry, ...base];
+    });
+  };
 
   const limiteSuperado = useMemo(() => {
     if (!limiteActivo || !limiteActual) return false;
@@ -548,7 +584,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const agregarSandwich = () => {
     const nuevo = crearSandwichVacio();
-    setSandwiches((prev) => [...prev, nuevo]);
+    setSandwiches((prev) => [nuevo, ...prev]);
     setLastAddedSandwichId(nuevo.id);
     if (heartbeatTimeoutRef.current) {
       clearTimeout(heartbeatTimeoutRef.current);
@@ -1360,36 +1396,34 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         </div>
       ) : (
       <>
-      {!paymentOnly && comboSugerido && (
+      {!paymentOnly && comboSugerido && !comboSeleccionado && (
         <div className="card space-y-3">
           <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
             Completa tu pedido para llegar a {comboSugerido.target}
           </h3>
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            Con {totalSandwichesNuevos} sándwiches mantenés la opción de elegir {comboSugerido.count}{' '}
-            combos surtidos (con o sin verduras).
+            Con {totalSandwichesSinCombos} sándwiches mantenés la opción de elegir {comboSugerido.count}{' '}
+            sándwiches surtidos (con o sin verduras).
           </p>
           <div className="flex flex-wrap gap-3">
-            {['Surtidos', 'Surtidos sin verduras'].map((opcion) => (
+            {COMBO_OPTIONS.map((opcion) => (
               <button
                 type="button"
-                key={opcion}
-                onClick={() => setComboSeleccionado(opcion as ComboTipo)}
+                key={opcion.value}
+                onClick={() => handleComboSelection(opcion.value)}
                 className={`px-4 py-2 rounded-full border font-semibold transition-colors ${
-                  comboSeleccionado === opcion
+                  comboSeleccionado === opcion.value
                     ? 'bg-primary text-white border-primary'
                     : 'bg-transparent text-primary-dark border-primary/30 dark:border-dark-border'
                 }`}
               >
-                {comboSugerido.count} x {opcion}
+                {comboSugerido.count} x {opcion.label}
               </button>
             ))}
           </div>
-          {!comboSeleccionado && (
-            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-              Elegí si preferís los surtidos con verduras o sin verduras.
-            </p>
-          )}
+          <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+            Elegí si preferís los surtidos con verduras o sin verduras.
+          </p>
         </div>
       )}
 
@@ -1403,7 +1437,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             <p className="text-primary-dark dark:text-dark-text">
               Combo seleccionado:{' '}
               <span className="font-semibold">
-                {comboSugerido.count} {comboSeleccionado}
+                {comboSugerido.count}{' '}
+                {COMBO_OPTIONS.find((option) => option.value === comboSeleccionado)?.label ?? comboSeleccionado}
               </span>
             </p>
           )}
