@@ -53,18 +53,21 @@ const wrapHtml = (bodyContent: string) => `
 
       .comandas-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 24px;
+        grid-template-columns: repeat(2, minmax(0, 280px));
+        gap: 16px;
+        justify-content: center;
+        margin-top: 12px;
       }
 
       .pedido {
         background: #ffffff;
-        border-radius: 16px;
+        border-radius: 14px;
         border: 1px solid #e5e7eb;
-        padding: 24px;
-        box-shadow: 0 10px 25px rgba(31, 41, 55, 0.08);
+        padding: 18px;
+        box-shadow: 0 8px 18px rgba(31, 41, 55, 0.08);
         break-inside: avoid;
         page-break-inside: avoid;
+        width: 100%;
       }
 
       .pedido header {
