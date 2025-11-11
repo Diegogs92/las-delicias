@@ -235,7 +235,7 @@ export default function PedidosPage() {
   const [paymentOnlyMode, setPaymentOnlyMode] = useState(false);
   const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
   const [pedidoParaPagar, setPedidoParaPagar] = useState<Pedido | null>(null);
-  const [ordenamiento, setOrdenamiento] = useState<'fecha' | 'hora' | 'monto' | 'apellido'>('fecha');
+  const [ordenamiento, setOrdenamiento] = useState<'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido'>('reciente');
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, employeeId, userName } = useAuth();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -517,6 +517,13 @@ export default function PedidosPage() {
       
       // Aplicar ordenamiento según selección
       switch (ordenamiento) {
+        case 'reciente':
+          pedidosOrdenados.sort((a, b) => {
+            const createdA = a.created_at ? new Date(a.created_at).getTime() : 0;
+            const createdB = b.created_at ? new Date(b.created_at).getTime() : 0;
+            return createdB - createdA;
+          });
+          break;
         case 'fecha':
           pedidosOrdenados.sort((a, b) => {
             const fechaA = a.fecha_retiro ?? '9999-12-31';
@@ -1023,10 +1030,11 @@ export default function PedidosPage() {
                 <select
                   value={ordenamiento}
                   onChange={(e) =>
-                    setOrdenamiento(e.target.value as 'fecha' | 'hora' | 'monto' | 'apellido')
+                    setOrdenamiento(e.target.value as 'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido')
                   }
                   className="bg-transparent text-sm font-semibold text-primary-dark focus:outline-none dark:text-white"
                 >
+                  <option value="reciente">Pedidos recientes</option>
                   <option value="fecha">Fecha de retiro</option>
                   <option value="hora">Hora de retiro</option>
                   <option value="monto">Monto (mayor a menor)</option>

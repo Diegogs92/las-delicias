@@ -132,6 +132,19 @@ input[type="number"] {
   box-shadow: 0 16px 32px rgba(0, 0, 0, 0.65);
 }
 
+.dark select,
+.dark textarea,
+.dark .input-field {
+  background-color: #14100c;
+  color: #f6ebd9;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.dark select option {
+  background-color: #1b140f;
+  color: #f6ebd9;
+}
+
 .dark .react-datepicker__header {
   background-color: #1a140f;
   border-bottom-color: rgba(255, 255, 255, 0.12);

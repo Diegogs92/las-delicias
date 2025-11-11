@@ -209,6 +209,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [senaManual, setSenaManual] = useState(false);
   const [fechaRetiro, setFechaRetiro] = useState('');
   const [horaRetiro, setHoraRetiro] = useState('');
+  const [observaciones, setObservaciones] = useState('');
   const [saldoRestantePagado, setSaldoRestantePagado] = useState(false);
   const [medioPagoSaldo, setMedioPagoSaldo] = useState<MedioPago>('Transferencia');
   const [fechaPagoSaldo, setFechaPagoSaldo] = useState('');
@@ -427,6 +428,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       setShowNewClienteForm(false);
       setMontoSena(0);
       setSenaManual(false);
+      setObservaciones('');
       return;
     }
 
@@ -440,6 +442,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     setSenaManual(true);
     setFechaRetiro(pedido.fecha_retiro ?? '');
     setHoraRetiro(normalizeHoraRetiro(pedido.hora_retiro) || '');
+    setObservaciones(pedido.observaciones ?? '');
     setSaldoRestantePagado(Boolean(pedido.saldo_restante_pagado));
     setMedioPagoSaldo(pedido.medio_pago_saldo ?? 'Transferencia');
     setFechaPagoSaldo(pedido.fecha_pago_saldo ?? '');
@@ -952,6 +955,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
             estado_pago: estadoPago,
             estado_pedido: estadoPedido,
+            observaciones: observaciones.trim() || null,
           })
           .eq('id', pedido.id);
 
@@ -986,6 +990,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             estado_pago: estadoPago,
             estado_pedido: estadoPedido,
             empleado_toma_pedido_id: employeeId,
+            observaciones: observaciones.trim() || null,
           })
           .select()
           .single();
@@ -1549,6 +1554,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 ))}
               </select>
             </div>
+          </div>
+          <div>
+            <label className="label-field">Observaciones</label>
+            <textarea
+              value={observaciones}
+              onChange={(event) => setObservaciones(event.target.value)}
+              className="input-field min-h-[100px]"
+              placeholder="Indicá detalles adicionales del retiro o el pedido"
+            />
           </div>
         </div>
         )}

@@ -64,6 +64,7 @@ export interface Pedido {
   saldo_restante_pagado: boolean;
   medio_pago_saldo?: MedioPago;
   fecha_pago_saldo?: string;
+  observaciones?: string | null;
   estado_pago: EstadoPago;
   estado_pedido: EstadoPedido;
   en_espera?: boolean;
