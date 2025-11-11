@@ -523,7 +523,7 @@ export default function PedidosPage() {
             const fechaB = b.fecha_retiro ?? '9999-12-31';
             const horaA = normalizeHoraRetiro(a.hora_retiro) || '00:00';
             const horaB = normalizeHoraRetiro(b.hora_retiro) || '00:00';
-            return `${fechaA}T${horaA}`.localeCompare(`${fechaB}T${horaB}`);
+            return `${fechaB}T${horaB}`.localeCompare(`${fechaA}T${horaA}`);
           });
           break;
         case 'hora':
@@ -1191,6 +1191,7 @@ export default function PedidosPage() {
                   const estaEntregado = estadoNormalizado === 'entregado';
                   const estaCancelado = estadoNormalizado === 'cancelado';
                   const estaPagadoTotalmente = pedido.estado_pago === 'Pagado totalmente';
+                  const estaSeleccionable = estaPendienteCocina;
                   // Solo puede estar en espera si está pagado totalmente y NO está entregado ni cancelado
                   const puedeEstarEnEspera = estaPagadoTotalmente && !estaEntregado && !estaCancelado;
                   const listoEnProgreso = pedidoListoEnProgreso === pedido.id;
@@ -1253,7 +1254,7 @@ export default function PedidosPage() {
                     };
                   })();
 
-                  const isSelected = selectedPedidos.includes(pedido.id);
+                  const isSelected = estaSeleccionable && selectedPedidos.includes(pedido.id);
                   const tieneSaldoPendiente =
                     !pedido.saldo_restante_pagado &&
                     (Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)) > 0;
@@ -1276,27 +1277,31 @@ export default function PedidosPage() {
                     >
                       <div className="flex flex-col gap-3">
                         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                          <div className="flex flex-1 items-start gap-3">
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={(e) => togglePedidoSeleccion(pedido.id, e.target.checked)}
-                              className="mt-1 h-5 w-5 rounded-full border-2 border-primary/40 text-primary accent-primary focus:ring-primary"
-                            />
-                            <div className="space-y-2">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="text-2xl font-black text-primary-dark dark:text-primary-dark-light">
-                                  {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
-                                </h3>
-                                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark dark:bg-primary/20 dark:text-white">
-                                  {getCodigoDisplay(pedido, 'Sin código')}
-                                </span>
-                                {pedido.en_espera && (
-                                  <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
-                                    En espera
+                            <div className="flex flex-1 items-start gap-3">
+                              {estaSeleccionable ? (
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={(e) => togglePedidoSeleccion(pedido.id, e.target.checked)}
+                                  className="mt-1 h-5 w-5 rounded-full border-2 border-primary/40 text-primary accent-primary focus:ring-primary"
+                                />
+                              ) : (
+                                <span className="mt-1 h-5 w-5" aria-hidden="true" />
+                              )}
+                              <div className="space-y-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h3 className="text-3xl font-black text-primary-dark dark:text-primary-dark-light">
+                                    {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
+                                  </h3>
+                                  <span className="rounded-full bg-primary/10 px-3 py-1 text-sm sm:text-base font-semibold uppercase tracking-[0.35em] text-primary-dark dark:bg-primary/20 dark:text-white">
+                                    {getCodigoDisplay(pedido, 'Sin código')}
                                   </span>
-                                )}
-                              </div>
+                                  {pedido.en_espera && (
+                                    <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
+                                      En espera
+                                    </span>
+                                  )}
+                                </div>
                               <div className="flex flex-wrap items-center gap-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                                 <span className="inline-flex items-center gap-1 font-semibold">
                                   <Tag className="h-4 w-4 text-primary" />
