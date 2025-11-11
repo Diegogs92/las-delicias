@@ -22,6 +22,8 @@ import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 
 registerLocale('es', es);
 
+type ComboTipo = 'Surtidos' | 'Surtidos sin verduras';
+
 type SingleDatePickerProps = Omit<
   DatePickerProps,
   'selectsRange' | 'selectsMultiple' | 'onChange'
@@ -168,6 +170,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
   const [totalSandwichesExistentes, setTotalSandwichesExistentes] = useState(0);
   const [verificandoLimite, setVerificandoLimite] = useState(true);
+  const [comboSeleccionado, setComboSeleccionado] = useState<ComboTipo | ''>('');
   const heartbeatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [successInfo, setSuccessInfo] = useState<PedidoSuccessInfo | null>(null);
   const [pendingSuccessFlag, setPendingSuccessFlag] = useState<boolean | null>(null);
@@ -193,6 +196,22 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const totalSandwichesNuevos = useMemo(() => {
     return sandwiches.reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
   }, [sandwiches]);
+
+  const comboSugerido = useMemo(() => {
+    if (totalSandwichesNuevos === 48) {
+      return { count: 2, label: '2 combos surtidos' };
+    }
+    if (totalSandwichesNuevos === 96) {
+      return { count: 4, label: '4 combos surtidos' };
+    }
+    return null;
+  }, [totalSandwichesNuevos]);
+
+  useEffect(() => {
+    if (!comboSugerido) {
+      setComboSeleccionado('');
+    }
+  }, [comboSugerido]);
 
   const limiteSuperado = useMemo(() => {
     if (!limiteActivo || !limiteActual) return false;
@@ -1291,6 +1310,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         <p className="text-primary-dark dark:text-dark-text">
           Sandwiches: <span className="font-semibold">{totalSandwichesNuevos}</span>
         </p>
+        {comboSugerido && comboSeleccionado && (
+          <p className="text-primary-dark dark:text-dark-text">
+            Combo seleccionado:{' '}
+            <span className="font-semibold">
+              {comboSugerido.count} {comboSeleccionado}
+            </span>
+          </p>
+        )}
         <p className="text-primary-dark dark:text-dark-text">
           Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
         </p>
@@ -1301,6 +1328,36 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           Saldo: <span className="font-semibold">{formatCurrency(saldoCalculado)}</span>
         </p>
       </div>
+      )}
+
+      {!paymentOnly && comboSugerido && (
+        <div className="card space-y-3">
+          <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Armá los combos</h3>
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            Con {totalSandwichesNuevos} sándwiches podés armar {comboSugerido.count}.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {['Surtidos', 'Surtidos sin verduras'].map((opcion) => (
+              <button
+                type="button"
+                key={opcion}
+                onClick={() => setComboSeleccionado(opcion as ComboTipo)}
+                className={`px-4 py-2 rounded-full border font-semibold transition-colors ${
+                  comboSeleccionado === opcion
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-transparent text-primary-dark border-primary/30 dark:border-dark-border'
+                }`}
+              >
+                {comboSugerido.count} x {opcion}
+              </button>
+            ))}
+          </div>
+          {!comboSeleccionado && (
+            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+              Elegí si preferís los surtidos con verduras o sin verduras.
+            </p>
+          )}
+        </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
