@@ -130,8 +130,9 @@ export default function Navigation() {
   }
 
   return (
-    <nav className="sticky top-3 z-40 px-4 sm:px-6">
-      <div className="mx-auto w-full max-w-7xl">
+    <nav className="sticky top-0 z-40 bg-white/95 dark:bg-dark-bg/80 backdrop-blur">
+      <div className="px-4 sm:px-6">
+        <div className="mx-auto w-full max-w-7xl">
         <div className="rounded-[32px] border border-white/45 bg-white/80 shadow-[0_20px_45px_rgba(23,12,4,0.15)] backdrop-blur-3xl backdrop-saturate-200 transition-colors duration-300 dark:border-white/10 dark:bg-dark-card/75 dark:shadow-[0_20px_45px_rgba(0,0,0,0.55)]">
           <div className="flex h-16 items-center gap-4 px-5 py-3">
             <Link
