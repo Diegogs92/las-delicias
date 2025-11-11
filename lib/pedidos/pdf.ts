@@ -51,6 +51,20 @@ const wrapHtml = (bodyContent: string) => `
         line-height: 1.6;
       }
 
+      .comandas-grid {
+        column-count: 2;
+        column-gap: 24px;
+        column-fill: auto;
+      }
+
+      .pedido,
+      .comanda {
+        display: inline-block;
+        width: 100%;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
       .pedido {
         background: #ffffff;
         border-radius: 16px;
@@ -62,29 +76,33 @@ const wrapHtml = (bodyContent: string) => `
 
       .pedido header {
         border-bottom: 1px solid #facc15;
-        padding-bottom: 16px;
-        margin-bottom: 20px;
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        text-align: center;
       }
 
       h1 {
         color: #d97706;
-        font-size: 26px;
+        font-size: 22px;
         margin: 0;
+        letter-spacing: 0.1em;
       }
 
       .header-brand {
         display: flex;
         align-items: center;
-        gap: 16px;
+        gap: 12px;
+        justify-content: center;
+        width: 100%;
       }
 
       .header-brand img {
-        height: 64px;
+        height: 52px;
         width: auto;
-      }
-
-      .header-brand h1 {
-        margin: 0;
       }
 
       .pedido-codigo {
@@ -120,10 +138,6 @@ const wrapHtml = (bodyContent: string) => `
         background-color: #f9fafb;
       }
 
-      .page-break {
-        display: none;
-      }
-
       @media print {
         body {
           background: #ffffff;
@@ -135,16 +149,13 @@ const wrapHtml = (bodyContent: string) => `
           page-break-inside: avoid;
         }
 
-        .page-break {
-          display: block;
-          height: 1px;
-          page-break-after: always;
-        }
       }
     </style>
   </head>
   <body>
-    ${bodyContent}
+    <div class="comandas-grid">
+      ${bodyContent}
+    </div>
   </body>
 </html>
 `;
@@ -201,11 +212,7 @@ export const buildPedidosPdfHtml = (pedidos: Pedido[]) => {
   }
 
   const bodyContent = pedidos
-    .map((pedido, index) => {
-      const section = buildPedidoSection(pedido);
-      const needsBreak = index < pedidos.length - 1;
-      return needsBreak ? `${section}<div class="page-break"></div>` : section;
-    })
+    .map((pedido) => buildPedidoSection(pedido))
     .join('');
 
   return wrapHtml(bodyContent);
