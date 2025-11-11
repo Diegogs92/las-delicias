@@ -17,12 +17,9 @@ export const stripLeadingZeros = (value: string) => {
 
 export const formatCodigoDisplay = (codigo?: string | null, fallback?: string) => {
   if (!codigo) return fallback ?? 'Sin código';
-  const match = codigo.match(/^(.*?)(\d+)(\D*)$/);
-  if (match) {
-    const [, prefix, digits, suffix] = match;
-    return `${prefix}${stripLeadingZeros(digits)}${suffix ?? ''}`;
-  }
-  return codigo;
+  const digits = codigo.replace(/\D/g, '');
+  if (!digits) return fallback ?? 'Sin código';
+  return stripLeadingZeros(digits);
 };
 
 export function buildPedidoWhatsAppMessage(pedido: Pedido): string | null {
