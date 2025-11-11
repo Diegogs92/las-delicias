@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { AlarmClock, ChefHat, Timer, User, Sandwich, Tv } from 'lucide-react';
+import { AlarmClock, ChefHat, Timer, User, Sandwich, Tv, CheckCircle } from 'lucide-react';
 import type { Pedido } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
@@ -26,6 +26,22 @@ const formatTime = (value?: string | null) => {
   const display = formatHoraRetiroDisplay(value);
   return display || value.substring(0, 5);
 };
+
+const formatFechaBonita = (fecha?: string | null) => {
+  if (!fecha) return 'Sin fecha';
+  try {
+    return new Date(`${fecha}T00:00:00`).toLocaleDateString('es-AR', {
+      weekday: 'short',
+      day: '2-digit',
+      month: '2-digit',
+    });
+  } catch {
+    return fecha;
+  }
+};
+
+const contarSandwiches = (pedido: Pedido) =>
+  (pedido.sandwiches ?? []).reduce((sum, item) => sum + (Number(item.cantidad) || 0), 0);
 
 const calcularMinutosEnEspera = (pedido: Pedido, referenceDate: Date) => {
   const base =
@@ -62,6 +78,8 @@ export default function PedidosEnEsperaPage() {
   const [displayedPedidos, setDisplayedPedidos] = useState<Pedido[]>([]);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   const [highlightIds, setHighlightIds] = useState<Set<string>>(new Set());
+  const [listos, setListos] = useState<Pedido[]>([]);
+  const [listosLoading, setListosLoading] = useState(true);
   const [now, setNow] = useState(() => new Date());
   const removalTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -114,17 +132,42 @@ export default function PedidosEnEsperaPage() {
     }
   }, []);
 
+  const fetchListos = useCallback(async () => {
+    setListosLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('pedidos')
+        .select('*, cliente:clientes(apellido_nombre), sandwiches(*)')
+        .eq('estado_pedido', 'Listo para entregar')
+        .order('fecha_retiro', { ascending: true })
+        .order('hora_retiro', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching listos para entregar:', error);
+        return;
+      }
+
+      setListos((data as Pedido[]) ?? []);
+    } catch (err) {
+      console.error('Error fetching listos para entregar:', err);
+    } finally {
+      setListosLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     void fetchPedidos();
+    void fetchListos();
     const clockInterval = setInterval(() => setNow(new Date()), 30_000);
     const refreshInterval = setInterval(() => {
       void fetchPedidos();
+      void fetchListos();
     }, 4000);
     return () => {
       clearInterval(clockInterval);
       clearInterval(refreshInterval);
     };
-  }, [fetchPedidos]);
+  }, [fetchPedidos, fetchListos]);
 
   useEffect(() => {
     return () => {
@@ -241,6 +284,54 @@ export default function PedidosEnEsperaPage() {
               <Timer className="h-4 w-4" />
               El color indica cuántos minutos lleva esperando cada pedido.
             </div>
+          </div>
+        </section>
+
+        <section className="mt-6 rounded-3xl border border-emerald-200 bg-white/95 p-4 shadow-xl dark:border-emerald-900/30 dark:bg-dark-card">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <CheckCircle className="h-6 w-6 text-emerald-600" />
+              <div>
+                <h2 className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">Listos para entregar</h2>
+                <p className="text-xs uppercase tracking-[0.3em] text-emerald-700/70">Cola de retiro</p>
+              </div>
+            </div>
+            <span className="rounded-full bg-emerald-600/10 px-4 py-1 text-base font-semibold text-emerald-700">
+              {listosLoading ? 'Cargando...' : `${listos.length} pedido${listos.length === 1 ? '' : 's'}`}
+            </span>
+          </div>
+          <div className="mt-4 space-y-3">
+            {listosLoading ? (
+              <p className="rounded-2xl border border-dashed border-emerald-300 px-4 py-6 text-center text-sm text-emerald-700 dark:text-emerald-200">
+                Cargando pedidos listos para entrega…
+              </p>
+            ) : listos.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-emerald-300 px-4 py-6 text-center text-sm text-emerald-700 dark:text-emerald-200">
+                Aún no hay pedidos listos esperando retiro.
+              </p>
+            ) : (
+              listos.map((pedido) => (
+                <div
+                  key={pedido.id}
+                  className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900 shadow-sm dark:border-emerald-900/40 dark:bg-emerald-900/20"
+                >
+                  <div className="flex items-center justify-between">
+                    <p className="text-lg font-bold">
+                      {formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)}
+                    </p>
+                    <span className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700">
+                      {formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}
+                    </span>
+                  </div>
+                  <p className="text-base text-emerald-800/80">
+                    {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
+                  </p>
+                  <p className="text-sm text-emerald-800/70">
+                    {formatFechaBonita(pedido.fecha_retiro)} • {contarSandwiches(pedido)} sándwiches
+                  </p>
+                </div>
+              ))
+            )}
           </div>
         </section>
 

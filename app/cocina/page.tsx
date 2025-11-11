@@ -7,23 +7,9 @@ import type { KeyboardEvent } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
 import { ChefHat, Check, CheckCircle, TabletSmartphone } from 'lucide-react';
-import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado, stripLeadingZeros, formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
-
-const formatFechaBonita = (fecha?: string | null) => {
-  if (!fecha) return 'Sin fecha';
-  try {
-    return new Date(`${fecha}T00:00:00`).toLocaleDateString('es-AR', {
-      weekday: 'short',
-      day: '2-digit',
-      month: '2-digit',
-    });
-  } catch {
-    return fecha;
-  }
-};
 
 const contarSandwiches = (pedido: Pedido) =>
   (pedido.sandwiches ?? []).reduce((sum, item) => sum + Number(item.cantidad ?? 0), 0);
@@ -40,25 +26,18 @@ const obtenerNumeroPedido = (pedido: Pedido) => {
   return stripLeadingZeros(pedido.id.slice(0, 4).toUpperCase());
 };
 
-const READY_HIGHLIGHT_ANIMATION_MS = 1100;
-const READY_REMOVAL_ANIMATION_MS = 420;
-
-const haveSameOrder = (prev: Pedido[], next: Pedido[]) =>
-  prev.length === next.length && prev.every((pedido, index) => pedido.id === next[index]?.id);
-
 export default function CocinaPage() {
   const searchParams = useSearchParams();
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   const esVistaTablet = vistaActual === 'tablet';
   const { showToast, ToastContainer } = useToast();
   const [enPreparacion, setEnPreparacion] = useState<Pedido[]>([]);
-  const [listos, setListos] = useState<Pedido[]>([]);
+  const [resumenListos, setResumenListos] = useState({
+    totalListos: 0,
+    sandwichesListos: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [highlightReadyIds, setHighlightReadyIds] = useState<Set<string>>(new Set());
-  const [removingReadyIds, setRemovingReadyIds] = useState<Set<string>>(new Set());
-  const readyHighlightTimeout = useRef<NodeJS.Timeout | null>(null);
-  const readyRemovalTimeout = useRef<NodeJS.Timeout | null>(null);
 
   const fetchPedidos = useCallback(async (options?: { silent?: boolean }) => {
     try {
@@ -83,43 +62,12 @@ export default function CocinaPage() {
       );
 
       setEnPreparacion(enPrep);
-      const triggerHighlight = (ids: string[]) => {
-        setHighlightReadyIds(new Set(ids));
-        if (readyHighlightTimeout.current) clearTimeout(readyHighlightTimeout.current);
-        readyHighlightTimeout.current = setTimeout(
-          () => setHighlightReadyIds(new Set()),
-          READY_HIGHLIGHT_ANIMATION_MS
-        );
-      };
-
-      setListos((prev) => {
-        const prevIds = new Set(prev.map((p) => p.id));
-        const nextIds = new Set(listosParaEntrega.map((p) => p.id));
-        const removed = prev.filter((pedido) => !nextIds.has(pedido.id)).map((p) => p.id);
-        const added = listosParaEntrega.filter((pedido) => !prevIds.has(pedido.id)).map((p) => p.id);
-
-        if (removed.length > 0) {
-          setRemovingReadyIds(new Set(removed));
-          if (readyRemovalTimeout.current) clearTimeout(readyRemovalTimeout.current);
-          readyRemovalTimeout.current = setTimeout(() => {
-            setRemovingReadyIds(new Set());
-            setListos(listosParaEntrega);
-            if (added.length > 0) {
-              triggerHighlight(added);
-            }
-          }, READY_REMOVAL_ANIMATION_MS);
-          return prev;
-        }
-
-        if (added.length > 0) {
-          triggerHighlight(added);
-        }
-
-        if (haveSameOrder(prev, listosParaEntrega)) {
-          return prev;
-        }
-
-        return listosParaEntrega;
+      setResumenListos({
+        totalListos: listosParaEntrega.length,
+        sandwichesListos: listosParaEntrega.reduce(
+          (sum, pedido) => sum + contarSandwiches(pedido),
+          0
+        ),
       });
     } catch (error) {
       console.error('Error cargando pedidos de cocina:', error);
@@ -208,11 +156,11 @@ export default function CocinaPage() {
 
   const resumen = useMemo(() => {
     const totalPrep = enPreparacion.length;
-    const totalListos = listos.length;
+    const totalListos = resumenListos.totalListos;
     const sandwichesPrep = enPreparacion.reduce((sum, pedido) => sum + contarSandwiches(pedido), 0);
-    const sandwichesListos = listos.reduce((sum, pedido) => sum + contarSandwiches(pedido), 0);
+    const sandwichesListos = resumenListos.sandwichesListos;
     return { totalPrep, totalListos, sandwichesPrep, sandwichesListos };
-  }, [enPreparacion, listos]);
+  }, [enPreparacion, resumenListos]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary-light/30 via-white to-primary-light/10 dark:from-dark-bg dark:via-dark-card dark:to-dark-bg px-4 py-6 text-primary-dark dark:text-white">
@@ -371,111 +319,9 @@ export default function CocinaPage() {
             )}
           </section>
 
-          <aside className="rounded-3xl border border-emerald-200 bg-white/95 p-4 shadow-xl dark:border-emerald-900/30 dark:bg-dark-card">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <CheckCircle className="h-6 w-6 text-emerald-600" />
-                <div>
-                  <h2 className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">
-                    Listos para entregar
-                  </h2>
-                  <p className="text-xs uppercase tracking-[0.3em] text-emerald-700/70">
-                    Cola de retiro
-                  </p>
-                </div>
-              </div>
-              <span className="rounded-full bg-emerald-600/10 px-4 py-1 text-base font-semibold text-emerald-700">
-                {listos.length} pedidos
-              </span>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              {listos.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-emerald-300 px-4 py-6 text-center text-sm text-emerald-700 dark:text-emerald-200">
-                  Aún no hay pedidos listos esperando retiro.
-                </p>
-              ) : (
-                listos.map((pedido) => {
-                  const isRemoving = removingReadyIds.has(pedido.id);
-                  const shouldHighlight = highlightReadyIds.has(pedido.id) && !isRemoving;
-
-                  return (
-                    <div
-                      key={pedido.id}
-                      className={`rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900 shadow-sm dark:border-emerald-900/40 dark:bg-emerald-900/20 ${
-                        shouldHighlight ? 'cocina-ready-highlight' : ''
-                      } ${isRemoving ? 'cocina-ready-leave' : ''}`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <p className="text-lg font-bold">
-                          {formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)}
-                        </p>
-                        <span className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700">
-                          {formatHoraRetiroDisplay(pedido.hora_retiro) ?? 'Sin horario'}
-                        </span>
-                      </div>
-                      <p className="text-base text-emerald-800/80">
-                        {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
-                      </p>
-                      <p className="text-sm text-emerald-800/70">
-                        {formatFechaBonita(pedido.fecha_retiro)} • {contarSandwiches(pedido)} sandwiches
-                      </p>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </aside>
         </div>
       </div>
       <ToastContainer />
-      <style jsx>{`
-        @keyframes cocina-ready-pulse {
-          0% {
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
-            transform: translateY(-6px) scale(0.97);
-            opacity: 0.9;
-          }
-          55% {
-            box-shadow: 0 25px 45px -25px rgba(16, 185, 129, 0.45);
-            transform: translateY(0) scale(1);
-            opacity: 1;
-          }
-          100% {
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-            transform: translateY(0) scale(1);
-            opacity: 1;
-          }
-        }
-        .cocina-ready-highlight {
-          animation: cocina-ready-pulse 0.95s cubic-bezier(0.22, 0.61, 0.36, 1);
-        }
-        @keyframes cocina-ready-leave {
-          0% {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-            filter: blur(0px);
-          }
-          30% {
-            opacity: 0.85;
-            transform: translateY(-4px) scale(0.995);
-          }
-          100% {
-            opacity: 0;
-            transform: translateY(18px) scale(0.92);
-            filter: blur(6px);
-          }
-        }
-        .cocina-ready-leave {
-          animation: cocina-ready-leave 0.42s cubic-bezier(0.2, 0.75, 0.4, 1) forwards;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .cocina-ready-highlight,
-          .cocina-ready-leave {
-            animation: none !important;
-          }
-        }
-      `}</style>
     </div>
   );
 }
