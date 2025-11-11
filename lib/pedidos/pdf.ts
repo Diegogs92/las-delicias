@@ -52,17 +52,9 @@ const wrapHtml = (bodyContent: string) => `
       }
 
       .comandas-grid {
-        column-count: 2;
-        column-gap: 24px;
-        column-fill: auto;
-      }
-
-      .pedido,
-      .comanda {
-        display: inline-block;
-        width: 100%;
-        break-inside: avoid;
-        page-break-inside: avoid;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
       }
 
       .pedido {
@@ -70,8 +62,9 @@ const wrapHtml = (bodyContent: string) => `
         border-radius: 16px;
         border: 1px solid #e5e7eb;
         padding: 24px;
-        margin-bottom: 32px;
         box-shadow: 0 10px 25px rgba(31, 41, 55, 0.08);
+        break-inside: avoid;
+        page-break-inside: avoid;
       }
 
       .pedido header {
