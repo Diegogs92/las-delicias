@@ -90,11 +90,13 @@ const obtenerScopeCodigo = (fecha?: string | null): CodigoScope => {
     return { type: 'default' };
   }
 
-  if (NAVIDAD_DATES.includes(fecha)) {
+  const fechaNavidad = fecha as typeof NAVIDAD_DATES[number];
+  if (NAVIDAD_DATES.includes(fechaNavidad)) {
     return { type: 'navidad', dates: NAVIDAD_DATES };
   }
 
-  if (FIN_ANIO_DATES.includes(fecha)) {
+  const fechaFinAno = fecha as typeof FIN_ANIO_DATES[number];
+  if (FIN_ANIO_DATES.includes(fechaFinAno)) {
     return { type: 'fin', dates: FIN_ANIO_DATES };
   }
 
