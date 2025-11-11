@@ -116,13 +116,6 @@ export default function CocinaPage() {
     };
   }, [fetchPedidos]);
 
-  useEffect(() => {
-    return () => {
-      if (readyHighlightTimeout.current) clearTimeout(readyHighlightTimeout.current);
-      if (readyRemovalTimeout.current) clearTimeout(readyRemovalTimeout.current);
-    };
-  }, []);
-
   const handleMarcarListo = useCallback(
     async (pedido: Pedido) => {
       const estadoActual = normalizeEstado(pedido.estado_pedido);
