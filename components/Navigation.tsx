@@ -130,129 +130,133 @@ export default function Navigation() {
   }
 
   return (
-    <nav className="sticky top-0 z-40 border-b border-white/30 bg-white/55 shadow-[0_10px_40px_rgba(0,0,0,0.05)] backdrop-blur-2xl backdrop-saturate-150 transition-colors duration-300 dark:border-dark-border/50 dark:bg-dark-bg/60 supports-[backdrop-filter]:bg-white/25 dark:supports-[backdrop-filter]:bg-dark-bg/40">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-4 px-4">
-        <Link
-          href="/"
-          className="flex items-center gap-2 md:gap-3 transition-transform duration-300 hover:scale-105"
-          onClick={closeMenu}
-        >
-          <Image
-            src="/logo-las-delicias.svg"
-            alt="Las Delicias Logo"
-            width={40}
-            height={40}
-            className="rounded-full bg-white p-1 transition-all duration-300 dark:bg-dark-bg"
-          />
-          <span className="text-lg font-semibold text-primary-dark dark:text-white md:text-xl">Las Delicias</span>
-        </Link>
-
-        <div className="hidden flex-1 items-center gap-4 lg:flex">
-          <div className="flex flex-1 flex-wrap items-center gap-1 rounded-2xl border border-white/40 bg-white/45 px-2 py-1 text-sm font-semibold text-primary-dark shadow-inner backdrop-blur dark:border-white/10 dark:bg-dark-card/60 dark:text-white/80">
-            {navLinks.map(({ href, label, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-2 transition-all ${
-                  isActive(href)
-                    ? 'bg-primary/15 text-primary shadow-sm dark:bg-primary/20 dark:text-white'
-                    : 'text-primary-dark/70 hover:bg-white hover:text-primary-dark dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white'
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {renderLabel(label, badgeByRoute[href] ?? null, 'desktop')}
-              </Link>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-3 rounded-2xl border border-white/35 bg-white/60 px-4 py-2 text-primary-dark shadow-lg backdrop-blur backdrop-saturate-150 dark:border-white/10 dark:bg-dark-card/60 dark:text-white">
-            {sessionLabel && (
-              <div className="leading-tight">
-                <p className="text-[10px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/50">Sesion</p>
-                <p className="text-sm font-semibold">{displayName || roleLabel}</p>
-              </div>
-            )}
-            {sessionLabel && (
-              <button
-                onClick={logout}
-                className="flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-500 to-rose-600 px-3 py-1.5 text-sm font-semibold text-white shadow-md transition hover:shadow-lg"
-              >
-                <LogOut className="h-4 w-4" />
-                Salir
-              </button>
-            )}
-            <button
-              onClick={toggleTheme}
-              className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
-              title={isDark ? 'Modo claro' : 'Modo oscuro'}
+    <nav className="sticky top-3 z-40 px-4 sm:px-6">
+      <div className="mx-auto w-full max-w-7xl">
+        <div className="rounded-[32px] border border-white/45 bg-white/80 shadow-[0_20px_45px_rgba(23,12,4,0.15)] backdrop-blur-3xl backdrop-saturate-200 transition-colors duration-300 dark:border-white/10 dark:bg-dark-card/75 dark:shadow-[0_20px_45px_rgba(0,0,0,0.55)]">
+          <div className="flex h-16 items-center gap-4 px-5 py-3">
+            <Link
+              href="/"
+              className="flex items-center gap-2 md:gap-3 transition-transform duration-300 hover:scale-105"
+              onClick={closeMenu}
             >
-              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-          </div>
-        </div>
+              <Image
+                src="/logo-las-delicias.svg"
+                alt="Las Delicias Logo"
+                width={40}
+                height={40}
+                className="rounded-full bg-white p-1 transition-all duration-300 dark:bg-dark-bg"
+              />
+              <span className="text-lg font-semibold text-primary-dark dark:text-white md:text-xl">Las Delicias</span>
+            </Link>
 
-        <div className="flex flex-1 items-center justify-end gap-2 lg:hidden">
-          {sessionLabel && (
-            <span className="rounded-full border border-white/50 bg-white/60 px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm backdrop-blur dark:border-white/10 dark:bg-dark-card/60 dark:text-white">
-              {displayName || roleLabel}
-            </span>
-          )}
-          <button
-            onClick={() => setIsMenuOpen((prev) => !prev)}
-            className="rounded-full border border-white/50 bg-white/60 p-2 text-primary-dark shadow-sm transition hover:shadow-md backdrop-blur dark:border-white/10 dark:bg-dark-card/60 dark:text-white"
-          >
-            {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-      </div>
+            <div className="hidden flex-1 items-center gap-4 lg:flex">
+              <div className="flex flex-1 flex-wrap items-center gap-1 rounded-[26px] border border-white/40 bg-white/50 px-2 py-1 text-sm font-semibold text-primary-dark shadow-inner backdrop-blur dark:border-white/5 dark:bg-dark-card/60 dark:text-white/80">
+                {navLinks.map(({ href, label, icon: Icon }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={`flex items-center gap-1.5 rounded-xl px-3 py-2 transition-all ${
+                      isActive(href)
+                        ? 'bg-primary/15 text-primary shadow-sm dark:bg-primary/20 dark:text-white'
+                        : 'text-primary-dark/70 hover:bg-white hover:text-primary-dark dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {renderLabel(label, badgeByRoute[href] ?? null, 'desktop')}
+                  </Link>
+                ))}
+              </div>
 
-      {isMenuOpen && (
-        <div className="border-t border-white/30 bg-white/70 px-4 pb-6 pt-4 text-primary-dark shadow-lg backdrop-blur dark:border-dark-border/50 dark:bg-dark-card/70 dark:text-white lg:hidden">
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-3">
-            {navLinks.map(({ href, label, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                onClick={closeMenu}
-                className={`flex items-center gap-3 rounded-2xl px-4 py-3 transition ${
-                  isActive(href)
-                    ? 'bg-primary/10 text-primary-dark shadow-sm dark:bg-primary/20 dark:text-white'
-                    : 'text-primary-dark/70 hover:bg-white hover:text-primary-dark dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white'
-                }`}
-              >
-                <Icon className="h-5 w-5" />
-                {renderLabel(label, badgeByRoute[href] ?? null, 'mobile')}
-              </Link>
-            ))}
-
-            {sessionLabel && (
-              <div className="rounded-2xl border border-white/40 bg-white/75 p-4 text-primary-dark shadow-inner backdrop-blur dark:border-white/10 dark:bg-dark-card/60 dark:text-white">
-                <p className="text-[11px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/60">Sesion</p>
-                <p className="text-base font-semibold">{displayName || roleLabel}</p>
-                <div className="mt-3 flex items-center gap-2">
+              <div className="flex items-center gap-3 rounded-[26px] border border-white/35 bg-white/70 px-4 py-2 text-primary-dark shadow-lg backdrop-blur backdrop-saturate-150 dark:border-white/10 dark:bg-dark-card/60 dark:text-white">
+                {sessionLabel && (
+                  <div className="leading-tight">
+                    <p className="text-[10px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/50">Sesion</p>
+                    <p className="text-sm font-semibold">{displayName || roleLabel}</p>
+                  </div>
+                )}
+                {sessionLabel && (
                   <button
-                    onClick={() => {
-                      closeMenu();
-                      logout();
-                    }}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-rose-500 to-rose-600 px-3 py-2 text-sm font-semibold text-white shadow-md transition hover:shadow-lg"
+                    onClick={logout}
+                    className="flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-500 to-rose-600 px-3 py-1.5 text-sm font-semibold text-white shadow-md transition hover:shadow-lg"
                   >
                     <LogOut className="h-4 w-4" />
-                    Cerrar sesion
+                    Salir
                   </button>
-                  <button
-                    onClick={toggleTheme}
-                    className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
-                    title={isDark ? 'Modo claro' : 'Modo oscuro'}
-                  >
-                    {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                  </button>
-                </div>
+                )}
+                <button
+                  onClick={toggleTheme}
+                  className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
+                  title={isDark ? 'Modo claro' : 'Modo oscuro'}
+                >
+                  {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                </button>
               </div>
-            )}
+            </div>
+
+            <div className="flex flex-1 items-center justify-end gap-2 lg:hidden">
+              {sessionLabel && (
+                <span className="rounded-full border border-white/50 bg-white/60 px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm backdrop-blur dark:border-white/10 dark:bg-dark-card/60 dark:text-white">
+                  {displayName || roleLabel}
+                </span>
+              )}
+              <button
+                onClick={() => setIsMenuOpen((prev) => !prev)}
+                className="rounded-full border border-white/50 bg-white/60 p-2 text-primary-dark shadow-sm transition hover:shadow-md backdrop-blur dark:border-white/10 dark:bg-dark-card/60 dark:text-white"
+              >
+                {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            </div>
           </div>
+
+          {isMenuOpen && (
+            <div className="border-t border-white/30 bg-white/70 px-4 pb-6 pt-5 text-primary-dark shadow-lg backdrop-blur dark:border-dark-border/50 dark:bg-dark-card/70 dark:text-white lg:hidden">
+              <div className="mx-auto flex w-full max-w-7xl flex-col gap-3">
+                {navLinks.map(({ href, label, icon: Icon }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={closeMenu}
+                    className={`flex items-center gap-3 rounded-2xl px-4 py-3 transition ${
+                      isActive(href)
+                        ? 'bg-primary/10 text-primary-dark shadow-sm dark:bg-primary/20 dark:text-white'
+                        : 'text-primary-dark/70 hover:bg-white hover:text-primary-dark dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                    {renderLabel(label, badgeByRoute[href] ?? null, 'mobile')}
+                  </Link>
+                ))}
+
+                {sessionLabel && (
+                  <div className="rounded-2xl border border-white/40 bg-white/75 p-4 text-primary-dark shadow-inner backdrop-blur dark:border-white/10 dark:bg-dark-card/60 dark:text-white">
+                    <p className="text-[11px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/60">Sesion</p>
+                    <p className="text-base font-semibold">{displayName || roleLabel}</p>
+                    <div className="mt-3 flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          closeMenu();
+                          logout();
+                        }}
+                        className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-rose-500 to-rose-600 px-3 py-2 text-sm font-semibold text-white shadow-md transition hover:shadow-lg"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Cerrar sesion
+                      </button>
+                      <button
+                        onClick={toggleTheme}
+                        className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
+                        title={isDark ? 'Modo claro' : 'Modo oscuro'}
+                      >
+                        {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </nav>
   );
 }
