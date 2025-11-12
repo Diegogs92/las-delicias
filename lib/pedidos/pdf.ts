@@ -114,14 +114,14 @@ const wrapHtml = (bodyContent: string) => `
       .pedido-header {
         border-bottom: 1px solid var(--border);
         display: flex;
-        flex-direction: column;
-        align-items: flex-start;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
         padding-bottom: 10px;
-        gap: 10px;
       }
 
       .pedido-number {
-        align-self: flex-start;
+        flex: 0 0 auto;
       }
 
       .pedido-number-value {
@@ -129,6 +129,7 @@ const wrapHtml = (bodyContent: string) => `
         font-weight: 800;
         color: var(--accent-warm);
         letter-spacing: 0.05em;
+        line-height: 1;
       }
 
       .pedido-logo {
@@ -139,7 +140,7 @@ const wrapHtml = (bodyContent: string) => `
       .pedido-logo-wrapper {
         display: flex;
         justify-content: center;
-        width: 100%;
+        flex: 1;
       }
 
       .pedido-table {
@@ -172,15 +173,6 @@ const wrapHtml = (bodyContent: string) => `
         text-transform: uppercase;
         color: var(--primary-dark);
         letter-spacing: 0.08em;
-      }
-
-      .variedades-title {
-        margin: 8px 0 0;
-        font-size: 10px;
-        letter-spacing: 0.35em;
-        text-transform: uppercase;
-        color: var(--accent-warm);
-        font-weight: 600;
       }
 
       .variedades-table td {
@@ -259,7 +251,6 @@ const buildPedidoSection = (pedido: Pedido) => {
           ${orderFieldsMarkup}
         </tbody>
       </table>
-      <p class="variedades-title">Variedades</p>
       <table class="pedido-table variedades-table">
         <tbody>
           ${varietyFieldsMarkup}
