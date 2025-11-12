@@ -1103,7 +1103,7 @@ export default function PedidosPage() {
                 type="button"
                 key={chip.value}
                 onClick={() => setActiveEstado(chip.value)}
-                className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all ${
+                className={`flex items-center gap-3 rounded-full border px-6 py-4 text-lg font-medium transition-all ${
                   isActive
                     ? 'bg-primary text-white border-primary shadow-md'
                     : 'bg-white border-primary/40 text-primary-dark hover:bg-primary-light/40'
@@ -1111,7 +1111,7 @@ export default function PedidosPage() {
               >
                 <span>{chip.label}</span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                  className={`rounded-full px-3 py-1 text-sm font-semibold ${
                     isActive ? 'bg-white/20 text-white' : 'bg-primary-light text-primary-dark'
                   }`}
                 >
