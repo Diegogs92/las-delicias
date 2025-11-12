@@ -98,28 +98,28 @@ export default function ListosFloatingCard() {
   }
 
   return (
-    <div className="pointer-events-none fixed bottom-6 left-6 z-40">
+    <div className="pointer-events-none fixed left-6 top-1/2 z-40 -translate-y-1/2">
       {expanded ? (
         <div
-          className="pointer-events-auto w-72 rounded-3xl border border-white/40 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 dark:border-white/10 dark:bg-dark-card/95"
+          className="pointer-events-auto w-72 rounded-3xl border border-emerald-200 bg-emerald-50/95 px-4 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 dark:border-emerald-900/40 dark:bg-emerald-900/30"
         >
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.35em] text-primary/80 dark:text-white/70">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.35em] text-emerald-700 dark:text-emerald-300">
               Listos para entregar
             </p>
             <button
               type="button"
               onClick={() => setExpanded(false)}
-              className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.3em] text-primary transition hover:bg-primary/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+              className="rounded-full bg-emerald-600/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.3em] text-emerald-700 transition hover:bg-emerald-600/20 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30"
             >
               ✕
             </button>
           </div>
-          <div className="mt-2 flex items-baseline gap-3">
-            <p className="text-3xl font-black text-primary dark:text-white">{listos.length}</p>
-            <div className="flex flex-col text-xs text-primary-dark/70 dark:text-white/60">
-              <span className="font-semibold">{listos.length === 1 ? 'pedido' : 'pedidos'}</span>
-              <span>{totalSandwiches.toLocaleString('es-AR')} sándwiches</span>
+          <div className="mt-2 flex items-start gap-3">
+            <p className="text-3xl font-black text-emerald-700 dark:text-emerald-300">{listos.length}</p>
+            <div className="flex flex-col justify-start text-xs text-emerald-700/80 dark:text-emerald-300/80">
+              <span className="font-bold uppercase">{listos.length === 1 ? 'PEDIDO' : 'PEDIDOS'}</span>
+              <span className="font-semibold">{totalSandwiches.toLocaleString('es-AR')} sándwiches</span>
             </div>
           </div>
           <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
@@ -130,13 +130,13 @@ export default function ListosFloatingCard() {
               );
 
               return (
-                <div key={pedido.id} className="flex flex-col gap-1 rounded-xl border border-primary/10 bg-primary/5 px-3 py-2 dark:border-white/10 dark:bg-white/5">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-primary/70 dark:text-white/60">
+                <div key={pedido.id} className="flex flex-col gap-1 rounded-xl border border-emerald-200 bg-white/60 px-3 py-2 dark:border-emerald-800/40 dark:bg-emerald-900/20">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-emerald-600 dark:text-emerald-400">
                     Pedido {formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4))}
                   </p>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-primary-dark dark:text-white">{pedido.cliente?.apellido_nombre ?? 'Cliente'}</span>
-                    <span className="text-xs font-semibold text-primary dark:text-white/80">{cantidadTotal} unid.</span>
+                    <span className="text-sm font-bold text-emerald-900 dark:text-emerald-200">{pedido.cliente?.apellido_nombre ?? 'Cliente'}</span>
+                    <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{cantidadTotal} unid.</span>
                   </div>
                 </div>
               );
@@ -147,7 +147,7 @@ export default function ListosFloatingCard() {
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          className="pointer-events-auto group flex h-16 w-16 items-center justify-center rounded-full border-2 border-primary/30 bg-primary shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-white/30 dark:bg-primary/90"
+          className="pointer-events-auto group flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-300 bg-emerald-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-emerald-600 dark:bg-emerald-600"
         >
           <div className="flex flex-col items-center justify-center">
             <span className="text-2xl font-black leading-none text-white">{listos.length}</span>
