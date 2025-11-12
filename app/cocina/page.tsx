@@ -44,6 +44,7 @@ export default function CocinaPage() {
   const [pedidoAConfirmar, setPedidoAConfirmar] = useState<Pedido | null>(null);
   const [showListosModal, setShowListosModal] = useState(false);
   const [pedidosListos, setPedidosListos] = useState<Pedido[]>([]);
+  const [showEnPreparacionModal, setShowEnPreparacionModal] = useState(false);
 
   const fetchPedidos = useCallback(async (options?: { silent?: boolean }) => {
     try {
@@ -54,8 +55,7 @@ export default function CocinaPage() {
         .from('pedidos')
         .select('*, cliente:clientes(apellido_nombre), sandwiches(*)')
         .in('estado_pedido', ['En preparación', 'Listo para entregar'])
-        .order('fecha_retiro', { ascending: true })
-        .order('hora_retiro', { ascending: true });
+        .order('created_at', { ascending: true });
 
       if (error) throw error;
 
@@ -195,6 +195,30 @@ export default function CocinaPage() {
     [fetchPedidos, showToast]
   );
 
+  const handleVolverAPendiente = useCallback(
+    async (pedido: Pedido) => {
+      try {
+        setUpdatingId(pedido.id);
+        const { error } = await (supabase as any)
+          .from('pedidos')
+          .update({ estado_pedido: 'Pendiente de cocina' })
+          .eq('id', pedido.id);
+
+        if (error) throw error;
+
+        const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`);
+        showToast(`Pedido ${codigoPedido} volvió a pendiente de cocina.`, 'success');
+        await fetchPedidos({ silent: true });
+      } catch (error) {
+        console.error('Error devolviendo pedido a pendiente:', error);
+        showToast('No pudimos actualizar el pedido.', 'error');
+      } finally {
+        setUpdatingId(null);
+      }
+    },
+    [fetchPedidos, showToast]
+  );
+
   const resumen = useMemo(() => {
     const totalPrep = enPreparacion.length;
     const totalListos = resumenListos.totalListos;
@@ -221,26 +245,36 @@ export default function CocinaPage() {
             </div>
             <div className="flex w-full flex-col gap-4 md:w-auto md:items-end">
               <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-2xl border border-primary/20 bg-white/90 px-4 py-3 text-center dark:border-dark-border dark:bg-dark-hover">
+                <button
+                  type="button"
+                  onClick={() => setShowEnPreparacionModal(true)}
+                  className="rounded-2xl border border-primary/20 bg-white/90 px-4 py-3 text-center transition-all hover:bg-gray-50 hover:shadow-md dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
+                >
                   <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                     En preparación
                   </p>
-                  <p className="text-3xl font-black text-primary-dark">{resumen.totalPrep}</p>
+                  <p className="text-3xl font-black text-primary-dark dark:text-white">{resumen.totalPrep}</p>
                   <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
                     {resumen.sandwichesPrep.toLocaleString('es-AR')} sándwiches
                   </p>
-                </div>
+                  <p className="mt-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                    Click para gestionar
+                  </p>
+                </button>
                 <button
                   type="button"
                   onClick={() => setShowListosModal(true)}
                   className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center transition-all hover:bg-emerald-100 hover:shadow-md dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:hover:bg-emerald-900/30"
                 >
-                  <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">
+                  <p className="text-xs uppercase tracking-[0.3em] text-emerald-700 dark:text-emerald-300">
                     Listos para entregar
                   </p>
-                  <p className="text-3xl font-black text-emerald-600">{resumen.totalListos}</p>
-                  <p className="text-xs text-emerald-700">
+                  <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400">{resumen.totalListos}</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300">
                     {resumen.sandwichesListos.toLocaleString('es-AR')} sándwiches
+                  </p>
+                  <p className="mt-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    Click para gestionar
                   </p>
                 </button>
               </div>
@@ -468,6 +502,85 @@ export default function CocinaPage() {
                           ) : (
                             <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">
                               Volver a preparación
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de pedidos en preparación */}
+      {showEnPreparacionModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl dark:bg-dark-card">
+            <div className="border-b border-gray-200 px-6 py-4 dark:border-dark-border">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-2xl font-bold text-primary-dark dark:text-white">
+                    Pedidos en preparación
+                  </h2>
+                  <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
+                    Click en un pedido para devolverlo a pendiente de cocina
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowEnPreparacionModal(false)}
+                  className="rounded-full p-2 text-primary-dark hover:bg-gray-100 dark:text-white dark:hover:bg-dark-hover"
+                >
+                  <span className="text-2xl">×</span>
+                </button>
+              </div>
+            </div>
+            <div className="max-h-[60vh] overflow-y-auto p-6">
+              {enPreparacion.length === 0 ? (
+                <div className="py-12 text-center text-primary-dark/60 dark:text-dark-text-secondary">
+                  No hay pedidos en preparación
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {enPreparacion.map((pedido) => {
+                    const numeroPedido = obtenerNumeroPedido(pedido);
+                    const estaActualizando = updatingId === pedido.id;
+                    const cantidadSandwiches = contarSandwiches(pedido);
+
+                    return (
+                      <button
+                        key={pedido.id}
+                        type="button"
+                        onClick={() => !estaActualizando && handleVolverAPendiente(pedido)}
+                        disabled={estaActualizando}
+                        className="w-full rounded-2xl border border-primary/10 bg-white/90 p-4 text-left shadow-sm transition hover:bg-gray-50 disabled:opacity-60 disabled:cursor-wait dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/40">
+                              <span className="text-lg font-black text-blue-700 dark:text-blue-300">
+                                {numeroPedido}
+                              </span>
+                            </div>
+                            <div>
+                              <p className="font-semibold text-primary-dark dark:text-white">
+                                {pedido.cliente?.apellido_nombre || 'Cliente'}
+                              </p>
+                              <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
+                                {cantidadSandwiches} sandwich{cantidadSandwiches !== 1 ? 'es' : ''}
+                              </p>
+                            </div>
+                          </div>
+                          {estaActualizando ? (
+                            <span className="text-sm font-semibold text-primary-dark dark:text-white">
+                              Procesando...
+                            </span>
+                          ) : (
+                            <span className="text-sm font-semibold text-orange-600 dark:text-orange-400">
+                              Volver a pendiente
                             </span>
                           )}
                         </div>
