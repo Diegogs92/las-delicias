@@ -1009,8 +1009,8 @@ export default function PedidosPage() {
         )}
         <div className="mt-6 space-y-3 rounded-3xl border border-primary/10 bg-white/80 p-4 shadow-sm dark:border-dark-border/60 dark:bg-dark-card/60">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Agenda
               </span>
               {quickDatePresets.map((preset) => (
@@ -1018,7 +1018,7 @@ export default function PedidosPage() {
                   key={preset.key}
                   type="button"
                   onClick={preset.action}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm transition ${preset.className}`}
+                  className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition ${preset.className}`}
                 >
                   {preset.label}
                 </button>
@@ -1711,7 +1711,7 @@ export default function PedidosPage() {
                       key={`drawer-${preset.key}`}
                       type="button"
                       onClick={preset.action}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm transition ${preset.className}`}
+                      className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition ${preset.className}`}
                     >
                       {preset.label}
                     </button>
