@@ -60,7 +60,7 @@ const wrapHtml = (bodyContent: string) => `
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <title>Comandas - Las Delicias</title>
+    <title>Pedidos</title>
     <style>
       :root {
         color-scheme: only light;
@@ -113,47 +113,33 @@ const wrapHtml = (bodyContent: string) => `
 
       .pedido-header {
         border-bottom: 1px solid var(--border);
-        display: grid;
-        grid-template-columns: auto 1fr auto;
-        align-items: center;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
         padding-bottom: 10px;
-        gap: 8px;
+        gap: 10px;
       }
 
       .pedido-number {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-
-      .pedido-number-label {
-        font-size: 9px;
-        letter-spacing: 0.4em;
-        text-transform: uppercase;
-        color: var(--primary-dark);
-        font-weight: 600;
+        align-self: flex-start;
       }
 
       .pedido-number-value {
-        font-size: 26px;
+        font-size: 48px;
         font-weight: 800;
-        color: var(--primary-ink);
+        color: var(--accent-warm);
         letter-spacing: 0.05em;
       }
 
       .pedido-logo {
-        height: 40px;
-        justify-self: center;
+        height: 50px;
         width: auto;
       }
 
       .pedido-logo-wrapper {
         display: flex;
         justify-content: center;
-      }
-
-      .pedido-header-spacer {
-        width: 32px;
+        width: 100%;
       }
 
       .pedido-table {
@@ -177,14 +163,14 @@ const wrapHtml = (bodyContent: string) => `
         letter-spacing: 0.28em;
         text-transform: uppercase;
         width: 45%;
-        color: var(--primary-dark);
+        color: var(--accent-warm);
       }
 
       .info-table td.value {
         font-size: 12px;
         font-weight: 700;
         text-transform: uppercase;
-        color: var(--primary-ink);
+        color: var(--primary-dark);
         letter-spacing: 0.08em;
       }
 
@@ -193,7 +179,7 @@ const wrapHtml = (bodyContent: string) => `
         font-size: 10px;
         letter-spacing: 0.35em;
         text-transform: uppercase;
-        color: var(--primary-dark);
+        color: var(--accent-warm);
         font-weight: 600;
       }
 
@@ -202,7 +188,7 @@ const wrapHtml = (bodyContent: string) => `
         padding: 6px 0;
         font-size: 12px;
         font-weight: 600;
-        color: var(--primary-ink);
+        color: var(--primary-dark);
         letter-spacing: 0.04em;
       }
 
@@ -262,13 +248,11 @@ const buildPedidoSection = (pedido: Pedido) => {
     <section class="pedido">
       <header class="pedido-header">
         <div class="pedido-number">
-          <span class="pedido-number-label">Pedido</span>
           <span class="pedido-number-value">${codigoPedido}</span>
         </div>
         <div class="pedido-logo-wrapper">
-          <img class="pedido-logo" src="/logo-las-delicias.svg" alt="Logo Las Delicias" />
+          <img class="pedido-logo" src="/logo-las-delicias.svg" alt="Logo" />
         </div>
-        <div class="pedido-header-spacer"></div>
       </header>
       <table class="pedido-table info-table">
         <tbody>
