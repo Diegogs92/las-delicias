@@ -29,13 +29,6 @@ export default function ListosFloatingCard() {
   const [expanded, setExpanded] = useState(true);
   const mountedRef = useRef(false);
 
-  // No mostrar en las páginas de cocina
-  const shouldHide = pathname === '/cocina' || pathname === '/pedidos-en-espera';
-  
-  if (shouldHide) {
-    return null;
-  }
-
   const refreshListos = useCallback(async () => {
     const records = await fetchListos();
     if (mountedRef.current) {
@@ -93,6 +86,13 @@ export default function ListosFloatingCard() {
       ),
     [listos]
   );
+
+  // No mostrar en las páginas de cocina
+  const shouldHide = pathname === '/cocina' || pathname === '/pedidos-en-espera';
+  
+  if (shouldHide) {
+    return null;
+  }
 
   return (
     <div className="pointer-events-none fixed left-4 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-2">
