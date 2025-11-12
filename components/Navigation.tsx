@@ -130,11 +130,11 @@ export default function Navigation() {
   }
 
   return (
-    <nav className="sticky top-0 z-40 bg-white/95 dark:bg-dark-bg/80 backdrop-blur">
-      <div className="px-4 sm:px-6">
+    <nav className="sticky top-0 z-40 bg-transparent">
+      <div className="px-4 sm:px-6 py-3">
         <div className="mx-auto w-full max-w-7xl">
-        <div className="rounded-[32px] border border-white/45 bg-white/80 shadow-[0_20px_45px_rgba(23,12,4,0.15)] backdrop-blur-3xl backdrop-saturate-200 transition-colors duration-300 dark:border-white/10 dark:bg-dark-card/75 dark:shadow-[0_20px_45px_rgba(0,0,0,0.55)]">
-          <div className="flex h-16 items-center gap-4 px-5 py-3">
+        <div className="rounded-[32px] border border-white/45 bg-white/70 shadow-[0_20px_45px_rgba(23,12,4,0.15)] backdrop-blur-xl backdrop-saturate-200 transition-colors duration-300 dark:border-white/10 dark:bg-dark-card/60 dark:shadow-[0_20px_45px_rgba(0,0,0,0.55)]">
+          <div className="flex min-h-16 items-center gap-4 px-5 py-3">
             <Link
               href="/"
               className="flex items-center gap-2 md:gap-3 transition-transform duration-300 hover:scale-105"
@@ -151,18 +151,18 @@ export default function Navigation() {
             </Link>
 
             <div className="hidden flex-1 items-center gap-4 lg:flex">
-              <div className="flex flex-1 flex-wrap items-center gap-1 rounded-[26px] border border-white/40 bg-white/50 px-2 py-1 text-sm font-semibold text-primary-dark shadow-inner backdrop-blur dark:border-white/5 dark:bg-dark-card/60 dark:text-white/80">
+              <div className="flex flex-1 flex-wrap items-center gap-1 rounded-[26px] border border-white/40 bg-white/50 px-2 py-1.5 text-sm font-semibold text-primary-dark shadow-inner backdrop-blur dark:border-white/5 dark:bg-dark-card/60 dark:text-white/80">
                 {navLinks.map(({ href, label, icon: Icon }) => (
                   <Link
                     key={href}
                     href={href}
-                    className={`flex items-center gap-1.5 rounded-xl px-3 py-2 transition-all ${
+                    className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap ${
                       isActive(href)
                         ? 'bg-primary/15 text-primary shadow-sm dark:bg-primary/20 dark:text-white'
                         : 'text-primary-dark/70 hover:bg-white hover:text-primary-dark dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white'
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4 flex-shrink-0" />
                     {renderLabel(label, badgeByRoute[href] ?? null, 'desktop')}
                   </Link>
                 ))}

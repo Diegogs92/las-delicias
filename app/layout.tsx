@@ -28,7 +28,7 @@ export default function RootLayout({
             <div className="min-h-screen bg-gradient-to-br from-primary-light/40 via-white to-primary-light/10 dark:from-dark-bg dark:via-black dark:to-dark-card transition-colors">
               <div className="flex min-h-screen flex-col">
                 <Navigation />
-                <main className="flex-1 w-full px-4 sm:px-8 md:px-12 py-6 sm:py-8 md:py-10 bg-white/95 dark:bg-dark-bg/80 transition-colors">
+                <main className="flex-1 w-full px-4 sm:px-8 md:px-12 py-6 sm:py-8 md:py-10 transition-colors">
                   {children}
                 </main>
                 <Footer />
