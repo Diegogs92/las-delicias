@@ -25,7 +25,7 @@ const fetchListos = async () => {
 export default function ListosFloatingCard() {
   const pathname = usePathname();
   const [listos, setListos] = useState<Pedido[]>([]);
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const mountedRef = useRef(false);
 
   const refreshListos = useCallback(async () => {
@@ -93,31 +93,36 @@ export default function ListosFloatingCard() {
     return null;
   }
 
+  if (listos.length === 0) {
+    return null;
+  }
+
   return (
-    <div className="pointer-events-none fixed left-4 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-2">
-      <div
-        className="pointer-events-auto w-64 rounded-3xl border border-white/40 bg-white/90 px-3 py-2 shadow-2xl transition-all duration-500 dark:border-white/10 dark:bg-dark-card/90"
-      >
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/70 dark:text-dark-text-secondary">
-            Listos para entregar
-          </p>
-          <button
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            className="rounded-full border border-primary/20 px-2 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.4em] text-primary-dark shadow-sm"
-          >
-            {expanded ? 'Cerrar' : 'Abrir'}
-          </button>
-        </div>
-        <div className="mt-1 flex items-center justify-between">
-          <p className="text-2xl font-black text-primary-dark dark:text-white">{listos.length} pedidos</p>
-          <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
-            {totalSandwiches.toLocaleString('es-AR')} sándwiches
-          </p>
-        </div>
-        {expanded && (
-          <div className="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+    <div className="pointer-events-none fixed bottom-6 left-6 z-40">
+      {expanded ? (
+        <div
+          className="pointer-events-auto w-72 rounded-3xl border border-white/40 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 dark:border-white/10 dark:bg-dark-card/95"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.35em] text-primary/80 dark:text-white/70">
+              Listos para entregar
+            </p>
+            <button
+              type="button"
+              onClick={() => setExpanded(false)}
+              className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.3em] text-primary transition hover:bg-primary/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="mt-2 flex items-baseline gap-3">
+            <p className="text-3xl font-black text-primary dark:text-white">{listos.length}</p>
+            <div className="flex flex-col text-xs text-primary-dark/70 dark:text-white/60">
+              <span className="font-semibold">{listos.length === 1 ? 'pedido' : 'pedidos'}</span>
+              <span>{totalSandwiches.toLocaleString('es-AR')} sándwiches</span>
+            </div>
+          </div>
+          <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
             {listos.map((pedido) => {
               const cantidadTotal = (pedido.sandwiches ?? []).reduce(
                 (sum, item) => sum + (Number(item.cantidad) || 0),
@@ -125,20 +130,31 @@ export default function ListosFloatingCard() {
               );
 
               return (
-                <div key={pedido.id} className="flex flex-col gap-1 border-b border-primary/10 pb-2 last:border-none last:pb-0">
-                  <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <div key={pedido.id} className="flex flex-col gap-1 rounded-xl border border-primary/10 bg-primary/5 px-3 py-2 dark:border-white/10 dark:bg-white/5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-primary/70 dark:text-white/60">
                     Pedido {formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4))}
                   </p>
-                  <div className="flex items-center justify-between text-sm font-semibold">
-                    <span>{pedido.cliente?.apellido_nombre ?? 'Cliente'}</span>
-                    <span>{cantidadTotal.toLocaleString('es-AR')} unidades</span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-bold text-primary-dark dark:text-white">{pedido.cliente?.apellido_nombre ?? 'Cliente'}</span>
+                    <span className="text-xs font-semibold text-primary dark:text-white/80">{cantidadTotal} unid.</span>
                   </div>
                 </div>
               );
             })}
           </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="pointer-events-auto group flex h-16 w-16 items-center justify-center rounded-full border-2 border-primary/30 bg-primary shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-white/30 dark:bg-primary/90"
+        >
+          <div className="flex flex-col items-center justify-center">
+            <span className="text-2xl font-black leading-none text-white">{listos.length}</span>
+            <span className="text-[8px] font-bold uppercase leading-none tracking-wider text-white/90">Listos</span>
+          </div>
+        </button>
+      )}
     </div>
   );
 }
