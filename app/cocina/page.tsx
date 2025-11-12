@@ -1,5 +1,7 @@
 'use client';
 
+export const dynamic = 'force-dynamic';
+
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -38,6 +40,8 @@ export default function CocinaPage() {
   });
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [pedidoAConfirmar, setPedidoAConfirmar] = useState<Pedido | null>(null);
 
   const fetchPedidos = useCallback(async (options?: { silent?: boolean }) => {
     try {
@@ -116,24 +120,34 @@ export default function CocinaPage() {
     };
   }, [fetchPedidos]);
 
-  const handleMarcarListo = useCallback(
-    async (pedido: Pedido) => {
-      const estadoActual = normalizeEstado(pedido.estado_pedido);
+  const handleClickPedido = useCallback((pedido: Pedido) => {
+    setPedidoAConfirmar(pedido);
+    setShowConfirmModal(true);
+  }, []);
+
+  const handleConfirmarListo = useCallback(
+    async () => {
+      if (!pedidoAConfirmar) return;
+
+      const estadoActual = normalizeEstado(pedidoAConfirmar.estado_pedido);
       if (estadoActual !== 'en preparacion') {
         showToast('Sólo podés marcar como listo un pedido en preparación.', 'info');
+        setShowConfirmModal(false);
+        setPedidoAConfirmar(null);
         return;
       }
 
       try {
-        setUpdatingId(pedido.id);
+        setUpdatingId(pedidoAConfirmar.id);
+        setShowConfirmModal(false);
         const { error } = await (supabase as any)
           .from('pedidos')
           .update({ estado_pedido: 'Listo para entregar' })
-          .eq('id', pedido.id);
+          .eq('id', pedidoAConfirmar.id);
 
         if (error) throw error;
 
-        const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`);
+        const codigoPedido = formatCodigoDisplay(pedidoAConfirmar.codigo, `#${pedidoAConfirmar.id.slice(0, 4).toUpperCase()}`);
         showToast(`Pedido ${codigoPedido} pasó a listo para entregar.`, 'success');
         emitListaEsperaRefresh();
         await fetchPedidos({ silent: true });
@@ -142,10 +156,16 @@ export default function CocinaPage() {
         showToast('No pudimos actualizar el pedido.', 'error');
       } finally {
         setUpdatingId(null);
+        setPedidoAConfirmar(null);
       }
     },
-    [fetchPedidos, showToast]
+    [pedidoAConfirmar, fetchPedidos, showToast]
   );
+
+  const handleCancelarConfirmacion = useCallback(() => {
+    setShowConfirmModal(false);
+    setPedidoAConfirmar(null);
+  }, []);
 
   const resumen = useMemo(() => {
     const totalPrep = enPreparacion.length;
@@ -253,7 +273,7 @@ export default function CocinaPage() {
 
                 const handleCardAction = () => {
                   if (!estaActualizando) {
-                    void handleMarcarListo(pedido);
+                    handleClickPedido(pedido);
                   }
                 };
 
@@ -276,21 +296,21 @@ export default function CocinaPage() {
                     className={`group relative flex aspect-square flex-col rounded-2xl border border-primary/15 bg-white/95 p-5 text-primary-dark shadow-sm transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-dark-border dark:bg-dark-card dark:text-white ${
                       estaActualizando
                         ? 'cursor-progress opacity-60'
-                        : 'cursor-pointer hover:-translate-y-1 hover:border-emerald-300 hover:bg-emerald-50 dark:hover:border-emerald-600 dark:hover:bg-emerald-900/20'
+                        : 'cursor-pointer'
                     }`}
                   >
                     <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-                      <p className="text-[11px] uppercase tracking-[0.4em] text-primary-dark/60 transition group-hover:text-emerald-700 dark:text-dark-text-secondary dark:group-hover:text-emerald-300">
+                      <p className="text-[11px] uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                         Pedido
                       </p>
                       <div className="relative flex w-full flex-1 items-center justify-center">
                         <h3
-                          className={`${numeroSizeClass} font-black leading-none transition duration-200 group-hover:opacity-0 group-focus-within:opacity-0`}
+                          className={`${numeroSizeClass} font-black leading-none opacity-0`}
                         >
                           {numeroPedido}
                         </h3>
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-700 opacity-0 shadow-lg transition duration-200 group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100 dark:from-emerald-900/40 dark:to-emerald-800/30 dark:text-emerald-200">
+                          <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-700 shadow-lg dark:from-emerald-900/40 dark:to-emerald-800/30 dark:text-emerald-200">
                             <Check className="h-10 w-10 md:h-12 md:w-12" />
                             <span className="sr-only">
                               Marcar pedido {numeroPedido} como listo para entregar
@@ -312,6 +332,41 @@ export default function CocinaPage() {
         </section>
       </div>
       <ToastContainer />
+      
+      {/* Modal de confirmación */}
+      {showConfirmModal && pedidoAConfirmar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+            <div className="text-center">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
+                <CheckCircle className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <h2 className="mb-2 text-2xl font-bold text-primary-dark dark:text-white">
+                ¿Marcar como listo?
+              </h2>
+              <p className="mb-6 text-primary-dark/70 dark:text-dark-text-secondary">
+                El pedido <span className="font-bold">{obtenerNumeroPedido(pedidoAConfirmar)}</span> pasará a &quot;Listo para entregar&quot;
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={handleCancelarConfirmacion}
+                  className="flex-1 rounded-xl border border-primary/20 bg-white px-4 py-3 font-semibold text-primary-dark transition hover:bg-gray-50 dark:border-dark-border dark:bg-dark-hover dark:text-white dark:hover:bg-dark-bg"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmarListo}
+                  className="flex-1 rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                >
+                  Confirmar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
