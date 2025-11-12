@@ -28,7 +28,7 @@ export default function LoginForm() {
     setIsSubmitting(false);
 
     if (!success) {
-      setError('Usuario o contrasena incorrectos');
+      setError('Usuario o contraseña incorrectos');
       setIsShaking(true);
       setPassword('');
 
@@ -84,7 +84,7 @@ export default function LoginForm() {
               Las Delicias
             </h1>
             <p className="text-primary-dark/70 dark:text-dark-text">
-              Ingresa tu usuario y contrasena para continuar
+              Ingresa tu usuario y contraseña para continuar
             </p>
           </div>
 
@@ -115,7 +115,7 @@ export default function LoginForm() {
                 htmlFor="password"
                 className="block text-sm font-semibold text-primary-dark dark:text-dark-text mb-2"
               >
-                Contrasena
+                Contraseña
               </label>
               <input
                 type="password"
@@ -123,7 +123,7 @@ export default function LoginForm() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-primary/20 bg-white/95 text-primary-dark shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white transition-all duration-200"
-                placeholder="Ingresa tu contrasena"
+                placeholder="Ingresa tu contraseña"
                 required
               />
             </div>
