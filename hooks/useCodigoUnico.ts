@@ -27,7 +27,7 @@ export function useCodigoUnico() {
 
       const prefijo = prefijos[scope];
 
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('pedidos')
         .select('codigo')
         .like('codigo', `${prefijo}%`)
