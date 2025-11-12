@@ -305,18 +305,20 @@ export default function CocinaPage() {
                       </p>
                       <div className="relative flex w-full flex-1 items-center justify-center">
                         <h3
-                          className={`${numeroSizeClass} font-black leading-none opacity-0`}
+                          className={`${numeroSizeClass} font-black leading-none ${showConfirmModal && pedidoAConfirmar?.id === pedido.id ? 'opacity-0' : 'opacity-100'} transition-opacity duration-200`}
                         >
                           {numeroPedido}
                         </h3>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-700 shadow-lg dark:from-emerald-900/40 dark:to-emerald-800/30 dark:text-emerald-200">
-                            <Check className="h-10 w-10 md:h-12 md:w-12" />
-                            <span className="sr-only">
-                              Marcar pedido {numeroPedido} como listo para entregar
-                            </span>
+                        {showConfirmModal && pedidoAConfirmar?.id === pedido.id && (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-700 shadow-lg dark:from-emerald-900/40 dark:to-emerald-800/30 dark:text-emerald-200">
+                              <Check className="h-10 w-10 md:h-12 md:w-12" />
+                              <span className="sr-only">
+                                Marcar pedido {numeroPedido} como listo para entregar
+                              </span>
+                            </div>
                           </div>
-                        </div>
+                        )}
                       </div>
                     </div>
                     {estaActualizando && (
