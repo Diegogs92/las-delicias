@@ -40,15 +40,9 @@ const generatePedidoPdf = (pedido: Pedido) =>
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    const logoSvg = getLogoSvg();
-
-    if (logoSvg) {
-      SVGtoPDF(doc, logoSvg, doc.page.margins.left, doc.y, { width: 140 });
-      doc.moveDown(0.5);
-    }
-
     const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
     const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente';
+    const displayCodigo = pedido.codigo || `#${pedido.id.substring(0, 8)}`;
     const fechaRetiro = pedido.fecha_retiro
       ? new Date(`${pedido.fecha_retiro}T00:00:00`).toLocaleDateString('es-AR', {
           day: '2-digit',
@@ -62,16 +56,36 @@ const generatePedidoPdf = (pedido: Pedido) =>
       0
     );
 
-    doc.fillColor('#d97706').fontSize(22).text('Comanda - Las Delicias');
-    doc.moveDown(0.35);
-    doc.fillColor('#4b5563').fontSize(12).text(`Cliente: ${nombreCliente}`);
-    doc.fillColor('#4b5563').text(`Retiro: ${fechaRetiro} · ${horaRetiro}`);
-    doc.fillColor('#4b5563').text(`Total: ${totalSandwiches} sandwiches`);
-    doc.fillColor('#4b5563').text(`Emitido: ${new Date().toLocaleDateString('es-AR')}`);
+    // Número de pedido grande arriba a la izquierda
+    doc.fillColor('#d97706').fontSize(28).font('Helvetica-Bold').text(displayCodigo, 48, 48);
+    doc.moveDown(0.5);
+
+    // Logo centrado
+    const logoSvg = getLogoSvg();
+    if (logoSvg) {
+      const logoWidth = 160;
+      const pageWidth = doc.page.width;
+      const logoX = (pageWidth - logoWidth) / 2;
+      SVGtoPDF(doc, logoSvg, logoX, doc.y + 10, { width: logoWidth });
+      doc.moveDown(4);
+    }
 
     doc.moveDown(1);
-    doc.font('Helvetica-Bold').fontSize(13).fillColor('#111827').text('Cant.   Descripción');
-    doc.moveDown(0.2);
+    doc.font('Helvetica').fillColor('#6b4423').fontSize(12).text('Cliente: ', { continued: true });
+    doc.fillColor('#4b5563').text(nombreCliente);
+    
+    doc.fillColor('#6b4423').text('Retiro: ', { continued: true });
+    doc.fillColor('#4b5563').text(`${fechaRetiro} · ${horaRetiro}`);
+    
+    doc.fillColor('#d97706').text('Total: ', { continued: true });
+    doc.fillColor('#4b5563').text(`${totalSandwiches} sandwiches`);
+    
+    doc.fillColor('#6b4423').text('Emitido: ', { continued: true });
+    doc.fillColor('#4b5563').text(new Date().toLocaleDateString('es-AR'));
+
+    doc.moveDown(1.2);
+    doc.font('Helvetica-Bold').fontSize(13).fillColor('#ea580c').text('Cant.   Descripción');
+    doc.moveDown(0.3);
     doc.font('Helvetica').fontSize(12).fillColor('#1f2937');
 
     if (sandwiches.length > 0) {
