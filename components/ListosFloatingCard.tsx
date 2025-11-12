@@ -10,10 +10,9 @@ import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 const fetchListos = async () => {
   const { data, error } = await supabase
     .from('pedidos')
-    .select('id, codigo, cliente:clientes(apellido_nombre), hora_retiro, fecha_retiro, sandwiches(*)')
+    .select('id, codigo, cliente:clientes(apellido_nombre), hora_retiro, fecha_retiro, sandwiches(*), created_at')
     .eq('estado_pedido', 'Listo para entregar')
-    .order('fecha_retiro', { ascending: true })
-    .order('hora_retiro', { ascending: true });
+    .order('created_at', { ascending: false });
 
   if (error) {
     console.error('ListosFloatingCard error:', error);

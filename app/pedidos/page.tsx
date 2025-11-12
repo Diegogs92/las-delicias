@@ -1304,6 +1304,12 @@ export default function PedidosPage() {
                                   <span className="rounded-full bg-primary/10 px-3 py-1 text-sm sm:text-base font-semibold uppercase tracking-[0.35em] text-primary-dark dark:bg-primary/20 dark:text-white">
                                     {getCodigoDisplay(pedido, 'Sin código')}
                                   </span>
+                                  {pedido.observaciones && (
+                                    <span className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+                                      <FileText className="h-3.5 w-3.5" />
+                                      {pedido.observaciones}
+                                    </span>
+                                  )}
                                   {pedido.en_espera && (
                                     <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
                                       En espera
@@ -1335,12 +1341,6 @@ export default function PedidosPage() {
                                   {getEstadoIcon(pedido.estado_pedido)}
                                   {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
                                 </span>
-                                {pedido.observaciones && (
-                                  <span className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-3 py-1.5 text-blue-800 dark:bg-blue-500/20 dark:text-blue-100">
-                                    <FileText className="h-4 w-4" />
-                                    {pedido.observaciones}
-                                  </span>
-                                )}
                                 <span
                                   className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${
                                     pedido.estado_pago === 'Pagado totalmente'
