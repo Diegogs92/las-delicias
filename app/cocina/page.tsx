@@ -60,10 +60,16 @@ export default function CocinaPage() {
       if (error) throw error;
 
       const registros = (data as Pedido[]) ?? [];
-      const enPrep = registros.filter(
+      
+      // Eliminar duplicados por ID
+      const uniqueRegistros = registros.filter((pedido, index, self) =>
+        index === self.findIndex((p) => p.id === pedido.id)
+      );
+      
+      const enPrep = uniqueRegistros.filter(
         (pedido) => normalizeEstado(pedido.estado_pedido) === 'en preparacion'
       );
-      const listosParaEntrega = registros.filter(
+      const listosParaEntrega = uniqueRegistros.filter(
         (pedido) => normalizeEstado(pedido.estado_pedido) === 'listo para entregar'
       );
 
@@ -325,7 +331,7 @@ export default function CocinaPage() {
               </p>
             </div>
           ) : (
-            <div className="grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid auto-rows-fr gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {enPreparacion.map((pedido) => {
                 const numeroPedido = obtenerNumeroPedido(pedido);
                 const numeroLength = numeroPedido.length;
