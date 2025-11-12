@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency, toTitleCase } from '@/lib/format';
 import { VARIEDADES, PRECIO_VARIEDAD, VariedadNombre } from '@/lib/variedades';
-import type { Cliente, MedioPago, Pedido, TipoPan, Database, Sandwich } from '@/types/database';
+import type { Cliente, MedioPago, Pedido, TipoPan, Database, Sandwich, EstadoPago, EstadoPedido } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import {
@@ -72,6 +72,67 @@ const NAVIDAD_DATES = ['2025-12-23', '2025-12-24'] as const;
 const FIN_ANIO_DATES = ['2025-12-30', '2025-12-31'] as const;
 const NUEVO_ANIO_DESDE = '2026-01-01';
 const CODIGO_PAD_LENGTH = 6;
+const CODIGO_MAX_RETRIES = 5;
+
+type SupabaseErrorLike = {
+  message?: string;
+  details?: string;
+  hint?: string;
+};
+
+const buildErrorFingerprint = (error: unknown) => {
+  if (!error) return '';
+  if (typeof error === 'string') {
+    return error.toLowerCase();
+  }
+  if (typeof error === 'object') {
+    const { message, details, hint } = error as SupabaseErrorLike;
+    return [message, details, hint].filter(Boolean).join(' ').toLowerCase();
+  }
+  return '';
+};
+
+const isCodigoDuplicateError = (error: unknown) => {
+  const fingerprint = buildErrorFingerprint(error);
+  return fingerprint.includes('idx_pedidos_codigo') || fingerprint.includes('duplicate key value');
+};
+
+async function ejecutarConCodigoUnico<T>(
+  generarCodigo: (targetFecha?: string | null) => Promise<string>,
+  operation: (codigo: string) => Promise<T>,
+  options?: { initialCodigo?: string | null; fechaObjetivo?: string | null }
+): Promise<{ result: T; codigo: string }> {
+  let codigoActual = options?.initialCodigo ?? '';
+  let ultimoError: unknown = null;
+
+  for (let intento = 0; intento < CODIGO_MAX_RETRIES; intento++) {
+    if (!codigoActual) {
+      codigoActual = await generarCodigo(options?.fechaObjetivo || undefined);
+    }
+
+    try {
+      const resultado = await operation(codigoActual);
+      return { result: resultado, codigo: codigoActual };
+    } catch (error) {
+      ultimoError = error;
+      if (isCodigoDuplicateError(error)) {
+        console.warn('Código duplicado detectado. Reintentando generación...', {
+          intento: intento + 1,
+          codigoActual,
+        });
+        codigoActual = '';
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  if (ultimoError) {
+    throw ultimoError;
+  }
+
+  throw new Error('No se pudo generar un código único para el pedido. Intentalo nuevamente.');
+}
 
 type CodigoScope =
   | { type: 'navidad'; dates: readonly string[] }
@@ -890,9 +951,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       const sena = Math.min(Math.max(montoSenaNormalizado, 0), total);
 
       // Determinar estado_pago y estado_pedido
-      let estadoPago: 'Señado' | 'Pagado totalmente' = saldoRestantePagado ? 'Pagado totalmente' : 'Señado';
-      let estadoPedido: 'Pendiente de cocina' | 'En preparación' | 'Listo para entregar' | 'Entregado' =
-        pedido?.estado_pedido ?? 'Pendiente de cocina';
+      let estadoPago: EstadoPago = saldoRestantePagado ? 'Pagado totalmente' : 'Señado';
+      let estadoPedido: EstadoPedido = pedido?.estado_pedido ?? 'Pendiente de cocina';
 
       // Si es nuevo pedido, siempre empieza en 'Pendiente de cocina'
       if (!pedido) {
@@ -935,31 +995,36 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       };
 
       if (pedido) {
-        if (!codigoActual) {
-          codigoActual = await generarCodigoPedido(fechaRetiro);
-        }
+        const { codigo: codigoAsignado } = await ejecutarConCodigoUnico(
+          generarCodigoPedido,
+          async (codigoGenerado) => {
+            const { error: updateError } = await (supabase as any)
+              .from('pedidos')
+              .update({
+                cliente_id: clienteId,
+                codigo: codigoGenerado,
+                precio_total: total,
+                sena,
+                fecha_pago_sena: fechaPagoSena,
+                medio_pago_sena: medioPagoSena,
+                fecha_retiro: fechaRetiro,
+                hora_retiro: horaRetiroNormalizada,
+                saldo_restante_pagado: saldoRestantePagado,
+                medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
+                fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
+                estado_pago: estadoPago,
+                estado_pedido: estadoPedido,
+                observaciones: observaciones.trim() || null,
+              })
+              .eq('id', pedido.id);
 
-        const { error: updateError } = await (supabase as any)
-          .from('pedidos')
-          .update({
-            cliente_id: clienteId,
-            codigo: codigoActual,
-            precio_total: total,
-            sena,
-            fecha_pago_sena: fechaPagoSena,
-            medio_pago_sena: medioPagoSena,
-            fecha_retiro: fechaRetiro,
-            hora_retiro: horaRetiroNormalizada,
-            saldo_restante_pagado: saldoRestantePagado,
-            medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
-            fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
-            estado_pago: estadoPago,
-            estado_pedido: estadoPedido,
-            observaciones: observaciones.trim() || null,
-          })
-          .eq('id', pedido.id);
+            if (updateError) throw updateError;
+            return true;
+          },
+          { initialCodigo: codigoActual, fechaObjetivo: fechaRetiro }
+        );
 
-        if (updateError) throw updateError;
+        codigoActual = codigoAsignado;
 
         const { error: deleteError } = await (supabase as any)
           .from('sandwiches')
@@ -969,38 +1034,46 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         if (deleteError) throw deleteError;
         pedidoId = pedido.id;
       } else {
-        if (!codigoActual) {
-          codigoActual = await generarCodigoPedido(fechaRetiro);
-        }
+        const { result: nuevoPedido, codigo: codigoAsignado } = await ejecutarConCodigoUnico(
+          generarCodigoPedido,
+          async (codigoGenerado) => {
+            const { data: inserted, error: insertError } = await (supabase as any)
+              .from('pedidos')
+              .insert({
+                cliente_id: clienteId,
+                codigo: codigoGenerado,
+                precio_total: total,
+                sena,
+                fecha_pago_sena: fechaPagoSena,
+                medio_pago_sena: medioPagoSena,
+                fecha_retiro: fechaRetiro,
+                hora_retiro: horaRetiroNormalizada,
+                saldo_restante_pagado: saldoRestantePagado,
+                medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
+                fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
+                estado_pago: estadoPago,
+                estado_pedido: estadoPedido,
+                empleado_toma_pedido_id: employeeId,
+                observaciones: observaciones.trim() || null,
+              })
+              .select()
+              .single();
 
-        const { data: nuevoPedido, error: insertError } = await (supabase as any)
-          .from('pedidos')
-          .insert({
-            cliente_id: clienteId,
-            codigo: codigoActual,
-            precio_total: total,
-            sena,
-            fecha_pago_sena: fechaPagoSena,
-            medio_pago_sena: medioPagoSena,
-            fecha_retiro: fechaRetiro,
-            hora_retiro: horaRetiroNormalizada,
-            saldo_restante_pagado: saldoRestantePagado,
-            medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
-            fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
-            estado_pago: estadoPago,
-            estado_pedido: estadoPedido,
-            empleado_toma_pedido_id: employeeId,
-            observaciones: observaciones.trim() || null,
-          })
-          .select()
-          .single();
+            if (insertError || !inserted) {
+              throw insertError ?? new Error('No se pudo crear el pedido.');
+            }
 
-        if (insertError || !nuevoPedido) {
-          throw insertError ?? new Error('No se pudo crear el pedido.');
+            return inserted as Pedido;
+          },
+          { initialCodigo: codigoActual, fechaObjetivo: fechaRetiro }
+        );
+
+        if (!nuevoPedido) {
+          throw new Error('No se pudo crear el pedido.');
         }
 
         pedidoId = nuevoPedido.id;
-        codigoActual = nuevoPedido.codigo ?? codigoActual;
+        codigoActual = codigoAsignado || nuevoPedido.codigo || codigoAsignado;
       }
 
       const payloadSandwiches = sandwiches.map((sandwich) => {
@@ -1079,7 +1152,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       // Mensajes de error más específicos
       let mensaje = 'No se pudo guardar el pedido. Intenta nuevamente.';
 
-      if (errorMessage.includes('empleado_toma_pedido_id')) {
+      if (isCodigoDuplicateError(error)) {
+        mensaje = 'No se pudo asignar un numero de pedido unico. Intenta guardarlo nuevamente.';
+      } else if (errorMessage.includes('empleado_toma_pedido_id')) {
         mensaje = 'Error: No se pudo identificar al empleado. Volvé a iniciar sesión.';
       } else if (errorMessage.includes('fecha_retiro')) {
         mensaje = 'Error: La fecha de retiro debe ser posterior a la fecha de pago de la seña.';
