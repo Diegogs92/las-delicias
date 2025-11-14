@@ -41,6 +41,9 @@ export default function Footer() {
             <MessageCircle className="h-4 w-4" />
             +54 381 515 1163
           </Link>
+          <p className="text-xs text-white/70">
+            Todos los derechos reservados © {new Date().getFullYear()}
+          </p>
         </div>
       </div>
     </footer>
