@@ -63,6 +63,9 @@ export default function LoginForm() {
             +{WHATSAPP_NUMBER}
           </Link>
         </div>
+        <p className="text-[10px] sm:text-xs text-primary-dark/60 dark:text-dark-text/60 mt-1">
+          Todos los derechos reservados © {new Date().getFullYear()}
+        </p>
       </div>
       <div className="w-full max-w-md relative">
         <div
