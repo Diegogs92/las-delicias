@@ -870,7 +870,14 @@ export default function PedidosPage() {
         );
       }
 
-      const htmlComandas = buildPedidosPdfHtml(pedidosSeleccionados);
+      // Ordenar pedidos por código de menor a mayor
+      const pedidosOrdenados = [...pedidosSeleccionados].sort((a, b) => {
+        const codigoA = a.codigo || '';
+        const codigoB = b.codigo || '';
+        return codigoA.localeCompare(codigoB, undefined, { numeric: true });
+      });
+
+      const htmlComandas = buildPedidosPdfHtml(pedidosOrdenados);
       const ventanaImpresion = window.open('', '_blank');
       if (ventanaImpresion) {
         ventanaImpresion.document.write(htmlComandas);
