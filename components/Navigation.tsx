@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Home, Package, Users, Sun, Moon, Menu, X, PlusCircle, UserCheck, LogOut, Clock8, ChefHat } from 'lucide-react';
+import { Home, Package, Users, Sun, Moon, Menu, X, PlusCircle, UserCheck, LogOut, Clock8, ChefHat, Repeat } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
@@ -118,6 +118,7 @@ export default function Navigation() {
     { href: '/pedidos', label: 'Pedidos', icon: Package },
     { href: '/nuevos-pedidos', label: 'Nuevo pedido', icon: PlusCircle },
     ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
+    ...(isAdmin ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
     { href: '/pedidos-en-espera', label: 'Pedidos en espera', icon: Clock8 },
     { href: '/cocina', label: 'Cocina', icon: ChefHat },
     ...(isAdmin ? [{ href: '/empleados', label: 'Empleados', icon: UserCheck }] : []),
