@@ -46,6 +46,14 @@ export interface Empleado {
   updated_at: string;
 }
 
+// Tabla reventa_clientes (solo nombre)
+export interface ReventaCliente {
+  id: string;
+  nombre: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export type EmpleadoSummary = Pick<Empleado, 'id' | 'nombre' | 'usuario'>;
 
 export type EstadoPago = 'Señado' | 'Pagado totalmente';
@@ -105,6 +113,11 @@ export interface Database {
         Row: Empleado;
         Insert: Omit<Empleado, 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Omit<Empleado, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      reventa_clientes: {
+        Row: ReventaCliente;
+        Insert: Omit<ReventaCliente, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<ReventaCliente, 'id' | 'created_at' | 'updated_at'>>;
       };
     };
   };
