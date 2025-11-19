@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, FormEvent } from 'react';
+import { useEffect, useState, useCallback, FormEvent, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -16,6 +16,7 @@ export default function ReventaPage() {
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [search, setSearch] = useState('');
 
   const fetchClientes = useCallback(async () => {
     setLoading(true);
@@ -51,10 +52,9 @@ export default function ReventaPage() {
       const { data, error } = await (supabase as any)
         .from('reventa_clientes')
         .insert({ nombre })
-        .select('*')
-        .maybeSingle();
-      if (error || !data) throw error ?? new Error('No se pudo agregar');
-      setClientes((prev) => ordenarClientes([...prev, data]));
+        .select('*');
+      if (error || !data || !Array.isArray(data) || data.length === 0) throw error ?? new Error('No se pudo agregar');
+      setClientes((prev) => ordenarClientes([...prev, data[0]]));
       setNewName('');
       showToast(`Cliente ${nombre} agregado`, 'success');
     } catch (err) {
@@ -65,68 +65,92 @@ export default function ReventaPage() {
     }
   };
 
+  const clientesFiltrados = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return clientes;
+    return clientes.filter((c) => c.nombre.toLowerCase().includes(term));
+  }, [clientes, search]);
+
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <div className="card space-y-3">
         <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Reventa</p>
         <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Gestión de clientes revendedores</h1>
         <p className="text-primary-dark/70 dark:text-dark-text-secondary">
-          Este listado es independiente de los clientes generales. Solo se guarda el nombre y se muestra siempre en
-          orden alfabético.
+          Listado independiente de los clientes generales. Solo se guarda el nombre.
         </p>
       </div>
 
       <section className="card space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Clientes revendedores</p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
-            </h2>
-            <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">Siempre ordenados alfabéticamente.</p>
-          </div>
-          {isAdmin && (
-            <form className="flex w-full max-w-md flex-col gap-3 sm:flex-row" onSubmit={handleAgregar}>
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-end gap-6">
+            <div className="flex-1 min-w-[220px] space-y-1">
+              <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Clientes revendedores</p>
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+                {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
+              </h2>
+            </div>
+            <div className="flex w-full max-w-md flex-col gap-3 sm:flex-row">
               <input
                 type="text"
-                name="nombre"
-                placeholder="Nombre del cliente"
+                placeholder="Buscar..."
                 className="input-field flex-1"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                disabled={submitting}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
               />
-              <button
-                type="submit"
-                className="btn-primary w-full whitespace-nowrap"
-                disabled={submitting || !newName.trim()}
-              >
-                {submitting ? 'Guardando...' : 'Agregar'}
-              </button>
-            </form>
-          )}
+              {isAdmin && (
+                <form className="flex flex-1 flex-row gap-3" onSubmit={handleAgregar}>
+                  <input
+                    type="text"
+                    name="nombre"
+                    placeholder="Nuevo cliente"
+                    className="input-field flex-1"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    disabled={submitting}
+                  />
+                  <button
+                    type="submit"
+                    className="btn-primary whitespace-nowrap px-6"
+                    disabled={submitting || !newName.trim()}
+                  >
+                    {submitting ? 'Guardando...' : 'Agregar'}
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
         </div>
         {!isAdmin && (
           <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
             Solo el administrador puede sumar nuevos clientes. El listado es visible para todo el equipo.
           </p>
         )}
-        <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-4 dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
           {loading ? (
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando clientes...</p>
-          ) : clientes.length === 0 ? (
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay clientes registrados aún.</p>
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando clientes...</p>
+          ) : clientesFiltrados.length === 0 ? (
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay coincidencias.</p>
           ) : (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {clientes.map((cliente) => (
-                <li
-                  key={cliente.id}
-                  className="rounded-lg border border-primary-darker/20 bg-white/80 px-4 py-3 text-sm font-medium text-primary-dark dark:border-dark-border dark:bg-dark-hover dark:text-white"
-                >
-                  {cliente.nombre}
-                </li>
-              ))}
-            </ul>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
+                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Nombre</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {clientesFiltrados.map((cliente) => (
+                    <tr
+                      key={cliente.id}
+                      className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
+                    >
+                      <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{cliente.nombre}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </section>
