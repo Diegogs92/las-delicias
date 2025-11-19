@@ -22,6 +22,7 @@ export default function ReventaPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ReventaCliente | null>(null);
 
   const fetchClientes = useCallback(async () => {
     setLoading(true);
@@ -109,9 +110,9 @@ export default function ReventaPage() {
     }
   };
 
-  const deleteCliente = async (cliente: ReventaCliente) => {
-    const confirmar = window.confirm(`¿Eliminar cliente "${cliente.nombre}"?`);
-    if (!confirmar) return;
+  const performDelete = async () => {
+    if (!deleteTarget) return;
+    const cliente = deleteTarget;
     try {
       const { error } = await (supabase as any)
         .from('reventa_clientes')
@@ -124,6 +125,8 @@ export default function ReventaPage() {
     } catch (err) {
       console.error('Error eliminando cliente reventa:', err);
       showToast('No se pudo eliminar el cliente', 'error');
+    } finally {
+      setDeleteTarget(null);
     }
   };
 
@@ -138,9 +141,6 @@ export default function ReventaPage() {
       <div className="card space-y-3">
         <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Reventa</p>
         <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Gestión de clientes revendedores</h1>
-        <p className="text-primary-dark/70 dark:text-dark-text-secondary">
-          Listado independiente de los clientes generales. Solo se guarda el nombre.
-        </p>
       </div>
 
       <section className="card space-y-6">
@@ -242,7 +242,7 @@ export default function ReventaPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => deleteCliente(cliente)}
+                                onClick={() => setDeleteTarget(cliente)}
                                 className="rounded-md border border-red-300 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -303,6 +303,41 @@ export default function ReventaPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {deleteTarget && isAdmin && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Eliminar cliente</h3>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+              ¿Confirmas eliminar {deleteTarget.nombre}? Esta acción no se puede deshacer.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="btn-secondary"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={performDelete}
+                className="btn-danger"
+              >
+                Eliminar
+              </button>
+            </div>
           </div>
         </div>
       )}
