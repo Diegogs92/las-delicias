@@ -20,9 +20,17 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER reventa_clientes_updated_at
-BEFORE UPDATE ON public.reventa_clientes
-FOR EACH ROW EXECUTE FUNCTION public.reventa_clientes_set_updated_at();
+-- Crear trigger solo si no existe (idempotente)
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'reventa_clientes_updated_at'
+  ) THEN
+    CREATE TRIGGER reventa_clientes_updated_at
+    BEFORE UPDATE ON public.reventa_clientes
+    FOR EACH ROW EXECUTE FUNCTION public.reventa_clientes_set_updated_at();
+  END IF;
+END;$$;
 
 INSERT INTO public.reventa_clientes (nombre) VALUES
   ('ABREGU'),
