@@ -54,6 +54,15 @@ export interface ReventaCliente {
   updated_at: string;
 }
 
+// Tabla reventa_productos (catálogo para revendedores)
+export interface ReventaProducto {
+  id: string;
+  nombre: string;
+  precio: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export type EmpleadoSummary = Pick<Empleado, 'id' | 'nombre' | 'usuario'>;
 
 export type EstadoPago = 'Señado' | 'Pagado totalmente';
@@ -118,6 +127,11 @@ export interface Database {
         Row: ReventaCliente;
         Insert: Omit<ReventaCliente, 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Omit<ReventaCliente, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      reventa_productos: {
+        Row: ReventaProducto;
+        Insert: Omit<ReventaProducto, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<ReventaProducto, 'id' | 'created_at' | 'updated_at'>>;
       };
     };
   };

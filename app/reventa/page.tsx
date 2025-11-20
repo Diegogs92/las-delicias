@@ -5,7 +5,8 @@ import { Pencil, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
-import type { ReventaCliente } from '@/types/database';
+import { formatCurrency } from '@/lib/format';
+import type { ReventaCliente, ReventaProducto } from '@/types/database';
 
 const ordenarClientes = (lista: ReventaCliente[]) =>
   [...lista].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
@@ -15,6 +16,8 @@ export default function ReventaPage() {
   const { showToast, ToastContainer } = useToast();
   const [clientes, setClientes] = useState<ReventaCliente[]>([]);
   const [loading, setLoading] = useState(true);
+  const [productos, setProductos] = useState<ReventaProducto[]>([]);
+  const [loadingProductos, setLoadingProductos] = useState(true);
   const [newName, setNewName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState('');
@@ -41,9 +44,26 @@ export default function ReventaPage() {
     }
   }, [showToast]);
 
+  const fetchProductos = useCallback(async () => {
+    setLoadingProductos(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_productos')
+        .select('*')
+        .order('nombre');
+      if (error) throw error;
+      setProductos(data ?? []);
+    } catch (err) {
+      console.error('Error cargando productos de reventa:', err);
+      showToast('No se pudo cargar el catálogo de reventa', 'error');
+    } finally {
+      setLoadingProductos(false);
+    }
+  }, [showToast]);
+
   useEffect(() => {
-    void fetchClientes();
-  }, [fetchClientes]);
+    void Promise.all([fetchClientes(), fetchProductos()]);
+  }, [fetchClientes, fetchProductos]);
 
   const handleAgregar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -142,6 +162,45 @@ export default function ReventaPage() {
         <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Reventa</p>
         <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Gestión de clientes revendedores</h1>
       </div>
+
+      <section className="card space-y-6">
+        <div className="space-y-3">
+          <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Productos</p>
+          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Catalogo para revendedores</h2>
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            Precios expresados en valores enteros para la venta a revendedores.
+          </p>
+        </div>
+        <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
+          {loadingProductos ? (
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando productos de reventa...</p>
+          ) : productos.length === 0 ? (
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
+                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
+                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio revendedor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {productos.map((producto) => (
+                    <tr
+                      key={producto.id}
+                      className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
+                    >
+                      <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{producto.nombre}</td>
+                      <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(producto.precio)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
 
       <section className="card space-y-6">
         <div className="space-y-5">
