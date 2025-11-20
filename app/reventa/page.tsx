@@ -163,46 +163,41 @@ export default function ReventaPage() {
         <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Gestión de clientes revendedores</h1>
       </div>
 
-      <section className="card space-y-6">
-        <div className="space-y-3">
+      <section className="card space-y-10">
+        <div className="space-y-4">
           <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Productos</p>
           <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Catalogo para revendedores</h2>
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            Precios expresados en valores enteros para la venta a revendedores.
-          </p>
-        </div>
-        <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
-          {loadingProductos ? (
-            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando productos de reventa...</p>
-          ) : productos.length === 0 ? (
-            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio revendedor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {productos.map((producto) => (
-                    <tr
-                      key={producto.id}
-                      className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
-                    >
-                      <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{producto.nombre}</td>
-                      <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(producto.precio)}</td>
+          <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
+            {loadingProductos ? (
+              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando productos de reventa...</p>
+            ) : productos.length === 0 ? (
+              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio revendedor</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody>
+                    {productos.map((producto) => (
+                      <tr
+                        key={producto.id}
+                        className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
+                      >
+                        <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{producto.nombre}</td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(producto.precio)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
-      </section>
 
-      <section className="card space-y-6">
         <div className="space-y-5">
           <div className="flex flex-wrap items-end gap-6">
             <div className="flex-1 min-w-[220px] space-y-1">
