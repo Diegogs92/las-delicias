@@ -18,6 +18,7 @@ export default function ReventaPage() {
   const [loading, setLoading] = useState(true);
   const [productos, setProductos] = useState<ReventaProducto[]>([]);
   const [loadingProductos, setLoadingProductos] = useState(true);
+  const [activeTab, setActiveTab] = useState<'productos' | 'clientes'>('productos');
   const [newName, setNewName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState('');
@@ -161,10 +162,34 @@ export default function ReventaPage() {
       <div className="card space-y-3">
         <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Reventa</p>
         <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Gestión de clientes revendedores</h1>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('productos')}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'productos'
+                ? 'bg-primary text-white shadow'
+                : 'border border-primary/30 text-primary-dark hover:bg-primary/10 dark:text-white'
+            }`}
+          >
+            Catálogo
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('clientes')}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'clientes'
+                ? 'bg-primary text-white shadow'
+                : 'border border-primary/30 text-primary-dark hover:bg-primary/10 dark:text-white'
+            }`}
+          >
+            Clientes
+          </button>
+        </div>
       </div>
 
-      <section className="card space-y-10">
-        <div className="space-y-4">
+      {activeTab === 'productos' && (
+        <section className="card space-y-4">
           <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Productos</p>
           <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Catalogo para revendedores</h2>
           <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
@@ -196,8 +221,11 @@ export default function ReventaPage() {
               </div>
             )}
           </div>
-        </div>
+        </section>
+      )}
 
+      {activeTab === 'clientes' && (
+        <section className="card space-y-6">
         <div className="space-y-5">
           <div className="flex flex-wrap items-end gap-6">
             <div className="flex-1 min-w-[220px] space-y-1">
@@ -312,7 +340,8 @@ export default function ReventaPage() {
             </div>
           )}
         </div>
-      </section>
+        </section>
+      )}
       {showAddModal && isAdmin && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
