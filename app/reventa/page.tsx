@@ -42,6 +42,7 @@ export default function ReventaPage() {
   const [agendaClientesDia, setAgendaClientesDia] = useState<Array<{ id: string; nombre: string; entregado?: boolean }>>([]);
   const [showAgendaEditModal, setShowAgendaEditModal] = useState(false);
   const [confirmEntregaOpen, setConfirmEntregaOpen] = useState(false);
+  const [pedidoEntregado, setPedidoEntregado] = useState(false);
   const [filtroFechaDesde, setFiltroFechaDesde] = useState<string>('');
   const [filtroFechaHasta, setFiltroFechaHasta] = useState<string>('');
   const [filtroProducto, setFiltroProducto] = useState<string>('');
@@ -174,6 +175,7 @@ export default function ReventaPage() {
           .maybeSingle();
         if (error && error.code !== 'PGRST116') throw error;
         setPedidoId(data?.id ?? null);
+        setPedidoEntregado(Boolean(data?.entregado));
         const items =
           data?.reventa_pedido_items?.map((item: any) => ({
             id: item.id,
@@ -482,10 +484,34 @@ export default function ReventaPage() {
           )
         );
       }
+      setShowAgendaEditModal(false);
+      setPedidoEntregado(true);
       showToast('Pedido marcado como entregado', 'success');
     } catch (err) {
       console.error('Error marcando entregado:', err);
       showToast('No se pudo marcar como entregado', 'error');
+    }
+  };
+
+  const eliminarPedidoDia = async (clienteId: string, fecha: string) => {
+    const confirmar = window.confirm('¿Eliminar el pedido de este cliente para esta fecha?');
+    if (!confirmar) return;
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .delete()
+        .eq('cliente_id', clienteId)
+        .eq('fecha_entrega', fecha);
+      if (error) throw error;
+      setAgenda((prev) => prev.filter((item) => !(item.cliente_id === clienteId && item.fecha === fecha)));
+      if (agendaFechaSeleccionada === fecha && agendaClienteSeleccionado === clienteId) {
+        setShowAgendaEditModal(false);
+        setPedidoItems([]);
+      }
+      showToast('Pedido eliminado', 'success');
+    } catch (err) {
+      console.error('Error eliminando pedido del día:', err);
+      showToast('No se pudo eliminar el pedido', 'error');
     }
   };
 
@@ -553,6 +579,8 @@ export default function ReventaPage() {
     setPedidoFecha(fecha);
     setPedidoClienteId(clienteId);
     setAgendaClientesDia(clientesDia);
+    const clienteData = clientesDia.find((c) => c.id === clienteId);
+    setPedidoEntregado(Boolean(clienteData?.entregado));
     setShowAgendaEditModal(true);
     void fetchPedidoDia(clienteId, fecha);
   };
@@ -1091,15 +1119,26 @@ export default function ReventaPage() {
                         }`}
                       >
                         <span>{c.nombre}</span>
-                        <button
-                          type="button"
-                          className="rounded-md border border-primary/30 p-1 text-primary-dark hover:bg-primary/10 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-                          style={c.entregado ? { borderColor: 'transparent' } : undefined}
-                          onClick={() => abrirEdicionAgenda(dia.fecha, c.id, dia.clientes)}
-                          title="Editar pedido"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            className="rounded-md border border-primary/30 p-1 text-primary-dark hover:bg-primary/10 disabled:opacity-50 disabled:cursor-not-allowed dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                            style={c.entregado ? { borderColor: 'transparent' } : undefined}
+                            onClick={() => abrirEdicionAgenda(dia.fecha, c.id, dia.clientes)}
+                            title="Editar pedido"
+                            disabled={!!c.entregado}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            className="rounded-md border border-red-300 p-1 text-red-600 hover:bg-red-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
+                            onClick={() => eliminarPedidoDia(c.id, dia.fecha)}
+                            title="Eliminar pedido"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1437,7 +1476,7 @@ export default function ReventaPage() {
               </button>
             </div>
             <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-              ?Marcar el pedido como entregado? Se guardar?n los cambios y se marcar? en verde en la agenda.
+              Marcar el pedido como entregado. Se guardaran los cambios y se marcara en verde en la agenda.
             </p>
             <div className="flex justify-end gap-3">
               <button type="button" className="btn-secondary" onClick={() => setConfirmEntregaOpen(false)}>
