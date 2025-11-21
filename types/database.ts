@@ -63,6 +63,39 @@ export interface ReventaProducto {
   updated_at: string;
 }
 
+export interface ReventaPlantilla {
+  id: string;
+  cliente_id: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReventaPlantillaItem {
+  id: string;
+  plantilla_id: string;
+  producto_id: string;
+  cantidad: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReventaPedidoDia {
+  id: string;
+  cliente_id: string;
+  fecha_entrega: string; // date
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReventaPedidoItem {
+  id: string;
+  pedido_id: string;
+  producto_id: string;
+  cantidad: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export type EmpleadoSummary = Pick<Empleado, 'id' | 'nombre' | 'usuario'>;
 
 export type EstadoPago = 'Señado' | 'Pagado totalmente';
@@ -132,6 +165,26 @@ export interface Database {
         Row: ReventaProducto;
         Insert: Omit<ReventaProducto, 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Omit<ReventaProducto, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      reventa_plantillas: {
+        Row: ReventaPlantilla;
+        Insert: Omit<ReventaPlantilla, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<ReventaPlantilla, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      reventa_plantilla_items: {
+        Row: ReventaPlantillaItem;
+        Insert: Omit<ReventaPlantillaItem, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<ReventaPlantillaItem, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      reventa_pedidos_dia: {
+        Row: ReventaPedidoDia;
+        Insert: Omit<ReventaPedidoDia, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<ReventaPedidoDia, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      reventa_pedido_items: {
+        Row: ReventaPedidoItem;
+        Insert: Omit<ReventaPedidoItem, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<ReventaPedidoItem, 'id' | 'created_at' | 'updated_at'>>;
       };
     };
   };

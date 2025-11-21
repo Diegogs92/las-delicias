@@ -18,7 +18,18 @@ export default function ReventaPage() {
   const [loading, setLoading] = useState(true);
   const [productos, setProductos] = useState<ReventaProducto[]>([]);
   const [loadingProductos, setLoadingProductos] = useState(true);
-  const [activeTab, setActiveTab] = useState<'productos' | 'clientes'>('productos');
+  const [activeTab, setActiveTab] = useState<'productos' | 'clientes' | 'plantilla' | 'pedido'>('productos');
+  const [plantillaClienteId, setPlantillaClienteId] = useState<string | null>(null);
+  const [plantillaId, setPlantillaId] = useState<string | null>(null);
+  const [plantillaItems, setPlantillaItems] = useState<Array<{ id?: string; producto_id: string; cantidad: number }>>([]);
+  const [loadingPlantilla, setLoadingPlantilla] = useState(false);
+  const [savingPlantilla, setSavingPlantilla] = useState(false);
+  const [pedidoClienteId, setPedidoClienteId] = useState<string | null>(null);
+  const [pedidoFecha, setPedidoFecha] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [pedidoId, setPedidoId] = useState<string | null>(null);
+  const [pedidoItems, setPedidoItems] = useState<Array<{ id?: string; producto_id: string; cantidad: number }>>([]);
+  const [loadingPedido, setLoadingPedido] = useState(false);
+  const [savingPedido, setSavingPedido] = useState(false);
   const [newName, setNewName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState('');
@@ -62,9 +73,89 @@ export default function ReventaPage() {
     }
   }, [showToast]);
 
+  const fetchPlantilla = useCallback(
+    async (clienteId: string) => {
+      setLoadingPlantilla(true);
+      try {
+        const { data, error } = await (supabase as any)
+          .from('reventa_plantillas')
+          .select('id, reventa_plantilla_items (id, producto_id, cantidad, reventa_productos (id, nombre, precio))')
+          .eq('cliente_id', clienteId)
+          .maybeSingle();
+        if (error) throw error;
+        setPlantillaId(data?.id ?? null);
+        const items =
+          data?.reventa_plantilla_items?.map((item: any) => ({
+            id: item.id,
+            producto_id: item.producto_id,
+            cantidad: Number(item.cantidad ?? 0),
+            producto: item.reventa_productos,
+          })) ?? [];
+        setPlantillaItems(items);
+      } catch (err) {
+        console.error('Error cargando plantilla:', err);
+        setPlantillaItems([]);
+        showToast('No se pudo cargar la plantilla', 'error');
+      } finally {
+        setLoadingPlantilla(false);
+      }
+    },
+    [showToast]
+  );
+
+  const fetchPedidoDia = useCallback(
+    async (clienteId: string, fecha: string) => {
+      setLoadingPedido(true);
+      try {
+        const { data, error } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('id, fecha_entrega, reventa_pedido_items (id, producto_id, cantidad, reventa_productos (id, nombre, precio))')
+          .eq('cliente_id', clienteId)
+          .eq('fecha_entrega', fecha)
+          .maybeSingle();
+        if (error && error.code !== 'PGRST116') throw error;
+        setPedidoId(data?.id ?? null);
+        const items =
+          data?.reventa_pedido_items?.map((item: any) => ({
+            id: item.id,
+            producto_id: item.producto_id,
+            cantidad: Number(item.cantidad ?? 0),
+            producto: item.reventa_productos,
+          })) ?? [];
+        setPedidoItems(items);
+      } catch (err) {
+        console.error('Error cargando pedido diario:', err);
+        setPedidoItems([]);
+        showToast('No se pudo cargar el pedido del dia', 'error');
+      } finally {
+        setLoadingPedido(false);
+      }
+    },
+    [showToast]
+  );
+
   useEffect(() => {
     void Promise.all([fetchClientes(), fetchProductos()]);
   }, [fetchClientes, fetchProductos]);
+
+  useEffect(() => {
+    if (clientes.length > 0) {
+      if (!plantillaClienteId) setPlantillaClienteId(clientes[0].id);
+      if (!pedidoClienteId) setPedidoClienteId(clientes[0].id);
+    }
+  }, [clientes, plantillaClienteId, pedidoClienteId]);
+
+  useEffect(() => {
+    if (activeTab === 'plantilla' && plantillaClienteId) {
+      void fetchPlantilla(plantillaClienteId);
+    }
+  }, [activeTab, fetchPlantilla, plantillaClienteId]);
+
+  useEffect(() => {
+    if (activeTab === 'pedido' && pedidoClienteId) {
+      void fetchPedidoDia(pedidoClienteId, pedidoFecha);
+    }
+  }, [activeTab, fetchPedidoDia, pedidoClienteId, pedidoFecha]);
 
   const handleAgregar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -157,34 +248,180 @@ export default function ReventaPage() {
     return clientes.filter((c) => c.nombre.toLowerCase().includes(term));
   }, [clientes, search]);
 
+  const productosOrdenados = useMemo(
+    () => [...productos].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })),
+    [productos]
+  );
+
+  const addPlantillaItemRow = () => {
+    const defaultProducto = productosOrdenados[0]?.id ?? '';
+    setPlantillaItems((prev) => [...prev, { producto_id: defaultProducto, cantidad: 1 }]);
+  };
+
+  const updatePlantillaItem = (index: number, field: 'producto_id' | 'cantidad', value: string) => {
+    setPlantillaItems((prev) =>
+      prev.map((item, i) =>
+        i === index
+          ? {
+              ...item,
+              [field]: field === 'cantidad' ? Math.max(1, Number(value) || 1) : value,
+            }
+          : item
+      )
+    );
+  };
+
+  const removePlantillaItem = (index: number) => {
+    setPlantillaItems((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSavePlantilla = async () => {
+    if (!plantillaClienteId) return;
+    const cleanItems = plantillaItems
+      .map((item) => ({
+        producto_id: item.producto_id,
+        cantidad: Math.max(1, Number(item.cantidad) || 1),
+      }))
+      .filter((item) => item.producto_id);
+
+    setSavingPlantilla(true);
+    try {
+      const { data: plantillaRow, error: upsertError } = await (supabase as any)
+        .from('reventa_plantillas')
+        .upsert({ cliente_id: plantillaClienteId }, { onConflict: 'cliente_id' })
+        .select('id')
+        .maybeSingle();
+      if (upsertError) throw upsertError;
+      const currentPlantillaId = plantillaRow?.id;
+      if (!currentPlantillaId) throw new Error('No se pudo obtener la plantilla');
+      setPlantillaId(currentPlantillaId);
+
+      await (supabase as any).from('reventa_plantilla_items').delete().eq('plantilla_id', currentPlantillaId);
+
+      if (cleanItems.length > 0) {
+        const insertPayload = cleanItems.map((item) => ({
+          plantilla_id: currentPlantillaId,
+          ...item,
+        }));
+        const { error: insertError } = await (supabase as any)
+          .from('reventa_plantilla_items')
+          .insert(insertPayload);
+        if (insertError) throw insertError;
+      }
+
+      await fetchPlantilla(plantillaClienteId);
+      showToast('Plantilla guardada', 'success');
+    } catch (err) {
+      console.error('Error guardando plantilla:', err);
+      showToast('No se pudo guardar la plantilla', 'error');
+    } finally {
+      setSavingPlantilla(false);
+    }
+  };
+
+  const addPedidoItemRow = () => {
+    const defaultProducto = productosOrdenados[0]?.id ?? '';
+    setPedidoItems((prev) => [...prev, { producto_id: defaultProducto, cantidad: 1 }]);
+  };
+
+  const updatePedidoItem = (index: number, field: 'producto_id' | 'cantidad', value: string) => {
+    setPedidoItems((prev) =>
+      prev.map((item, i) =>
+        i === index
+          ? {
+              ...item,
+              [field]: field === 'cantidad' ? Math.max(1, Number(value) || 1) : value,
+            }
+          : item
+      )
+    );
+  };
+
+  const removePedidoItem = (index: number) => {
+    setPedidoItems((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const cargarPlantillaEnPedido = () => {
+    if (plantillaItems.length === 0) {
+      showToast('La plantilla está vacía', 'info');
+      return;
+    }
+    setPedidoItems(
+      plantillaItems.map((item) => ({
+        producto_id: item.producto_id,
+        cantidad: Math.max(1, Number(item.cantidad) || 1),
+      }))
+    );
+    showToast('Plantilla copiada al pedido del día', 'success');
+  };
+
+  const handleSavePedido = async () => {
+    if (!pedidoClienteId) return;
+    const cleanItems = pedidoItems
+      .map((item) => ({
+        producto_id: item.producto_id,
+        cantidad: Math.max(1, Number(item.cantidad) || 1),
+      }))
+      .filter((item) => item.producto_id);
+
+    setSavingPedido(true);
+    try {
+      const { data: pedidoRow, error: upsertError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .upsert({ cliente_id: pedidoClienteId, fecha_entrega: pedidoFecha }, { onConflict: 'cliente_id,fecha_entrega' })
+        .select('id')
+        .maybeSingle();
+      if (upsertError) throw upsertError;
+      const currentPedidoId = pedidoRow?.id;
+      if (!currentPedidoId) throw new Error('No se pudo obtener el pedido del día');
+      setPedidoId(currentPedidoId);
+
+      await (supabase as any).from('reventa_pedido_items').delete().eq('pedido_id', currentPedidoId);
+
+      if (cleanItems.length > 0) {
+        const payload = cleanItems.map((item) => ({
+          pedido_id: currentPedidoId,
+          ...item,
+        }));
+        const { error: insertError } = await (supabase as any).from('reventa_pedido_items').insert(payload);
+        if (insertError) throw insertError;
+      }
+
+      await fetchPedidoDia(pedidoClienteId, pedidoFecha);
+      showToast('Pedido del día guardado', 'success');
+    } catch (err) {
+      console.error('Error guardando pedido del día:', err);
+      showToast('No se pudo guardar el pedido del día', 'error');
+    } finally {
+      setSavingPedido(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <div className="card space-y-3">
         <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Reventa</p>
         <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Gestión de clientes revendedores</h1>
         <div className="flex flex-wrap gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab('productos')}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-              activeTab === 'productos'
-                ? 'bg-primary text-white shadow'
-                : 'border border-primary/30 text-primary-dark hover:bg-primary/10 dark:text-white'
-            }`}
-          >
-            Catálogo
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('clientes')}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-              activeTab === 'clientes'
-                ? 'bg-primary text-white shadow'
-                : 'border border-primary/30 text-primary-dark hover:bg-primary/10 dark:text-white'
-            }`}
-          >
-            Clientes
-          </button>
+          {[
+            { key: 'productos', label: 'Catálogo' },
+            { key: 'clientes', label: 'Clientes' },
+            { key: 'plantilla', label: 'Pedido base' },
+            { key: 'pedido', label: 'Pedido del día' },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key as any)}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                activeTab === tab.key
+                  ? 'bg-primary text-white shadow'
+                  : 'border border-primary/30 text-primary-dark hover:bg-primary/10 dark:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -226,9 +463,9 @@ export default function ReventaPage() {
 
       {activeTab === 'clientes' && (
         <section className="card space-y-6">
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-end gap-6">
-            <div className="flex-1 min-w-[220px] space-y-1">
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-end gap-6">
+              <div className="flex-1 min-w-[220px] space-y-1">
               <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Clientes revendedores</p>
               <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
                 {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
@@ -340,6 +577,258 @@ export default function ReventaPage() {
             </div>
           )}
         </div>
+        </section>
+      )}
+
+      {activeTab === 'plantilla' && (
+        <section className="card space-y-6">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="space-y-1">
+              <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Pedido base</p>
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Plantilla diaria por cliente</h2>
+            </div>
+            <div className="flex-1" />
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cliente</label>
+              <select
+                className="input-field min-w-[200px]"
+                value={plantillaClienteId ?? ''}
+                onChange={(e) => setPlantillaClienteId(e.target.value)}
+                disabled={loadingPlantilla}
+              >
+                {clientes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => plantillaClienteId && fetchPlantilla(plantillaClienteId)}
+                disabled={!plantillaClienteId || loadingPlantilla}
+              >
+                Recargar
+              </button>
+            </div>
+          </div>
+          <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
+            {loadingPlantilla ? (
+              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando plantilla...</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cantidad</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio ref.</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {plantillaItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary">
+                          Sin productos en la plantilla.
+                        </td>
+                      </tr>
+                    ) : (
+                      plantillaItems.map((item, index) => {
+                        const producto = productos.find((p) => p.id === item.producto_id);
+                        return (
+                          <tr
+                            key={index}
+                            className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
+                          >
+                            <td className="px-4 py-2">
+                              <select
+                                className="input-field"
+                                value={item.producto_id}
+                                onChange={(e) => updatePlantillaItem(index, 'producto_id', e.target.value)}
+                              >
+                                {productosOrdenados.map((prod) => (
+                                  <option key={prod.id} value={prod.id}>
+                                    {prod.nombre}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-4 py-2">
+                              <input
+                                type="number"
+                                min={1}
+                                className="input-field"
+                                value={item.cantidad}
+                                onChange={(e) => updatePlantillaItem(index, 'cantidad', e.target.value)}
+                              />
+                            </td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">
+                              {producto ? formatCurrency(producto.precio) : '--'}
+                            </td>
+                            <td className="px-4 py-2">
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => removePlantillaItem(index)}
+                              >
+                                Quitar
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap justify-between gap-3">
+            <button type="button" className="btn-secondary" onClick={addPlantillaItemRow} disabled={loadingPlantilla}>
+              Agregar producto
+            </button>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={handleSavePlantilla}
+                disabled={savingPlantilla || loadingPlantilla || !plantillaClienteId}
+              >
+                {savingPlantilla ? 'Guardando...' : 'Guardar plantilla'}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {activeTab === 'pedido' && (
+        <section className="card space-y-6">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="space-y-1">
+              <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Pedido del día</p>
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Generar desde plantilla y ajustar</h2>
+            </div>
+            <div className="flex-1" />
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cliente</label>
+              <select
+                className="input-field min-w-[200px]"
+                value={pedidoClienteId ?? ''}
+                onChange={(e) => setPedidoClienteId(e.target.value)}
+                disabled={loadingPedido}
+              >
+                {clientes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="date"
+                className="input-field"
+                value={pedidoFecha}
+                onChange={(e) => setPedidoFecha(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => pedidoClienteId && fetchPedidoDia(pedidoClienteId, pedidoFecha)}
+                disabled={!pedidoClienteId || loadingPedido}
+              >
+                Recargar
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={cargarPlantillaEnPedido}
+                disabled={loadingPedido || plantillaItems.length === 0}
+              >
+                Cargar plantilla
+              </button>
+            </div>
+          </div>
+          <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
+            {loadingPedido ? (
+              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido del día...</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cantidad</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio ref.</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pedidoItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary">
+                          Sin productos cargados.
+                        </td>
+                      </tr>
+                    ) : (
+                      pedidoItems.map((item, index) => {
+                        const producto = productos.find((p) => p.id === item.producto_id);
+                        return (
+                          <tr
+                            key={index}
+                            className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
+                          >
+                            <td className="px-4 py-2">
+                              <select
+                                className="input-field"
+                                value={item.producto_id}
+                                onChange={(e) => updatePedidoItem(index, 'producto_id', e.target.value)}
+                              >
+                                {productosOrdenados.map((prod) => (
+                                  <option key={prod.id} value={prod.id}>
+                                    {prod.nombre}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-4 py-2">
+                              <input
+                                type="number"
+                                min={1}
+                                className="input-field"
+                                value={item.cantidad}
+                                onChange={(e) => updatePedidoItem(index, 'cantidad', e.target.value)}
+                              />
+                            </td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">
+                              {producto ? formatCurrency(producto.precio) : '--'}
+                            </td>
+                            <td className="px-4 py-2">
+                              <button type="button" className="btn-secondary" onClick={() => removePedidoItem(index)}>
+                                Quitar
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap justify-between gap-3">
+            <button type="button" className="btn-secondary" onClick={addPedidoItemRow} disabled={loadingPedido}>
+              Agregar producto
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={handleSavePedido}
+              disabled={savingPedido || loadingPedido || !pedidoClienteId}
+            >
+              {savingPedido ? 'Guardando...' : 'Guardar pedido del día'}
+            </button>
+          </div>
         </section>
       )}
       {showAddModal && isAdmin && (
