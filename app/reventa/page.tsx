@@ -40,6 +40,8 @@ export default function ReventaPage() {
       items?: Array<{ cantidad: number; reventa_productos?: { precio: number } }>;
     }>
   >([]);
+  const [agendaView, setAgendaView] = useState<'mes' | 'semana' | 'dia'>('mes');
+  const [agendaCurrentDate, setAgendaCurrentDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [showPrearmModal, setShowPrearmModal] = useState(false);
   const [prearmClienteId, setPrearmClienteId] = useState<string | null>(null);
   const [prearmClienteNombre, setPrearmClienteNombre] = useState<string>('');
@@ -49,6 +51,7 @@ export default function ReventaPage() {
   const [agendaClientesDia, setAgendaClientesDia] = useState<Array<{ id: string; nombre: string; entregado?: boolean }>>([]);
   const [showAgendaDayModal, setShowAgendaDayModal] = useState(false);
   const [showAgendaEditModal, setShowAgendaEditModal] = useState(false);
+  const [deletePedidoTarget, setDeletePedidoTarget] = useState<{ clienteId: string; fecha: string } | null>(null);
   const [confirmEntregaOpen, setConfirmEntregaOpen] = useState(false);
   const [pedidoEntregado, setPedidoEntregado] = useState(false);
   const [agendaMesBase, setAgendaMesBase] = useState(() => {
@@ -177,6 +180,13 @@ export default function ReventaPage() {
       if (!pedidoClienteId) setPedidoClienteId(clientes[0].id);
     }
   }, [clientes, plantillaClienteId, pedidoClienteId]);
+
+  useEffect(() => {
+    setAgendaMesBase((prev) => {
+      const d = agendaCurrentDate ? new Date(agendaCurrentDate) : new Date();
+      return new Date(d.getFullYear(), d.getMonth(), 1);
+    });
+  }, [agendaCurrentDate]);
 
   useEffect(() => {
     if (activeTab === 'plantilla' && plantillaClienteId) {
@@ -348,6 +358,25 @@ export default function ReventaPage() {
     }
     return days;
   }, [agendaMesBase, agendaDias]);
+
+  const weekDays = useMemo(() => {
+    const base = agendaCurrentDate ? new Date(agendaCurrentDate) : new Date();
+    const baseWeekday = (base.getDay() + 6) % 7; // lunes=0
+    const start = new Date(base);
+    start.setDate(base.getDate() - baseWeekday);
+    const days: Array<{ date: string; label: string; info?: (typeof agendaDias)[number] }> = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const ds = d.toISOString().slice(0, 10);
+      days.push({
+        date: ds,
+        label: `${['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'][i]} ${d.getDate()}`,
+        info: agendaDias.find((a) => a.fecha === ds),
+      });
+    }
+    return days;
+  }, [agendaCurrentDate, agendaDias]);
 
   const weeklySummary = useMemo(() => {
     const map: Record<string, { pedidos: number; monto: number; pendientes: number; entregados: number; weekNumber: number }> = {};
@@ -522,8 +551,6 @@ export default function ReventaPage() {
   };
 
   const eliminarPedidoDia = async (clienteId: string, fecha: string) => {
-    const confirmar = window.confirm('¿Eliminar el pedido de este cliente para esta fecha?');
-    if (!confirmar) return;
     try {
       const { error } = await (supabase as any)
         .from('reventa_pedidos_dia')
@@ -603,6 +630,7 @@ export default function ReventaPage() {
 
   const abrirEdicionAgenda = (fecha: string, clienteId: string, clientesDia: Array<{ id: string; nombre: string; entregado?: boolean }>) => {
     setAgendaFechaSeleccionada(fecha);
+    setAgendaCurrentDate(fecha);
     setAgendaClienteSeleccionado(clienteId);
     setPedidoFecha(fecha);
     setPedidoClienteId(clienteId);
@@ -1125,6 +1153,22 @@ export default function ReventaPage() {
             </div>
             <div className="flex-1" />
             <div className="flex items-center gap-2">
+              {['mes', 'semana', 'dia'].map((view) => (
+                <button
+                  key={view}
+                  type="button"
+                  className={`rounded-full border px-3 py-1 text-sm font-semibold capitalize transition ${
+                    agendaView === view
+                      ? 'border-primary bg-primary text-white shadow-sm'
+                      : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-white/30 dark:text-white dark:hover:bg-white/10'
+                  }`}
+                  onClick={() => setAgendaView(view as any)}
+                >
+                  {view}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 className="btn-secondary px-3"
@@ -1156,7 +1200,10 @@ export default function ReventaPage() {
               </p>
               <div className="flex flex-wrap gap-3">
                 {weeklySummary.map((w) => (
-                  <div key={w.key} className="rounded-lg border border-primary/20 px-3 py-2 text-primary-dark shadow-sm dark:border-dark-border dark:text-white">
+                  <div
+                    key={w.key}
+                    className="rounded-lg border border-primary/20 px-3 py-2 text-primary-dark shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:text-white"
+                  >
                     <p className="text-xs uppercase tracking-[0.2em]">Semana {w.weekNumber}</p>
                     <p className="font-semibold">{w.pedidos} pedidos</p>
                     <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
@@ -1171,19 +1218,66 @@ export default function ReventaPage() {
             </div>
           )}
 
-          <div className="overflow-x-auto">
-            <div className="grid grid-cols-7 text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/70 dark:text-dark-text-secondary">
-              {['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'].map((d) => (
-                <div key={d} className="px-2 py-1 text-center">
-                  {d}
+          <div className="overflow-visible">
+            {agendaView === 'mes' && (
+              <>
+                <div className="grid grid-cols-7 text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/70 dark:text-dark-text-secondary">
+                  {['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'].map((d) => (
+                    <div key={d} className="px-2 py-1 text-center">
+                      {d}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-7 gap-2">
-              {monthDays.map((day, idx) =>
-                day.day === 0 ? (
-                  <div key={`empty-${idx}`} className="rounded-xl border border-transparent p-3" />
-                ) : (
+                <div className="grid grid-cols-7 gap-2">
+                  {monthDays.map((day, idx) =>
+                    day.day === 0 ? (
+                      <div key={`empty-${idx}`} className="rounded-xl border border-transparent p-3" />
+                    ) : (
+                      <button
+                        key={day.date}
+                        type="button"
+                        className={`flex h-full flex-col rounded-xl border p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+                          day.info?.count
+                            ? 'border-primary/40 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card'
+                            : 'border-primary/15 bg-white dark:border-dark-border/40 dark:bg-dark-card/50'
+                        }`}
+                        onClick={() => {
+                          const clientesDia = day.info?.clientes ?? [];
+                          setAgendaFechaSeleccionada(day.date);
+                          setAgendaCurrentDate(day.date);
+                          setAgendaClientesDia(clientesDia);
+                          setShowAgendaDayModal(true);
+                        }}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xl font-bold text-primary-dark dark:text-white">{day.day}</span>
+                          {day.info?.count ? (
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                day.info.clientes.every((c) => c.entregado)
+                                  ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
+                                  : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-200'
+                              }`}
+                            >
+                              {day.info.count} pedidos
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="mt-2 space-y-1 text-xs text-primary-dark/80 dark:text-dark-text-secondary">
+                          <p>{(day.info?.clientes.length ?? 0)} clientes</p>
+                          <p>{day.info ? `${day.info.totalProductos} productos` : '0 productos'}</p>
+                          <p>Total: {formatCurrency(day.info?.totalMonto ?? 0)}</p>
+                        </div>
+                      </button>
+                    )
+                  )}
+                </div>
+              </>
+            )}
+
+            {agendaView === 'semana' && (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {weekDays.map((day) => (
                   <button
                     key={day.date}
                     type="button"
@@ -1195,12 +1289,13 @@ export default function ReventaPage() {
                     onClick={() => {
                       const clientesDia = day.info?.clientes ?? [];
                       setAgendaFechaSeleccionada(day.date);
+                      setAgendaCurrentDate(day.date);
                       setAgendaClientesDia(clientesDia);
                       setShowAgendaDayModal(true);
                     }}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xl font-bold text-primary-dark dark:text-white">{day.day}</span>
+                      <span className="text-lg font-bold text-primary-dark dark:text-white">{day.label}</span>
                       {day.info?.count ? (
                         <span
                           className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
@@ -1219,9 +1314,80 @@ export default function ReventaPage() {
                       <p>Total: {formatCurrency(day.info?.totalMonto ?? 0)}</p>
                     </div>
                   </button>
-                )
-              )}
-            </div>
+                ))}
+              </div>
+            )}
+
+            {agendaView === 'dia' && (
+              <div className="rounded-xl border border-primary/20 bg-primary-light/5 p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+                <div className="mb-3 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/70 dark:text-dark-text-secondary">Día seleccionado</p>
+                    <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                      {agendaFechaSeleccionada ?? agendaCurrentDate}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setShowAgendaEditModal(true)}
+                    disabled={!agendaClientesDia.length}
+                  >
+                    Editar/entregar
+                  </button>
+                </div>
+                {agendaClientesDia.length === 0 ? (
+                  <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin pedidos para este día.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {agendaClientesDia.map((c) => (
+                      <div
+                        key={c.id}
+                        className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
+                          c.entregado
+                            ? 'border-green-200 bg-green-50 dark:border-green-800/60 dark:bg-green-900/30'
+                            : 'border-primary/20 bg-white dark:border-dark-border dark:bg-dark-card'
+                        }`}
+                      >
+                        <div>
+                          <p className="font-semibold text-primary-dark dark:text-white">{c.nombre}</p>
+                          <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                            {c.entregado ? 'Entregado' : 'Pendiente'}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            className="rounded-md border border-primary/30 p-2 text-primary-dark hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                            onClick={() => {
+                              abrirEdicionAgenda(agendaFechaSeleccionada ?? agendaCurrentDate, c.id, agendaClientesDia);
+                              setAgendaClienteSeleccionado(c.id);
+                            }}
+                            disabled={!!c.entregado}
+                            title="Editar pedido"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            className="rounded-md border border-red-300 p-2 text-red-600 hover:bg-red-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
+                            onClick={() =>
+                              setDeletePedidoTarget({
+                                clienteId: c.id,
+                                fecha: agendaFechaSeleccionada ?? agendaCurrentDate,
+                              })
+                            }
+                            title="Eliminar pedido"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -1463,7 +1629,7 @@ export default function ReventaPage() {
                       <button
                         type="button"
                         className="rounded-md border border-red-300 p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
-                        onClick={() => eliminarPedidoDia(cli.id, agendaFechaSeleccionada)}
+                        onClick={() => setDeletePedidoTarget({ clienteId: cli.id, fecha: agendaFechaSeleccionada })}
                         title="Eliminar pedido"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -1620,6 +1786,42 @@ export default function ReventaPage() {
                   Entregar
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {deletePedidoTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Eliminar pedido</h3>
+              <button
+                type="button"
+                onClick={() => setDeletePedidoTarget(null)}
+                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+              ¿Eliminar el pedido de este cliente para la fecha seleccionada? Esta acción no se puede deshacer.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button type="button" className="btn-secondary" onClick={() => setDeletePedidoTarget(null)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={async () => {
+                  if (deletePedidoTarget) {
+                    await eliminarPedidoDia(deletePedidoTarget.clienteId, deletePedidoTarget.fecha);
+                  }
+                  setDeletePedidoTarget(null);
+                }}
+              >
+                Eliminar
+              </button>
             </div>
           </div>
         </div>
