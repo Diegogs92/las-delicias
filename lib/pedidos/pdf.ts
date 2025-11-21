@@ -231,6 +231,7 @@ const buildPedidoSection = (pedido: Pedido) => {
       value: `${totalSandwiches} ${totalSandwiches === 1 ? 'unidad' : 'unidades'}`,
     },
     { label: 'FECHA DE ENTREGA:', value: fechaEntregaValue },
+    { label: 'OBSERVACIONES:', value: pedido.observaciones || 'Sin observaciones' },
   ];
 
   const orderFieldsMarkup = orderFields.map((field) => buildTableRow(field.label, field.value)).join('');
