@@ -547,7 +547,7 @@ export default function ReventaPage() {
         .select('id, cliente_id, reventa_plantilla_items (producto_id, cantidad)');
       if (plantillasError) throw plantillasError;
       const filtradas = clienteId ? (plantillas ?? []).filter((p: any) => p.cliente_id === clienteId) : plantillas ?? [];
-      const plantillaMapOverride: Record<string, Array<{ producto_id: string; cantidad: number }>> = {};
+      const plantillaMapOverride: Record<string, Array<{ producto_id: string; cantidad: number | '' }>> = {};
       if (overrideItems && clienteId) {
         plantillaMapOverride[clienteId] = overrideItems;
       }
