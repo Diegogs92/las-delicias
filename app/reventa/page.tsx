@@ -30,9 +30,16 @@ export default function ReventaPage() {
   const [pedidoItems, setPedidoItems] = useState<Array<{ id?: string; producto_id: string; cantidad: number }>>([]);
   const [loadingPedido, setLoadingPedido] = useState(false);
   const [savingPedido, setSavingPedido] = useState(false);
-  const [pedidosPorCliente, setPedidosPorCliente] = useState<Record<string, number>>({});
   const [prearmandoMes, setPrearmandoMes] = useState(false);
-  const [agenda, setAgenda] = useState<Array<{ fecha: string; cliente_id: string; cliente: string; entregado?: boolean }>>([]);
+  const [agenda, setAgenda] = useState<
+    Array<{
+      fecha: string;
+      cliente_id: string;
+      cliente: string;
+      entregado?: boolean;
+      items?: Array<{ cantidad: number; reventa_productos?: { precio: number } }>;
+    }>
+  >([]);
   const [showPrearmModal, setShowPrearmModal] = useState(false);
   const [prearmClienteId, setPrearmClienteId] = useState<string | null>(null);
   const [prearmClienteNombre, setPrearmClienteNombre] = useState<string>('');
@@ -43,6 +50,10 @@ export default function ReventaPage() {
   const [showAgendaEditModal, setShowAgendaEditModal] = useState(false);
   const [confirmEntregaOpen, setConfirmEntregaOpen] = useState(false);
   const [pedidoEntregado, setPedidoEntregado] = useState(false);
+  const [agendaMesBase, setAgendaMesBase] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
   const [filtroFechaDesde, setFiltroFechaDesde] = useState<string>('');
   const [filtroFechaHasta, setFiltroFechaHasta] = useState<string>('');
   const [filtroProducto, setFiltroProducto] = useState<string>('');
@@ -89,47 +100,7 @@ export default function ReventaPage() {
     }
   }, [showToast]);
 
-  const fetchPedidosStats = useCallback(async () => {
-    try {
-      const hasProducto = Boolean(filtroProducto);
-      const filtrosFechas: Record<string, string> = {};
-      if (filtroFechaDesde) filtrosFechas.gte = filtroFechaDesde;
-      if (filtroFechaHasta) filtrosFechas.lte = filtroFechaHasta;
-
-      if (!hasProducto) {
-        let query = (supabase as any).from('reventa_pedidos_dia').select('cliente_id, count:id').group('cliente_id');
-        if (filtroFechaDesde) query = query.gte('fecha_entrega', filtroFechaDesde);
-        if (filtroFechaHasta) query = query.lte('fecha_entrega', filtroFechaHasta);
-        const { data, error } = await query;
-        if (error) throw error;
-        const map: Record<string, number> = {};
-        (data ?? []).forEach((row: any) => {
-          map[row.cliente_id] = Number(row.count ?? 0);
-        });
-        setPedidosPorCliente(map);
-        return;
-      }
-
-      // Con filtro de producto: contamos pedidos que tengan ese producto
-      let query = (supabase as any)
-        .from('reventa_pedido_items')
-        .select('id, pedido:reventa_pedidos_dia!inner(cliente_id, fecha_entrega)')
-        .eq('producto_id', filtroProducto);
-      if (filtroFechaDesde) query = query.gte('pedido.fecha_entrega', filtroFechaDesde);
-      if (filtroFechaHasta) query = query.lte('pedido.fecha_entrega', filtroFechaHasta);
-      const { data, error } = await query;
-      if (error) throw error;
-      const map: Record<string, number> = {};
-      (data ?? []).forEach((row: any) => {
-        const cli = row.pedido?.cliente_id;
-        if (!cli) return;
-        map[cli] = (map[cli] ?? 0) + 1;
-      });
-      setPedidosPorCliente(map);
-    } catch (err) {
-      console.error('Error cargando pedidos por cliente:', err);
-    }
-  }, [filtroFechaDesde, filtroFechaHasta, filtroProducto]);
+  // contadores por cliente removidos (no se usan en UI)
 
   const fetchPlantilla = useCallback(
     async (clienteId: string) => {
@@ -187,7 +158,7 @@ export default function ReventaPage() {
       } catch (err) {
         console.error('Error cargando pedido diario:', err);
         setPedidoItems([]);
-        showToast('No se pudo cargar el pedido del dia', 'error');
+        showToast('No se pudo cargar el pedido del día', 'error');
       } finally {
         setLoadingPedido(false);
       }
@@ -196,12 +167,8 @@ export default function ReventaPage() {
   );
 
   useEffect(() => {
-    void Promise.all([fetchClientes(), fetchProductos(), fetchPedidosStats()]);
-  }, [fetchClientes, fetchProductos, fetchPedidosStats]);
-
-  useEffect(() => {
-    void fetchPedidosStats();
-  }, [fetchPedidosStats]);
+    void Promise.all([fetchClientes(), fetchProductos()]);
+  }, [fetchClientes, fetchProductos]);
 
   useEffect(() => {
     if (clientes.length > 0) {
@@ -321,11 +288,27 @@ export default function ReventaPage() {
   }, [pedidoItems, productos]);
 
   const agendaDias = useMemo(() => {
-    const map: Record<string, { count: number; clientes: Array<{ id: string; nombre: string; entregado?: boolean }> }> = {};
-    agenda.forEach((entry) => {
-      if (!map[entry.fecha]) map[entry.fecha] = { count: 0, clientes: [] };
+    const map: Record<
+      string,
+      {
+        count: number;
+        clientes: Array<{ id: string; nombre: string; entregado?: boolean }>;
+        totalProductos: number;
+        totalMonto: number;
+      }
+    > = {};
+    agenda.forEach((entry: any) => {
+      if (!map[entry.fecha])
+        map[entry.fecha] = { count: 0, clientes: [], totalProductos: 0, totalMonto: 0 };
       map[entry.fecha].count += 1;
       map[entry.fecha].clientes.push({ id: entry.cliente_id, nombre: entry.cliente, entregado: entry.entregado });
+      const items = Array.isArray(entry.items) ? entry.items : [];
+      items.forEach((it: any) => {
+        const qty = Math.max(1, Number(it.cantidad) || 1);
+        const price = it?.reventa_productos?.precio ? Number(it.reventa_productos.precio) : 0;
+        map[entry.fecha].totalProductos += qty;
+        map[entry.fecha].totalMonto += qty * price;
+      });
     });
     return Object.entries(map)
       .sort((a, b) => (a[0] < b[0] ? -1 : 1))
@@ -340,6 +323,45 @@ export default function ReventaPage() {
       return acc + price * qty;
     }, 0);
   }, [prearmItems, productos]);
+
+  const monthLabel = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' });
+    return formatter.format(agendaMesBase);
+  }, [agendaMesBase]);
+
+  const monthDays = useMemo(() => {
+    const year = agendaMesBase.getFullYear();
+    const month = agendaMesBase.getMonth();
+    const first = new Date(year, month, 1);
+    const last = new Date(year, month + 1, 0);
+    const startWeekday = (first.getDay() + 6) % 7; // lunes=0
+    const days: Array<{ date: string; day: number; info?: (typeof agendaDias)[number] }> = [];
+    for (let i = 0; i < startWeekday; i++) {
+      days.push({ date: '', day: 0 });
+    }
+    for (let d = 1; d <= last.getDate(); d++) {
+      const dateObj = new Date(year, month, d);
+      const dateStr = dateObj.toISOString().slice(0, 10);
+      const info = agendaDias.find((a) => a.fecha === dateStr);
+      days.push({ date: dateStr, day: d, info });
+    }
+    return days;
+  }, [agendaMesBase, agendaDias]);
+
+  const weeklySummary = useMemo(() => {
+    const map: Record<string, { pedidos: number; monto: number; pendientes: number; entregados: number }> = {};
+    agendaDias.forEach((dia) => {
+      const dateObj = new Date(dia.fecha);
+      const week = `${dateObj.getFullYear()}-W${Math.ceil(((dateObj.getTime() - new Date(dateObj.getFullYear(), 0, 1).getTime()) / 86400000 + dateObj.getDay() + 1) / 7)}`;
+      if (!map[week]) map[week] = { pedidos: 0, monto: 0, pendientes: 0, entregados: 0 };
+      map[week].pedidos += dia.count;
+      map[week].monto += dia.totalMonto;
+      const entregadosDia = dia.clientes.filter((c) => c.entregado).length;
+      map[week].entregados += entregadosDia;
+      map[week].pendientes += dia.count - entregadosDia;
+    });
+    return Object.entries(map).map(([week, data]) => ({ week, ...data }));
+  }, [agendaDias]);
 
   const addPlantillaItemRow = () => {
     const defaultProducto = productosOrdenados[0]?.id ?? '';
@@ -408,6 +430,7 @@ export default function ReventaPage() {
   };
 
   const addPedidoItemRow = () => {
+    if (pedidoEntregado) return;
     const defaultProducto = productosOrdenados[0]?.id ?? '';
     setPedidoItems((prev) => [...prev, { producto_id: defaultProducto, cantidad: 1 }]);
   };
@@ -418,6 +441,7 @@ export default function ReventaPage() {
   };
 
   const updatePedidoItem = (index: number, field: 'producto_id' | 'cantidad', value: string) => {
+    if (pedidoEntregado) return;
     setPedidoItems((prev) =>
       prev.map((item, i) =>
         i === index
@@ -444,6 +468,7 @@ export default function ReventaPage() {
   };
 
   const removePedidoItem = (index: number) => {
+    if (pedidoEntregado) return;
     setPedidoItems((prev) => prev.filter((_, i) => i !== index));
   };
 
@@ -683,7 +708,7 @@ export default function ReventaPage() {
         if (insertItemsError) throw insertItemsError;
       }
 
-      await Promise.all([fetchPedidosStats(), pedidoClienteId && fetchPedidoDia(pedidoClienteId, pedidoFecha)]);
+      await Promise.all([fetchAgenda(), pedidoClienteId && fetchPedidoDia(pedidoClienteId, pedidoFecha)]);
       showToast('Mes siguiente prearmado desde plantillas', 'success');
     } catch (err) {
       console.error('Error prearmando mes siguiente:', err);
@@ -695,14 +720,13 @@ export default function ReventaPage() {
 
   const fetchAgenda = useCallback(async () => {
     try {
-      const hoy = new Date();
-      const hasta = new Date();
-      hasta.setDate(hoy.getDate() + 30);
-      const desdeStr = hoy.toISOString().slice(0, 10);
-      const hastaStr = hasta.toISOString().slice(0, 10);
+      const start = new Date(agendaMesBase.getFullYear(), agendaMesBase.getMonth(), 1);
+      const end = new Date(agendaMesBase.getFullYear(), agendaMesBase.getMonth() + 1, 0);
+      const desdeStr = start.toISOString().slice(0, 10);
+      const hastaStr = end.toISOString().slice(0, 10);
       const { data, error } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .select('fecha_entrega, cliente_id, entregado, cliente:reventa_clientes(nombre)')
+        .select('fecha_entrega, cliente_id, entregado, cliente:reventa_clientes(nombre), reventa_pedido_items(cantidad, reventa_productos(precio))')
         .gte('fecha_entrega', desdeStr)
         .lte('fecha_entrega', hastaStr)
         .order('fecha_entrega', { ascending: true });
@@ -713,18 +737,20 @@ export default function ReventaPage() {
           cliente: row.cliente?.nombre ?? 'Cliente',
           cliente_id: row.cliente_id,
           entregado: row.entregado,
+          items: row.reventa_pedido_items ?? [],
         })) ?? [];
       setAgenda(items);
     } catch (err) {
       console.error('Error cargando agenda:', err);
     }
-  }, []);
+  }, [agendaMesBase]);
 
   useEffect(() => {
     if (activeTab === 'agenda') {
       void fetchAgenda();
     }
-  }, [activeTab, fetchAgenda]);
+  }, [activeTab, agendaMesBase, fetchAgenda]);
+
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
@@ -1085,63 +1111,122 @@ export default function ReventaPage() {
       )}
 
       {activeTab === 'agenda' && (
-        <section className="card space-y-4">
-          <div className="space-y-1">
-            <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Agenda</p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Próximos 30 días</h2>
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              Calendario de pedidos diarios generados. Podés abrir un día para editarlo.
-            </p>
+        <section className="card space-y-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="space-y-1">
+              <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Agenda</p>
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Calendario mensual</h2>
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                Vista mensual con conteo de pedidos, productos y total estimado. Click en un día para ver y editar.
+              </p>
+            </div>
+            <div className="flex-1" />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="btn-secondary px-3"
+                onClick={() =>
+                  setAgendaMesBase((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
+                }
+              >
+                {'<'}
+              </button>
+              <div className="rounded-md border border-primary/20 px-3 py-2 text-sm font-semibold text-primary-dark dark:text-white">
+                {monthLabel}
+              </div>
+              <button
+                type="button"
+                className="btn-secondary px-3"
+                onClick={() =>
+                  setAgendaMesBase((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))
+                }
+              >
+                {'>'}
+              </button>
+            </div>
           </div>
-          {agendaDias.length === 0 ? (
-            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin pedidos en agenda.</p>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {agendaDias.map((dia) => (
-                <div
-                  key={dia.fecha}
-                  className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-4 shadow-sm dark:border-dark-border dark:bg-dark-card"
-                >
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/70 dark:text-dark-text-secondary">
-                    {dia.fecha}
-                  </p>
-                  <p className="text-lg font-bold text-primary-dark dark:text-white">{dia.count} pedidos</p>
-                  <div className="mt-2 space-y-2 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                    {dia.clientes.map((c) => (
-                      <div
-                        key={c.id}
-                        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 ${
-                          c.entregado ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-200' : ''
-                        }`}
-                      >
-                        <span>{c.nombre}</span>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            className="rounded-md border border-primary/30 p-1 text-primary-dark hover:bg-primary/10 disabled:opacity-50 disabled:cursor-not-allowed dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-                            style={c.entregado ? { borderColor: 'transparent' } : undefined}
-                            onClick={() => abrirEdicionAgenda(dia.fecha, c.id, dia.clientes)}
-                            title="Editar pedido"
-                            disabled={!!c.entregado}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            className="rounded-md border border-red-300 p-1 text-red-600 hover:bg-red-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
-                            onClick={() => eliminarPedidoDia(c.id, dia.fecha)}
-                            title="Eliminar pedido"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+
+          {weeklySummary.length > 0 && (
+            <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-4 text-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/70 dark:text-dark-text-secondary">
+                Resumen semanal
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {weeklySummary.map((w) => (
+                  <div key={w.week} className="rounded-lg border border-primary/20 px-3 py-2 text-primary-dark shadow-sm dark:border-dark-border dark:text-white">
+                    <p className="text-xs uppercase tracking-[0.2em]">Semana {w.week}</p>
+                    <p className="font-semibold">{w.pedidos} pedidos</p>
+                    <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                      Entregados: {w.entregados} • Pendientes: {w.pendientes}
+                    </p>
+                    <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                      Monto: {formatCurrency(w.monto)}
+                    </p>
                   </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
+            <div className="grid grid-cols-7 text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/70 dark:text-dark-text-secondary">
+              {['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'].map((d) => (
+                <div key={d} className="px-2 py-1 text-center">
+                  {d}
                 </div>
               ))}
             </div>
-          )}
+            <div className="grid grid-cols-7 gap-2">
+              {monthDays.map((day, idx) =>
+                day.day === 0 ? (
+                  <div key={`empty-${idx}`} className="rounded-xl border border-transparent p-3" />
+                ) : (
+                  <button
+                    key={day.date}
+                    type="button"
+                    className={`flex flex-col rounded-xl border p-3 text-left shadow-sm transition ${
+                      day.info?.count
+                        ? 'border-primary/40 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card'
+                        : 'border-primary/15 bg-white dark:border-dark-border/40 dark:bg-dark-card/50'
+                    }`}
+                    onClick={() => {
+                      const clientesDia = day.info?.clientes ?? [];
+                      if (clientesDia.length > 0) {
+                        setAgendaClientesDia(clientesDia);
+                        setAgendaFechaSeleccionada(day.date);
+                        setAgendaClienteSeleccionado(clientesDia[0].id);
+                        setPedidoClienteId(clientesDia[0].id);
+                        setPedidoFecha(day.date);
+                        setPedidoEntregado(Boolean(clientesDia[0].entregado));
+                        setShowAgendaEditModal(true);
+                        void fetchPedidoDia(clientesDia[0].id, day.date);
+                      }
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xl font-bold text-primary-dark dark:text-white">{day.day}</span>
+                      {day.info?.count ? (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                            day.info.clientes.every((c) => c.entregado)
+                              ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
+                              : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-200'
+                          }`}
+                        >
+                          {day.info.count} pedidos
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="mt-2 space-y-1 text-xs text-primary-dark/80 dark:text-dark-text-secondary">
+                      <p>{(day.info?.clientes.length ?? 0)} clientes</p>
+                      <p>{day.info ? `${day.info.totalProductos} productos` : '0 productos'}</p>
+                      <p>Total: {formatCurrency(day.info?.totalMonto ?? 0)}</p>
+                    </div>
+                  </button>
+                )
+              )}
+            </div>
+          </div>
         </section>
       )}
       {showPrearmModal && (
@@ -1401,6 +1486,7 @@ export default function ReventaPage() {
                               className="input-field"
                               value={item.producto_id}
                               onChange={(e) => updatePedidoItem(index, 'producto_id', e.target.value)}
+                              disabled={pedidoEntregado}
                             >
                               {productosOrdenados.map((prod) => (
                                 <option key={prod.id} value={prod.id}>
@@ -1416,6 +1502,7 @@ export default function ReventaPage() {
                               className="input-field"
                               value={item.cantidad}
                               onChange={(e) => updatePedidoItem(index, 'cantidad', e.target.value)}
+                              disabled={pedidoEntregado}
                             />
                           </td>
                           <td className="px-4 py-2 text-primary-dark dark:text-white">
@@ -1425,7 +1512,12 @@ export default function ReventaPage() {
                             {producto ? formatCurrency(cantidad * Number(producto.precio ?? 0)) : '--'}
                           </td>
                           <td className="px-4 py-2">
-                            <button type="button" className="btn-secondary" onClick={() => removePedidoItem(index)}>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={() => removePedidoItem(index)}
+                              disabled={pedidoEntregado}
+                            >
                               Quitar
                             </button>
                           </td>
@@ -1448,7 +1540,7 @@ export default function ReventaPage() {
                   type="button"
                   className="btn-primary"
                   onClick={() => setConfirmEntregaOpen(true)}
-                  disabled={loadingPedido || !agendaClienteSeleccionado}
+                  disabled={loadingPedido || !agendaClienteSeleccionado || pedidoEntregado}
                 >
                   Entregar
                 </button>
@@ -1457,7 +1549,6 @@ export default function ReventaPage() {
           </div>
         </div>
       )}
-      <ToastContainer />
       {confirmEntregaOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
@@ -1472,7 +1563,7 @@ export default function ReventaPage() {
               </button>
             </div>
             <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-              Marcar el pedido como entregado. Se guardaran los cambios y se marcara en verde en la agenda.
+              Marcar el pedido como entregado. Se guardarán los cambios y se marcará en verde en la agenda.
             </p>
             <div className="flex justify-end gap-3">
               <button type="button" className="btn-secondary" onClick={() => setConfirmEntregaOpen(false)}>
