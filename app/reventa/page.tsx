@@ -32,7 +32,11 @@ export default function ReventaPage() {
   const [savingPedido, setSavingPedido] = useState(false);
   const [pedidosPorCliente, setPedidosPorCliente] = useState<Record<string, number>>({});
   const [prearmandoMes, setPrearmandoMes] = useState(false);
-  const [agenda, setAgenda] = useState<Array<{ fecha: string; cliente: string }>>([]);
+  const [agenda, setAgenda] = useState<Array<{ fecha: string; cliente_id: string; cliente: string }>>([]);
+  const [showPrearmModal, setShowPrearmModal] = useState(false);
+  const [prearmClienteId, setPrearmClienteId] = useState<string | null>(null);
+  const [prearmClienteNombre, setPrearmClienteNombre] = useState<string>('');
+  const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number }>>([]);
   const [filtroFechaDesde, setFiltroFechaDesde] = useState<string>('');
   const [filtroFechaHasta, setFiltroFechaHasta] = useState<string>('');
   const [filtroProducto, setFiltroProducto] = useState<string>('');
@@ -140,10 +144,12 @@ export default function ReventaPage() {
             producto: item.reventa_productos,
           })) ?? [];
         setPlantillaItems(items);
+        return items;
       } catch (err) {
         console.error('Error cargando plantilla:', err);
         setPlantillaItems([]);
         showToast('No se pudo cargar la plantilla', 'error');
+        return [];
       } finally {
         setLoadingPlantilla(false);
       }
@@ -313,6 +319,18 @@ export default function ReventaPage() {
     }, 0);
   }, [pedidoItems, productos]);
 
+  const agendaDias = useMemo(() => {
+    const map: Record<string, { count: number; clientes: Array<{ id: string; nombre: string }> }> = {};
+    agenda.forEach((entry) => {
+      if (!map[entry.fecha]) map[entry.fecha] = { count: 0, clientes: [] };
+      map[entry.fecha].count += 1;
+      map[entry.fecha].clientes.push({ id: entry.cliente_id, nombre: entry.cliente });
+    });
+    return Object.entries(map)
+      .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+      .map(([fecha, data]) => ({ fecha, ...data }));
+  }, [agenda]);
+
   const addPlantillaItemRow = () => {
     const defaultProducto = productosOrdenados[0]?.id ?? '';
     setPlantillaItems((prev) => [...prev, { producto_id: defaultProducto, cantidad: 1 }]);
@@ -384,6 +402,11 @@ export default function ReventaPage() {
     setPedidoItems((prev) => [...prev, { producto_id: defaultProducto, cantidad: 1 }]);
   };
 
+  const addPrearmItemRow = () => {
+    const defaultProducto = productosOrdenados[0]?.id ?? '';
+    setPrearmItems((prev) => [...prev, { producto_id: defaultProducto, cantidad: 1 }]);
+  };
+
   const updatePedidoItem = (index: number, field: 'producto_id' | 'cantidad', value: string) => {
     setPedidoItems((prev) =>
       prev.map((item, i) =>
@@ -397,8 +420,32 @@ export default function ReventaPage() {
     );
   };
 
+  const updatePrearmItem = (index: number, field: 'producto_id' | 'cantidad', value: string) => {
+    setPrearmItems((prev) =>
+      prev.map((item, i) =>
+        i === index
+          ? {
+              ...item,
+              [field]: field === 'cantidad' ? Math.max(1, Number(value) || 1) : value,
+            }
+          : item
+      )
+    );
+  };
+
   const removePedidoItem = (index: number) => {
     setPedidoItems((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const removePrearmItem = (index: number) => {
+    setPrearmItems((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleConfirmPrearm = async () => {
+    if (!prearmClienteId) return;
+    await prearmarMesSiguiente(prearmClienteId, prearmItems);
+    setShowPrearmModal(false);
+    showToast('Mes siguiente prearmado con ajustes', 'success');
   };
 
   const cargarPlantillaEnPedido = () => {
@@ -457,6 +504,15 @@ export default function ReventaPage() {
     }
   };
 
+  const irAPedidoDesdeAgenda = (fecha: string, clienteId?: string) => {
+    const targetCliente = clienteId || clientes[0]?.id || null;
+    if (!targetCliente) return;
+    setPedidoFecha(fecha);
+    setPedidoClienteId(targetCliente);
+    setActiveTab('pedido');
+    void fetchPedidoDia(targetCliente, fecha);
+  };
+
   const getNextMonthDates = () => {
     const today = new Date();
     const firstNext = new Date(today.getFullYear(), today.getMonth() + 1, 1);
@@ -471,7 +527,7 @@ export default function ReventaPage() {
     return dates;
   };
 
-  const prearmarMesSiguiente = async (clienteId?: string) => {
+  const prearmarMesSiguiente = async (clienteId?: string, overrideItems?: Array<{ producto_id: string; cantidad: number }>) => {
     setPrearmandoMes(true);
     try {
       const { data: plantillas, error: plantillasError } = await (supabase as any)
@@ -479,9 +535,16 @@ export default function ReventaPage() {
         .select('id, cliente_id, reventa_plantilla_items (producto_id, cantidad)');
       if (plantillasError) throw plantillasError;
       const filtradas = clienteId ? (plantillas ?? []).filter((p: any) => p.cliente_id === clienteId) : plantillas ?? [];
-      const plantillasConItems = filtradas.filter(
-        (p: any) => Array.isArray(p.reventa_plantilla_items) && p.reventa_plantilla_items.length > 0
-      );
+      const plantillaMapOverride: Record<string, Array<{ producto_id: string; cantidad: number }>> = {};
+      if (overrideItems && clienteId) {
+        plantillaMapOverride[clienteId] = overrideItems;
+      }
+      const plantillasConItems = filtradas
+        .map((p: any) => ({
+          ...p,
+          reventa_plantilla_items: plantillaMapOverride[p.cliente_id] ?? p.reventa_plantilla_items,
+        }))
+        .filter((p: any) => Array.isArray(p.reventa_plantilla_items) && p.reventa_plantilla_items.length > 0);
       if (plantillasConItems.length === 0) {
         showToast('No hay plantillas con items para prearmar el mes', 'info');
         return;
@@ -552,7 +615,7 @@ export default function ReventaPage() {
       const hastaStr = hasta.toISOString().slice(0, 10);
       const { data, error } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .select('fecha_entrega, cliente:reventa_clientes(nombre)')
+        .select('fecha_entrega, cliente_id, cliente:reventa_clientes(nombre)')
         .gte('fecha_entrega', desdeStr)
         .lte('fecha_entrega', hastaStr)
         .order('fecha_entrega', { ascending: true });
@@ -561,6 +624,7 @@ export default function ReventaPage() {
         data?.map((row: any) => ({
           fecha: row.fecha_entrega,
           cliente: row.cliente?.nombre ?? 'Cliente',
+          cliente_id: row.cliente_id,
         })) ?? [];
       setAgenda(items);
     } catch (err) {
@@ -584,8 +648,8 @@ export default function ReventaPage() {
             { key: 'productos', label: 'Catálogo' },
             { key: 'clientes', label: 'Clientes' },
             { key: 'plantilla', label: 'Pedido base' },
-            { key: 'pedido', label: 'Pedido del día' },
             { key: 'agenda', label: 'Agenda' },
+            { key: 'pedido', label: 'Pedido del día' },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -649,11 +713,11 @@ export default function ReventaPage() {
                   {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
                 </h2>
               </div>
-              <div className="flex w-full max-w-5xl flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="flex w-full max-w-5xl flex-col gap-3 sm:flex-row sm:items-end">
                 <input
                   type="text"
                   placeholder="Buscar..."
-                  className="input-field flex-1"
+                  className="input-field flex-1 min-w-[180px]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -671,23 +735,23 @@ export default function ReventaPage() {
                   onChange={(e) => setFiltroFechaHasta(e.target.value)}
                   placeholder="Hasta"
                 />
-                <select
-                  className="input-field"
-                  value={filtroProducto}
-                  onChange={(e) => setFiltroProducto(e.target.value)}
-                >
-                  <option value="">Todos los productos</option>
-                  {productosOrdenados.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre}
-                    </option>
-                  ))}
-                </select>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAddModal(true)}
-                    className="btn-primary w-full sm:w-auto whitespace-nowrap px-6"
+              <select
+                className="input-field"
+                value={filtroProducto}
+                onChange={(e) => setFiltroProducto(e.target.value)}
+              >
+                <option value="">Todos los productos</option>
+                {productosOrdenados.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre}
+                  </option>
+                ))}
+              </select>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(true)}
+                  className="btn-primary w-full sm:w-auto whitespace-nowrap px-6"
                   >
                     Agregar
                   </button>
@@ -776,7 +840,25 @@ export default function ReventaPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => prearmarMesSiguiente(cliente.id)}
+                                onClick={() => {
+                                  setPrearmClienteId(cliente.id);
+                                  setPrearmClienteNombre(cliente.nombre);
+                                  void (async () => {
+                                    const items = await fetchPlantilla(cliente.id);
+                                    if (!items || items.length === 0) {
+                                      const defaultProducto = productosOrdenados[0]?.id ?? '';
+                                      setPrearmItems(defaultProducto ? [{ producto_id: defaultProducto, cantidad: 1 }] : []);
+                                    } else {
+                                      setPrearmItems(
+                                        items.map((it: any) => ({
+                                          producto_id: it.producto_id,
+                                          cantidad: Math.max(1, Number(it.cantidad) || 1),
+                                        }))
+                                      );
+                                    }
+                                    setShowPrearmModal(true);
+                                  })();
+                                }}
                                 className="rounded-md border border-primary/30 px-2 py-1 text-xs font-semibold hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
                                 disabled={prearmandoMes}
                                 title="Prearmar mes siguiente para este cliente"
@@ -1059,38 +1141,137 @@ export default function ReventaPage() {
             <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Agenda</p>
             <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Próximos 30 días</h2>
             <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              Pedidos diarios ya generados para los próximos 30 días.
+              Calendario de pedidos diarios generados. Podés abrir un día para editarlo.
             </p>
           </div>
-          <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
-            {agenda.length === 0 ? (
-              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin pedidos en agenda.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
-                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Fecha</th>
-                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cliente</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {agenda.map((item, idx) => (
-                      <tr
-                        key={`${item.fecha}-${idx}`}
-                        className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
-                      >
-                        <td className="px-4 py-2 text-primary-dark dark:text-white">{item.fecha}</td>
-                        <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{item.cliente}</td>
-                      </tr>
+          {agendaDias.length === 0 ? (
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin pedidos en agenda.</p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {agendaDias.map((dia) => (
+                <div
+                  key={dia.fecha}
+                  className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-4 shadow-sm dark:border-dark-border dark:bg-dark-card"
+                >
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/70 dark:text-dark-text-secondary">
+                    {dia.fecha}
+                  </p>
+                  <p className="text-lg font-bold text-primary-dark dark:text-white">{dia.count} pedidos</p>
+                  <div className="mt-2 space-y-1 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                    {dia.clientes.slice(0, 3).map((c) => (
+                      <p key={c.id}>{c.nombre}</p>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+                    {dia.clientes.length > 3 && <p>+{dia.clientes.length - 3} clientes</p>}
+                  </div>
+                  <button
+                    type="button"
+                    className="mt-3 w-full rounded-md border border-primary/30 px-3 py-2 text-xs font-semibold text-primary-dark hover:bg-primary/10 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                    onClick={() => irAPedidoDesdeAgenda(dia.fecha, dia.clientes[0]?.id)}
+                    disabled={dia.clientes.length === 0}
+                  >
+                    Editar pedidos del día
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
+      {showPrearmModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Prearmar mes siguiente</h3>
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">{prearmClienteNombre}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPrearmModal(false)}
+                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
+                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
+                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cantidad</th>
+                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio</th>
+                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {prearmItems.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary">
+                        Sin productos. Agregá items para prearmar.
+                      </td>
+                    </tr>
+                  ) : (
+                    prearmItems.map((item, index) => {
+                      const prod = productos.find((p) => p.id === item.producto_id);
+                      return (
+                        <tr
+                          key={`${item.producto_id}-${index}`}
+                          className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
+                        >
+                          <td className="px-4 py-2">
+                            <select
+                              className="input-field"
+                              value={item.producto_id}
+                              onChange={(e) => updatePrearmItem(index, 'producto_id', e.target.value)}
+                            >
+                              {productosOrdenados.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.nombre}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="px-4 py-2">
+                            <input
+                              type="number"
+                              min={1}
+                              className="input-field"
+                              value={item.cantidad}
+                              onChange={(e) => updatePrearmItem(index, 'cantidad', e.target.value)}
+                            />
+                          </td>
+                          <td className="px-4 py-2 text-primary-dark dark:text-white">
+                            {prod ? formatCurrency(prod.precio) : '--'}
+                          </td>
+                          <td className="px-4 py-2">
+                            <button type="button" className="btn-secondary" onClick={() => removePrearmItem(index)}>
+                              Quitar
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-4 flex flex-wrap justify-between gap-3">
+              <button type="button" className="btn-secondary" onClick={addPrearmItemRow}>
+                Agregar producto
+              </button>
+              <div className="flex gap-3">
+                <button type="button" className="btn-secondary" onClick={() => setShowPrearmModal(false)}>
+                  Cancelar
+                </button>
+                <button type="button" className="btn-primary" onClick={handleConfirmPrearm} disabled={prearmandoMes}>
+                  {prearmandoMes ? 'Prearmando...' : 'Prearmar mes'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showAddModal && isAdmin && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
