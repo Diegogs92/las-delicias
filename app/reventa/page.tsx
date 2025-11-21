@@ -1079,7 +1079,10 @@ export default function ReventaPage() {
 
     setShowPrearmModal(false);
 
-    showToast('Mes siguiente prearmado con ajustes', 'success');
+    const next = new Date();
+    next.setMonth(next.getMonth() + 1);
+    const nextMonthName = new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(next);
+    showToast(`El pedido de ${prearmClienteNombre} del mes de ${nextMonthName} ha sido prearmado`, 'success');
 
   };
 
