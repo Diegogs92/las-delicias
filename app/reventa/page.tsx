@@ -47,6 +47,7 @@ export default function ReventaPage() {
   const [agendaFechaSeleccionada, setAgendaFechaSeleccionada] = useState<string | null>(null);
   const [agendaClienteSeleccionado, setAgendaClienteSeleccionado] = useState<string | null>(null);
   const [agendaClientesDia, setAgendaClientesDia] = useState<Array<{ id: string; nombre: string; entregado?: boolean }>>([]);
+  const [showAgendaDayModal, setShowAgendaDayModal] = useState(false);
   const [showAgendaEditModal, setShowAgendaEditModal] = useState(false);
   const [confirmEntregaOpen, setConfirmEntregaOpen] = useState(false);
   const [pedidoEntregado, setPedidoEntregado] = useState(false);
@@ -349,18 +350,20 @@ export default function ReventaPage() {
   }, [agendaMesBase, agendaDias]);
 
   const weeklySummary = useMemo(() => {
-    const map: Record<string, { pedidos: number; monto: number; pendientes: number; entregados: number }> = {};
+    const map: Record<string, { pedidos: number; monto: number; pendientes: number; entregados: number; weekNumber: number }> = {};
     agendaDias.forEach((dia) => {
       const dateObj = new Date(dia.fecha);
-      const week = `${dateObj.getFullYear()}-W${Math.ceil(((dateObj.getTime() - new Date(dateObj.getFullYear(), 0, 1).getTime()) / 86400000 + dateObj.getDay() + 1) / 7)}`;
-      if (!map[week]) map[week] = { pedidos: 0, monto: 0, pendientes: 0, entregados: 0 };
-      map[week].pedidos += dia.count;
-      map[week].monto += dia.totalMonto;
+      const firstDayWeekday = (new Date(dateObj.getFullYear(), dateObj.getMonth(), 1).getDay() + 6) % 7; // lunes=0
+      const weekNumber = Math.floor((dateObj.getDate() + firstDayWeekday - 1) / 7) + 1;
+      const key = `${dateObj.getFullYear()}-${dateObj.getMonth()}-${weekNumber}`;
+      if (!map[key]) map[key] = { pedidos: 0, monto: 0, pendientes: 0, entregados: 0, weekNumber };
+      map[key].pedidos += dia.count;
+      map[key].monto += dia.totalMonto;
       const entregadosDia = dia.clientes.filter((c) => c.entregado).length;
-      map[week].entregados += entregadosDia;
-      map[week].pendientes += dia.count - entregadosDia;
+      map[key].entregados += entregadosDia;
+      map[key].pendientes += dia.count - entregadosDia;
     });
-    return Object.entries(map).map(([week, data]) => ({ week, ...data }));
+    return Object.entries(map).map(([key, data]) => ({ key, ...data }));
   }, [agendaDias]);
 
   const addPlantillaItemRow = () => {
@@ -1153,8 +1156,8 @@ export default function ReventaPage() {
               </p>
               <div className="flex flex-wrap gap-3">
                 {weeklySummary.map((w) => (
-                  <div key={w.week} className="rounded-lg border border-primary/20 px-3 py-2 text-primary-dark shadow-sm dark:border-dark-border dark:text-white">
-                    <p className="text-xs uppercase tracking-[0.2em]">Semana {w.week}</p>
+                  <div key={w.key} className="rounded-lg border border-primary/20 px-3 py-2 text-primary-dark shadow-sm dark:border-dark-border dark:text-white">
+                    <p className="text-xs uppercase tracking-[0.2em]">Semana {w.weekNumber}</p>
                     <p className="font-semibold">{w.pedidos} pedidos</p>
                     <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
                       Entregados: {w.entregados} • Pendientes: {w.pendientes}
@@ -1184,23 +1187,16 @@ export default function ReventaPage() {
                   <button
                     key={day.date}
                     type="button"
-                    className={`flex flex-col rounded-xl border p-3 text-left shadow-sm transition ${
+                    className={`flex flex-col rounded-xl border p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
                       day.info?.count
                         ? 'border-primary/40 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card'
                         : 'border-primary/15 bg-white dark:border-dark-border/40 dark:bg-dark-card/50'
                     }`}
                     onClick={() => {
                       const clientesDia = day.info?.clientes ?? [];
-                      if (clientesDia.length > 0) {
-                        setAgendaClientesDia(clientesDia);
-                        setAgendaFechaSeleccionada(day.date);
-                        setAgendaClienteSeleccionado(clientesDia[0].id);
-                        setPedidoClienteId(clientesDia[0].id);
-                        setPedidoFecha(day.date);
-                        setPedidoEntregado(Boolean(clientesDia[0].entregado));
-                        setShowAgendaEditModal(true);
-                        void fetchPedidoDia(clientesDia[0].id, day.date);
-                      }
+                      setAgendaFechaSeleccionada(day.date);
+                      setAgendaClientesDia(clientesDia);
+                      setShowAgendaDayModal(true);
                     }}
                   >
                     <div className="flex items-center justify-between">
@@ -1412,6 +1408,85 @@ export default function ReventaPage() {
                 Eliminar
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showAgendaDayModal && agendaFechaSeleccionada && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Pedidos del día</p>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">{agendaFechaSeleccionada}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAgendaDayModal(false)}
+                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {agendaClientesDia.length === 0 ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin pedidos para este día.</p>
+            ) : (
+              <div className="space-y-2">
+                {agendaClientesDia.map((cli) => (
+                  <div
+                    key={cli.id}
+                    className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
+                      cli.entregado
+                        ? 'border-green-200 bg-green-50 dark:border-green-800/60 dark:bg-green-900/30'
+                        : 'border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card'
+                    }`}
+                  >
+                    <div className="space-y-0.5">
+                      <p className="font-semibold text-primary-dark dark:text-white">{cli.nombre}</p>
+                      <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                        {cli.entregado ? 'Entregado' : 'Pendiente'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className="rounded-md border border-primary/30 p-2 text-primary-dark hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                        onClick={() => {
+                          abrirEdicionAgenda(agendaFechaSeleccionada, cli.id, agendaClientesDia);
+                          setShowAgendaDayModal(false);
+                        }}
+                        disabled={!!cli.entregado}
+                        title="Editar pedido"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        className="rounded-md border border-red-300 p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
+                        onClick={() => eliminarPedidoDia(cli.id, agendaFechaSeleccionada)}
+                        title="Eliminar pedido"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                      {!cli.entregado && (
+                        <button
+                          type="button"
+                          className="btn-primary px-3 py-2 text-sm"
+                          onClick={() => {
+                            abrirEdicionAgenda(agendaFechaSeleccionada, cli.id, agendaClientesDia);
+                            setShowAgendaDayModal(false);
+                            setConfirmEntregaOpen(true);
+                          }}
+                          title="Entregar pedido"
+                        >
+                          Entregar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
