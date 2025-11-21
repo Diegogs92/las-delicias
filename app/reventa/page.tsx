@@ -30,6 +30,8 @@ export default function ReventaPage() {
   const [pedidoItems, setPedidoItems] = useState<Array<{ id?: string; producto_id: string; cantidad: number }>>([]);
   const [loadingPedido, setLoadingPedido] = useState(false);
   const [savingPedido, setSavingPedido] = useState(false);
+  const [pedidosPorCliente, setPedidosPorCliente] = useState<Record<string, number>>({});
+  const [prearmandoMes, setPrearmandoMes] = useState(false);
   const [newName, setNewName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState('');
@@ -72,6 +74,23 @@ export default function ReventaPage() {
       setLoadingProductos(false);
     }
   }, [showToast]);
+
+  const fetchPedidosStats = useCallback(async () => {
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select('cliente_id, count:id')
+        .group('cliente_id');
+      if (error) throw error;
+      const map: Record<string, number> = {};
+      (data ?? []).forEach((row: any) => {
+        map[row.cliente_id] = Number(row.count ?? 0);
+      });
+      setPedidosPorCliente(map);
+    } catch (err) {
+      console.error('Error cargando pedidos por cliente:', err);
+    }
+  }, []);
 
   const fetchPlantilla = useCallback(
     async (clienteId: string) => {
@@ -135,8 +154,8 @@ export default function ReventaPage() {
   );
 
   useEffect(() => {
-    void Promise.all([fetchClientes(), fetchProductos()]);
-  }, [fetchClientes, fetchProductos]);
+    void Promise.all([fetchClientes(), fetchProductos(), fetchPedidosStats()]);
+  }, [fetchClientes, fetchProductos, fetchPedidosStats]);
 
   useEffect(() => {
     if (clientes.length > 0) {
@@ -252,6 +271,14 @@ export default function ReventaPage() {
     () => [...productos].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })),
     [productos]
   );
+
+  const pedidoTotal = useMemo(() => {
+    return pedidoItems.reduce((acc, item) => {
+      const prod = productos.find((p) => p.id === item.producto_id);
+      const price = prod ? Number(prod.precio ?? 0) : 0;
+      return acc + price * Math.max(1, Number(item.cantidad) || 1);
+    }, 0);
+  }, [pedidoItems, productos]);
 
   const addPlantillaItemRow = () => {
     const defaultProducto = productosOrdenados[0]?.id ?? '';
@@ -397,6 +424,91 @@ export default function ReventaPage() {
     }
   };
 
+  const getNextMonthDates = () => {
+    const today = new Date();
+    const firstNext = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    const firstNextYear = firstNext.getFullYear();
+    const firstNextMonth = firstNext.getMonth();
+    const lastDate = new Date(firstNextYear, firstNextMonth + 1, 0).getDate();
+    const dates: string[] = [];
+    for (let d = 1; d <= lastDate; d++) {
+      const date = new Date(firstNextYear, firstNextMonth, d);
+      dates.push(date.toISOString().slice(0, 10));
+    }
+    return dates;
+  };
+
+  const prearmarMesSiguiente = async () => {
+    setPrearmandoMes(true);
+    try {
+      const { data: plantillas, error: plantillasError } = await (supabase as any)
+        .from('reventa_plantillas')
+        .select('id, cliente_id, reventa_plantilla_items (producto_id, cantidad)');
+      if (plantillasError) throw plantillasError;
+      const plantillasConItems = (plantillas ?? []).filter(
+        (p: any) => Array.isArray(p.reventa_plantilla_items) && p.reventa_plantilla_items.length > 0
+      );
+      if (plantillasConItems.length === 0) {
+        showToast('No hay plantillas con items para prearmar el mes', 'info');
+        return;
+      }
+
+      const fechas = getNextMonthDates();
+      const existingKey = new Set<string>();
+      const { data: pedidosExistentes } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select('cliente_id, fecha_entrega')
+        .gte('fecha_entrega', fechas[0])
+        .lte('fecha_entrega', fechas[fechas.length - 1]);
+      (pedidosExistentes ?? []).forEach((row: any) => existingKey.add(`${row.cliente_id}-${row.fecha_entrega}`));
+
+      const upsertRows = plantillasConItems.flatMap((p: any) =>
+        fechas.map((f) => ({ cliente_id: p.cliente_id, fecha_entrega: f }))
+      );
+
+      const { error: upsertError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .upsert(upsertRows, { onConflict: 'cliente_id,fecha_entrega' });
+      if (upsertError) throw upsertError;
+
+      const { data: pedidosCreados, error: pedidosError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select('id, cliente_id, fecha_entrega')
+        .gte('fecha_entrega', fechas[0])
+        .lte('fecha_entrega', fechas[fechas.length - 1]);
+      if (pedidosError) throw pedidosError;
+
+      const plantillaMap: Record<string, any[]> = {};
+      plantillasConItems.forEach((p: any) => {
+        plantillaMap[p.cliente_id] = p.reventa_plantilla_items;
+      });
+
+      for (const pedido of pedidosCreados ?? []) {
+        const key = `${pedido.cliente_id}-${pedido.fecha_entrega}`;
+        if (existingKey.has(key)) continue; // no tocar pedidos ya existentes (pueden estar editados)
+        const items = plantillaMap[pedido.cliente_id] ?? [];
+        if (!items.length) continue;
+        const payload = items.map((it: any) => ({
+          pedido_id: pedido.id,
+          producto_id: it.producto_id,
+          cantidad: Math.max(1, Number(it.cantidad) || 1),
+        }));
+        const { error: insertItemsError } = await (supabase as any)
+          .from('reventa_pedido_items')
+          .insert(payload);
+        if (insertItemsError) throw insertItemsError;
+      }
+
+      await Promise.all([fetchPedidosStats(), pedidoClienteId && fetchPedidoDia(pedidoClienteId, pedidoFecha)]);
+      showToast('Mes siguiente prearmado desde plantillas', 'success');
+    } catch (err) {
+      console.error('Error prearmando mes siguiente:', err);
+      showToast('No se pudo prearmar el mes siguiente', 'error');
+    } finally {
+      setPrearmandoMes(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <div className="card space-y-3">
@@ -507,6 +619,7 @@ export default function ReventaPage() {
                 <thead>
                   <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
                     <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Nombre</th>
+                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Pedidos</th>
                     {isAdmin && (
                       <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
                     )}
@@ -547,6 +660,9 @@ export default function ReventaPage() {
                         ) : (
                           cliente.nombre
                         )}
+                      </td>
+                      <td className="px-4 py-2 text-primary-dark dark:text-white">
+                        {pedidosPorCliente[cliente.id] ?? 0}
                       </td>
                       {isAdmin && (
                         <td className="px-4 py-2 text-primary-dark dark:text-white">
@@ -622,7 +738,7 @@ export default function ReventaPage() {
                     <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
                       <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
                       <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cantidad</th>
-                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio ref.</th>
+                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio</th>
                       <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
                     </tr>
                   </thead>
@@ -748,6 +864,19 @@ export default function ReventaPage() {
               </button>
             </div>
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Prearmá todos los días del mes siguiente con las plantillas actuales.
+            </div>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={prearmarMesSiguiente}
+              disabled={prearmandoMes || loadingPedido}
+            >
+              {prearmandoMes ? 'Prearmando...' : 'Prearmar mes siguiente'}
+            </button>
+          </div>
           <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
             {loadingPedido ? (
               <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido del día...</p>
@@ -758,7 +887,7 @@ export default function ReventaPage() {
                     <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
                       <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
                       <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cantidad</th>
-                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio ref.</th>
+                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio</th>
                       <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
                     </tr>
                   </thead>
@@ -820,14 +949,19 @@ export default function ReventaPage() {
             <button type="button" className="btn-secondary" onClick={addPedidoItemRow} disabled={loadingPedido}>
               Agregar producto
             </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={handleSavePedido}
-              disabled={savingPedido || loadingPedido || !pedidoClienteId}
-            >
-              {savingPedido ? 'Guardando...' : 'Guardar pedido del día'}
-            </button>
+            <div className="flex items-center gap-4">
+              <span className="text-sm font-semibold text-primary-dark dark:text-white">
+                Total estimado: {formatCurrency(pedidoTotal)}
+              </span>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={handleSavePedido}
+                disabled={savingPedido || loadingPedido || !pedidoClienteId}
+              >
+                {savingPedido ? 'Guardando...' : 'Guardar pedido del día'}
+              </button>
+            </div>
           </div>
         </section>
       )}
