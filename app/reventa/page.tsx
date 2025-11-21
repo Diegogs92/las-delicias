@@ -365,13 +365,14 @@ export default function ReventaPage() {
     const start = new Date(base);
     start.setDate(base.getDate() - baseWeekday);
     const days: Array<{ date: string; label: string; info?: (typeof agendaDias)[number] }> = [];
+    const weekdayNames = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
     for (let i = 0; i < 7; i++) {
       const d = new Date(start);
       d.setDate(start.getDate() + i);
       const ds = d.toISOString().slice(0, 10);
       days.push({
         date: ds,
-        label: `${['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'][i]} ${d.getDate()}`,
+        label: `${weekdayNames[(d.getDay() + 6) % 7]} ${d.getDate()}`,
         info: agendaDias.find((a) => a.fecha === ds),
       });
     }
@@ -781,6 +782,20 @@ export default function ReventaPage() {
       void fetchAgenda();
     }
   }, [activeTab, agendaMesBase, fetchAgenda]);
+
+  useEffect(() => {
+    if (activeTab === 'agenda' && agendaView === 'dia') {
+      const fecha = agendaFechaSeleccionada ?? new Date().toISOString().slice(0, 10);
+      setAgendaCurrentDate(fecha);
+      setAgendaFechaSeleccionada(fecha);
+      const clientesDia = agenda.filter((a) => a.fecha === fecha).map((a) => ({
+        id: a.cliente_id,
+        nombre: a.cliente,
+        entregado: a.entregado,
+      }));
+      setAgendaClientesDia(clientesDia);
+    }
+  }, [activeTab, agendaView, agenda, agendaFechaSeleccionada]);
 
 
   return (
@@ -1203,6 +1218,16 @@ export default function ReventaPage() {
                   <div
                     key={w.key}
                     className="rounded-lg border border-primary/20 px-3 py-2 text-primary-dark shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:text-white"
+                    onClick={() => {
+                      const firstMonthDay = new Date(agendaMesBase.getFullYear(), agendaMesBase.getMonth(), 1);
+                      const firstWeekday = (firstMonthDay.getDay() + 6) % 7; // lunes=0
+                      const startDay = 1 - firstWeekday + (w.weekNumber - 1) * 7;
+                      const startDate = new Date(agendaMesBase.getFullYear(), agendaMesBase.getMonth(), startDay);
+                      const dateStr = startDate.toISOString().slice(0, 10);
+                      setAgendaCurrentDate(dateStr);
+                      setAgendaFechaSeleccionada(dateStr);
+                      setAgendaView('semana');
+                    }}
                   >
                     <p className="text-xs uppercase tracking-[0.2em]">Semana {w.weekNumber}</p>
                     <p className="font-semibold">{w.pedidos} pedidos</p>
@@ -1324,7 +1349,15 @@ export default function ReventaPage() {
                   <div>
                     <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/70 dark:text-dark-text-secondary">Día seleccionado</p>
                     <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
-                      {agendaFechaSeleccionada ?? agendaCurrentDate}
+                      {(() => {
+                        const d = agendaFechaSeleccionada ?? agendaCurrentDate;
+                        const dateObj = d ? new Date(d) : new Date();
+                        return new Intl.DateTimeFormat('es-AR', {
+                          weekday: 'long',
+                          day: 'numeric',
+                          month: 'long',
+                        }).format(dateObj);
+                      })()}
                     </h3>
                   </div>
                   <button
