@@ -381,6 +381,16 @@ export default function ReventaPage() {
 
   const weeklySummary = useMemo(() => {
     const map: Record<string, { pedidos: number; monto: number; pendientes: number; entregados: number; weekNumber: number }> = {};
+    const year = agendaMesBase.getFullYear();
+    const month = agendaMesBase.getMonth();
+    const first = new Date(year, month, 1);
+    const last = new Date(year, month + 1, 0);
+    const startWeekday = (first.getDay() + 6) % 7; // lunes=0
+    const weeksInMonth = Math.ceil((startWeekday + last.getDate()) / 7);
+    for (let w = 1; w <= weeksInMonth; w++) {
+      const key = `${year}-${month}-${w}`;
+      map[key] = { pedidos: 0, monto: 0, pendientes: 0, entregados: 0, weekNumber: w };
+    }
     agendaDias.forEach((dia) => {
       const dateObj = new Date(dia.fecha);
       const firstDayWeekday = (new Date(dateObj.getFullYear(), dateObj.getMonth(), 1).getDay() + 6) % 7; // lunes=0
@@ -393,8 +403,10 @@ export default function ReventaPage() {
       map[key].entregados += entregadosDia;
       map[key].pendientes += dia.count - entregadosDia;
     });
-    return Object.entries(map).map(([key, data]) => ({ key, ...data }));
-  }, [agendaDias]);
+    return Object.entries(map)
+      .sort((a, b) => a[1].weekNumber - b[1].weekNumber)
+      .map(([key, data]) => ({ key, ...data }));
+  }, [agendaDias, agendaMesBase]);
 
   const addPlantillaItemRow = () => {
     const defaultProducto = productosOrdenados[0]?.id ?? '';
@@ -1217,7 +1229,7 @@ export default function ReventaPage() {
                 {weeklySummary.map((w) => (
                   <div
                     key={w.key}
-                    className="rounded-lg border border-primary/20 px-3 py-2 text-primary-dark shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:text-white"
+                    className="rounded-lg border border-primary/20 px-3 py-2 text-primary-dark shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:text-white cursor-pointer"
                     onClick={() => {
                       const firstMonthDay = new Date(agendaMesBase.getFullYear(), agendaMesBase.getMonth(), 1);
                       const firstWeekday = (firstMonthDay.getDay() + 6) % 7; // lunes=0
@@ -1234,6 +1246,9 @@ export default function ReventaPage() {
                     <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
                       Entregados: {w.entregados} • Pendientes: {w.pendientes}
                     </p>
+                    {w.pedidos === 0 && (
+                      <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">Sin pedidos</p>
+                    )}
                     <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
                       Monto: {formatCurrency(w.monto)}
                     </p>
@@ -1306,7 +1321,7 @@ export default function ReventaPage() {
                   <button
                     key={day.date}
                     type="button"
-                    className={`flex flex-col rounded-xl border p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+                    className={`flex flex-col rounded-xl border p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
                       day.info?.count
                         ? 'border-primary/40 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card'
                         : 'border-primary/15 bg-white dark:border-dark-border/40 dark:bg-dark-card/50'
