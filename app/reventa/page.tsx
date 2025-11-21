@@ -582,6 +582,20 @@ export default function ReventaPage() {
   );
 
 
+  const parseCantidad = (value: string | number) => {
+
+    const num = typeof value === 'number' ? value : parseFloat(value.replace(',', '.'));
+
+    if (Number.isNaN(num)) return 0;
+
+    const clamped = Math.max(0, Math.min(99.99, num));
+
+    return Math.round(clamped * 100) / 100;
+
+  };
+
+
+
 
   const pedidoTotal = useMemo(() => {
 
@@ -591,7 +605,7 @@ export default function ReventaPage() {
 
       const price = prod ? Number(prod.precio ?? 0) : 0;
 
-      return acc + price * Math.max(1, Number(item.cantidad) || 1);
+      return acc + price * parseCantidad(item.cantidad);
 
     }, 0);
 
@@ -633,7 +647,7 @@ export default function ReventaPage() {
 
       items.forEach((it: any) => {
 
-        const qty = Math.max(1, Number(it.cantidad) || 1);
+        const qty = parseCantidad(it.cantidad);
 
         const price = it?.reventa_productos?.precio ? Number(it.reventa_productos.precio) : 0;
 
@@ -663,7 +677,7 @@ export default function ReventaPage() {
 
       const price = prod ? Number(prod.precio ?? 0) : 0;
 
-      const qty = item.cantidad === '' ? 0 : Math.max(1, Number(item.cantidad) || 1);
+      const qty = item.cantidad === '' ? 0 : parseCantidad(item.cantidad);
 
       return acc + price * qty;
 
@@ -853,7 +867,7 @@ export default function ReventaPage() {
 
               ...item,
 
-              [field]: field === 'cantidad' ? Math.max(1, Number(value) || 1) : value,
+              [field]: field === 'cantidad' ? parseCantidad(value) : value,
 
             }
 
@@ -885,7 +899,7 @@ export default function ReventaPage() {
 
         producto_id: item.producto_id,
 
-        cantidad: Math.max(1, Number(item.cantidad) || 1),
+        cantidad: parseCantidad(item.cantidad),
 
       }))
 
@@ -999,7 +1013,7 @@ export default function ReventaPage() {
 
               ...item,
 
-              [field]: field === 'cantidad' ? Math.max(1, Number(value) || 1) : value,
+              [field]: field === 'cantidad' ? parseCantidad(value) : value,
 
             }
 
@@ -1025,7 +1039,7 @@ export default function ReventaPage() {
 
               ...item,
 
-              [field]: field === 'cantidad' ? (value === '' ? '' : Math.max(1, Number(value) || 1)) : value,
+              [field]: field === 'cantidad' ? (value === '' ? '' : parseCantidad(value)) : value,
 
             }
 
@@ -1197,7 +1211,7 @@ export default function ReventaPage() {
 
         producto_id: item.producto_id,
 
-        cantidad: Math.max(1, Number(item.cantidad) || 1),
+        cantidad: parseCantidad(item.cantidad),
 
       }))
 
@@ -1219,7 +1233,7 @@ export default function ReventaPage() {
 
         producto_id: item.producto_id,
 
-        cantidad: Math.max(1, Number(item.cantidad) || 1),
+        cantidad: parseCantidad(item.cantidad),
 
       }))
 
@@ -1491,7 +1505,7 @@ export default function ReventaPage() {
 
           ...it,
 
-          cantidad: Math.max(1, Number(it.cantidad) || 1),
+          cantidad: parseCantidad(it.cantidad),
 
         }));
 
@@ -1906,180 +1920,119 @@ export default function ReventaPage() {
               <table className="w-full text-sm">
 
                 <thead>
-
-                  <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
-
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Nombre</th>
-
-                    {isAdmin && (
-
-                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
-
-                    )}
-
+                  <tr className="border-b border-primary-darker/20 bg-white/70 text-left font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-hover dark:text-white">
+                    <th className="px-4 py-2">Nombre</th>
+                    <th className="px-4 py-2">Pedido</th>
                   </tr>
-
                 </thead>
 
                 <tbody>
 
-                  {clientesFiltrados.map((cliente) => (
-
+                                    {clientesFiltrados.map((cliente) => (
                     <tr
-
                       key={cliente.id}
-
                       className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
-
                     >
-
                       <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">
-
-                        {editingId === cliente.id ? (
-
-                          <form onSubmit={saveEdit} className="flex items-center gap-2">
-
-                            <input
-
-                              autoFocus
-
-                              value={editingName}
-
-                              onChange={(e) => setEditingName(e.target.value)}
-
-                              className="input-field py-1 px-2 text-sm"
-
-                              disabled={savingEdit}
-
-                            />
-
-                            <button
-
-                              type="submit"
-
-                              className="btn-primary px-3 py-1 text-xs"
-
-                              disabled={savingEdit || !editingName.trim()}
-
-                            >
-
-                              Guardar
-
-                            </button>
-
-                            <button
-
-                              type="button"
-
-                              onClick={cancelEdit}
-
-                              className="btn-secondary px-3 py-1 text-xs"
-
-                              disabled={savingEdit}
-
-                            >
-
-                              <X className="h-4 w-4" />
-
-                            </button>
-
-                          </form>
-
-                        ) : (
-
-                          cliente.nombre
-
-                        )}
-
-                      </td>
-
-                      {isAdmin && (
-
-                        <td className="px-4 py-2 text-primary-dark dark:text-white">
-
-                          {editingId !== cliente.id && (
-
-                            <div className="flex flex-wrap items-center gap-2">
-
+                        <div className="flex items-center gap-2">
+                          {isAdmin && editingId !== cliente.id && (
+                            <>
                               <button
-
                                 type="button"
-
                                 onClick={() => startEdit(cliente)}
-
-                                className="rounded-md border border-primary/30 px-2 py-1 text-xs font-semibold hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
-
+                                className="rounded-md border border-primary/30 p-2 text-xs font-semibold hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
+                                title="Editar nombre"
                               >
-
                                 <Pencil className="h-4 w-4" />
-
                               </button>
-
                               <button
-
                                 type="button"
-
                                 onClick={() => setDeleteTarget(cliente)}
-
-                                className="rounded-md border border-red-300 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
-
+                                className="rounded-md border border-red-300 p-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
+                                title="Eliminar cliente"
                               >
-
                                 <Trash2 className="h-4 w-4" />
-
                               </button>
-
-                              {prearmadoNextMonth[cliente.id] ? (
-                                <button
-                                  type="button"
-                                  className="rounded-md border border-green-300 bg-green-100 px-2 py-1 text-xs font-semibold text-green-700 cursor-not-allowed"
-                                  disabled
-                                  title="El pedido del próximo mes ya está prearmado para este cliente"
-                                >
-                                  El pedido del mes de {nextMonthLabel} ya ha sido prearmado
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setPrearmClienteId(cliente.id);
-                                    setPrearmClienteNombre(cliente.nombre);
-                                    void (async () => {
-                                      const items = await fetchPlantilla(cliente.id);
-                                      if (!items || items.length === 0) {
-                                        const defaultProducto = productosOrdenados[0]?.id ?? '';
-                                        setPrearmItems(defaultProducto ? [{ producto_id: defaultProducto, cantidad: 1 }] : []);
-                                      } else {
-                                        setPrearmItems(
-                                          items.map((it: any) => ({
-                                            producto_id: it.producto_id,
-                                            cantidad: Math.max(1, Number(it.cantidad) || 1),
-                                          }))
-                                        );
-                                      }
-                                      setShowPrearmModal(true);
-                                    })();
-                                  }}
-                                  className="rounded-md border border-primary/30 px-2 py-1 text-xs font-semibold hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
-                                  disabled={prearmandoMes}
-                                  title="Prearmar mes siguiente para este cliente"
-                                >
-                                  Prearmar mes de {nextMonthLabel}
-                                </button>
-                              )}
-                            </div>
-
+                            </>
                           )}
-
-                        </td>
-
-                      )}
-
+                          {editingId === cliente.id ? (
+                            <form onSubmit={saveEdit} className="flex items-center gap-2">
+                              <input
+                                autoFocus
+                                value={editingName}
+                                onChange={(e) => setEditingName(e.target.value)}
+                                className="input-field py-1 px-2 text-sm"
+                                disabled={savingEdit}
+                              />
+                              <button
+                                type="submit"
+                                className="btn-primary px-3 py-1 text-xs"
+                                disabled={savingEdit || !editingName.trim()}
+                              >
+                                Guardar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={cancelEdit}
+                                className="btn-secondary px-3 py-1 text-xs"
+                                disabled={savingEdit}
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </form>
+                          ) : (
+                            <span>{cliente.nombre}</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2 text-primary-dark dark:text-white">
+                        {prearmadoNextMonth[cliente.id] ? (
+                          <button
+                            type="button"
+                            className="rounded-md border border-green-300 bg-green-100 px-3 py-2 text-xs font-semibold text-green-700"
+                            disabled
+                            title="El pedido del pr?ximo mes ya est? prearmado para este cliente"
+                          >
+                            El pedido del mes de {nextMonthLabel} ya ha sido prearmado
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPrearmClienteId(cliente.id);
+                              setPrearmClienteNombre(cliente.nombre);
+                              void (async () => {
+                                const items = await fetchPlantilla(cliente.id);
+                                if (!items || items.length === 0) {
+                                  const defaultProducto = productosOrdenados[0]?.id ?? '';
+                                  setPrearmItems(defaultProducto ? [{ producto_id: defaultProducto, cantidad: 1 }] : []);
+                                } else {
+                                  setPrearmItems(
+                                    items.map((it: any) => ({
+                                      producto_id: it.producto_id,
+                                      cantidad: parseCantidad(it.cantidad),
+                                    }))
+                                  );
+                                }
+                                setShowPrearmModal(true);
+                              })();
+                            }}
+                            className="group rounded-md border border-primary/30 px-3 py-2 text-xs font-semibold transition hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
+                            disabled={prearmandoMes}
+                            title={`Prearmar mes de ${nextMonthLabel}`}
+                          >
+                            <span className="group-hover:hidden">
+                              Pedido del mes de {nextMonthLabel} sin prearmar
+                            </span>
+                            <span className="hidden group-hover:inline">
+                              Prearmar pedido del mes de {nextMonthLabel}
+                            </span>
+                          </button>
+                        )}
+                      </td>
                     </tr>
-
                   ))}
-
-                </tbody>
+ </tbody>
 
               </table>
 
@@ -2249,7 +2202,8 @@ export default function ReventaPage() {
 
                                 type="number"
 
-                                min={1}
+                                min={0}
+                                step={0.01}
 
                                 className="input-field"
 
@@ -2997,7 +2951,8 @@ export default function ReventaPage() {
 
                               type="number"
 
-                              min={1}
+                              min={0}
+                              step={0.01}
 
                               className="input-field"
 
@@ -3017,7 +2972,7 @@ export default function ReventaPage() {
 
                               ? formatCurrency(
 
-                                  (item.cantidad === '' ? 0 : Math.max(1, Number(item.cantidad) || 1)) * Number(prod.precio ?? 0)
+                                  (item.cantidad === '' ? 0 : parseCantidad(item.cantidad)) * Number(prod.precio ?? 0)
 
                                 )
 
@@ -3531,7 +3486,7 @@ export default function ReventaPage() {
 
                       const producto = productos.find((p) => p.id === item.producto_id);
 
-                      const cantidad = Math.max(1, Number(item.cantidad) || 1);
+                      const cantidad = parseCantidad(item.cantidad);
 
                       return (
 
@@ -3577,7 +3532,8 @@ export default function ReventaPage() {
 
                               type="number"
 
-                              min={1}
+                              min={0}
+                              step={0.01}
 
                               className="input-field"
 
