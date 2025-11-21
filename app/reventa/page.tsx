@@ -862,7 +862,6 @@ export default function ReventaPage() {
                 <thead>
                   <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
                     <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Nombre</th>
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Pedidos</th>
                     {isAdmin && (
                       <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
                     )}
@@ -903,9 +902,6 @@ export default function ReventaPage() {
                         ) : (
                           cliente.nombre
                         )}
-                      </td>
-                      <td className="px-4 py-2 text-primary-dark dark:text-white">
-                        {pedidosPorCliente[cliente.id] ?? 0}
                       </td>
                       {isAdmin && (
                         <td className="px-4 py-2 text-primary-dark dark:text-white">
