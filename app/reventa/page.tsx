@@ -209,12 +209,6 @@ export default function ReventaPage() {
     }
   }, [activeTab, fetchPedidoDia, pedidoClienteId, pedidoFecha]);
 
-  useEffect(() => {
-    if (activeTab === 'agenda') {
-      void fetchAgenda();
-    }
-  }, [activeTab, fetchAgenda]);
-
   const handleAgregar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const nombre = newName.trim();
@@ -573,6 +567,12 @@ export default function ReventaPage() {
       console.error('Error cargando agenda:', err);
     }
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'agenda') {
+      void fetchAgenda();
+    }
+  }, [activeTab, fetchAgenda]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
