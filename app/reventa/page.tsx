@@ -36,7 +36,7 @@ export default function ReventaPage() {
   const [showPrearmModal, setShowPrearmModal] = useState(false);
   const [prearmClienteId, setPrearmClienteId] = useState<string | null>(null);
   const [prearmClienteNombre, setPrearmClienteNombre] = useState<string>('');
-  const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number }>>([]);
+  const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | '' }>>([]);
   const [filtroFechaDesde, setFiltroFechaDesde] = useState<string>('');
   const [filtroFechaHasta, setFiltroFechaHasta] = useState<string>('');
   const [filtroProducto, setFiltroProducto] = useState<string>('');
@@ -331,6 +331,15 @@ export default function ReventaPage() {
       .map(([fecha, data]) => ({ fecha, ...data }));
   }, [agenda]);
 
+  const prearmTotal = useMemo(() => {
+    return prearmItems.reduce((acc, item) => {
+      const prod = productos.find((p) => p.id === item.producto_id);
+      const price = prod ? Number(prod.precio ?? 0) : 0;
+      const qty = item.cantidad === '' ? 0 : Math.max(1, Number(item.cantidad) || 1);
+      return acc + price * qty;
+    }, 0);
+  }, [prearmItems, productos]);
+
   const addPlantillaItemRow = () => {
     const defaultProducto = productosOrdenados[0]?.id ?? '';
     setPlantillaItems((prev) => [...prev, { producto_id: defaultProducto, cantidad: 1 }]);
@@ -404,7 +413,7 @@ export default function ReventaPage() {
 
   const addPrearmItemRow = () => {
     const defaultProducto = productosOrdenados[0]?.id ?? '';
-    setPrearmItems((prev) => [...prev, { producto_id: defaultProducto, cantidad: 1 }]);
+    setPrearmItems((prev) => [...prev, { producto_id: defaultProducto, cantidad: '' }]);
   };
 
   const updatePedidoItem = (index: number, field: 'producto_id' | 'cantidad', value: string) => {
@@ -426,7 +435,7 @@ export default function ReventaPage() {
         i === index
           ? {
               ...item,
-              [field]: field === 'cantidad' ? Math.max(1, Number(value) || 1) : value,
+              [field]: field === 'cantidad' ? (value === '' ? '' : Math.max(1, Number(value) || 1)) : value,
             }
           : item
       )
@@ -527,7 +536,10 @@ export default function ReventaPage() {
     return dates;
   };
 
-  const prearmarMesSiguiente = async (clienteId?: string, overrideItems?: Array<{ producto_id: string; cantidad: number }>) => {
+  const prearmarMesSiguiente = async (
+    clienteId?: string,
+    overrideItems?: Array<{ producto_id: string; cantidad: number | '' }>
+  ) => {
     setPrearmandoMes(true);
     try {
       const { data: plantillas, error: plantillasError } = await (supabase as any)
@@ -539,12 +551,21 @@ export default function ReventaPage() {
       if (overrideItems && clienteId) {
         plantillaMapOverride[clienteId] = overrideItems;
       }
-      const plantillasConItems = filtradas
+      let plantillasConItems = filtradas
         .map((p: any) => ({
           ...p,
           reventa_plantilla_items: plantillaMapOverride[p.cliente_id] ?? p.reventa_plantilla_items,
         }))
         .filter((p: any) => Array.isArray(p.reventa_plantilla_items) && p.reventa_plantilla_items.length > 0);
+
+      if (plantillasConItems.length === 0 && clienteId && overrideItems && overrideItems.length > 0) {
+        plantillasConItems = [
+          {
+            cliente_id: clienteId,
+            reventa_plantilla_items: overrideItems,
+          },
+        ];
+      }
       if (plantillasConItems.length === 0) {
         showToast('No hay plantillas con items para prearmar el mes', 'info');
         return;
@@ -583,12 +604,15 @@ export default function ReventaPage() {
       for (const pedido of pedidosCreados ?? []) {
         const key = `${pedido.cliente_id}-${pedido.fecha_entrega}`;
         if (existingKey.has(key)) continue; // no tocar pedidos ya existentes (pueden estar editados)
-        const items = plantillaMap[pedido.cliente_id] ?? [];
+        const items = (plantillaMap[pedido.cliente_id] ?? []).map((it: any) => ({
+          ...it,
+          cantidad: Math.max(1, Number(it.cantidad) || 1),
+        }));
         if (!items.length) continue;
         const payload = items.map((it: any) => ({
           pedido_id: pedido.id,
           producto_id: it.producto_id,
-          cantidad: Math.max(1, Number(it.cantidad) || 1),
+          cantidad: it.cantidad,
         }));
         const { error: insertItemsError } = await (supabase as any)
           .from('reventa_pedido_items')
@@ -717,7 +741,7 @@ export default function ReventaPage() {
                 <input
                   type="text"
                   placeholder="Buscar..."
-                  className="input-field flex-1 min-w-[180px]"
+                  className="input-field flex-1 min-w-[220px]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -1200,6 +1224,7 @@ export default function ReventaPage() {
                     <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
                     <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cantidad</th>
                     <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio</th>
+                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Subtotal</th>
                     <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
                   </tr>
                 </thead>
@@ -1240,8 +1265,13 @@ export default function ReventaPage() {
                               onChange={(e) => updatePrearmItem(index, 'cantidad', e.target.value)}
                             />
                           </td>
+                          <td className="px-4 py-2 text-primary-dark dark:text-white">{prod ? formatCurrency(prod.precio) : '--'}</td>
                           <td className="px-4 py-2 text-primary-dark dark:text-white">
-                            {prod ? formatCurrency(prod.precio) : '--'}
+                            {prod
+                              ? formatCurrency(
+                                  (item.cantidad === '' ? 0 : Math.max(1, Number(item.cantidad) || 1)) * Number(prod.precio ?? 0)
+                                )
+                              : '--'}
                           </td>
                           <td className="px-4 py-2">
                             <button type="button" className="btn-secondary" onClick={() => removePrearmItem(index)}>
@@ -1260,6 +1290,9 @@ export default function ReventaPage() {
                 Agregar producto
               </button>
               <div className="flex gap-3">
+                <span className="self-center text-sm font-semibold text-primary-dark dark:text-white">
+                  Total: {formatCurrency(prearmTotal)}
+                </span>
                 <button type="button" className="btn-secondary" onClick={() => setShowPrearmModal(false)}>
                   Cancelar
                 </button>
