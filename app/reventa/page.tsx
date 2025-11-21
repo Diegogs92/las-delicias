@@ -1423,10 +1423,6 @@ export default function ReventaPage() {
         </div>
       )}
       <ToastContainer />
-    </div>
-  );
-}
-
       {confirmEntregaOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
@@ -1441,7 +1437,7 @@ export default function ReventaPage() {
               </button>
             </div>
             <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-              ¿Marcar el pedido como entregado? Se guardarán los cambios y se marcará en verde en la agenda.
+              ?Marcar el pedido como entregado? Se guardar?n los cambios y se marcar? en verde en la agenda.
             </p>
             <div className="flex justify-end gap-3">
               <button type="button" className="btn-secondary" onClick={() => setConfirmEntregaOpen(false)}>
@@ -1454,3 +1450,7 @@ export default function ReventaPage() {
           </div>
         </div>
       )}
+      <ToastContainer />
+    </div>
+  );
+}
