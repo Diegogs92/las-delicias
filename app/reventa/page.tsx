@@ -1443,7 +1443,7 @@ export default function ReventaPage() {
               <button type="button" className="btn-secondary" onClick={() => setConfirmEntregaOpen(false)}>
                 Cancelar
               </button>
-              <button type="button" className="btn-primary" onClick={confirmEntrega}>
+              <button type="button" className="btn-primary" onClick={confirmarEntrega}>
                 Entregar
               </button>
             </div>
