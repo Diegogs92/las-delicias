@@ -32,15 +32,16 @@ export default function ReventaPage() {
   const [savingPedido, setSavingPedido] = useState(false);
   const [pedidosPorCliente, setPedidosPorCliente] = useState<Record<string, number>>({});
   const [prearmandoMes, setPrearmandoMes] = useState(false);
-  const [agenda, setAgenda] = useState<Array<{ fecha: string; cliente_id: string; cliente: string }>>([]);
+  const [agenda, setAgenda] = useState<Array<{ fecha: string; cliente_id: string; cliente: string; entregado?: boolean }>>([]);
   const [showPrearmModal, setShowPrearmModal] = useState(false);
   const [prearmClienteId, setPrearmClienteId] = useState<string | null>(null);
   const [prearmClienteNombre, setPrearmClienteNombre] = useState<string>('');
   const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | '' }>>([]);
   const [agendaFechaSeleccionada, setAgendaFechaSeleccionada] = useState<string | null>(null);
   const [agendaClienteSeleccionado, setAgendaClienteSeleccionado] = useState<string | null>(null);
-  const [agendaClientesDia, setAgendaClientesDia] = useState<Array<{ id: string; nombre: string }>>([]);
+  const [agendaClientesDia, setAgendaClientesDia] = useState<Array<{ id: string; nombre: string; entregado?: boolean }>>([]);
   const [showAgendaEditModal, setShowAgendaEditModal] = useState(false);
+  const [confirmEntregaOpen, setConfirmEntregaOpen] = useState(false);
   const [filtroFechaDesde, setFiltroFechaDesde] = useState<string>('');
   const [filtroFechaHasta, setFiltroFechaHasta] = useState<string>('');
   const [filtroProducto, setFiltroProducto] = useState<string>('');
@@ -167,7 +168,7 @@ export default function ReventaPage() {
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('id, fecha_entrega, reventa_pedido_items (id, producto_id, cantidad, reventa_productos (id, nombre, precio))')
+          .select('id, fecha_entrega, entregado, reventa_pedido_items (id, producto_id, cantidad, reventa_productos (id, nombre, precio))')
           .eq('cliente_id', clienteId)
           .eq('fecha_entrega', fecha)
           .maybeSingle();
@@ -318,11 +319,11 @@ export default function ReventaPage() {
   }, [pedidoItems, productos]);
 
   const agendaDias = useMemo(() => {
-    const map: Record<string, { count: number; clientes: Array<{ id: string; nombre: string }> }> = {};
+    const map: Record<string, { count: number; clientes: Array<{ id: string; nombre: string; entregado?: boolean }> }> = {};
     agenda.forEach((entry) => {
       if (!map[entry.fecha]) map[entry.fecha] = { count: 0, clientes: [] };
       map[entry.fecha].count += 1;
-      map[entry.fecha].clientes.push({ id: entry.cliente_id, nombre: entry.cliente });
+      map[entry.fecha].clientes.push({ id: entry.cliente_id, nombre: entry.cliente, entregado: entry.entregado });
     });
     return Object.entries(map)
       .sort((a, b) => (a[0] < b[0] ? -1 : 1))
@@ -455,6 +456,39 @@ export default function ReventaPage() {
     showToast('Mes siguiente prearmado con ajustes', 'success');
   };
 
+  const confirmarEntrega = async () => {
+    if (!agendaClienteSeleccionado || !agendaFechaSeleccionada) return;
+    setConfirmEntregaOpen(false);
+    const saved = await handleSavePedido(true);
+    if (!saved) return;
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .update({ entregado: true })
+        .eq('cliente_id', agendaClienteSeleccionado)
+        .eq('fecha_entrega', agendaFechaSeleccionada);
+      if (error) throw error;
+      setAgenda((prev) =>
+        prev.map((item) =>
+          item.fecha === agendaFechaSeleccionada && item.cliente_id === agendaClienteSeleccionado
+            ? { ...item, entregado: true }
+            : item
+        )
+      );
+      if (agendaClientesDia.length > 0) {
+        setAgendaClientesDia((prev) =>
+          prev.map((c) =>
+            c.id === agendaClienteSeleccionado ? { ...c, entregado: true } : c
+          )
+        );
+      }
+      showToast('Pedido marcado como entregado', 'success');
+    } catch (err) {
+      console.error('Error marcando entregado:', err);
+      showToast('No se pudo marcar como entregado', 'error');
+    }
+  };
+
   const cargarPlantillaEnPedido = () => {
     if (plantillaItems.length === 0) {
       showToast('La plantilla está vacía', 'info');
@@ -469,7 +503,7 @@ export default function ReventaPage() {
     showToast('Plantilla copiada al pedido del día', 'success');
   };
 
-  const handleSavePedido = async () => {
+  const handleSavePedido = async (silent?: boolean) => {
     if (!pedidoClienteId) return;
     const cleanItems = pedidoItems
       .map((item) => ({
@@ -502,16 +536,18 @@ export default function ReventaPage() {
       }
 
       await fetchPedidoDia(pedidoClienteId, pedidoFecha);
-      showToast('Pedido del día guardado', 'success');
+      if (!silent) showToast('Pedido del día guardado', 'success');
+      return true;
     } catch (err) {
       console.error('Error guardando pedido del día:', err);
-      showToast('No se pudo guardar el pedido del día', 'error');
+      if (!silent) showToast('No se pudo guardar el pedido del día', 'error');
+      return false;
     } finally {
       setSavingPedido(false);
     }
   };
 
-  const abrirEdicionAgenda = (fecha: string, clienteId: string, clientesDia: Array<{ id: string; nombre: string }>) => {
+  const abrirEdicionAgenda = (fecha: string, clienteId: string, clientesDia: Array<{ id: string; nombre: string; entregado?: boolean }>) => {
     setAgendaFechaSeleccionada(fecha);
     setAgendaClienteSeleccionado(clienteId);
     setPedidoFecha(fecha);
@@ -638,7 +674,7 @@ export default function ReventaPage() {
       const hastaStr = hasta.toISOString().slice(0, 10);
       const { data, error } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .select('fecha_entrega, cliente_id, cliente:reventa_clientes(nombre)')
+        .select('fecha_entrega, cliente_id, entregado, cliente:reventa_clientes(nombre)')
         .gte('fecha_entrega', desdeStr)
         .lte('fecha_entrega', hastaStr)
         .order('fecha_entrega', { ascending: true });
@@ -648,6 +684,7 @@ export default function ReventaPage() {
           fecha: row.fecha_entrega,
           cliente: row.cliente?.nombre ?? 'Cliente',
           cliente_id: row.cliente_id,
+          entregado: row.entregado,
         })) ?? [];
       setAgenda(items);
     } catch (err) {
@@ -1047,11 +1084,17 @@ export default function ReventaPage() {
                   <p className="text-lg font-bold text-primary-dark dark:text-white">{dia.count} pedidos</p>
                   <div className="mt-2 space-y-2 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
                     {dia.clientes.map((c) => (
-                      <div key={c.id} className="flex items-center justify-between gap-2">
+                      <div
+                        key={c.id}
+                        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 ${
+                          c.entregado ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-200' : ''
+                        }`}
+                      >
                         <span>{c.nombre}</span>
                         <button
                           type="button"
                           className="rounded-md border border-primary/30 p-1 text-primary-dark hover:bg-primary/10 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                          style={c.entregado ? { borderColor: 'transparent' } : undefined}
                           onClick={() => abrirEdicionAgenda(dia.fecha, c.id, dia.clientes)}
                           title="Editar pedido"
                         >
@@ -1369,16 +1412,8 @@ export default function ReventaPage() {
                 <button
                   type="button"
                   className="btn-primary"
-                  onClick={handleSavePedido}
-                  disabled={savingPedido || loadingPedido || !agendaClienteSeleccionado}
-                >
-                  {savingPedido ? 'Guardando...' : 'Guardar'}
-                </button>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => showToast('Pedido marcado como entregado (sin persistencia de estado).', 'success')}
-                  disabled={loadingPedido}
+                  onClick={() => setConfirmEntregaOpen(true)}
+                  disabled={loadingPedido || !agendaClienteSeleccionado}
                 >
                   Entregar
                 </button>
@@ -1391,3 +1426,31 @@ export default function ReventaPage() {
     </div>
   );
 }
+
+      {confirmEntregaOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Confirmar entrega</h3>
+              <button
+                type="button"
+                onClick={() => setConfirmEntregaOpen(false)}
+                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+              ¿Marcar el pedido como entregado? Se guardarán los cambios y se marcará en verde en la agenda.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button type="button" className="btn-secondary" onClick={() => setConfirmEntregaOpen(false)}>
+                Cancelar
+              </button>
+              <button type="button" className="btn-primary" onClick={confirmEntrega}>
+                Entregar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}

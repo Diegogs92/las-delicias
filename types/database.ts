@@ -83,6 +83,7 @@ export interface ReventaPedidoDia {
   id: string;
   cliente_id: string;
   fecha_entrega: string; // date
+  entregado?: boolean;
   created_at: string;
   updated_at: string;
 }
