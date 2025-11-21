@@ -1537,7 +1537,6 @@ export default function ReventaPage() {
 
 
       await Promise.all([fetchAgenda(), pedidoClienteId && fetchPedidoDia(pedidoClienteId, pedidoFecha)]);
-      showToast('Mes siguiente prearmado desde plantillas', 'success');
       // Marcar en cache que estos clientes ya tienen el mes siguiente prearmado
       const idsMarcados: string[] = clienteId
         ? [clienteId]
