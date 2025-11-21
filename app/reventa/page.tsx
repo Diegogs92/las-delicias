@@ -18,7 +18,7 @@ export default function ReventaPage() {
   const [loading, setLoading] = useState(true);
   const [productos, setProductos] = useState<ReventaProducto[]>([]);
   const [loadingProductos, setLoadingProductos] = useState(true);
-  const [activeTab, setActiveTab] = useState<'productos' | 'clientes' | 'plantilla' | 'pedido'>('productos');
+  const [activeTab, setActiveTab] = useState<'productos' | 'clientes' | 'plantilla' | 'pedido' | 'agenda'>('productos');
   const [plantillaClienteId, setPlantillaClienteId] = useState<string | null>(null);
   const [plantillaId, setPlantillaId] = useState<string | null>(null);
   const [plantillaItems, setPlantillaItems] = useState<Array<{ id?: string; producto_id: string; cantidad: number }>>([]);
@@ -32,6 +32,10 @@ export default function ReventaPage() {
   const [savingPedido, setSavingPedido] = useState(false);
   const [pedidosPorCliente, setPedidosPorCliente] = useState<Record<string, number>>({});
   const [prearmandoMes, setPrearmandoMes] = useState(false);
+  const [agenda, setAgenda] = useState<Array<{ fecha: string; cliente: string }>>([]);
+  const [filtroFechaDesde, setFiltroFechaDesde] = useState<string>('');
+  const [filtroFechaHasta, setFiltroFechaHasta] = useState<string>('');
+  const [filtroProducto, setFiltroProducto] = useState<string>('');
   const [newName, setNewName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState('');
@@ -77,20 +81,45 @@ export default function ReventaPage() {
 
   const fetchPedidosStats = useCallback(async () => {
     try {
-      const { data, error } = await (supabase as any)
-        .from('reventa_pedidos_dia')
-        .select('cliente_id, count:id')
-        .group('cliente_id');
+      const hasProducto = Boolean(filtroProducto);
+      const filtrosFechas: Record<string, string> = {};
+      if (filtroFechaDesde) filtrosFechas.gte = filtroFechaDesde;
+      if (filtroFechaHasta) filtrosFechas.lte = filtroFechaHasta;
+
+      if (!hasProducto) {
+        let query = (supabase as any).from('reventa_pedidos_dia').select('cliente_id, count:id').group('cliente_id');
+        if (filtroFechaDesde) query = query.gte('fecha_entrega', filtroFechaDesde);
+        if (filtroFechaHasta) query = query.lte('fecha_entrega', filtroFechaHasta);
+        const { data, error } = await query;
+        if (error) throw error;
+        const map: Record<string, number> = {};
+        (data ?? []).forEach((row: any) => {
+          map[row.cliente_id] = Number(row.count ?? 0);
+        });
+        setPedidosPorCliente(map);
+        return;
+      }
+
+      // Con filtro de producto: contamos pedidos que tengan ese producto
+      let query = (supabase as any)
+        .from('reventa_pedido_items')
+        .select('id, pedido:reventa_pedidos_dia!inner(cliente_id, fecha_entrega)')
+        .eq('producto_id', filtroProducto);
+      if (filtroFechaDesde) query = query.gte('pedido.fecha_entrega', filtroFechaDesde);
+      if (filtroFechaHasta) query = query.lte('pedido.fecha_entrega', filtroFechaHasta);
+      const { data, error } = await query;
       if (error) throw error;
       const map: Record<string, number> = {};
       (data ?? []).forEach((row: any) => {
-        map[row.cliente_id] = Number(row.count ?? 0);
+        const cli = row.pedido?.cliente_id;
+        if (!cli) return;
+        map[cli] = (map[cli] ?? 0) + 1;
       });
       setPedidosPorCliente(map);
     } catch (err) {
       console.error('Error cargando pedidos por cliente:', err);
     }
-  }, []);
+  }, [filtroFechaDesde, filtroFechaHasta, filtroProducto]);
 
   const fetchPlantilla = useCallback(
     async (clienteId: string) => {
@@ -158,6 +187,10 @@ export default function ReventaPage() {
   }, [fetchClientes, fetchProductos, fetchPedidosStats]);
 
   useEffect(() => {
+    void fetchPedidosStats();
+  }, [fetchPedidosStats]);
+
+  useEffect(() => {
     if (clientes.length > 0) {
       if (!plantillaClienteId) setPlantillaClienteId(clientes[0].id);
       if (!pedidoClienteId) setPedidoClienteId(clientes[0].id);
@@ -175,6 +208,12 @@ export default function ReventaPage() {
       void fetchPedidoDia(pedidoClienteId, pedidoFecha);
     }
   }, [activeTab, fetchPedidoDia, pedidoClienteId, pedidoFecha]);
+
+  useEffect(() => {
+    if (activeTab === 'agenda') {
+      void fetchAgenda();
+    }
+  }, [activeTab, fetchAgenda]);
 
   const handleAgregar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -438,14 +477,15 @@ export default function ReventaPage() {
     return dates;
   };
 
-  const prearmarMesSiguiente = async () => {
+  const prearmarMesSiguiente = async (clienteId?: string) => {
     setPrearmandoMes(true);
     try {
       const { data: plantillas, error: plantillasError } = await (supabase as any)
         .from('reventa_plantillas')
         .select('id, cliente_id, reventa_plantilla_items (producto_id, cantidad)');
       if (plantillasError) throw plantillasError;
-      const plantillasConItems = (plantillas ?? []).filter(
+      const filtradas = clienteId ? (plantillas ?? []).filter((p: any) => p.cliente_id === clienteId) : plantillas ?? [];
+      const plantillasConItems = filtradas.filter(
         (p: any) => Array.isArray(p.reventa_plantilla_items) && p.reventa_plantilla_items.length > 0
       );
       if (plantillasConItems.length === 0) {
@@ -509,6 +549,31 @@ export default function ReventaPage() {
     }
   };
 
+  const fetchAgenda = useCallback(async () => {
+    try {
+      const hoy = new Date();
+      const hasta = new Date();
+      hasta.setDate(hoy.getDate() + 30);
+      const desdeStr = hoy.toISOString().slice(0, 10);
+      const hastaStr = hasta.toISOString().slice(0, 10);
+      const { data, error } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select('fecha_entrega, cliente:reventa_clientes(nombre)')
+        .gte('fecha_entrega', desdeStr)
+        .lte('fecha_entrega', hastaStr)
+        .order('fecha_entrega', { ascending: true });
+      if (error) throw error;
+      const items =
+        data?.map((row: any) => ({
+          fecha: row.fecha_entrega,
+          cliente: row.cliente?.nombre ?? 'Cliente',
+        })) ?? [];
+      setAgenda(items);
+    } catch (err) {
+      console.error('Error cargando agenda:', err);
+    }
+  }, []);
+
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <div className="card space-y-3">
@@ -520,6 +585,7 @@ export default function ReventaPage() {
             { key: 'clientes', label: 'Clientes' },
             { key: 'plantilla', label: 'Pedido base' },
             { key: 'pedido', label: 'Pedido del día' },
+            { key: 'agenda', label: 'Agenda' },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -578,31 +644,57 @@ export default function ReventaPage() {
           <div className="space-y-5">
             <div className="flex flex-wrap items-end gap-6">
               <div className="flex-1 min-w-[220px] space-y-1">
-              <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Clientes revendedores</p>
-              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-                {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
-              </h2>
-            </div>
-            <div className="flex w-full max-w-md flex-col gap-3 sm:flex-row">
-              <input
-                type="text"
-                placeholder="Buscar..."
-                className="input-field flex-1"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(true)}
-                  className="btn-primary w-full sm:w-auto whitespace-nowrap px-6"
+                <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Clientes revendedores</p>
+                <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+                  {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
+                </h2>
+              </div>
+              <div className="flex w-full max-w-5xl flex-col gap-3 sm:flex-row sm:items-end">
+                <input
+                  type="text"
+                  placeholder="Buscar..."
+                  className="input-field flex-1"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <input
+                  type="date"
+                  className="input-field"
+                  value={filtroFechaDesde}
+                  onChange={(e) => setFiltroFechaDesde(e.target.value)}
+                  placeholder="Desde"
+                />
+                <input
+                  type="date"
+                  className="input-field"
+                  value={filtroFechaHasta}
+                  onChange={(e) => setFiltroFechaHasta(e.target.value)}
+                  placeholder="Hasta"
+                />
+                <select
+                  className="input-field"
+                  value={filtroProducto}
+                  onChange={(e) => setFiltroProducto(e.target.value)}
                 >
-                  Agregar
-                </button>
-              )}
+                  <option value="">Todos los productos</option>
+                  {productosOrdenados.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nombre}
+                    </option>
+                  ))}
+                </select>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddModal(true)}
+                    className="btn-primary w-full sm:w-auto whitespace-nowrap px-6"
+                  >
+                    Agregar
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
         {!isAdmin && (
           <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
             Solo el administrador puede sumar nuevos clientes. El listado es visible para todo el equipo.
@@ -667,7 +759,7 @@ export default function ReventaPage() {
                       {isAdmin && (
                         <td className="px-4 py-2 text-primary-dark dark:text-white">
                           {editingId !== cliente.id && (
-                            <div className="flex items-center gap-3">
+                            <div className="flex flex-wrap items-center gap-2">
                               <button
                                 type="button"
                                 onClick={() => startEdit(cliente)}
@@ -681,6 +773,15 @@ export default function ReventaPage() {
                                 className="rounded-md border border-red-300 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
                               >
                                 <Trash2 className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => prearmarMesSiguiente(cliente.id)}
+                                className="rounded-md border border-primary/30 px-2 py-1 text-xs font-semibold hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
+                                disabled={prearmandoMes}
+                                title="Prearmar mes siguiente para este cliente"
+                              >
+                                Prearmar mes
                               </button>
                             </div>
                           )}
@@ -823,7 +924,7 @@ export default function ReventaPage() {
           <div className="flex flex-wrap items-center gap-4">
             <div className="space-y-1">
               <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Pedido del día</p>
-              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Generar desde plantilla y ajustar</h2>
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Generar desde plantilla y ajustar</h2>
             </div>
             <div className="flex-1" />
             <div className="flex flex-wrap items-center gap-3">
@@ -863,19 +964,6 @@ export default function ReventaPage() {
                 Cargar plantilla
               </button>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              Prearmá todos los días del mes siguiente con las plantillas actuales.
-            </div>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={prearmarMesSiguiente}
-              disabled={prearmandoMes || loadingPedido}
-            >
-              {prearmandoMes ? 'Prearmando...' : 'Prearmar mes siguiente'}
-            </button>
           </div>
           <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
             {loadingPedido ? (
@@ -962,6 +1050,44 @@ export default function ReventaPage() {
                 {savingPedido ? 'Guardando...' : 'Guardar pedido del día'}
               </button>
             </div>
+          </div>
+        </section>
+      )}
+      {activeTab === 'agenda' && (
+        <section className="card space-y-4">
+          <div className="space-y-1">
+            <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Agenda</p>
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Próximos 30 días</h2>
+            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Pedidos diarios ya generados para los próximos 30 días.
+            </p>
+          </div>
+          <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
+            {agenda.length === 0 ? (
+              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin pedidos en agenda.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Fecha</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cliente</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {agenda.map((item, idx) => (
+                      <tr
+                        key={`${item.fecha}-${idx}`}
+                        className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
+                      >
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{item.fecha}</td>
+                        <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{item.cliente}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </section>
       )}
