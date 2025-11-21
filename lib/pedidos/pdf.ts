@@ -231,8 +231,14 @@ const buildPedidoSection = (pedido: Pedido) => {
       value: `${totalSandwiches} ${totalSandwiches === 1 ? 'unidad' : 'unidades'}`,
     },
     { label: 'FECHA DE ENTREGA:', value: fechaEntregaValue },
-    { label: 'OBSERVACIONES:', value: pedido.observaciones || 'Sin observaciones' },
-  ];
+  ].filter((field) => {
+    if (field.label !== 'OBSERVACIONES:') return true;
+    return Boolean(pedido.observaciones?.trim());
+  });
+
+  if (pedido.observaciones && pedido.observaciones.trim().length > 0) {
+    orderFields.push({ label: 'OBSERVACIONES:', value: pedido.observaciones.trim() });
+  }
 
   const orderFieldsMarkup = orderFields.map((field) => buildTableRow(field.label, field.value)).join('');
   const varietyFieldsMarkup = varietyRows.map((value) => `<tr><td>${formatTableValue(value)}</td></tr>`).join('');
