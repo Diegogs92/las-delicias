@@ -2961,7 +2961,7 @@ export default function ReventaPage() {
 
       {showPrearmModal && (
 
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 backdrop-blur-md p-4" role="dialog" aria-modal="true">
 
           <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
 
@@ -3172,7 +3172,7 @@ export default function ReventaPage() {
 
       {showAddModal && isAdmin && (
 
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 backdrop-blur-md p-4" role="dialog" aria-modal="true">
 
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
 
@@ -3266,7 +3266,7 @@ export default function ReventaPage() {
 
       {deleteTarget && isAdmin && (
 
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 backdrop-blur-md p-4" role="dialog" aria-modal="true">
 
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
 
@@ -3339,7 +3339,7 @@ export default function ReventaPage() {
       
       {showAgendaDayModal && agendaFechaSeleccionada && (
 
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 backdrop-blur-md p-4" role="dialog" aria-modal="true">
 
           <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
 
@@ -3498,7 +3498,7 @@ export default function ReventaPage() {
 
       {showAgendaEditModal && agendaFechaSeleccionada && (
 
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 backdrop-blur-md p-4" role="dialog" aria-modal="true">
 
           <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
 
@@ -3765,7 +3765,7 @@ export default function ReventaPage() {
 
       {deletePedidoTarget && (
 
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 backdrop-blur-md p-4" role="dialog" aria-modal="true">
 
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
 
@@ -3837,7 +3837,7 @@ export default function ReventaPage() {
 
       {confirmEntregaOpen && (
 
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 backdrop-blur-md p-4" role="dialog" aria-modal="true">
 
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
 
