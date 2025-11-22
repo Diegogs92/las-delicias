@@ -23,6 +23,14 @@ const ordenarClientes = (lista: ReventaCliente[]) =>
   [...lista].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
 
 
+const formatDate = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+const parseDate = (dateStr: string) => {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Date(year, (month ?? 1) - 1, day ?? 1);
+};
+
 
 export default function ReventaPage() {
 
@@ -52,7 +60,7 @@ export default function ReventaPage() {
 
   const [pedidoClienteId, setPedidoClienteId] = useState<string | null>(null);
 
-  const [pedidoFecha, setPedidoFecha] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [pedidoFecha, setPedidoFecha] = useState<string>(() => formatDate(new Date()));
 
   const [pedidoId, setPedidoId] = useState<string | null>(null);
 
@@ -84,7 +92,7 @@ export default function ReventaPage() {
 
   const [agendaView, setAgendaView] = useState<'mes' | 'semana' | 'dia'>('mes');
 
-  const [agendaCurrentDate, setAgendaCurrentDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [agendaCurrentDate, setAgendaCurrentDate] = useState<string>(() => formatDate(new Date()));
 
   const [showPrearmModal, setShowPrearmModal] = useState(false);
 
@@ -141,6 +149,7 @@ export default function ReventaPage() {
   const [deleteTarget, setDeleteTarget] = useState<ReventaCliente | null>(null);
 
   const [prearmadoNextMonth, setPrearmadoNextMonth] = useState<Record<string, boolean>>({});
+  const [editandoPrearmado, setEditandoPrearmado] = useState(false);
 
 
 
@@ -197,16 +206,14 @@ export default function ReventaPage() {
 
   const fetchPrearmadosNextMonth = useCallback(async () => {
     try {
-      const today = new Date();
-      const firstNext = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-      const lastNext = new Date(today.getFullYear(), today.getMonth() + 2, 0);
-      const desdeStr = firstNext.toISOString().slice(0, 10);
-      const hastaStr = lastNext.toISOString().slice(0, 10);
+      const range = getNextMonthRange();
+      if (!range) return;
+
       const { data, error } = await (supabase as any)
         .from('reventa_pedidos_dia')
         .select('cliente_id')
-        .gte('fecha_entrega', desdeStr)
-        .lte('fecha_entrega', hastaStr);
+        .gte('fecha_entrega', range.desde)
+        .lte('fecha_entrega', range.hasta);
       if (error) throw error;
       const map: Record<string, boolean> = {};
       (data ?? []).forEach((row: any) => {
@@ -373,7 +380,7 @@ export default function ReventaPage() {
 
   useEffect(() => {
     setAgendaMesBase((prev) => {
-      const d = agendaCurrentDate ? new Date(agendaCurrentDate) : new Date();
+      const d = agendaCurrentDate ? parseDate(agendaCurrentDate) : new Date();
       return new Date(d.getFullYear(), d.getMonth(), 1);
     });
   }, [agendaCurrentDate]);
@@ -733,7 +740,7 @@ export default function ReventaPage() {
 
       const dateObj = new Date(year, month, d);
 
-      const dateStr = dateObj.toISOString().slice(0, 10);
+      const dateStr = formatDate(dateObj);
 
       const info = agendaDias.find((a) => a.fecha === dateStr);
 
@@ -749,7 +756,7 @@ export default function ReventaPage() {
 
   const weekDays = useMemo(() => {
 
-    const base = agendaCurrentDate ? new Date(agendaCurrentDate) : new Date();
+    const base = agendaCurrentDate ? parseDate(agendaCurrentDate) : new Date();
 
     const baseWeekday = (base.getDay() + 6) % 7; // lunes=0
 
@@ -767,7 +774,7 @@ export default function ReventaPage() {
 
       d.setDate(start.getDate() + i);
 
-      const ds = d.toISOString().slice(0, 10);
+      const ds = formatDate(d);
 
       days.push({
 
@@ -813,13 +820,13 @@ export default function ReventaPage() {
 
     agendaDias.forEach((dia) => {
 
-      const dateObj = new Date(dia.fecha);
+      const dateObj = parseDate(dia.fecha);
 
-      const firstDayWeekday = (new Date(dateObj.getFullYear(), dateObj.getMonth(), 1).getDay() + 6) % 7; // lunes=0
+      if (dateObj.getFullYear() !== year || dateObj.getMonth() !== month) return;
 
-      const weekNumber = Math.floor((dateObj.getDate() + firstDayWeekday - 1) / 7) + 1;
+      const weekNumber = Math.floor((dateObj.getDate() + startWeekday - 1) / 7) + 1;
 
-      const key = `${dateObj.getFullYear()}-${dateObj.getMonth()}-${weekNumber}`;
+      const key = `${year}-${month}-${weekNumber}`;
 
       if (!map[key]) map[key] = { pedidos: 0, monto: 0, pendientes: 0, entregados: 0, weekNumber };
 
@@ -1069,20 +1076,83 @@ export default function ReventaPage() {
 
   };
 
+  const openPrearmModal = async (cliente: ReventaCliente, isEditing = false) => {
+    setPrearmClienteId(cliente.id);
+    setPrearmClienteNombre(cliente.nombre);
+    setEditandoPrearmado(isEditing);
+
+    let items: Array<{ producto_id: string; cantidad: number | '' }> = [];
+    if (isEditing) {
+      items = await fetchNextMonthPrearmItems(cliente.id);
+    }
+    if (!items.length) {
+      items = await fetchPlantilla(cliente.id);
+    }
+
+    if (!items || items.length === 0) {
+      const defaultProducto = productosOrdenados[0]?.id ?? '';
+      setPrearmItems(defaultProducto ? [{ producto_id: defaultProducto, cantidad: 1 }] : []);
+    } else {
+      setPrearmItems(
+        items.map((it: any) => ({
+          producto_id: it.producto_id,
+          cantidad: parseCantidad(it.cantidad),
+        }))
+      );
+    }
+
+    setShowPrearmModal(true);
+  };
+
+  const closePrearmModal = () => {
+    setShowPrearmModal(false);
+    setEditandoPrearmado(false);
+  };
+
 
 
   const handleConfirmPrearm = async () => {
 
     if (!prearmClienteId) return;
 
-    await prearmarMesSiguiente(prearmClienteId, prearmItems);
+    const range = getNextMonthRange();
+    const nextMonthStarted = range ? new Date() >= range.startDate : false;
+    if (editandoPrearmado && nextMonthStarted) {
+      showToast('No se puede editar un mes que ya comenzo', 'info');
+      return;
+    }
 
-    setShowPrearmModal(false);
+    setPrearmandoMes(true);
 
-    const next = new Date();
-    next.setMonth(next.getMonth() + 1);
-    const nextMonthName = new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(next);
-    showToast(`El pedido de ${prearmClienteNombre} del mes de ${nextMonthName} ha sido prearmado`, 'success');
+    try {
+      if (editandoPrearmado) {
+        await clearNextMonthPedidos(prearmClienteId);
+        setPrearmadoNextMonth((prev) => ({ ...prev, [prearmClienteId]: false }));
+      }
+
+      await prearmarMesSiguiente(prearmClienteId, prearmItems);
+
+      const next = new Date();
+      next.setMonth(next.getMonth() + 1);
+      const nextMonthName = new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(next);
+      const baseMessage = `Pedido del mes de ${nextMonthName}`;
+
+      showToast(
+        editandoPrearmado
+          ? `${baseMessage} actualizado para ${prearmClienteNombre}`
+          : `El pedido de ${prearmClienteNombre} del mes de ${nextMonthName} ha sido prearmado`,
+        'success'
+      );
+    } catch (err) {
+      console.error('Error al confirmar prearmado del mes siguiente:', err);
+      showToast(
+        editandoPrearmado ? 'No se pudo actualizar el prearmado' : 'No se pudo prearmar el mes siguiente',
+        'error'
+      );
+    } finally {
+      closePrearmModal();
+      setPrearmandoMes(false);
+    }
 
   };
 
@@ -1340,7 +1410,7 @@ export default function ReventaPage() {
 
 
 
-  const getNextMonthDates = () => {
+  const getNextMonthDates = useCallback(() => {
 
     const today = new Date();
 
@@ -1358,12 +1428,84 @@ export default function ReventaPage() {
 
       const date = new Date(firstNextYear, firstNextMonth, d);
 
-      dates.push(date.toISOString().slice(0, 10));
+      dates.push(formatDate(date));
 
     }
 
     return dates;
 
+  }, [getNextMonthRange]);
+
+  const getNextMonthRange = useCallback(() => {
+    const dates = getNextMonthDates();
+    if (!dates.length) return null;
+    return {
+      desde: dates[0],
+      hasta: dates[dates.length - 1],
+      startDate: parseDate(dates[0]),
+    };
+  }, [getNextMonthDates]);
+
+  const fetchNextMonthPrearmItems = async (clienteId: string) => {
+    const range = getNextMonthRange();
+    if (!range) return [];
+
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select('id, fecha_entrega, reventa_pedido_items (producto_id, cantidad)')
+        .eq('cliente_id', clienteId)
+        .gte('fecha_entrega', range.desde)
+        .lte('fecha_entrega', range.hasta)
+        .order('fecha_entrega')
+        .limit(1);
+      if (error) throw error;
+
+      const pedido = Array.isArray(data) ? data[0] : null;
+      if (!pedido?.reventa_pedido_items) return [];
+
+      return pedido.reventa_pedido_items.map((item: any) => ({
+        producto_id: item.producto_id,
+        cantidad: parseCantidad(item.cantidad),
+      }));
+    } catch (err) {
+      console.error('Error obteniendo items prearmados del mes siguiente:', err);
+      return [];
+    }
+  };
+
+  const clearNextMonthPedidos = async (clienteId: string) => {
+    const range = getNextMonthRange();
+    if (!range) return;
+
+    const { data, error } = await (supabase as any)
+      .from('reventa_pedidos_dia')
+      .select('id')
+      .eq('cliente_id', clienteId)
+      .gte('fecha_entrega', range.desde)
+      .lte('fecha_entrega', range.hasta);
+    if (error) throw error;
+
+    const ids = (data ?? []).map((row: any) => row.id).filter(Boolean);
+    if (!ids.length) return;
+
+    const { error: deleteItemsError } = await (supabase as any)
+      .from('reventa_pedido_items')
+      .delete()
+      .in('pedido_id', ids);
+    if (deleteItemsError) throw deleteItemsError;
+
+    const { error: deletePedidosError } = await (supabase as any)
+      .from('reventa_pedidos_dia')
+      .delete()
+      .in('id', ids);
+    if (deletePedidosError) throw deletePedidosError;
+  };
+
+  const canEditPrearmadoNextMonth = () => {
+    const range = getNextMonthRange();
+    if (!range) return false;
+    return new Date() < range.startDate;
   };
 
 
@@ -1569,9 +1711,9 @@ export default function ReventaPage() {
 
       const end = new Date(agendaMesBase.getFullYear(), agendaMesBase.getMonth() + 1, 0);
 
-      const desdeStr = start.toISOString().slice(0, 10);
+      const desdeStr = formatDate(start);
 
-      const hastaStr = end.toISOString().slice(0, 10);
+      const hastaStr = formatDate(end);
 
       const { data, error } = await (supabase as any)
 
@@ -1631,7 +1773,7 @@ export default function ReventaPage() {
 
     if (activeTab === 'agenda' && agendaView === 'dia') {
 
-      const fecha = agendaFechaSeleccionada ?? new Date().toISOString().slice(0, 10);
+      const fecha = agendaFechaSeleccionada ?? formatDate(new Date());
 
       setAgendaCurrentDate(fecha);
 
@@ -1991,34 +2133,26 @@ export default function ReventaPage() {
                         {prearmadoNextMonth[cliente.id] ? (
                           <button
                             type="button"
-                            className="rounded-md border border-green-300 bg-green-100 px-3 py-2 text-xs font-semibold text-green-700"
-                            disabled
-                            title="El pedido del pr?ximo mes ya est? prearmado para este cliente"
+                            className="group rounded-md border border-green-300 bg-green-100 px-3 py-2 text-xs font-semibold text-green-700 disabled:cursor-not-allowed disabled:opacity-70"
+                            onClick={() => void openPrearmModal(cliente, true)}
+                            disabled={!canEditPrearmadoNextMonth() || prearmandoMes}
+                            title={
+                              !canEditPrearmadoNextMonth()
+                                ? 'No se puede editar porque el mes ya comenzo'
+                                : `Editar pedido del mes de ${nextMonthLabel}`
+                            }
                           >
-                            El pedido del mes de {nextMonthLabel} ya ha sido prearmado
+                            <span className="group-hover:hidden">
+                              El pedido del mes de {nextMonthLabel} ya ha sido prearmado
+                            </span>
+                            <span className="hidden group-hover:inline">
+                              Editar pedido del mes de {nextMonthLabel}
+                            </span>
                           </button>
                         ) : (
                           <button
                             type="button"
-                            onClick={() => {
-                              setPrearmClienteId(cliente.id);
-                              setPrearmClienteNombre(cliente.nombre);
-                              void (async () => {
-                                const items = await fetchPlantilla(cliente.id);
-                                if (!items || items.length === 0) {
-                                  const defaultProducto = productosOrdenados[0]?.id ?? '';
-                                  setPrearmItems(defaultProducto ? [{ producto_id: defaultProducto, cantidad: 1 }] : []);
-                                } else {
-                                  setPrearmItems(
-                                    items.map((it: any) => ({
-                                      producto_id: it.producto_id,
-                                      cantidad: parseCantidad(it.cantidad),
-                                    }))
-                                  );
-                                }
-                                setShowPrearmModal(true);
-                              })();
-                            }}
+                            onClick={() => void openPrearmModal(cliente)}
                             className="group rounded-md border border-primary/30 px-3 py-2 text-xs font-semibold transition hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
                             disabled={prearmandoMes}
                             title={`Prearmar mes de ${nextMonthLabel}`}
@@ -2429,7 +2563,7 @@ export default function ReventaPage() {
 
                       const startDate = new Date(agendaMesBase.getFullYear(), agendaMesBase.getMonth(), startDay);
 
-                      const dateStr = startDate.toISOString().slice(0, 10);
+                      const dateStr = formatDate(startDate);
 
                       setAgendaCurrentDate(dateStr);
 
@@ -2847,7 +2981,9 @@ export default function ReventaPage() {
 
               <div>
 
-                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Prearmar mes siguiente</h3>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                  {editandoPrearmado ? 'Editar pedido del mes siguiente' : 'Prearmar mes siguiente'}
+                </h3>
 
                 <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">{prearmClienteNombre}</p>
 
@@ -2857,7 +2993,7 @@ export default function ReventaPage() {
 
                 type="button"
 
-                onClick={() => setShowPrearmModal(false)}
+                onClick={closePrearmModal}
 
                 className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
 
@@ -3022,7 +3158,7 @@ export default function ReventaPage() {
 
                 </span>
 
-                <button type="button" className="btn-secondary" onClick={() => setShowPrearmModal(false)}>
+                <button type="button" className="btn-secondary" onClick={closePrearmModal}>
 
                   Cancelar
 
@@ -3030,7 +3166,7 @@ export default function ReventaPage() {
 
                 <button type="button" className="btn-primary" onClick={handleConfirmPrearm} disabled={prearmandoMes}>
 
-                  {prearmandoMes ? 'Prearmando...' : 'Prearmar mes'}
+                  {editandoPrearmado ? (prearmandoMes ? 'Actualizando...' : 'Actualizar mes') : prearmandoMes ? 'Prearmando...' : 'Prearmar mes'}
 
                 </button>
 
