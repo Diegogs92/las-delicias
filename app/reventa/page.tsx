@@ -31,6 +31,30 @@ const parseDate = (dateStr: string) => {
   return new Date(year, (month ?? 1) - 1, day ?? 1);
 };
 
+const getNextMonthDates = () => {
+  const today = new Date();
+  const firstNext = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  const firstNextYear = firstNext.getFullYear();
+  const firstNextMonth = firstNext.getMonth();
+  const lastDate = new Date(firstNextYear, firstNextMonth + 1, 0).getDate();
+  const dates: string[] = [];
+  for (let d = 1; d <= lastDate; d++) {
+    const date = new Date(firstNextYear, firstNextMonth, d);
+    dates.push(formatDate(date));
+  }
+  return dates;
+};
+
+const getNextMonthRange = () => {
+  const dates = getNextMonthDates();
+  if (!dates.length) return null;
+  return {
+    desde: dates[0],
+    hasta: dates[dates.length - 1],
+    startDate: parseDate(dates[0]),
+  };
+};
+
 
 export default function ReventaPage() {
 
@@ -1409,42 +1433,6 @@ export default function ReventaPage() {
   };
 
 
-
-  const getNextMonthDates = useCallback(() => {
-
-    const today = new Date();
-
-    const firstNext = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-
-    const firstNextYear = firstNext.getFullYear();
-
-    const firstNextMonth = firstNext.getMonth();
-
-    const lastDate = new Date(firstNextYear, firstNextMonth + 1, 0).getDate();
-
-    const dates: string[] = [];
-
-    for (let d = 1; d <= lastDate; d++) {
-
-      const date = new Date(firstNextYear, firstNextMonth, d);
-
-      dates.push(formatDate(date));
-
-    }
-
-    return dates;
-
-  }, [getNextMonthRange]);
-
-  const getNextMonthRange = useCallback(() => {
-    const dates = getNextMonthDates();
-    if (!dates.length) return null;
-    return {
-      desde: dates[0],
-      hasta: dates[dates.length - 1],
-      startDate: parseDate(dates[0]),
-    };
-  }, [getNextMonthDates]);
 
   const fetchNextMonthPrearmItems = async (clienteId: string) => {
     const range = getNextMonthRange();
