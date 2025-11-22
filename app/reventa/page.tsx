@@ -2,7 +2,8 @@
 
 
 
-import { useEffect, useState, useCallback, FormEvent, useMemo } from 'react';
+import { useEffect, useState, useCallback, FormEvent, useMemo, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { Pencil, Trash2, X } from 'lucide-react';
 
@@ -174,6 +175,7 @@ export default function ReventaPage() {
 
   const [prearmadoNextMonth, setPrearmadoNextMonth] = useState<Record<string, boolean>>({});
   const [editandoPrearmado, setEditandoPrearmado] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
 
 
 
@@ -384,6 +386,12 @@ export default function ReventaPage() {
   useEffect(() => {
     void Promise.all([fetchClientes(), fetchProductos()]);
   }, [fetchClientes, fetchProductos]);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  const renderPortal = (node: ReactNode) => (portalReady ? createPortal(node, document.body) : null);
 
   useEffect(() => {
     if (clientes.length > 0) {
@@ -2959,935 +2967,506 @@ export default function ReventaPage() {
 
       )}
 
-      {showPrearmModal && (
-
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
-
-          <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
-
-            <div className="mb-4 flex items-center justify-between">
-
-              <div>
-
-                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-                  {editandoPrearmado ? 'Editar pedido del mes siguiente' : 'Prearmar mes siguiente'}
-                </h3>
-
-                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">{prearmClienteNombre}</p>
-
-              </div>
-
-              <button
-
-                type="button"
-
-                onClick={closePrearmModal}
-
-                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
-
-              >
-
-                <X className="h-5 w-5" />
-
-              </button>
-
-            </div>
-
-            <div className="overflow-x-auto">
-
-              <table className="w-full text-sm">
-
-                <thead>
-
-                  <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
-
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
-
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cantidad</th>
-
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio</th>
-
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Subtotal</th>
-
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
-
-                  </tr>
-
-                </thead>
-
-                <tbody>
-
-                  {prearmItems.length === 0 ? (
-
-                    <tr>
-
-                      <td colSpan={4} className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary">
-
-                        Sin productos. Agregá items para prearmar.
-
-                      </td>
-
-                    </tr>
-
-                  ) : (
-
-                    prearmItems.map((item, index) => {
-
-                      const prod = productos.find((p) => p.id === item.producto_id);
-
-                      return (
-
-                        <tr
-
-                          key={`${item.producto_id}-${index}`}
-
-                          className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
-
-                        >
-
-                          <td className="px-4 py-2">
-
-                            <select
-
-                              className="input-field"
-
-                              value={item.producto_id}
-
-                              onChange={(e) => updatePrearmItem(index, 'producto_id', e.target.value)}
-
-                            >
-
-                              {productosOrdenados.map((p) => (
-
-                                <option key={p.id} value={p.id}>
-
-                                  {p.nombre}
-
-                                </option>
-
-                              ))}
-
-                            </select>
-
-                          </td>
-
-                          <td className="px-4 py-2">
-
-                            <input
-
-                              type="number"
-
-                              min={0}
-                              step={0.01}
-
-                              className="input-field"
-
-                              value={item.cantidad}
-
-                              onChange={(e) => updatePrearmItem(index, 'cantidad', e.target.value)}
-
-                            />
-
-                          </td>
-
-                          <td className="px-4 py-2 text-primary-dark dark:text-white">{prod ? formatCurrency(prod.precio) : '--'}</td>
-
-                          <td className="px-4 py-2 text-primary-dark dark:text-white">
-
-                            {prod
-
-                              ? formatCurrency(
-
-                                  (item.cantidad === '' ? 0 : parseCantidad(item.cantidad)) * Number(prod.precio ?? 0)
-
-                                )
-
-                              : '--'}
-
-                          </td>
-
-                          <td className="px-4 py-2">
-
-                            <button type="button" className="btn-secondary" onClick={() => removePrearmItem(index)}>
-
-                              Quitar
-
-                            </button>
-
-                          </td>
-
-                        </tr>
-
-                      );
-
-                    })
-
-                  )}
-
-                </tbody>
-
-              </table>
-
-            </div>
-
-            <div className="mt-4 flex flex-wrap justify-between gap-3">
-
-              <button type="button" className="btn-secondary" onClick={addPrearmItemRow}>
-
-                Agregar producto
-
-              </button>
-
-              <div className="flex gap-3">
-
-                <span className="self-center text-sm font-semibold text-primary-dark dark:text-white">
-
-                  Total: {formatCurrency(prearmTotal)}
-
-                </span>
-
-                <button type="button" className="btn-secondary" onClick={closePrearmModal}>
-
-                  Cancelar
-
-                </button>
-
-                <button type="button" className="btn-primary" onClick={handleConfirmPrearm} disabled={prearmandoMes}>
-
-                  {editandoPrearmado ? (prearmandoMes ? 'Actualizando...' : 'Actualizar mes') : prearmandoMes ? 'Prearmando...' : 'Prearmar mes'}
-
-                </button>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      )}
-
-
-
-      {showAddModal && isAdmin && (
-
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
-
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
-
-            <div className="mb-4 flex items-center justify-between">
-
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Nuevo cliente revendedor</h3>
-
-              <button
-
-                type="button"
-
-                onClick={() => !submitting && setShowAddModal(false)}
-
-                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
-
-              >
-
-                <X className="h-5 w-5" />
-
-              </button>
-
-            </div>
-
-            <form onSubmit={handleAgregar} className="space-y-4">
-
-              <div>
-
-                <label className="label-field">Nombre</label>
-
-                <input
-
-                  type="text"
-
-                  className="input-field"
-
-                  value={newName}
-
-                  onChange={(e) => setNewName(e.target.value)}
-
-                  disabled={submitting}
-
-                  placeholder="Ej: FREDY"
-
-                  autoFocus
-
-                />
-
-              </div>
-
-              <div className="flex justify-end gap-3">
-
+      {showPrearmModal &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                    {editandoPrearmado ? 'Editar pedido del mes siguiente' : 'Prearmar mes siguiente'}
+                  </h3>
+                  <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">{prearmClienteNombre}</p>
+                </div>
                 <button
-
                   type="button"
-
-                  onClick={() => !submitting && setShowAddModal(false)}
-
-                  className="btn-secondary"
-
-                  disabled={submitting}
-
+                  onClick={closePrearmModal}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
                 >
-
-                  Cancelar
-
+                  <X className="h-5 w-5" />
                 </button>
-
-                <button
-
-                  type="submit"
-
-                  className="btn-primary"
-
-                  disabled={submitting || !newName.trim()}
-
-                >
-
-                  {submitting ? 'Guardando...' : 'Agregar'}
-
-                </button>
-
               </div>
 
-            </form>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cantidad</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Subtotal</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {prearmItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary">
+                          Sin productos. Agreg items para prearmar.
+                        </td>
+                      </tr>
+                    ) : (
+                      prearmItems.map((item, index) => {
+                        const prod = productos.find((p) => p.id === item.producto_id);
+                        return (
+                          <tr
+                            key={`${item.producto_id}-${index}`}
+                            className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
+                          >
+                            <td className="px-4 py-2">
+                              <select
+                                className="input-field"
+                                value={item.producto_id}
+                                onChange={(e) => updatePrearmItem(index, 'producto_id', e.target.value)}
+                              >
+                                {productosOrdenados.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.nombre}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-4 py-2">
+                              <input
+                                type="number"
+                                min={0}
+                                step={0.01}
+                                className="input-field"
+                                value={item.cantidad}
+                                onChange={(e) => updatePrearmItem(index, 'cantidad', e.target.value)}
+                              />
+                            </td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">{prod ? formatCurrency(prod.precio) : '--'}</td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">
+                              {prod
+                                ? formatCurrency(
+                                    (item.cantidad === '' ? 0 : parseCantidad(item.cantidad)) * Number(prod.precio ?? 0)
+                                  )
+                                : '--'}
+                            </td>
+                            <td className="px-4 py-2">
+                              <button type="button" className="btn-secondary" onClick={() => removePrearmItem(index)}>
+                                Quitar
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
 
-          </div>
+              <div className="mt-4 flex flex-wrap justify-between gap-3">
+                <button type="button" className="btn-secondary" onClick={addPrearmItemRow}>
+                  Agregar producto
+                </button>
 
-        </div>
+                <div className="flex gap-3">
+                  <span className="self-center text-sm font-semibold text-primary-dark dark:text-white">
+                    Total: {formatCurrency(prearmTotal)}
+                  </span>
 
-      )}
+                  <button type="button" className="btn-secondary" onClick={closePrearmModal}>
+                    Cancelar
+                  </button>
 
-      {deleteTarget && isAdmin && (
-
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
-
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
-
-            <div className="mb-4 flex items-center justify-between">
-
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Eliminar cliente</h3>
-
-              <button
-
-                type="button"
-
-                onClick={() => setDeleteTarget(null)}
-
-                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
-
-              >
-
-                <X className="h-5 w-5" />
-
-              </button>
-
+                  <button type="button" className="btn-primary" onClick={handleConfirmPrearm} disabled={prearmandoMes}>
+                    {editandoPrearmado ? (prearmandoMes ? 'Actualizando...' : 'Actualizar mes') : prearmandoMes ? 'Prearmando...' : 'Prearmar mes'}
+                  </button>
+                </div>
+              </div>
             </div>
-
-            <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-
-              ¿Confirmas eliminar {deleteTarget.nombre}? Esta acción no se puede deshacer.
-
-            </p>
-
-            <div className="flex justify-end gap-3">
-
-              <button
-
-                type="button"
-
-                onClick={() => setDeleteTarget(null)}
-
-                className="btn-secondary"
-
-              >
-
-                Cancelar
-
-              </button>
-
-              <button
-
-                type="button"
-
-                onClick={performDelete}
-
-                className="btn-danger"
-
-              >
-
-                Eliminar
-
-              </button>
-
-            </div>
-
           </div>
+        )
+      }
 
-        </div>
 
-      )}
+
+      {showAddModal && isAdmin &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Nuevo cliente revendedor</h3>
+                <button
+                  type="button"
+                  onClick={() => !submitting && setShowAddModal(false)}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <form onSubmit={handleAgregar} className="space-y-4">
+                <div>
+                  <label className="label-field">Nombre</label>
+                  <input
+                    type="text"
+                    className="input-field"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    disabled={submitting}
+                    placeholder="Ej: FREDY"
+                    autoFocus
+                  />
+                </div>
+                <div className="flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => !submitting && setShowAddModal(false)}
+                    className="btn-secondary"
+                    disabled={submitting}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    disabled={submitting || !newName.trim()}
+                  >
+                    {submitting ? 'Guardando...' : 'Agregar'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )
+      }
+
+      {deleteTarget && isAdmin &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Eliminar cliente</h3>
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(null)}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                ?Confirmas eliminar {deleteTarget.nombre}? Esta acci?n no se puede deshacer.
+              </p>
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(null)}
+                  className="btn-secondary"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={performDelete}
+                  className="btn-danger"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      }
 
 
 
       
-      {showAgendaDayModal && agendaFechaSeleccionada && (
-
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
-
-          <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
-
-            <div className="mb-4 flex items-center justify-between gap-3">
-
-              <div>
-
-                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Pedidos del día</p>
-
-                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">{agendaFechaSeleccionada}</h3>
-
-              </div>
-
-              <button
-
-                type="button"
-
-                onClick={() => setShowAgendaDayModal(false)}
-
-                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
-
-              >
-
-                <X className="h-5 w-5" />
-
-              </button>
-
-            </div>
-
-            {agendaClientesDia.length === 0 ? (
-
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin pedidos para este día.</p>
-
-            ) : (
-
-              <div className="grid max-h-[70vh] grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-
-                {agendaClientesDia.map((cli) => (
-
-                  <div
-
-                    key={cli.id}
-
-                    className={`flex flex-col justify-between rounded-xl border p-3 shadow-sm transition hover:shadow-md ${
-
-                      cli.entregado
-
-                        ? 'border-green-200 bg-green-50 dark:border-green-800/60 dark:bg-green-900/30'
-
-                        : 'border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card'
-
-                    }`}
-
-                  >
-
-                    <div className="space-y-1">
-
-                      <p className="font-semibold text-primary-dark dark:text-white">{cli.nombre}</p>
-
-                      <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-
-                        {cli.entregado ? 'Entregado' : 'Pendiente'}
-
-                      </p>
-
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-
-                      <button
-
-                        type="button"
-
-                        className="rounded-md border border-primary/30 p-2 text-primary-dark hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-
-                        onClick={() => {
-
-                          abrirEdicionAgenda(agendaFechaSeleccionada, cli.id, agendaClientesDia);
-
-                          setShowAgendaDayModal(false);
-
-                        }}
-
-                        disabled={!!cli.entregado}
-
-                        title="Editar pedido"
-
-                      >
-
-                        <Pencil className="h-4 w-4" />
-
-                      </button>
-
-                      <button
-
-                        type="button"
-
-                        className="rounded-md border border-red-300 p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
-
-                        onClick={() => setDeletePedidoTarget({ clienteId: cli.id, fecha: agendaFechaSeleccionada })}
-
-                        title="Eliminar pedido"
-
-                      >
-
-                        <Trash2 className="h-4 w-4" />
-
-                      </button>
-
-                      {!cli.entregado && (
-
-                        <button
-
-                          type="button"
-
-                          className="btn-primary px-3 py-2 text-sm"
-
-                          onClick={() => {
-
-                            abrirEdicionAgenda(agendaFechaSeleccionada, cli.id, agendaClientesDia);
-
-                            setShowAgendaDayModal(false);
-
-                            setConfirmEntregaOpen(true);
-
-                          }}
-
-                          title="Entregar pedido"
-
-                        >
-
-                          Entregar
-
-                        </button>
-
-                      )}
-
-                    </div>
-
-                  </div>
-
-                ))}
-
-              </div>
-
-            )}
-
-          </div>
-
-        </div>
-
-      )}
-
-
-
-
-      {showAgendaEditModal && agendaFechaSeleccionada && (
-
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
-
-          <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
-
-            <div className="mb-4 flex flex-wrap items-center gap-3">
-
-              <div className="space-y-1">
-
-                <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Edición</p>
-
-                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
-
-                  Pedido del {agendaFechaSeleccionada}
-
-                </h3>
-
-              </div>
-
-              <div className="flex-1" />
-
-              <label className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cliente</label>
-
-              <select
-
-                className="input-field min-w-[200px]"
-
-                value={agendaClienteSeleccionado ?? ''}
-
-                onChange={(e) => {
-
-                  const val = e.target.value;
-
-                  setAgendaClienteSeleccionado(val);
-
-                  setPedidoClienteId(val);
-
-                  if (agendaFechaSeleccionada) {
-
-                    void fetchPedidoDia(val, agendaFechaSeleccionada);
-
-                  }
-
-                }}
-
-              >
-
-                {(agendaClientesDia.length ? agendaClientesDia : clientes).map((c) => (
-
-                  <option key={c.id} value={c.id}>
-
-                    {'nombre' in c ? (c as any).nombre : (c as any).nombre}
-
-                  </option>
-
-                ))}
-
-              </select>
-
-              <button
-
-                type="button"
-
-                onClick={() => setShowAgendaEditModal(false)}
-
-                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
-
-              >
-
-                <X className="h-5 w-5" />
-
-              </button>
-
-            </div>
-
-            <div className="overflow-x-auto">
-
-              <table className="w-full text-sm">
-
-                <thead>
-
-                  <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
-
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
-
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cantidad</th>
-
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio</th>
-
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Subtotal</th>
-
-                    <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
-
-                  </tr>
-
-                </thead>
-
-                <tbody>
-
-                  {pedidoItems.length === 0 ? (
-
-                    <tr>
-
-                      <td colSpan={5} className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary">
-
-                        Sin productos cargados.
-
-                      </td>
-
-                    </tr>
-
-                  ) : (
-
-                    pedidoItems.map((item, index) => {
-
-                      const producto = productos.find((p) => p.id === item.producto_id);
-
-                      const cantidad = parseCantidad(item.cantidad);
-
-                      return (
-
-                        <tr
-
-                          key={index}
-
-                          className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
-
-                        >
-
-                          <td className="px-4 py-2">
-
-                            <select
-
-                              className="input-field"
-
-                              value={item.producto_id}
-
-                              onChange={(e) => updatePedidoItem(index, 'producto_id', e.target.value)}
-
-                              disabled={pedidoEntregado}
-
-                            >
-
-                              {productosOrdenados.map((prod) => (
-
-                                <option key={prod.id} value={prod.id}>
-
-                                  {prod.nombre}
-
-                                </option>
-
-                              ))}
-
-                            </select>
-
-                          </td>
-
-                          <td className="px-4 py-2">
-
-                            <input
-
-                              type="number"
-
-                              min={0}
-                              step={0.01}
-
-                              className="input-field"
-
-                              value={item.cantidad}
-
-                              onChange={(e) => updatePedidoItem(index, 'cantidad', e.target.value)}
-
-                              disabled={pedidoEntregado}
-
-                            />
-
-                          </td>
-
-                          <td className="px-4 py-2 text-primary-dark dark:text-white">
-
-                            {producto ? formatCurrency(producto.precio) : '--'}
-
-                          </td>
-
-                          <td className="px-4 py-2 text-primary-dark dark:text-white">
-
-                            {producto ? formatCurrency(cantidad * Number(producto.precio ?? 0)) : '--'}
-
-                          </td>
-
-                          <td className="px-4 py-2">
-
-                            <button
-
-                              type="button"
-
-                              className="btn-secondary"
-
-                              onClick={() => removePedidoItem(index)}
-
-                              disabled={pedidoEntregado}
-
-                            >
-
-                              Quitar
-
-                            </button>
-
-                          </td>
-
-                        </tr>
-
-                      );
-
-                    })
-
-                  )}
-
-                </tbody>
-
-              </table>
-
-            </div>
-
-            <div className="mt-4 flex flex-wrap justify-between gap-3">
-
-              <button type="button" className="btn-secondary" onClick={addPedidoItemRow} disabled={loadingPedido}>
-
-                Agregar producto
-
-              </button>
-
-              <div className="flex items-center gap-3">
-
-                <span className="text-sm font-semibold text-primary-dark dark:text-white">
-
-                  Total estimado: {formatCurrency(pedidoTotal)}
-
-                </span>
-
+      {showAgendaDayModal && agendaFechaSeleccionada &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Pedidos del d?a</p>
+                  <h3 className="text-lg font-semibold text-primary-dark dark:text-white">{agendaFechaSeleccionada}</h3>
+                </div>
                 <button
-
                   type="button"
-
-                  className="btn-primary"
-
-                  onClick={() => setConfirmEntregaOpen(true)}
-
-                  disabled={loadingPedido || !agendaClienteSeleccionado || pedidoEntregado}
-
+                  onClick={() => setShowAgendaDayModal(false)}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
                 >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
 
-                  Entregar
+              {agendaClientesDia.length === 0 ? (
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin pedidos para este d?a.</p>
+              ) : (
+                <div className="grid max-h-[70vh] grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+                  {agendaClientesDia.map((cli) => (
+                    <div
+                      key={cli.id}
+                      className={`flex flex-col justify-between rounded-xl border p-3 shadow-sm transition hover:shadow-md ${
+                        cli.entregado
+                          ? 'border-green-200 bg-green-50 dark:border-green-800/60 dark:bg-green-900/30'
+                          : 'border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card'
+                      }`}
+                    >
+                      <div className="space-y-1">
+                        <p className="font-semibold text-primary-dark dark:text-white">{cli.nombre}</p>
+                        <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                          {cli.entregado ? 'Entregado' : 'Pendiente'}
+                        </p>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          className="rounded-md border border-primary/30 p-2 text-primary-dark hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                          onClick={() => {
+                            abrirEdicionAgenda(agendaFechaSeleccionada, cli.id, agendaClientesDia);
+                            setShowAgendaDayModal(false);
+                          }}
+                          disabled={!!cli.entregado}
+                          title="Editar pedido"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded-md border border-red-300 p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
+                          onClick={() => setDeletePedidoTarget({ clienteId: cli.id, fecha: agendaFechaSeleccionada })}
+                          title="Eliminar pedido"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                        {!cli.entregado && (
+                          <button
+                            type="button"
+                            className="btn-primary px-3 py-2 text-sm"
+                            onClick={() => {
+                              abrirEdicionAgenda(agendaFechaSeleccionada, cli.id, agendaClientesDia);
+                              setShowAgendaDayModal(false);
+                              setConfirmEntregaOpen(true);
+                            }}
+                            title="Entregar pedido"
+                          >
+                            Entregar
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )
+      }
 
+
+
+
+      {showAgendaEditModal && agendaFechaSeleccionada &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+                <div className="space-y-1">
+                  <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Edici?n</p>
+                  <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                    Pedido del {agendaFechaSeleccionada}
+                  </h3>
+                </div>
+                <div className="flex-1" />
+                <label className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cliente</label>
+                <select
+                  className="input-field min-w-[200px]"
+                  value={agendaClienteSeleccionado ?? ''}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setAgendaClienteSeleccionado(val);
+                    setPedidoClienteId(val);
+                    if (agendaFechaSeleccionada) {
+                      void fetchPedidoDia(val, agendaFechaSeleccionada);
+                    }
+                  }}
+                >
+                  {(agendaClientesDia.length ? agendaClientesDia : clientes).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {'nombre' in c ? (c as any).nombre : (c as any).nombre}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setShowAgendaEditModal(false)}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Producto</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Cantidad</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Precio</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Subtotal</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pedidoItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary">
+                          Sin productos cargados.
+                        </td>
+                      </tr>
+                    ) : (
+                      pedidoItems.map((item, index) => {
+                        const producto = productos.find((p) => p.id === item.producto_id);
+                        const cantidad = parseCantidad(item.cantidad);
+                        return (
+                          <tr
+                            key={index}
+                            className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
+                          >
+                            <td className="px-4 py-2">
+                              <select
+                                className="input-field"
+                                value={item.producto_id}
+                                onChange={(e) => updatePedidoItem(index, 'producto_id', e.target.value)}
+                                disabled={pedidoEntregado}
+                              >
+                                {productosOrdenados.map((prod) => (
+                                  <option key={prod.id} value={prod.id}>
+                                    {prod.nombre}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-4 py-2">
+                              <input
+                                type="number"
+                                min={0}
+                                step={0.01}
+                                className="input-field"
+                                value={item.cantidad}
+                                onChange={(e) => updatePedidoItem(index, 'cantidad', e.target.value)}
+                                disabled={pedidoEntregado}
+                              />
+                            </td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">
+                              {producto ? formatCurrency(producto.precio) : '--'}
+                            </td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">
+                              {producto ? formatCurrency(cantidad * Number(producto.precio ?? 0)) : '--'}
+                            </td>
+                            <td className="px-4 py-2">
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => removePedidoItem(index)}
+                                disabled={pedidoEntregado}
+                              >
+                                Quitar
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mt-4 flex flex-wrap justify-between gap-3">
+                <button type="button" className="btn-secondary" onClick={addPedidoItemRow} disabled={loadingPedido}>
+                  Agregar producto
                 </button>
 
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-semibold text-primary-dark dark:text-white">
+                    Total estimado: {formatCurrency(pedidoTotal)}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => setConfirmEntregaOpen(true)}
+                    disabled={loadingPedido || !agendaClienteSeleccionado || pedidoEntregado}
+                  >
+                    Entregar
+                  </button>
+                </div>
               </div>
-
             </div>
-
           </div>
+        )
+      }
 
-        </div>
-
-      )}
-
-      {deletePedidoTarget && (
-
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
-
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
-
-            <div className="mb-4 flex items-center justify-between">
-
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Eliminar pedido</h3>
-
-              <button
-
-                type="button"
-
-                onClick={() => setDeletePedidoTarget(null)}
-
-                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
-
-              >
-
-                <X className="h-5 w-5" />
-
-              </button>
-
+      {deletePedidoTarget &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Eliminar pedido</h3>
+                <button
+                  type="button"
+                  onClick={() => setDeletePedidoTarget(null)}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                ?Eliminar el pedido de este cliente para la fecha seleccionada? Esta acci?n no se puede deshacer.
+              </p>
+              <div className="flex justify-end gap-3">
+                <button type="button" className="btn-secondary" onClick={() => setDeletePedidoTarget(null)}>
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="btn-danger"
+                  onClick={async () => {
+                    if (deletePedidoTarget) {
+                      await eliminarPedidoDia(deletePedidoTarget.clienteId, deletePedidoTarget.fecha);
+                    }
+                    setDeletePedidoTarget(null);
+                  }}
+                >
+                  Eliminar
+                </button>
+              </div>
             </div>
-
-            <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-
-              ¿Eliminar el pedido de este cliente para la fecha seleccionada? Esta acción no se puede deshacer.
-
-            </p>
-
-            <div className="flex justify-end gap-3">
-
-              <button type="button" className="btn-secondary" onClick={() => setDeletePedidoTarget(null)}>
-
-                Cancelar
-
-              </button>
-
-              <button
-
-                type="button"
-
-                className="btn-danger"
-
-                onClick={async () => {
-
-                  if (deletePedidoTarget) {
-
-                    await eliminarPedidoDia(deletePedidoTarget.clienteId, deletePedidoTarget.fecha);
-
-                  }
-
-                  setDeletePedidoTarget(null);
-
-                }}
-
-              >
-
-                Eliminar
-
-              </button>
-
-            </div>
-
           </div>
+        )
+      }
 
-        </div>
-
-      )}
-
-      {confirmEntregaOpen && (
-
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
-
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
-
-            <div className="mb-4 flex items-center justify-between">
-
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Confirmar entrega</h3>
-
-              <button
-
-                type="button"
-
-                onClick={() => setConfirmEntregaOpen(false)}
-
-                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
-
-              >
-
-                <X className="h-5 w-5" />
-
-              </button>
-
+      {confirmEntregaOpen &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Confirmar entrega</h3>
+                <button
+                  type="button"
+                  onClick={() => setConfirmEntregaOpen(false)}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                Marcar el pedido como entregado. Se guardar?n los cambios y se marcar? en verde en la agenda.
+              </p>
+              <div className="flex justify-end gap-3">
+                <button type="button" className="btn-secondary" onClick={() => setConfirmEntregaOpen(false)}>
+                  Cancelar
+                </button>
+                <button type="button" className="btn-primary" onClick={confirmarEntrega}>
+                  Entregar
+                </button>
+              </div>
             </div>
-
-            <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-
-              Marcar el pedido como entregado. Se guardarán los cambios y se marcará en verde en la agenda.
-
-            </p>
-
-            <div className="flex justify-end gap-3">
-
-              <button type="button" className="btn-secondary" onClick={() => setConfirmEntregaOpen(false)}>
-
-                Cancelar
-
-              </button>
-
-              <button type="button" className="btn-primary" onClick={confirmarEntrega}>
-
-                Entregar
-
-              </button>
-
-            </div>
-
           </div>
-
-        </div>
-
-      )}
+        )
+      }
 
       <ToastContainer />
 
