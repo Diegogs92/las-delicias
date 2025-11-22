@@ -3336,13 +3336,14 @@ export default function ReventaPage() {
 
 
 
+      
       {showAgendaDayModal && agendaFechaSeleccionada && (
 
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
 
-          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+          <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
 
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between gap-3">
 
               <div>
 
@@ -3374,7 +3375,7 @@ export default function ReventaPage() {
 
             ) : (
 
-              <div className="space-y-2">
+              <div className="grid max-h-[70vh] grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
 
                 {agendaClientesDia.map((cli) => (
 
@@ -3382,7 +3383,7 @@ export default function ReventaPage() {
 
                     key={cli.id}
 
-                    className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
+                    className={`flex flex-col justify-between rounded-xl border p-3 shadow-sm transition hover:shadow-md ${
 
                       cli.entregado
 
@@ -3394,7 +3395,7 @@ export default function ReventaPage() {
 
                   >
 
-                    <div className="space-y-0.5">
+                    <div className="space-y-1">
 
                       <p className="font-semibold text-primary-dark dark:text-white">{cli.nombre}</p>
 
@@ -3406,7 +3407,7 @@ export default function ReventaPage() {
 
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
 
                       <button
 
@@ -3491,6 +3492,7 @@ export default function ReventaPage() {
         </div>
 
       )}
+
 
 
 
