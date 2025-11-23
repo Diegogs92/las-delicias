@@ -1152,11 +1152,12 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         const cantidadLibre = esCantidadLibre(sandwich.variedad);
         const cantidadRaw = Number(sandwich.cantidad ?? 0);
         const cantidadNormalizada = Number.isFinite(cantidadRaw) ? Math.round(cantidadRaw) : 0;
-        const cantidad = cantidadLibre
+        const cantidadPreliminar = cantidadLibre
           ? Math.max(1, cantidadNormalizada)
           : OPCIONES_CANTIDAD.includes(cantidadNormalizada)
             ? cantidadNormalizada
             : MIN_CANTIDAD;
+        const cantidad = Math.max(1, cantidadPreliminar);
         const precioUnitario = Math.max(1, Math.round(getPrecioVariedad(sandwich.variedad)));
         
         // Validar que todos los campos est?n presentes
