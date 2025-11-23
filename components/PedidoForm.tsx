@@ -334,6 +334,29 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     );
   }, [sandwiches]);
 
+  const totalesPorCategoria = useMemo(() => {
+    return sandwiches.reduce(
+      (acc, item) => {
+        const cantidad = Number(item.cantidad ?? 0);
+        if (!item.variedad) return acc;
+
+        if (item.variedad === 'Picada') {
+          acc.picadas += cantidad;
+          return acc;
+        }
+
+        if (item.variedad === 'Bocaditos') {
+          acc.bocaditos += cantidad;
+          return acc;
+        }
+
+        acc.sandwiches += cantidad;
+        return acc;
+      },
+      { sandwiches: 0, picadas: 0, bocaditos: 0 }
+    );
+  }, [sandwiches]);
+
   const totalSandwichesSinCombos = useMemo(() => {
     return sandwiches
       .filter((sandwich) => !sandwich.esCombo && cuentaParaLimite(sandwich.variedad))
@@ -1622,7 +1645,13 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         <div className="card space-y-3">
           <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
           <p className="text-primary-dark dark:text-dark-text">
-            Sandwiches: <span className="font-semibold">{totalSandwichesNuevos}</span>
+            Sandwiches: <span className="font-semibold">{totalesPorCategoria.sandwiches}</span>
+          </p>
+          <p className="text-primary-dark dark:text-dark-text">
+            Picadas: <span className="font-semibold">{totalesPorCategoria.picadas}</span>
+          </p>
+          <p className="text-primary-dark dark:text-dark-text">
+            Bocaditos: <span className="font-semibold">{totalesPorCategoria.bocaditos}</span>
           </p>
           {comboSugerido && comboSeleccionado && (
             <p className="text-primary-dark dark:text-dark-text">
