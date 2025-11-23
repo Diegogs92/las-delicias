@@ -1176,19 +1176,20 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       const payloadSandwiches = sandwiches.map((sandwich) => {
         const normalizado = normalizarSandwichParaPayload(sandwich);
 
-        // Validar que todos los campos est?n presentes
-        if (
-          !normalizado.variedad ||
-          (requiereTipoPan(sandwich.variedad) && !normalizado.tipo_pan) ||
-          normalizado.cantidad < 1 ||
-          normalizado.precio_unitario < 1
-        ) {
-          console.error('Unidad inv?lida:', { sandwich, normalizado });
+        const cantidadFinal = Math.max(1, Number(normalizado.cantidad || 0));
+        const tipoPanFinal = requiereTipoPan(sandwich.variedad)
+          ? normalizado.tipo_pan
+          : TIPO_PAN_SIN_PAN;
+
+        if (!normalizado.variedad || !tipoPanFinal || cantidadFinal < 1 || normalizado.precio_unitario < 1) {
+          console.error('Unidad inv?lida:', { sandwich, normalizado, cantidadFinal, tipoPanFinal });
           throw new Error('Hay unidades con datos incompletos. Verific? variedad, tipo y cantidad.');
         }
 
         return {
           ...normalizado,
+          cantidad: cantidadFinal,
+          tipo_pan: tipoPanFinal,
           pedido_id: pedidoId,
         };
       });
