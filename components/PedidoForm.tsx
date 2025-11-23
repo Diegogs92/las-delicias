@@ -727,7 +727,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
         if (campo === 'variedad') {
           if (esCantidadLibre(variedadActualizada)) {
-            cantidadActualizada = 1;
+            cantidadActualizada = Math.max(1, cantidadActualizada || 0);
           } else if (
             esCantidadLibre(sandwich.variedad) &&
             !esCantidadLibre(variedadActualizada)
@@ -744,10 +744,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         }
 
         if (esCantidadLibre(variedadActualizada)) {
-          cantidadActualizada = Math.max(
-            1,
-            Math.round(Number.isFinite(cantidadActualizada) ? cantidadActualizada : 1)
-          );
+          if (!Number.isFinite(cantidadActualizada) || cantidadActualizada < 0) {
+            cantidadActualizada = 0;
+          } else {
+            cantidadActualizada = Math.round(cantidadActualizada);
+          }
         } else if (!OPCIONES_CANTIDAD.includes(cantidadActualizada)) {
           cantidadActualizada = MIN_CANTIDAD;
         }
@@ -950,8 +951,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     });
     
     if (sandwichesInvalidos.length > 0) {
-      console.error('Sandwiches invalidos detectados:', sandwichesInvalidos);
-      showToast('Error: Hay unidades con datos incompletos. Verifica que todas tengan variedad, tipo (si corresponde) y cantidad valida.', 'error');
+      console.error('Unidades invalidas detectadas:', sandwichesInvalidos);
+      showToast('Error: Hay unidades con datos incompletos. Verifica que todas tengan variedad, tipo (si corresponde) y cantidad v?lida.', 'error');
       setMostrarConfirmacion(false);
       return;
     }
