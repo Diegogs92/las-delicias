@@ -154,7 +154,7 @@ export default function Home() {
               Capacidad Fiestas 2025
             </h2>
             <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
-              Seguimiento en tiempo real de los cupos de 12.000 sándwiches por día.
+              Seguimiento en tiempo real de los sandwiches de 12.000 sándwiches por día.
             </p>
           </div>
         </div>
@@ -172,7 +172,7 @@ export default function Home() {
                   {label}
                 </p>
                 <p className="text-3xl font-extrabold text-primary-dark dark:text-white">
-                  {capacidad.toLocaleString('es-AR')} <span className="text-base font-semibold">cupos</span>
+                  {capacidad.toLocaleString('es-AR')} <span className="text-base font-semibold">sandwiches</span>
                 </p>
                 <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                   Usados: {ocupado.toLocaleString('es-AR')}
