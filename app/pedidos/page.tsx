@@ -526,8 +526,8 @@ export default function PedidosPage() {
           break;
         case 'fecha':
           pedidosOrdenados.sort((a, b) => {
-            const fechaA = a.fecha_retiro ?? '9999-12-31';
-            const fechaB = b.fecha_retiro ?? '9999-12-31';
+            const fechaA = a.fecha_retiro ?? '0000-00-00';
+            const fechaB = b.fecha_retiro ?? '0000-00-00';
             const horaA = normalizeHoraRetiro(a.hora_retiro) || '00:00';
             const horaB = normalizeHoraRetiro(b.hora_retiro) || '00:00';
             return `${fechaB}T${horaB}`.localeCompare(`${fechaA}T${horaA}`);
