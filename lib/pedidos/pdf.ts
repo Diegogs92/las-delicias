@@ -6,7 +6,7 @@ const describeSandwichForDisplay = (sandwich: Sandwich) => {
   const cantidad = Number(sandwich.cantidad ?? 0);
   const descriptorParts = [
     sandwich.variedad ?? 'Sandwich',
-    sandwich.tipo_pan ? `Pan: ${sandwich.tipo_pan}` : '',
+    sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' ? `Pan: ${sandwich.tipo_pan}` : '',
   ].filter(Boolean);
 
   if (descriptorParts.length === 0) {

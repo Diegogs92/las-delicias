@@ -315,7 +315,7 @@ export default function PedidosEnEsperaPage() {
                       >
                         <span>
                           {item.variedad}
-                          {item.tipo_pan ? ` · ${item.tipo_pan}` : ''}
+                          {item.tipo_pan && item.tipo_pan !== 'Sin pan' ? ` · ${item.tipo_pan}` : ''}
                         </span>
                         <span className="text-primary">
                           x{item.cantidad}

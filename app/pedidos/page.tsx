@@ -1428,9 +1428,11 @@ export default function PedidosPage() {
                                       <span>
                                         {sandwich.cantidad}x {sandwich.variedad ?? 'Sandwich'}
                                       </span>
-                                      <span className="text-xs font-medium text-primary-dark/50 dark:text-dark-text-secondary">
-                                        {sandwich.tipo_pan ? `Pan ${sandwich.tipo_pan}` : 'Pan sin especificar'}
-                                      </span>
+                                      {sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' && (
+                                        <span className="text-xs font-medium text-primary-dark/50 dark:text-dark-text-secondary">
+                                          Pan {sandwich.tipo_pan}
+                                        </span>
+                                      )}
                                     </div>
                                   </div>
                                 ))

@@ -477,7 +477,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     () =>
       sandwiches.map((sandwich, index) => {
         const descripcion = sandwich.variedad
-          ? `${sandwich.variedad}${sandwich.tipo_pan ? ` · ${sandwich.tipo_pan}` : ''}`
+          ? `${sandwich.variedad}${sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' ? ` · ${sandwich.tipo_pan}` : ''}`
           : 'Variedad sin definir';
         const subtotal =
           Number(sandwich.precio_unitario ?? 0) * Number(sandwich.cantidad ?? 0);

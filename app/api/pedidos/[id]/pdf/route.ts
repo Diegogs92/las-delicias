@@ -93,7 +93,7 @@ const generatePedidoPdf = (pedido: Pedido) =>
         const cantidad = Number(sandwich.cantidad ?? 0);
         const descripcion = [
           sandwich.variedad ?? 'Sandwich',
-          sandwich.tipo_pan ? `(Pan: ${sandwich.tipo_pan})` : '',
+          sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' ? `(Pan: ${sandwich.tipo_pan})` : '',
         ]
           .filter(Boolean)
           .join(' ');

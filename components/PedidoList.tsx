@@ -268,9 +268,11 @@ export default function PedidoList({
                         <div className="text-sm text-primary-dark dark:text-dark-text">
                           <span className="font-medium">Variedad:</span> {sandwich.variedad}
                         </div>
-                        <div className="text-sm text-primary-dark dark:text-dark-text">
-                          <span className="font-medium">Pan:</span> {sandwich.tipo_pan ?? 'No especificado'}
-                        </div>
+                        {sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' && (
+                          <div className="text-sm text-primary-dark dark:text-dark-text">
+                            <span className="font-medium">Pan:</span> {sandwich.tipo_pan}
+                          </div>
+                        )}
                         <div className="text-sm text-primary-dark dark:text-dark-text">
                           <span className="font-medium">Cantidad:</span> {cantidad}
                         </div>
