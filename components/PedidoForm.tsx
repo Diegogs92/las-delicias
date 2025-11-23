@@ -54,6 +54,7 @@ interface SandwichInput {
 
 const TIPOS_PAN: TipoPan[] = ['Miga blanco', 'Miga negro'];
 const TIPOS_BOCADITOS: TipoPan[] = ['Arolladito', 'Tarteleta', 'Surtido'];
+const TIPO_PAN_SIN_PAN: TipoPan = 'Sin pan';
 const VARIEDADES_SIN_TIPO_PAN: VariedadNombre[] = ['Picada'];
 const VARIEDADES_FUERA_DE_LIMITE: VariedadNombre[] = ['Bocaditos', 'Picada'];
 const VARIEDADES_CANTIDAD_LIBRE: VariedadNombre[] = [
@@ -727,7 +728,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
         if (campo === 'variedad') {
           if (esCantidadLibre(variedadActualizada)) {
-            cantidadActualizada = Math.max(1, cantidadActualizada || 0);
+            cantidadActualizada = 1;
           } else if (
             esCantidadLibre(sandwich.variedad) &&
             !esCantidadLibre(variedadActualizada)
@@ -1169,7 +1170,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           variedad: sandwich.variedad,
           cantidad,
           precio_unitario: precioUnitario,
-          tipo_pan: requiereTipo ? sandwich.tipo_pan : null,
+          tipo_pan: requiereTipo ? sandwich.tipo_pan : TIPO_PAN_SIN_PAN,
         };
       });
 

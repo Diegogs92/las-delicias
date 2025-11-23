@@ -6,7 +6,7 @@ export type MedioPago =
   | 'Transferencia'
   | 'QR'
   | 'Efectivo';
-export type TipoPan = 'Miga blanco' | 'Miga negro' | 'Arolladito' | 'Tarteleta' | 'Surtido';
+export type TipoPan = 'Miga blanco' | 'Miga negro' | 'Arolladito' | 'Tarteleta' | 'Surtido' | 'Sin pan';
 
 export interface Variedad {
   id: string;

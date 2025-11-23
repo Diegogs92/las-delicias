@@ -255,7 +255,7 @@ export default function ListaEsperaGlobal() {
                         </div>
                         <div>
                           <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
-                            Sandwiches
+                            Unidades
                           </h4>
                           <div className="space-y-1">
                             {pedido.sandwiches?.map((sandwich) => (
