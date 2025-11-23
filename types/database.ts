@@ -97,6 +97,14 @@ export interface ReventaPedidoItem {
   updated_at: string;
 }
 
+export interface Comentario {
+  id: string;
+  mensaje: string;
+  autor_nombre: string | null;
+  autor_usuario: string | null;
+  created_at: string;
+}
+
 export type EmpleadoSummary = Pick<Empleado, 'id' | 'nombre' | 'usuario'>;
 
 export type EstadoPago = 'Señado' | 'Pagado totalmente';
@@ -186,6 +194,11 @@ export interface Database {
         Row: ReventaPedidoItem;
         Insert: Omit<ReventaPedidoItem, 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Omit<ReventaPedidoItem, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      comentarios: {
+        Row: Comentario;
+        Insert: Omit<Comentario, 'id' | 'created_at'>;
+        Update: Partial<Omit<Comentario, 'id' | 'created_at'>>;
       };
     };
   };

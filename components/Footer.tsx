@@ -4,10 +4,10 @@ import { FormEvent, useState } from 'react';
 import { Heart, Loader2, Send, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabase';
 
 export const CONTACT_EMAIL = 'dgarciasantillan@gmail.com';
 export const WHATSAPP_NUMBER = '543815151163';
-const WEB3FORMS_ACCESS_KEY = '0b45c262-ed40-460d-bc6e-1805be95fd63';
 const VISTAS_SIN_CHROME = new Set(['tablet', 'tv']);
 
 export default function Footer() {
@@ -16,43 +16,57 @@ export default function Footer() {
   const [commentOpen, setCommentOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [isSending, setIsSending] = useState(false);
-  const [thankYouVisible, setThankYouVisible] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' } | null>(null);
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) {
     return null;
   }
 
+  const showToast = (message: string, variant: 'success' | 'error' = 'success') => {
+    setToast({ message, variant });
+    setTimeout(() => setToast(null), 2500);
+  };
+
+  const openCommentForm = () => {
+    setErrorMessage('');
+    setCommentOpen(true);
+  };
+
+  const closeCommentForm = () => {
+    setErrorMessage('');
+    setCommentOpen(false);
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const trimmedMessage = commentText.trim();
+    if (!trimmedMessage) return;
+
+    setErrorMessage('');
     setIsSending(true);
-    const formElement = event.target as HTMLFormElement;
-    const formData = new FormData(formElement);
-    formData.append('access_key', WEB3FORMS_ACCESS_KEY);
-    formData.append('subject', 'Comentario desde Las Delicias');
     const senderName = userName?.trim() || username?.trim() || 'Usuario Las Delicias';
-    const senderEmail = CONTACT_EMAIL;
-    formData.append('name', senderName);
-    formData.append('email', senderEmail);
+    const senderUsername = username?.trim() || null;
 
     try {
-      const response = await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        body: formData,
-        headers: { Accept: 'application/json' },
+      const { error } = await supabase.from('comentarios').insert({
+        mensaje: trimmedMessage,
+        autor_nombre: senderName || null,
+        autor_usuario: senderUsername,
       });
-      const data = await response.json();
-      if (!data.success) {
-        throw new Error('No fue posible enviar el comentario');
+
+      if (error) {
+        throw error;
       }
-      setCommentOpen(false);
+
+      closeCommentForm();
       setCommentText('');
-      setThankYouVisible(true);
-      setTimeout(() => setThankYouVisible(false), 2000);
+      showToast('Gracias por tu comentario', 'success');
     } catch (error) {
       console.error('Error enviando comentario:', error);
-      setThankYouVisible(true);
-      setTimeout(() => setThankYouVisible(false), 2000);
+      setErrorMessage('No pudimos guardar tu comentario. Intenta nuevamente o contactanos por mail/WhatsApp.');
+      showToast('No pudimos guardar tu comentario', 'error');
     } finally {
       setIsSending(false);
     }
@@ -64,7 +78,7 @@ export default function Footer() {
         <div className="relative flex items-center justify-center gap-3">
           <div className="absolute left-0">
             <button
-              onClick={() => setCommentOpen(true)}
+              onClick={openCommentForm}
               className="rounded-full border border-white/30 px-4 py-2 text-xs font-semibold text-white transition-colors hover:border-white hover:bg-white/10"
             >
               Deja tu comentario
@@ -84,19 +98,24 @@ export default function Footer() {
         </div>
 
         {commentOpen && (
-          <div className="relative mx-auto w-full max-w-md">
-            <div className="rounded-2xl border border-white/15 bg-white/5 p-4 shadow-2xl backdrop-blur">
+          <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+            <button
+              type="button"
+              aria-label="Cerrar comentario"
+              onClick={closeCommentForm}
+              className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
+            />
+            <div className="relative w-full max-w-md rounded-2xl border border-white/15 bg-white/10 p-4 shadow-2xl backdrop-blur-lg">
               <div className="mb-3 flex items-center justify-between text-sm font-semibold text-white">
                 <span>Comparte tu comentario</span>
                 <button
-                  onClick={() => setCommentOpen(false)}
+                  onClick={closeCommentForm}
                   className="rounded-full p-1 text-white/70 transition hover:bg-white/10 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
               <form onSubmit={handleSubmit} className="space-y-3">
-                <input type="hidden" name="from_name" value="Las Delicias" />
                 <textarea
                   name="message"
                   value={commentText}
@@ -105,10 +124,15 @@ export default function Footer() {
                   className="h-28 w-full resize-none rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder-white/60 focus:border-white/50 focus:outline-none"
                   required
                 />
+                {errorMessage && (
+                  <p className="text-xs font-semibold text-red-200">
+                    {errorMessage}
+                  </p>
+                )}
                 <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setCommentOpen(false)}
+                    onClick={closeCommentForm}
                     className="rounded-full px-3 py-1.5 text-xs font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
                   >
                     Cancelar
@@ -136,10 +160,14 @@ export default function Footer() {
           </div>
         )}
 
-        {thankYouVisible && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
-            <div className="rounded-full bg-white/20 px-4 py-2 text-xs font-semibold text-white backdrop-blur">
-              Gracias por tu comentario
+        {toast && (
+          <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+            <div
+              className={`rounded-full px-4 py-2 text-xs font-semibold text-white backdrop-blur ${
+                toast.variant === 'success' ? 'bg-white/20' : 'bg-red-400/70'
+              }`}
+            >
+              {toast.message}
             </div>
           </div>
         )}
