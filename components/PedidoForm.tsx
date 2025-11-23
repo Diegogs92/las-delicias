@@ -1177,25 +1177,19 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         const normalizado = normalizarSandwichParaPayload(sandwich);
 
         // Validar que todos los campos est?n presentes
-        if (!normalizado.variedad || (requiereTipoPan(sandwich.variedad) && !normalizado.tipo_pan) || normalizado.cantidad < 1 || normalizado.precio_unitario < 1) {
+        if (
+          !normalizado.variedad ||
+          (requiereTipoPan(sandwich.variedad) && !normalizado.tipo_pan) ||
+          normalizado.cantidad < 1 ||
+          normalizado.precio_unitario < 1
+        ) {
           console.error('Unidad inv?lida:', { sandwich, normalizado });
-          throw new Error('Hay un sandwich con datos incompletos. Verific? que todas las variedades tengan tipo y cantidad.');
+          throw new Error('Hay unidades con datos incompletos. Verific? variedad, tipo y cantidad.');
         }
 
         return {
           ...normalizado,
           pedido_id: pedidoId,
-        };
-      });
-          throw new Error('Hay un sandwich con datos incompletos. Verific? que todas las variedades tengan tipo y cantidad.');
-        }
-        
-        return {
-          pedido_id: pedidoId,
-          variedad: sandwich.variedad,
-          cantidad,
-          precio_unitario: precioUnitario,
-          tipo_pan: requiereTipo ? sandwich.tipo_pan : TIPO_PAN_SIN_PAN,
         };
       });
 
