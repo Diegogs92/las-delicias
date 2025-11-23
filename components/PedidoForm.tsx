@@ -942,9 +942,12 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     }
 
     // Validación adicional de sandwiches antes de guardar
-    const sandwichesInvalidos = sandwiches.filter(
-      (s) => !s.variedad || !s.tipo_pan || !s.cantidad || s.cantidad < 1
-    );
+    const sandwichesInvalidos = sandwiches.filter((s) => {
+      if (!s.variedad) return true;
+      if (requiereTipoPan(s.variedad) && !s.tipo_pan) return true;
+      if (!s.cantidad || s.cantidad < 1) return true;
+      return false;
+    });
     
     if (sandwichesInvalidos.length > 0) {
       console.error('Sandwiches inválidos detectados:', sandwichesInvalidos);
