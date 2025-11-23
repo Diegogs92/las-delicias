@@ -941,7 +941,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       return;
     }
 
-    // Validación adicional de sandwiches antes de guardar
+    // Validación adicional de unidades antes de guardar
     const sandwichesInvalidos = sandwiches.filter((s) => {
       if (!s.variedad) return true;
       if (requiereTipoPan(s.variedad) && !s.tipo_pan) return true;
@@ -950,8 +950,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     });
     
     if (sandwichesInvalidos.length > 0) {
-      console.error('Sandwiches inválidos detectados:', sandwichesInvalidos);
-      showToast('Error: Hay sandwiches con datos incompletos. Verificá que todos tengan variedad, tipo de pan y cantidad válida.', 'error');
+      console.error('Sandwiches invalidos detectados:', sandwichesInvalidos);
+      showToast('Error: Hay unidades con datos incompletos. Verifica que todas tengan variedad, tipo (si corresponde) y cantidad valida.', 'error');
       setMostrarConfirmacion(false);
       return;
     }
@@ -1231,7 +1231,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       } else if (errorMessage.includes('fecha_retiro')) {
         mensaje = 'Error: La fecha de retiro debe ser posterior a la fecha de pago de la seña.';
       } else if (errorMessage.includes('sandwiches_cantidad_check')) {
-        mensaje = 'Error: La cantidad de sandwiches debe ser al menos 1. Verificá las cantidades ingresadas.';
+        mensaje = 'Error: La cantidad de unidades debe ser al menos 1. Verifica las cantidades ingresadas.';
       } else if (errorMessage.includes('foreign key')) {
         mensaje = 'Error: Hay un problema con los datos relacionados. Contactá a soporte.';
       } else if (errorDetails || errorHint) {

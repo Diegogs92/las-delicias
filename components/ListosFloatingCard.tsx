@@ -119,7 +119,7 @@ export default function ListosFloatingCard() {
             <p className="text-3xl font-black text-emerald-700 dark:text-emerald-300">{listos.length}</p>
             <div className="flex flex-col justify-start text-xs text-emerald-700/80 dark:text-emerald-300/80">
               <span className="font-bold uppercase">{listos.length === 1 ? 'PEDIDO' : 'PEDIDOS'}</span>
-              <span className="font-semibold">{totalSandwiches.toLocaleString('es-AR')} sándwiches</span>
+              <span className="font-semibold">{totalSandwiches.toLocaleString('es-AR')} unidades</span>
             </div>
           </div>
           <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">

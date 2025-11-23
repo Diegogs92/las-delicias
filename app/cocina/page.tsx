@@ -261,7 +261,7 @@ export default function CocinaPage() {
                   </p>
                   <p className="text-3xl font-black text-primary-dark dark:text-white">{resumen.totalPrep}</p>
                   <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                    {resumen.sandwichesPrep.toLocaleString('es-AR')} sándwiches
+                    {resumen.sandwichesPrep.toLocaleString('es-AR')} unidades
                   </p>
                   <p className="mt-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
                     Click para gestionar
@@ -277,7 +277,7 @@ export default function CocinaPage() {
                   </p>
                   <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400">{resumen.totalListos}</p>
                   <p className="text-xs text-emerald-700 dark:text-emerald-300">
-                    {resumen.sandwichesListos.toLocaleString('es-AR')} sándwiches
+                    {resumen.sandwichesListos.toLocaleString('es-AR')} unidades
                   </p>
                   <p className="mt-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
                     Click para gestionar
@@ -497,7 +497,7 @@ export default function CocinaPage() {
                                 {pedido.cliente?.apellido_nombre || 'Cliente'}
                               </p>
                               <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
-                                {cantidadSandwiches} sandwich{cantidadSandwiches !== 1 ? 'es' : ''}
+                                {cantidadSandwiches} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
                               </p>
                             </div>
                           </div>
@@ -576,7 +576,7 @@ export default function CocinaPage() {
                                 {pedido.cliente?.apellido_nombre || 'Cliente'}
                               </p>
                               <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
-                                {cantidadSandwiches} sandwich{cantidadSandwiches !== 1 ? 'es' : ''}
+                                {cantidadSandwiches} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
                               </p>
                             </div>
                           </div>

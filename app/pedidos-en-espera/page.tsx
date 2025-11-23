@@ -302,7 +302,7 @@ export default function PedidosEnEsperaPage() {
                     </div>
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                        Total sándwiches
+                        Total unidades
                       </p>
                       <p className="text-4xl font-black leading-tight">{totalSandwiches.toLocaleString('es-AR')}</p>
                     </div>
