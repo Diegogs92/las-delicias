@@ -834,6 +834,32 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     return true;
   };
 
+  const normalizarSandwichParaPayload = (sandwich: SandwichInput) => {
+    const requiereTipo = requiereTipoPan(sandwich.variedad);
+    const cantidadLibre = esCantidadLibre(sandwich.variedad);
+    const cantidadRaw = Number(sandwich.cantidad ?? 0);
+    const cantidadNormalizada = Number.isFinite(cantidadRaw) ? Math.round(cantidadRaw) : 0;
+    const cantidadBase = cantidadLibre
+      ? Math.max(1, cantidadNormalizada || 0)
+      : OPCIONES_CANTIDAD.includes(cantidadNormalizada)
+        ? cantidadNormalizada
+        : MIN_CANTIDAD;
+    const cantidad = Math.max(1, cantidadBase);
+    const precioUnitario = Math.max(1, Math.round(getPrecioVariedad(sandwich.variedad)));
+
+    const tipo_pan = requiereTipo
+      ? sandwich.tipo_pan
+      : TIPO_PAN_SIN_PAN;
+
+    return {
+      pedido_id: '', // se completa al guardar
+      variedad: sandwich.variedad,
+      cantidad,
+      precio_unitario: precioUnitario,
+      tipo_pan,
+    };
+  };
+
   const generarCodigoPedido = useCallback(
     async (targetFecha?: string): Promise<string> => {
       const fechaObjetivo = targetFecha ?? fechaRetiro;
@@ -1148,21 +1174,19 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       }
 
       const payloadSandwiches = sandwiches.map((sandwich) => {
-        const requiereTipo = requiereTipoPan(sandwich.variedad);
-        const cantidadLibre = esCantidadLibre(sandwich.variedad);
-        const cantidadRaw = Number(sandwich.cantidad ?? 0);
-        const cantidadNormalizada = Number.isFinite(cantidadRaw) ? Math.round(cantidadRaw) : 0;
-        const cantidadPreliminar = cantidadLibre
-          ? Math.max(1, cantidadNormalizada)
-          : OPCIONES_CANTIDAD.includes(cantidadNormalizada)
-            ? cantidadNormalizada
-            : MIN_CANTIDAD;
-        const cantidad = Math.max(1, cantidadPreliminar);
-        const precioUnitario = Math.max(1, Math.round(getPrecioVariedad(sandwich.variedad)));
-        
+        const normalizado = normalizarSandwichParaPayload(sandwich);
+
         // Validar que todos los campos est?n presentes
-        if (!sandwich.variedad || (requiereTipo && !sandwich.tipo_pan) || cantidad < 1 || precioUnitario < 1) {
-          console.error('Sandwich inv?lido:', { sandwich, cantidad, precioUnitario });
+        if (!normalizado.variedad || (requiereTipoPan(sandwich.variedad) && !normalizado.tipo_pan) || normalizado.cantidad < 1 || normalizado.precio_unitario < 1) {
+          console.error('Unidad inv?lida:', { sandwich, normalizado });
+          throw new Error('Hay un sandwich con datos incompletos. Verific? que todas las variedades tengan tipo y cantidad.');
+        }
+
+        return {
+          ...normalizado,
+          pedido_id: pedidoId,
+        };
+      });
           throw new Error('Hay un sandwich con datos incompletos. Verific? que todas las variedades tengan tipo y cantidad.');
         }
         
