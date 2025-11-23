@@ -3,12 +3,14 @@
 import { FormEvent, useState } from 'react';
 import { Heart, Loader2, Send, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import type { Database } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 
 export const CONTACT_EMAIL = 'dgarciasantillan@gmail.com';
 export const WHATSAPP_NUMBER = '543815151163';
 const VISTAS_SIN_CHROME = new Set(['tablet', 'tv']);
+const COMENTARIOS_TABLE = 'comentarios' as const;
 
 export default function Footer() {
   const searchParams = useSearchParams();
@@ -50,11 +52,13 @@ export default function Footer() {
     const senderUsername = username?.trim() || null;
 
     try {
-      const { error } = await supabase.from('comentarios').insert({
+      const payload: Database['public']['Tables'][typeof COMENTARIOS_TABLE]['Insert'] = {
         mensaje: trimmedMessage,
         autor_nombre: senderName || null,
         autor_usuario: senderUsername,
-      });
+      };
+      // Cast necesario porque el tipado generado de Supabase no detecta la tabla nueva en tiempo de build
+      const { error } = await supabase.from(COMENTARIOS_TABLE as any).insert(payload as any);
 
       if (error) {
         throw error;
