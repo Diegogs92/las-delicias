@@ -8,7 +8,7 @@ import { es } from 'date-fns/locale';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency, toTitleCase } from '@/lib/format';
-import { VARIEDADES, PRECIO_VARIEDAD, VariedadNombre } from '@/lib/variedades';
+import { VARIEDADES, PRECIO_VARIEDAD, VariedadNombre, getPrecioVariedad } from '@/lib/variedades';
 import type { Cliente, MedioPago, Pedido, TipoPan, Database, Sandwich, EstadoPago, EstadoPedido } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
@@ -53,6 +53,16 @@ interface SandwichInput {
 }
 
 const TIPOS_PAN: TipoPan[] = ['Miga blanco', 'Miga negro'];
+const TIPOS_BOCADITOS: TipoPan[] = ['Arolladito', 'Tarteleta', 'Surtido'];
+const VARIEDADES_SIN_TIPO_PAN: VariedadNombre[] = ['Picada'];
+const VARIEDADES_FUERA_DE_LIMITE: VariedadNombre[] = ['Bocaditos', 'Picada'];
+const VARIEDADES_CANTIDAD_LIBRE: VariedadNombre[] = [
+  'Surtidos',
+  'Surtidos sin verduras',
+  'Bocaditos',
+  'Picada',
+];
+const MAX_VARIEDADES = 12;
 const MEDIOS_PAGO: MedioPago[] = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
 const MIN_CANTIDAD = 8;
 const MAX_CANTIDAD = 96;
@@ -254,6 +264,21 @@ const ConfirmationPortal = ({ children }: { children: ReactNode }) => {
   return createPortal(children, document.body);
 };
 
+const requiereTipoPan = (variedad?: VariedadNombre | '') =>
+  variedad ? !VARIEDADES_SIN_TIPO_PAN.includes(variedad) : true;
+
+const esCantidadLibre = (variedad?: VariedadNombre | '') =>
+  variedad ? VARIEDADES_CANTIDAD_LIBRE.includes(variedad) : false;
+
+const cuentaParaLimite = (variedad?: VariedadNombre | '') =>
+  variedad ? !VARIEDADES_FUERA_DE_LIMITE.includes(variedad) : false;
+
+const obtenerOpcionesTipo = (variedad?: VariedadNombre | '') =>
+  variedad === 'Bocaditos' ? TIPOS_BOCADITOS : TIPOS_PAN;
+
+const obtenerLabelTipo = (variedad?: VariedadNombre | '') =>
+  variedad === 'Bocaditos' ? 'Tipo' : 'Tipo de pan';
+
 export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = false }: PedidoFormProps) {
   const { showToast, ToastContainer } = useToast();
   const { employeeId } = useAuth();
@@ -302,12 +327,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const limiteActivo = Boolean(limiteActual);
 
   const totalSandwichesNuevos = useMemo(() => {
-    return sandwiches.reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
+    return sandwiches.reduce(
+      (sum, s) => sum + (cuentaParaLimite(s.variedad) ? Number(s.cantidad ?? 0) : 0),
+      0
+    );
   }, [sandwiches]);
 
   const totalSandwichesSinCombos = useMemo(() => {
     return sandwiches
-      .filter((sandwich) => !sandwich.esCombo)
+      .filter((sandwich) => !sandwich.esCombo && cuentaParaLimite(sandwich.variedad))
       .reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
   }, [sandwiches]);
 
@@ -524,22 +552,30 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         const variedad = VARIEDADES.includes(sandwich.variedad as VariedadNombre)
           ? (sandwich.variedad as VariedadNombre)
           : '';
-        const esSurtido = variedad === 'Surtidos' || variedad === 'Surtidos sin verduras';
         const cantidadDb = Number(sandwich.cantidad ?? 0);
         const cantidadNormalizada = Number.isFinite(cantidadDb) ? Math.round(cantidadDb) : 0;
+        const opcionesTipo = obtenerOpcionesTipo(variedad);
+        const tipoPanDb = (sandwich.tipo_pan as TipoPan | null) ?? '';
+        const tipoPanNormalizado = requiereTipoPan(variedad)
+          ? opcionesTipo.includes(tipoPanDb as TipoPan)
+            ? tipoPanDb
+            : opcionesTipo[0] ?? ''
+          : '';
+
+        const cantidad = esCantidadLibre(variedad)
+          ? Math.max(1, cantidadNormalizada)
+          : OPCIONES_CANTIDAD.includes(cantidadNormalizada)
+            ? cantidadNormalizada
+            : MIN_CANTIDAD;
 
         return {
           id:
             (typeof sandwich.id === 'string' && sandwich.id) ||
             (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`),
           variedad,
-          tipo_pan: (sandwich.tipo_pan as TipoPan | null) ?? '',
-          cantidad: esSurtido
-            ? Math.max(1, cantidadNormalizada)
-            : OPCIONES_CANTIDAD.includes(cantidadNormalizada)
-              ? cantidadNormalizada
-              : MIN_CANTIDAD,
-          precio_unitario: PRECIO_VARIEDAD,
+          tipo_pan: tipoPanNormalizado,
+          cantidad,
+          precio_unitario: getPrecioVariedad(variedad),
         };
       });
       setSandwiches(mapeados.length ? mapeados : [crearSandwichVacio()]);
@@ -574,7 +610,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       try {
         const { data: pedidos, error } = await supabase
           .from('pedidos')
-          .select('id, fecha_retiro, sandwiches(cantidad)')
+          .select('id, fecha_retiro, sandwiches(cantidad, variedad)')
           .eq('fecha_retiro', fechaRetiro)
           .neq('estado_pedido', 'Cancelado');
 
@@ -583,19 +619,23 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         let total =
           (pedidos as any[])?.reduce((sum, pedidoRow) => {
             const subtotal =
-              pedidoRow.sandwiches?.reduce(
-                (subSum: number, sandwich: any) => subSum + Number(sandwich.cantidad ?? 0),
-                0
-              ) ?? 0;
+              pedidoRow.sandwiches?.reduce((subSum: number, sandwich: any) => {
+                if (!cuentaParaLimite(sandwich.variedad as VariedadNombre)) {
+                  return subSum;
+                }
+                return subSum + Number(sandwich.cantidad ?? 0);
+              }, 0) ?? 0;
             return sum + subtotal;
           }, 0) ?? 0;
 
         if (pedido && pedido.fecha_retiro === fechaRetiro) {
           const totalPedidoRegistrado =
-            pedido.sandwiches?.reduce(
-              (sum, sandwich) => sum + Number((sandwich as any).cantidad ?? 0),
-              0
-            ) ?? 0;
+            pedido.sandwiches?.reduce((sum, sandwich) => {
+              if (!cuentaParaLimite((sandwich as any).variedad as VariedadNombre)) {
+                return sum;
+              }
+              return sum + Number((sandwich as any).cantidad ?? 0);
+            }, 0) ?? 0;
           total = Math.max(0, total - totalPedidoRegistrado);
         }
 
@@ -647,6 +687,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   }, [pedido, precioTotal, senaManual]);
 
   const agregarSandwich = () => {
+    if (sandwiches.length >= MAX_VARIEDADES) {
+      showToast(`Puedes cargar hasta ${MAX_VARIEDADES} variedades por pedido.`, 'info');
+      return;
+    }
     const nuevo = crearSandwichVacio();
     setSandwiches((prev) => [nuevo, ...prev]);
     setLastAddedSandwichId(nuevo.id);
@@ -668,40 +712,58 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     campo: K,
     valor: SandwichInput[K]
   ) => {
-    setSandwiches((prev) => {
-      return prev.map((sandwich, i) => {
+    setSandwiches((prev) =>
+      prev.map((sandwich, i) => {
         if (i !== index) return sandwich;
-        if (campo === 'precio_unitario') {
-          return { ...sandwich, precio_unitario: PRECIO_VARIEDAD };
+
+        const variedadActualizada =
+          campo === 'variedad' ? (valor as SandwichInput['variedad']) : sandwich.variedad;
+
+        let cantidadActualizada =
+          campo === 'cantidad' ? Number(valor) : Number(sandwich.cantidad ?? 0);
+
+        let tipoPanActualizado: SandwichInput['tipo_pan'] =
+          campo === 'tipo_pan' ? (valor as SandwichInput['tipo_pan']) : sandwich.tipo_pan;
+
+        if (campo === 'variedad') {
+          if (esCantidadLibre(variedadActualizada)) {
+            cantidadActualizada = 1;
+          } else if (
+            esCantidadLibre(sandwich.variedad) &&
+            !esCantidadLibre(variedadActualizada)
+          ) {
+            cantidadActualizada = MIN_CANTIDAD;
+          }
+
+          const opcionesTipo = obtenerOpcionesTipo(variedadActualizada);
+          if (!requiereTipoPan(variedadActualizada)) {
+            tipoPanActualizado = '';
+          } else if (!opcionesTipo.includes(tipoPanActualizado as TipoPan)) {
+            tipoPanActualizado = opcionesTipo[0] ?? '';
+          }
         }
-        
-        // Si se está cambiando la variedad a surtidos, resetear cantidad a 1
-        if (campo === 'variedad' && (valor === 'Surtidos' || valor === 'Surtidos sin verduras')) {
-          return {
-            ...sandwich,
-            [campo]: valor,
-            cantidad: 1,
-            precio_unitario: PRECIO_VARIEDAD,
-          };
+
+        if (esCantidadLibre(variedadActualizada)) {
+          cantidadActualizada = Math.max(
+            1,
+            Math.round(Number.isFinite(cantidadActualizada) ? cantidadActualizada : 1)
+          );
+        } else if (!OPCIONES_CANTIDAD.includes(cantidadActualizada)) {
+          cantidadActualizada = MIN_CANTIDAD;
         }
-        
-        // Si se está cambiando la variedad de surtidos a otra, resetear a MIN_CANTIDAD
-        if (campo === 'variedad' && (sandwich.variedad === 'Surtidos' || sandwich.variedad === 'Surtidos sin verduras') && valor !== 'Surtidos' && valor !== 'Surtidos sin verduras') {
-          return {
-            ...sandwich,
-            [campo]: valor,
-            cantidad: MIN_CANTIDAD,
-            precio_unitario: PRECIO_VARIEDAD,
-          };
-        }
-        
+
+        const precio_unitario = getPrecioVariedad(variedadActualizada);
+
         return {
           ...sandwich,
-          [campo]: campo === 'cantidad' ? Number(valor) : valor,
-          precio_unitario: PRECIO_VARIEDAD,
+          [campo]: campo === 'cantidad' ? cantidadActualizada : valor,
+          variedad: variedadActualizada,
+          tipo_pan: tipoPanActualizado,
+          cantidad: cantidadActualizada,
+          precio_unitario,
         };
-      });
-    });
+      })
+    );
   };
 
   const manejarCambioMontoSena = (valor: string) => {
@@ -726,25 +788,26 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       return false;
     }
 
-    const incompletos = sandwiches.some(
-      (sandwich) => !sandwich.variedad || !sandwich.tipo_pan || !sandwich.cantidad
-    );
-
-    if (incompletos) {
-      showToast('Completa variedad, tipo de pan y cantidad en cada sandwich.', 'error');
+    if (sandwiches.length > MAX_VARIEDADES) {
+      showToast(`M?ximo ${MAX_VARIEDADES} variedades por pedido.`, 'error');
       return false;
     }
 
-    // Verificar cantidades solo para variedades que NO son surtidos
+    const incompletos = sandwiches.some((sandwich) => {
+      if (!sandwich.variedad || !sandwich.cantidad) return true;
+      if (requiereTipoPan(sandwich.variedad) && !sandwich.tipo_pan) return true;
+      return false;
+    });
+
+    if (incompletos) {
+      showToast('Completa variedad, tipo y cantidad en cada item.', 'error');
+      return false;
+    }
+
     const cantidadesInvalidas = sandwiches.some((sandwich) => {
-      const esSurtido = sandwich.variedad === 'Surtidos' || sandwich.variedad === 'Surtidos sin verduras';
-      
-      // Si es surtido, solo verificar que la cantidad sea mayor a 0
-      if (esSurtido) {
-        return sandwich.cantidad <= 0;
+      if (esCantidadLibre(sandwich.variedad)) {
+        return Number(sandwich.cantidad ?? 0) <= 0;
       }
-      
-      // Para otras variedades, aplicar las reglas normales
       return (
         sandwich.cantidad < MIN_CANTIDAD ||
         sandwich.cantidad > MAX_CANTIDAD ||
@@ -753,7 +816,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     });
 
     if (cantidadesInvalidas) {
-      showToast('Las cantidades deben ser múltiplos de 8 entre 8 y 96 unidades (excepto surtidos).', 'error');
+      showToast(
+        'Las cantidades deben ser mayores a 0 para surtidos/bocaditos/picadas y m?ltiplos de 8 (entre 8 y 96) para el resto.',
+        'error'
+      );
       return false;
     }
 
@@ -1077,18 +1143,21 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       }
 
       const payloadSandwiches = sandwiches.map((sandwich) => {
-        const esSurtido = sandwich.variedad === 'Surtidos' || sandwich.variedad === 'Surtidos sin verduras';
+        const requiereTipo = requiereTipoPan(sandwich.variedad);
+        const cantidadLibre = esCantidadLibre(sandwich.variedad);
         const cantidadRaw = Number(sandwich.cantidad ?? 0);
         const cantidadNormalizada = Number.isFinite(cantidadRaw) ? Math.round(cantidadRaw) : 0;
-        const cantidad = esSurtido
+        const cantidad = cantidadLibre
           ? Math.max(1, cantidadNormalizada)
-          : Math.max(MIN_CANTIDAD, cantidadNormalizada);
-        const precioUnitario = Math.max(1, Math.round(Number(sandwich.precio_unitario)));
+          : OPCIONES_CANTIDAD.includes(cantidadNormalizada)
+            ? cantidadNormalizada
+            : MIN_CANTIDAD;
+        const precioUnitario = Math.max(1, Math.round(getPrecioVariedad(sandwich.variedad)));
         
-        // Validar que todos los campos est�n presentes
-        if (!sandwich.variedad || !sandwich.tipo_pan || cantidad < 1 || precioUnitario < 1) {
-          console.error('Sandwich inv�lido:', { sandwich, cantidad, precioUnitario });
-          throw new Error('Hay un sandwich con datos incompletos. Verific� que todas las variedades tengan tipo de pan y cantidad.');
+        // Validar que todos los campos est?n presentes
+        if (!sandwich.variedad || (requiereTipo && !sandwich.tipo_pan) || cantidad < 1 || precioUnitario < 1) {
+          console.error('Sandwich inv?lido:', { sandwich, cantidad, precioUnitario });
+          throw new Error('Hay un sandwich con datos incompletos. Verific? que todas las variedades tengan tipo y cantidad.');
         }
         
         return {
@@ -1096,7 +1165,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           variedad: sandwich.variedad,
           cantidad,
           precio_unitario: precioUnitario,
-          tipo_pan: sandwich.tipo_pan,
+          tipo_pan: requiereTipo ? sandwich.tipo_pan : null,
         };
       });
 
@@ -1262,22 +1331,31 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       {!paymentOnly && (
       <div className="card space-y-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Sandwiches</h2>
+          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Armado de pedido</h2>
           <button
             type="button"
             onClick={agregarSandwich}
-            className="btn-primary flex items-center gap-2"
+            className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            disabled={sandwiches.length >= MAX_VARIEDADES}
           >
             <Plus className="w-4 h-4" />
             Agregar variedad
           </button>
         </div>
+        <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+          Hasta {MAX_VARIEDADES} variedades por pedido.
+        </p>
 
         <div className="space-y-4">
           {sandwiches.map((sandwich, index) => {
             const subtotal =
               Number(sandwich.precio_unitario ?? 0) * Number(sandwich.cantidad ?? 0);
             const isRecentlyAdded = lastAddedSandwichId === sandwich.id;
+            const cantidadLibre = esCantidadLibre(sandwich.variedad);
+            const mostrarTipoPan = requiereTipoPan(sandwich.variedad);
+            const opcionesTipo = obtenerOpcionesTipo(sandwich.variedad);
+            const tipoLabel = obtenerLabelTipo(sandwich.variedad);
+            const precioUnitarioMostrar = getPrecioVariedad(sandwich.variedad);
 
             return (
               <div
@@ -1310,32 +1388,34 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                     </select>
                   </div>
 
-                  <div>
-                    <label className="label-field">Tipo de pan</label>
-                    <select
-                      value={sandwich.tipo_pan}
-                      onChange={(event) =>
-                        actualizarSandwich(
-                          index,
-                          'tipo_pan',
-                          event.target.value as SandwichInput['tipo_pan']
-                        )
-                      }
-                      className="input-field"
-                      required
-                    >
-                      <option value="">Selecciona pan</option>
-                      {TIPOS_PAN.map((tipo) => (
-                        <option key={tipo} value={tipo}>
-                          {tipo}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  {mostrarTipoPan && (
+                    <div>
+                      <label className="label-field">{tipoLabel}</label>
+                      <select
+                        value={sandwich.tipo_pan}
+                        onChange={(event) =>
+                          actualizarSandwich(
+                            index,
+                            'tipo_pan',
+                            event.target.value as SandwichInput['tipo_pan']
+                          )
+                        }
+                        className="input-field"
+                        required={mostrarTipoPan}
+                      >
+                        <option value="">{`Selecciona ${tipoLabel.toLowerCase()}`}</option>
+                        {opcionesTipo.map((tipo) => (
+                          <option key={tipo} value={tipo}>
+                            {tipo}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   <div>
                     <label className="label-field">Cantidad</label>
-                    {sandwich.variedad === 'Surtidos' || sandwich.variedad === 'Surtidos sin verduras' ? (
+                    {cantidadLibre ? (
                       <>
                         <input
                           type="number"
@@ -1354,7 +1434,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                           required
                         />
                         <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
-                          Para surtidos: cantidad libre (1-200).
+                          Cantidad libre (minimo 1).
                         </p>
                       </>
                     ) : (
@@ -1384,14 +1464,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                     <label className="label-field">Precio unitario</label>
                     <input
                       type="number"
-                      value={sandwich.precio_unitario}
+                      value={precioUnitarioMostrar}
                       readOnly
                       disabled
                       className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
                       aria-readonly
                     />
                     <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
-                      Valor fijo: {formatCurrency(PRECIO_VARIEDAD)}
+                      Valor fijo: {formatCurrency(precioUnitarioMostrar)}
                     </p>
                   </div>
                 </div>
@@ -1507,7 +1587,13 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         </div>
       )}
 
-      {!paymentOnly && sandwiches.some((s) => s.variedad && s.tipo_pan && s.cantidad > 0) && (
+      {!paymentOnly &&
+        sandwiches.some(
+          (s) =>
+            s.variedad &&
+            (!requiereTipoPan(s.variedad) || s.tipo_pan) &&
+            s.cantidad > 0
+        ) && (
         <div className="card space-y-3">
           <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
           <p className="text-primary-dark dark:text-dark-text">
