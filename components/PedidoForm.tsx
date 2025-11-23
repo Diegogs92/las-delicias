@@ -1644,15 +1644,21 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         ) && (
         <div className="card space-y-3">
           <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
-          <p className="text-primary-dark dark:text-dark-text">
-            Sandwiches: <span className="font-semibold">{totalesPorCategoria.sandwiches}</span>
-          </p>
-          <p className="text-primary-dark dark:text-dark-text">
-            Picadas: <span className="font-semibold">{totalesPorCategoria.picadas}</span>
-          </p>
-          <p className="text-primary-dark dark:text-dark-text">
-            Bocaditos: <span className="font-semibold">{totalesPorCategoria.bocaditos}</span>
-          </p>
+          {totalesPorCategoria.sandwiches > 0 && (
+            <p className="text-primary-dark dark:text-dark-text">
+              Sandwiches: <span className="font-semibold">{totalesPorCategoria.sandwiches}</span>
+            </p>
+          )}
+          {totalesPorCategoria.picadas > 0 && (
+            <p className="text-primary-dark dark:text-dark-text">
+              Picadas: <span className="font-semibold">{totalesPorCategoria.picadas}</span>
+            </p>
+          )}
+          {totalesPorCategoria.bocaditos > 0 && (
+            <p className="text-primary-dark dark:text-dark-text">
+              Bocaditos: <span className="font-semibold">{totalesPorCategoria.bocaditos}</span>
+            </p>
+          )}
           {comboSugerido && comboSeleccionado && (
             <p className="text-primary-dark dark:text-dark-text">
               Combo seleccionado:{' '}
