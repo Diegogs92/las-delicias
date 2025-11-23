@@ -144,7 +144,7 @@ export default function Footer() {
                   <button
                     type="submit"
                     disabled={isSending || !commentText.trim()}
-                    className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-primary transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-70"
+                    className="flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-70 dark:bg-primary dark:text-dark-card dark:hover:bg-primary/90"
                   >
                     {isSending ? (
                       <>
