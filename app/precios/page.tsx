@@ -101,7 +101,7 @@ export default function PreciosPage() {
       if (historialRes.data) setHistorialReventa(historialRes.data as ReventaPrecioHistorial[]);
     } catch (err) {
       console.error('Error cargando precios de reventa:', err);
-      showToast('No se pudo cargar el catalogo de reventa.', 'error');
+      showToast('No se pudo cargar el catálogo de reventa.', 'error');
     } finally {
       setLoadingReventa(false);
     }
@@ -110,6 +110,26 @@ export default function PreciosPage() {
   useEffect(() => {
     void fetchPreciosVariedad();
     void fetchPreciosReventa();
+  }, [fetchPreciosVariedad, fetchPreciosReventa]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('precios-live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'variedad_precios' },
+        () => void fetchPreciosVariedad()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'reventa_productos' },
+        () => void fetchPreciosReventa()
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
   }, [fetchPreciosVariedad, fetchPreciosReventa]);
 
   const abrirEdicion = (target: EditTarget) => {
@@ -121,7 +141,7 @@ export default function PreciosPage() {
     if (!editTarget) return;
     const precioNumber = Number(nuevoPrecio);
     if (!Number.isFinite(precioNumber) || precioNumber <= 0) {
-      showToast('Ingresa un monto valido.', 'error');
+      showToast('Ingresa un monto válido.', 'error');
       return;
     }
 
@@ -199,9 +219,9 @@ export default function PreciosPage() {
         </div>
         <div className="space-y-1">
           <p className="text-xs uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Precios</p>
-          <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Actualizacion e historial</h1>
+          <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Actualización e historial</h1>
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            Cambios inmediatos para nuevos pedidos y registro automatico de cada modificacion.
+            Cambios inmediatos para nuevos pedidos y registro automático de cada modificación.
           </p>
         </div>
       </div>
@@ -282,7 +302,7 @@ export default function PreciosPage() {
 
         <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
           {loadingReventa ? (
-            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando catalogo...</p>
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando catálogo...</p>
           ) : preciosReventa.length === 0 ? (
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
           ) : (
@@ -328,7 +348,7 @@ export default function PreciosPage() {
           <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Cambios recientes</h3>
         </div>
         {historialReciente.length === 0 ? (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Todavia no hay cambios registrados.</p>
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Todavía no hay cambios registrados.</p>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {historialReciente.map((item, idx) => (
