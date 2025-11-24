@@ -128,13 +128,13 @@ export default function PreciosPage() {
     setSaving(true);
     try {
       if (editTarget.tipo === 'variedad') {
-        const { error } = await supabase
+        const { error } = await (supabase as any)
           .from('variedad_precios')
           .upsert({ variedad: editTarget.id, precio: Math.round(precioNumber) });
         if (error) throw error;
         await fetchPreciosVariedad();
       } else {
-        const { error } = await supabase
+        const { error } = await (supabase as any)
           .from('reventa_productos')
           .update({ precio: Math.round(precioNumber) })
           .eq('id', editTarget.id);
