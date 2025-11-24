@@ -104,7 +104,7 @@ export default function PreciosPage() {
       if (historialRes.data) setHistorialReventa(historialRes.data as ReventaPrecioHistorial[]);
     } catch (err) {
       console.error('Error cargando precios de reventa:', err);
-      showToast('No se pudo cargar el cat\u00e1logo de reventa.', 'error');
+      showToast('No se pudo cargar el catálogo de reventa.', 'error');
     } finally {
       setLoadingReventa(false);
     }
@@ -155,7 +155,7 @@ export default function PreciosPage() {
     if (!editTarget) return;
     const precioNumber = Number(nuevoPrecio);
     if (!Number.isFinite(precioNumber) || precioNumber <= 0) {
-      showToast('Ingresa un monto v\u00e1lido.', 'error');
+      showToast('Ingresa un monto válido.', 'error');
       return;
     }
 
@@ -194,7 +194,7 @@ export default function PreciosPage() {
       return;
     }
     if (!Number.isFinite(precioNumber) || precioNumber <= 0) {
-      showToast('Ingresa un precio v\u00e1lido.', 'error');
+      showToast('Ingresa un precio válido.', 'error');
       return;
     }
     setSaving(true);
@@ -271,9 +271,9 @@ export default function PreciosPage() {
         </div>
         <div className="space-y-1">
           <p className="text-xs uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Precios</p>
-          <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Actualizaci\u00f3n e historial</h1>
+          <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Actualización e historial</h1>
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            Cambios inmediatos para nuevos pedidos y registro autom\u00e1tico de cada modificaci\u00f3n.
+            Cambios inmediatos para nuevos pedidos y registro automático de cada modificación.
           </p>
         </div>
       </div>
@@ -290,7 +290,7 @@ export default function PreciosPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="input-field"
-              placeholder="Ej. Jam\u00f3n, Facturas..."
+              placeholder="Ej. Jamón, Facturas..."
             />
           </div>
           <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
@@ -389,13 +389,13 @@ export default function PreciosPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Reventa</p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Cat\u00e1logo para revendedores</h2>
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Catálogo para revendedores</h2>
           </div>
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
           {loadingReventa ? (
-            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando cat\u00e1logo...</p>
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando catálogo...</p>
           ) : filtradosReventa.length === 0 ? (
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
           ) : (
@@ -441,7 +441,7 @@ export default function PreciosPage() {
           <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Cambios recientes</h3>
         </div>
         {historialReciente.length === 0 ? (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Todav\u00eda no hay cambios registrados.</p>
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Todavía no hay cambios registrados.</p>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {historialReciente.map((item, idx) => (

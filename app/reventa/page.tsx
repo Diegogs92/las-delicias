@@ -1870,7 +1870,7 @@ export default function ReventaPage() {
 
           <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Productos</p>
 
-          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Catalogo para revendedores</h2>
+          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Catálogo para revendedores</h2>
 
           <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
 
