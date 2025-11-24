@@ -8,10 +8,11 @@ import { es } from 'date-fns/locale';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency, toTitleCase } from '@/lib/format';
-import { VARIEDADES, PRECIO_VARIEDAD, VariedadNombre, getPrecioVariedad } from '@/lib/variedades';
+import { VARIEDADES, PRECIO_VARIEDAD, VariedadNombre } from '@/lib/variedades';
 import type { Cliente, MedioPago, Pedido, TipoPan, Database, Sandwich, EstadoPago, EstadoPedido } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
+import { usePrecioVariedades } from '@/hooks/usePrecioVariedades';
 import {
   RETIRO_TURNOS,
   formatHoraRetiroDisplay,
@@ -219,12 +220,12 @@ const formatDateToISO = (date: Date) => {
   return `${year}-${month}-${day}`;
 };
 
-const crearSandwichVacio = (): SandwichInput => ({
+const crearSandwichVacio = (resolverPrecio?: (variedad?: VariedadNombre | '') => number): SandwichInput => ({
   id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
   variedad: '',
   tipo_pan: '',
   cantidad: MIN_CANTIDAD,
-  precio_unitario: PRECIO_VARIEDAD,
+  precio_unitario: resolverPrecio ? resolverPrecio('') : PRECIO_VARIEDAD,
 });
 
 interface PedidoSuccessInfo {
@@ -283,12 +284,13 @@ const obtenerLabelTipo = (variedad?: VariedadNombre | '') =>
 export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = false }: PedidoFormProps) {
   const { showToast, ToastContainer } = useToast();
   const { employeeId } = useAuth();
+  const { getPrecio: getPrecioVariedadActual } = usePrecioVariedades();
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [selectedClienteId, setSelectedClienteId] = useState('');
   const [showNewClienteForm, setShowNewClienteForm] = useState(false);
   const [nuevoClienteNombre, setNuevoClienteNombre] = useState('');
   const [nuevoClienteTelefono, setNuevoClienteTelefono] = useState('');
-  const [sandwiches, setSandwiches] = useState<SandwichInput[]>([crearSandwichVacio()]);
+  const [sandwiches, setSandwiches] = useState<SandwichInput[]>([crearSandwichVacio(getPrecioVariedadActual)]);
   const [lastAddedSandwichId, setLastAddedSandwichId] = useState<string | null>(null);
   const [fechaPagoSena, setFechaPagoSena] = useState(() => new Date().toISOString().slice(0, 10));
   const [medioPagoSena, setMedioPagoSena] = useState<MedioPago>('Transferencia');
@@ -386,6 +388,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     }
   }, [comboSeleccionado, sandwiches]);
 
+  useEffect(() => {
+    setSandwiches((prev) =>
+      prev.map((sandwich) => ({
+        ...sandwich,
+        precio_unitario: getPrecioVariedadActual(sandwich.variedad),
+      }))
+    );
+  }, [getPrecioVariedadActual]);
+
   const handleComboSelection = (variedad: ComboTipo) => {
     if (!comboSugerido) return;
     setComboSeleccionado(variedad);
@@ -396,7 +407,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         variedad,
         tipo_pan: TIPOS_PAN[0],
         cantidad: comboSugerido.count,
-        precio_unitario: PRECIO_VARIEDAD,
+        precio_unitario: getPrecioVariedadActual(variedad),
         esCombo: true,
       };
       return [comboEntry, ...base];
@@ -536,7 +547,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const cargarPedido = useCallback(async () => {
     if (!pedido) {
-      setSandwiches([crearSandwichVacio()]);
+      setSandwiches([crearSandwichVacio(getPrecioVariedadActual)]);
       setSelectedClienteId('');
       setShowNewClienteForm(false);
       setMontoSena(0);
@@ -599,15 +610,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           variedad,
           tipo_pan: tipoPanNormalizado,
           cantidad,
-          precio_unitario: getPrecioVariedad(variedad),
+          precio_unitario: getPrecioVariedadActual(variedad),
         };
       });
-      setSandwiches(mapeados.length ? mapeados : [crearSandwichVacio()]);
+      setSandwiches(mapeados.length ? mapeados : [crearSandwichVacio(getPrecioVariedadActual)]);
     } else {
-      setSandwiches([crearSandwichVacio()]);
+      setSandwiches([crearSandwichVacio(getPrecioVariedadActual)]);
     }
     setLastAddedSandwichId(null);
-  }, [pedido]);
+  }, [getPrecioVariedadActual, pedido]);
 
   useEffect(() => {
     void fetchClientes();
@@ -715,7 +726,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       showToast(`Puedes cargar hasta ${MAX_VARIEDADES} variedades por pedido.`, 'info');
       return;
     }
-    const nuevo = crearSandwichVacio();
+    const nuevo = crearSandwichVacio(getPrecioVariedadActual);
     setSandwiches((prev) => [nuevo, ...prev]);
     setLastAddedSandwichId(nuevo.id);
     if (heartbeatTimeoutRef.current) {
@@ -777,7 +788,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           cantidadActualizada = MIN_CANTIDAD;
         }
 
-        const precio_unitario = getPrecioVariedad(variedadActualizada);
+        const precio_unitario = getPrecioVariedadActual(variedadActualizada);
 
         return {
           ...sandwich,
@@ -868,7 +879,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         ? cantidadNormalizada
         : MIN_CANTIDAD;
     const cantidad = Math.max(1, cantidadBase);
-    const precioUnitario = Math.max(1, Math.round(getPrecioVariedad(sandwich.variedad)));
+    const precioUnitario = Math.max(1, Math.round(getPrecioVariedadActual(sandwich.variedad)));
 
     const tipo_pan = requiereTipo
       ? sandwich.tipo_pan
@@ -1252,7 +1263,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       });
 
       if (!pedido) {
-        setSandwiches([crearSandwichVacio()]);
+        setSandwiches([crearSandwichVacio(getPrecioVariedadActual)]);
         setSelectedClienteId('');
         setShowNewClienteForm(false);
         setNuevoClienteNombre('');
@@ -1403,7 +1414,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             const mostrarTipoPan = requiereTipoPan(sandwich.variedad);
             const opcionesTipo = obtenerOpcionesTipo(sandwich.variedad);
             const tipoLabel = obtenerLabelTipo(sandwich.variedad);
-            const precioUnitarioMostrar = getPrecioVariedad(sandwich.variedad);
+            const precioUnitarioMostrar = getPrecioVariedadActual(sandwich.variedad);
 
             return (
               <div

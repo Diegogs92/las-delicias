@@ -1,0 +1,413 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BadgeDollarSign, Clock3, RefreshCw, ShieldAlert } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/useToast';
+import { formatCurrency } from '@/lib/format';
+
+type VariedadPrecio = {
+  variedad: string;
+  precio: number;
+  updated_at?: string | null;
+};
+
+type VariedadPrecioHistorial = {
+  variedad: string;
+  precio: number;
+  cambiado_en?: string | null;
+};
+
+type ReventaPrecio = {
+  id: string;
+  nombre: string;
+  precio: number;
+  updated_at?: string | null;
+};
+
+type ReventaPrecioHistorial = {
+  producto_id: string;
+  precio: number;
+  cambiado_en?: string | null;
+  reventa_productos?: { nombre?: string | null } | null;
+};
+
+type EditTarget =
+  | { tipo: 'variedad'; id: string; label: string; precio: number }
+  | { tipo: 'reventa'; id: string; label: string; precio: number };
+
+const formatDateTime = (value?: string | null) => {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString('es-AR');
+};
+
+export default function PreciosPage() {
+  const { isAdmin } = useAuth();
+  const { showToast, ToastContainer } = useToast();
+  const [preciosVariedad, setPreciosVariedad] = useState<VariedadPrecio[]>([]);
+  const [preciosReventa, setPreciosReventa] = useState<ReventaPrecio[]>([]);
+  const [historialVariedad, setHistorialVariedad] = useState<VariedadPrecioHistorial[]>([]);
+  const [historialReventa, setHistorialReventa] = useState<ReventaPrecioHistorial[]>([]);
+  const [loadingVariedad, setLoadingVariedad] = useState(false);
+  const [loadingReventa, setLoadingReventa] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
+  const [nuevoPrecio, setNuevoPrecio] = useState('');
+
+  const fetchPreciosVariedad = useCallback(async () => {
+    setLoadingVariedad(true);
+    try {
+      const [preciosRes, historialRes] = await Promise.all([
+        supabase.from('variedad_precios').select('variedad, precio, updated_at').order('variedad', { ascending: true }),
+        supabase
+          .from('variedad_precios_historial')
+          .select('variedad, precio, cambiado_en')
+          .order('cambiado_en', { ascending: false })
+          .limit(40),
+      ]);
+
+      if (preciosRes.error) throw preciosRes.error;
+      if (preciosRes.data) setPreciosVariedad(preciosRes.data as VariedadPrecio[]);
+
+      if (historialRes.error) throw historialRes.error;
+      if (historialRes.data) setHistorialVariedad(historialRes.data as VariedadPrecioHistorial[]);
+    } catch (err) {
+      console.error('Error cargando precios de variedades:', err);
+      showToast('No se pudieron cargar los precios de sandwiches.', 'error');
+    } finally {
+      setLoadingVariedad(false);
+    }
+  }, [showToast]);
+
+  const fetchPreciosReventa = useCallback(async () => {
+    setLoadingReventa(true);
+    try {
+      const [preciosRes, historialRes] = await Promise.all([
+        supabase.from('reventa_productos').select('id, nombre, precio, updated_at').order('nombre'),
+        supabase
+          .from('reventa_productos_historial')
+          .select('producto_id, precio, cambiado_en, reventa_productos(nombre)')
+          .order('cambiado_en', { ascending: false })
+          .limit(40),
+      ]);
+
+      if (preciosRes.error) throw preciosRes.error;
+      if (preciosRes.data) setPreciosReventa(preciosRes.data as ReventaPrecio[]);
+
+      if (historialRes.error) throw historialRes.error;
+      if (historialRes.data) setHistorialReventa(historialRes.data as ReventaPrecioHistorial[]);
+    } catch (err) {
+      console.error('Error cargando precios de reventa:', err);
+      showToast('No se pudo cargar el catalogo de reventa.', 'error');
+    } finally {
+      setLoadingReventa(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    void fetchPreciosVariedad();
+    void fetchPreciosReventa();
+  }, [fetchPreciosVariedad, fetchPreciosReventa]);
+
+  const abrirEdicion = (target: EditTarget) => {
+    setEditTarget(target);
+    setNuevoPrecio(String(target.precio ?? ''));
+  };
+
+  const guardarPrecio = async () => {
+    if (!editTarget) return;
+    const precioNumber = Number(nuevoPrecio);
+    if (!Number.isFinite(precioNumber) || precioNumber <= 0) {
+      showToast('Ingresa un monto valido.', 'error');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (editTarget.tipo === 'variedad') {
+        const { error } = await supabase
+          .from('variedad_precios')
+          .upsert({ variedad: editTarget.id, precio: Math.round(precioNumber) });
+        if (error) throw error;
+        await fetchPreciosVariedad();
+      } else {
+        const { error } = await supabase
+          .from('reventa_productos')
+          .update({ precio: Math.round(precioNumber) })
+          .eq('id', editTarget.id);
+        if (error) throw error;
+        await fetchPreciosReventa();
+      }
+      showToast('Precio actualizado correctamente.', 'success');
+      setEditTarget(null);
+      setNuevoPrecio('');
+    } catch (err) {
+      console.error('Error guardando precio:', err);
+      showToast('No se pudo guardar el nuevo precio.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const historialReciente = useMemo(() => {
+    const entradas: Array<{ tipo: string; etiqueta: string; precio: number; fecha: string }> = [];
+    historialVariedad.forEach((item) => {
+      entradas.push({
+        tipo: 'Sandwiches',
+        etiqueta: item.variedad,
+        precio: Number(item.precio ?? 0),
+        fecha: item.cambiado_en || '',
+      });
+    });
+    historialReventa.forEach((item) => {
+      entradas.push({
+        tipo: 'Reventa',
+        etiqueta: item.reventa_productos?.nombre || item.producto_id,
+        precio: Number(item.precio ?? 0),
+        fecha: item.cambiado_en || '',
+      });
+    });
+    return entradas
+      .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))
+      .slice(0, 14);
+  }, [historialReventa, historialVariedad]);
+
+  if (!isAdmin) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4">
+        <div className="card flex items-center gap-3">
+          <ShieldAlert className="h-8 w-8 text-red-500" />
+          <div>
+            <h1 className="text-2xl font-semibold text-primary-dark dark:text-white">Acceso restringido</h1>
+            <p className="text-primary-dark/70 dark:text-dark-text-secondary">
+              Solo el administrador puede editar precios y ver el historial de cambios.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-8">
+      <div className="card flex items-center gap-4">
+        <div className="rounded-2xl bg-primary/10 p-3 text-primary dark:bg-dark-hover dark:text-white">
+          <BadgeDollarSign className="h-8 w-8" />
+        </div>
+        <div className="space-y-1">
+          <p className="text-xs uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Precios</p>
+          <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Actualizacion e historial</h1>
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            Cambios inmediatos para nuevos pedidos y registro automatico de cada modificacion.
+          </p>
+        </div>
+      </div>
+
+      <section className="card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Sandwiches</p>
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Precios por variedad</h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchPreciosVariedad()}
+            className="btn-secondary inline-flex items-center gap-2"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Actualizar
+          </button>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+          {loadingVariedad ? (
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando precios...</p>
+          ) : preciosVariedad.length === 0 ? (
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay precios configurados.</p>
+          ) : (
+            <table className="min-w-full text-sm">
+              <thead className="bg-primary/5 dark:bg-dark-hover">
+                <tr className="text-left text-primary-dark dark:text-white">
+                  <th className="px-4 py-2 font-semibold">Variedad</th>
+                  <th className="px-4 py-2 font-semibold">Precio actual</th>
+                  <th className="px-4 py-2 font-semibold">Actualizado</th>
+                  <th className="px-4 py-2" />
+                </tr>
+              </thead>
+              <tbody>
+                {preciosVariedad.map((row) => (
+                  <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
+                    <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{row.variedad}</td>
+                    <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.precio)}</td>
+                    <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
+                      {formatDateTime(row.updated_at)}
+                    </td>
+                    <td className="px-4 py-2 text-right">
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() =>
+                          abrirEdicion({ tipo: 'variedad', id: row.variedad, label: row.variedad, precio: row.precio })
+                        }
+                      >
+                        Cambiar precio
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+
+      <section className="card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Reventa</p>
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Catalogo para revendedores</h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchPreciosReventa()}
+            className="btn-secondary inline-flex items-center gap-2"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Actualizar
+          </button>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+          {loadingReventa ? (
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando catalogo...</p>
+          ) : preciosReventa.length === 0 ? (
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
+          ) : (
+            <table className="min-w-full text-sm">
+              <thead className="bg-primary/5 dark:bg-dark-hover">
+                <tr className="text-left text-primary-dark dark:text-white">
+                  <th className="px-4 py-2 font-semibold">Producto</th>
+                  <th className="px-4 py-2 font-semibold">Precio actual</th>
+                  <th className="px-4 py-2 font-semibold">Actualizado</th>
+                  <th className="px-4 py-2" />
+                </tr>
+              </thead>
+              <tbody>
+                {preciosReventa.map((row) => (
+                  <tr key={row.id} className="border-t border-primary/10 dark:border-dark-border">
+                    <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{row.nombre}</td>
+                    <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.precio)}</td>
+                    <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
+                      {formatDateTime(row.updated_at)}
+                    </td>
+                    <td className="px-4 py-2 text-right">
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() =>
+                          abrirEdicion({ tipo: 'reventa', id: row.id, label: row.nombre, precio: row.precio })
+                        }
+                      >
+                        Cambiar precio
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+
+      <section className="card space-y-3">
+        <div className="flex items-center gap-2">
+          <Clock3 className="h-5 w-5 text-primary dark:text-dark-accent" />
+          <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Cambios recientes</h3>
+        </div>
+        {historialReciente.length === 0 ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Todavia no hay cambios registrados.</p>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {historialReciente.map((item, idx) => (
+              <div
+                key={`${item.etiqueta}-${idx}`}
+                className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover"
+              >
+                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  {item.tipo}
+                </p>
+                <p className="text-base font-semibold text-primary-dark dark:text-white">{item.etiqueta}</p>
+                <p className="text-sm font-bold text-primary dark:text-dark-accent">{formatCurrency(item.precio)}</p>
+                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                  {formatDateTime(item.fecha)}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {editTarget && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  {editTarget.tipo === 'variedad' ? 'Sandwiches' : 'Reventa'}
+                </p>
+                <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
+                  {editTarget.label}
+                </h4>
+              </div>
+              <button
+                type="button"
+                className="rounded-md p-2 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                onClick={() => !saving && setEditTarget(null)}
+              >
+                X
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="label-field">Nuevo precio</label>
+                <input
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  className="input-field"
+                  value={nuevoPrecio}
+                  onChange={(e) => setNuevoPrecio(e.target.value)}
+                  autoFocus
+                />
+              </div>
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setEditTarget(null)}
+                  disabled={saving}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => void guardarPrecio()}
+                  disabled={saving}
+                >
+                  {saving ? 'Guardando...' : 'Guardar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ToastContainer />
+    </div>
+  );
+}

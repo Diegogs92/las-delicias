@@ -388,6 +388,21 @@ export default function ReventaPage() {
   }, [fetchClientes, fetchProductos]);
 
   useEffect(() => {
+    const channel = supabase
+      .channel('reventa-productos-precios')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'reventa_productos' },
+        () => void fetchProductos()
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [fetchProductos]);
+
+  useEffect(() => {
     setPortalReady(true);
   }, []);
 

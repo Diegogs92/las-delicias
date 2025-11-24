@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
-import { VARIEDADES, PRECIO_VARIEDAD } from '@/lib/variedades';
+import { VARIEDADES, type VariedadNombre } from '@/lib/variedades';
 import {
   TIPOS_PAN,
   OPCIONES_CANTIDAD,
@@ -13,6 +13,7 @@ import {
   type ComboTipo,
 } from '@/lib/pedidos/form-constants';
 import { crearSandwichVacio } from '@/lib/pedidos/form-utils';
+import { usePrecioVariedades } from '@/hooks/usePrecioVariedades';
 
 interface SelectorSandwichesProps {
   sandwiches: SandwichInput[];
@@ -25,6 +26,7 @@ export default function SelectorSandwiches({
   onSandwichesChange,
   disabled = false,
 }: SelectorSandwichesProps) {
+  const { getPrecio: getPrecioVariedadActual } = usePrecioVariedades();
   const heartbeatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAddedIdRef = useRef<string | null>(null);
 
@@ -66,7 +68,7 @@ export default function SelectorSandwiches({
 
   const agregarSandwich = () => {
     if (disabled) return;
-    const nuevo = crearSandwichVacio();
+    const nuevo = { ...crearSandwichVacio(), precio_unitario: getPrecioVariedadActual('') };
     onSandwichesChange([nuevo, ...sandwiches]);
     lastAddedIdRef.current = nuevo.id;
     if (heartbeatTimeoutRef.current) {
@@ -94,7 +96,7 @@ export default function SelectorSandwiches({
       sandwiches.map((sandwich, i) => {
         if (i !== index) return sandwich;
         if (campo === 'precio_unitario') {
-          return { ...sandwich, precio_unitario: PRECIO_VARIEDAD };
+          return { ...sandwich, precio_unitario: getPrecioVariedadActual(sandwich.variedad) };
         }
 
         // Si se está cambiando la variedad a surtidos, resetear cantidad a 1
@@ -106,7 +108,7 @@ export default function SelectorSandwiches({
             ...sandwich,
             [campo]: valor,
             cantidad: 1,
-            precio_unitario: PRECIO_VARIEDAD,
+            precio_unitario: getPrecioVariedadActual(valor as VariedadNombre),
           };
         }
 
@@ -121,14 +123,14 @@ export default function SelectorSandwiches({
             ...sandwich,
             [campo]: valor,
             cantidad: MIN_CANTIDAD,
-            precio_unitario: PRECIO_VARIEDAD,
+            precio_unitario: getPrecioVariedadActual(valor as VariedadNombre),
           };
         }
 
         return {
           ...sandwich,
           [campo]: campo === 'cantidad' ? Number(valor) : valor,
-          precio_unitario: PRECIO_VARIEDAD,
+          precio_unitario: getPrecioVariedadActual(valor as VariedadNombre),
         };
       })
     );
@@ -142,11 +144,22 @@ export default function SelectorSandwiches({
       variedad,
       tipo_pan: TIPOS_PAN[0],
       cantidad: comboSugerido.count,
-      precio_unitario: PRECIO_VARIEDAD,
+      precio_unitario: getPrecioVariedadActual(variedad),
       esCombo: true,
     };
     onSandwichesChange([comboEntry, ...base]);
   };
+
+  useEffect(() => {
+    if (disabled) return;
+    onSandwichesChange(
+      sandwiches.map((sandwich) => ({
+        ...sandwich,
+        precio_unitario: getPrecioVariedadActual(sandwich.variedad),
+      }))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [getPrecioVariedadActual]);
 
   return (
     <div className="space-y-6">
@@ -278,7 +291,7 @@ export default function SelectorSandwiches({
                     aria-readonly
                   />
                   <p className="mt-1 text-xs text-primary-dark dark:text-dark-text-secondary">
-                    Valor fijo: {formatCurrency(PRECIO_VARIEDAD)}
+                    Valor fijo: {formatCurrency(getPrecioVariedadActual(sandwich.variedad))}
                   </p>
                 </div>
               </div>

@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 import { formatCurrency } from '@/lib/format';
 import { MEDIOS_PAGO, type SandwichInput } from '@/lib/pedidos/form-constants';
 import type { MedioPago, Pedido } from '@/types/database';
-import { PRECIO_VARIEDAD } from '@/lib/variedades';
 
 interface FormularioPagoProps {
   // Pago de seña

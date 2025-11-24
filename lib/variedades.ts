@@ -35,5 +35,21 @@ export const PRECIO_VARIEDAD_MAP: Record<VariedadNombre, number> = VARIEDADES.re
 
 PRECIO_VARIEDAD_MAP.Picada = PRECIO_PICADA;
 
-export const getPrecioVariedad = (variedad?: VariedadNombre | ''): number =>
-  (variedad && PRECIO_VARIEDAD_MAP[variedad as VariedadNombre]) || PRECIO_VARIEDAD;
+export type PrecioVariedadOverrides = Partial<Record<VariedadNombre, number>>;
+
+export const buildPrecioVariedadMap = (overrides?: PrecioVariedadOverrides) => {
+  if (!overrides) return { ...PRECIO_VARIEDAD_MAP };
+  const mapa = { ...PRECIO_VARIEDAD_MAP };
+  Object.entries(overrides).forEach(([key, value]) => {
+    if (!key || typeof value !== 'number') return;
+    if ((PRECIO_VARIEDAD_MAP as Record<string, number>)[key] === undefined) return;
+    mapa[key as VariedadNombre] = Math.max(1, Math.round(value));
+  });
+  return mapa;
+};
+
+export const getPrecioVariedad = (variedad?: VariedadNombre | '', overrides?: PrecioVariedadOverrides): number => {
+  const mapa = overrides ? buildPrecioVariedadMap(overrides) : PRECIO_VARIEDAD_MAP;
+  const precio = variedad ? mapa[variedad as VariedadNombre] : undefined;
+  return Number.isFinite(Number(precio)) ? Number(precio) : PRECIO_VARIEDAD;
+};
