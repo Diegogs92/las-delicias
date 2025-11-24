@@ -368,7 +368,7 @@ export default function PedidosPage() {
       .channel('pedidos-estado-realtime')
       .on(
         'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'pedidos' },
+        { event: '*', schema: 'public', table: 'pedidos' },
         (payload) => {
           const nuevoEstado = normalizeEstado((payload as any).new?.estado_pedido);
           const estadoAnterior = normalizeEstado((payload as any).old?.estado_pedido);
@@ -378,7 +378,9 @@ export default function PedidosPage() {
           if (
             nuevoEstado === 'listo para entregar' ||
             estadoAnterior === 'listo para entregar' ||
-            (estadoRelevante.has(nuevoEstado) && estadoRelevante.has(estadoAnterior))
+            (estadoRelevante.has(nuevoEstado) && estadoRelevante.has(estadoAnterior)) ||
+            // Si llega uno nuevo en preparación, refrescar para verlo al instante
+            (payload as any).eventType === 'INSERT'
           ) {
             void fetchPedidos({ silent: true });
           }
@@ -389,6 +391,13 @@ export default function PedidosPage() {
     return () => {
       void supabase.removeChannel(channel);
     };
+  }, [fetchPedidos]);
+
+  useEffect(() => {
+    const fallback = setInterval(() => {
+      void fetchPedidos({ silent: true });
+    }, 7000);
+    return () => clearInterval(fallback);
   }, [fetchPedidos]);
 
   // Atajo de teclado para búsqueda (Ctrl+F o /)
