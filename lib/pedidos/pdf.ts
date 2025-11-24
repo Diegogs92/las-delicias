@@ -64,13 +64,14 @@ const wrapHtml = (bodyContent: string) => `
     <style>
       :root {
         color-scheme: only light;
-        --primary-dark: #785821;
-        --primary-ink: #3f260d;
-        --accent-warm: #f5a603;
-        --muted-line: #d4b489;
+        /* Paleta monocroma para impresión B/N */
+        --primary-dark: #0f0f0f;
+        --primary-ink: #111111;
+        --accent-warm: #000000;
+        --muted-line: #2b2b2b;
         --sheet-bg: #ffffff;
-        --soft-bg: #fff7ec;
-        --border: #f1d9b0;
+        --soft-bg: #ffffff;
+        --border: #1a1a1a;
       }
 
       @page {
@@ -98,8 +99,8 @@ const wrapHtml = (bodyContent: string) => `
       .pedido {
         background: #ffffff;
         border: 1.4px solid var(--border);
-        border-radius: 18px;
-        box-shadow: 0 15px 28px rgba(120, 88, 33, 0.18);
+        border-radius: 12px;
+        box-shadow: none;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -191,10 +192,16 @@ const wrapHtml = (bodyContent: string) => `
       @media print {
         body {
           background: #ffffff;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
         }
 
         .pedido {
           box-shadow: none;
+        }
+
+        .pedido-logo {
+          filter: grayscale(100%) contrast(140%);
         }
       }
     </style>
