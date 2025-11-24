@@ -311,9 +311,11 @@ export default function PedidosPage() {
 
   useLockBodyScroll(Boolean(editingPedido));
 
-  const fetchPedidos = useCallback(async () => {
+  const fetchPedidos = useCallback(async (options?: { silent?: boolean }) => {
     try {
-      setLoading(true);
+      if (!options?.silent) {
+        setLoading(true);
+      }
       const { data: pedidosData, error } = await supabase
         .from('pedidos')
         .select(`
@@ -352,12 +354,42 @@ export default function PedidosPage() {
       console.error('Error fetching pedidos:', err);
       showToast('No pudimos cargar los pedidos.', 'error');
     } finally {
-      setLoading(false);
+      if (!options?.silent) {
+        setLoading(false);
+      }
     }
   }, [showToast]);
 
   useEffect(() => {
     void fetchPedidos();
+  }, [fetchPedidos]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('pedidos-estado-realtime')
+      .on(
+        'postgres_changes',
+        { event: 'update', schema: 'public', table: 'pedidos' },
+        (payload) => {
+          const nuevoEstado = normalizeEstado((payload as any).new?.estado_pedido);
+          const estadoAnterior = normalizeEstado((payload as any).old?.estado_pedido);
+          const estadoRelevante = new Set(['en preparacion', 'listo para entregar']);
+
+          // Solo reconsultar cuando el pedido pasa a "Listo para entregar" o se mueve desde/hacia estados relevantes.
+          if (
+            nuevoEstado === 'listo para entregar' ||
+            estadoAnterior === 'listo para entregar' ||
+            (estadoRelevante.has(nuevoEstado) && estadoRelevante.has(estadoAnterior))
+          ) {
+            void fetchPedidos({ silent: true });
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
   }, [fetchPedidos]);
 
   // Atajo de teclado para búsqueda (Ctrl+F o /)
