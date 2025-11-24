@@ -280,8 +280,11 @@ export default function PreciosPage() {
 
       <div className="card space-y-4">
         <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="label-field">Buscar</label>
+          <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
+            <h3 className="text-sm font-semibold text-primary-dark dark:text-white">Buscar productos</h3>
+            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary mb-2">
+              Aplica a precios de pedidos y reventa.
+            </p>
             <input
               type="text"
               value={search}
@@ -290,9 +293,9 @@ export default function PreciosPage() {
               placeholder="Ej. Jam\u00f3n, Facturas..."
             />
           </div>
-          <div className="grid gap-2 md:grid-cols-[2fr_1fr_1fr] md:items-end">
-            <div className="md:col-span-2">
-              <label className="label-field">Nuevo producto</label>
+          <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
+            <h3 className="text-sm font-semibold text-primary-dark dark:text-white">Nuevo producto</h3>
+            <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
               <input
                 type="text"
                 value={nuevoNombre}
@@ -300,9 +303,6 @@ export default function PreciosPage() {
                 className="input-field"
                 placeholder="Nombre del producto"
               />
-            </div>
-            <div>
-              <label className="label-field">Precio</label>
               <input
                 type="number"
                 min={1}
@@ -311,23 +311,25 @@ export default function PreciosPage() {
                 className="input-field"
                 placeholder="0"
               />
-            </div>
-            <div>
-              <label className="label-field">Destino</label>
-              <select
-                className="input-field"
-                value={nuevoDestino}
-                onChange={(e) => setNuevoDestino(e.target.value as typeof nuevoDestino)}
-              >
-                <option value="pedidos">Pedidos</option>
-                <option value="reventa">Reventa</option>
-                <option value="ambos">Ambos</option>
-              </select>
-            </div>
-            <div className="md:col-span-3 flex justify-end">
-              <button type="button" className="btn-primary" onClick={() => void crearProducto()} disabled={saving}>
-                {saving ? 'Guardando...' : 'Agregar'}
-              </button>
+              <div className="md:col-span-2 grid grid-cols-[1fr_auto] items-end gap-2">
+                <select
+                  className="input-field"
+                  value={nuevoDestino}
+                  onChange={(e) => setNuevoDestino(e.target.value as typeof nuevoDestino)}
+                >
+                  <option value="pedidos">Pedidos</option>
+                  <option value="reventa">Reventa</option>
+                  <option value="ambos">Ambos</option>
+                </select>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => void crearProducto()}
+                  disabled={saving}
+                >
+                  {saving ? 'Guardando...' : 'Agregar'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
