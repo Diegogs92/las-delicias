@@ -369,7 +369,7 @@ export default function PedidosPage() {
       .channel('pedidos-estado-realtime')
       .on(
         'postgres_changes',
-        { event: 'update', schema: 'public', table: 'pedidos' },
+        { event: 'UPDATE', schema: 'public', table: 'pedidos' },
         (payload) => {
           const nuevoEstado = normalizeEstado((payload as any).new?.estado_pedido);
           const estadoAnterior = normalizeEstado((payload as any).old?.estado_pedido);
