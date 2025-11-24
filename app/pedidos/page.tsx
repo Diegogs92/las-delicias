@@ -226,7 +226,6 @@ export default function PedidosPage() {
   const [selectedPedidos, setSelectedPedidos] = useState<string[]>([]);
   const [imprimiendoComandas, setImprimiendoComandas] = useState(false);
   const [editingPedido, setEditingPedido] = useState<Pedido | null>(null);
-  const [pedidoListoEnProgreso, setPedidoListoEnProgreso] = useState<string | null>(null);
   const [pedidoEntregadoEnProgreso, setPedidoEntregadoEnProgreso] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletingPedidoId, setDeletingPedidoId] = useState<string | null>(null);
@@ -660,44 +659,7 @@ export default function PedidosPage() {
 
   const appliedFiltersCount = appliedFilters.length;
 
-  const handleMarcarListo = useCallback(
-    async (pedido: Pedido) => {
-      const estadoActual = normalizeEstado(pedido.estado_pedido);
-
-      if (estadoActual === 'listo para entregar') {
-        showToast('Este pedido ya está listo para entregar.', 'info');
-        return;
-      }
-
-      if (estadoActual !== 'en preparacion') {
-        showToast('Solo podés marcar como listo un pedido que está en preparación.', 'info');
-        return;
-      }
-
-      // Marcar como listo sin validar pago
-      try {
-        setPedidoListoEnProgreso(pedido.id);
-        const { error } = await (supabase as any)
-          .from('pedidos')
-          .update({ estado_pedido: 'Listo para entregar' })
-          .eq('id', pedido.id);
-
-        if (error) throw error;
-
-        const codigoPedido = getCodigoDisplay(pedido, 'Sin código');
-        showToast(`Pedido ${codigoPedido} marcado como listo para entregar.`, 'success');
-        await fetchPedidos();
-      } catch (err) {
-        console.error('Error actualizando pedido:', err);
-        showToast('No pudimos actualizar el pedido.', 'error');
-      } finally {
-        setPedidoListoEnProgreso(null);
-      }
-    },
-    [fetchPedidos, showToast]
-  );
-
-  const handleMarcarEntregado = useCallback(
+const handleMarcarEntregado = useCallback(
     async (pedido: Pedido) => {
       const estadoActual = normalizeEstado(pedido.estado_pedido);
       const estabaEnEspera = Boolean(pedido.en_espera);
@@ -1241,8 +1203,7 @@ export default function PedidosPage() {
                   const estaSeleccionable = estaPendienteCocina;
                   // Solo puede estar en espera si está pagado totalmente y NO está entregado ni cancelado
                   const puedeEstarEnEspera = estaPagadoTotalmente && !estaEntregado && !estaCancelado;
-                  const listoEnProgreso = pedidoListoEnProgreso === pedido.id;
-                  const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
+                                    const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
                   const dynamicAction = (() => {
                     if (estaListo) {
                       const enProgreso = entregadoEnProgreso;
@@ -1264,19 +1225,6 @@ export default function PedidosPage() {
                         action: () => handleVerPdf(pedido),
                         disabled: false,
                         className: 'bg-gray-500 text-white hover:bg-gray-600',
-                      };
-                    }
-
-                    if (estaEnPreparacion) {
-                      const enProgreso = listoEnProgreso;
-                      return {
-                        label: enProgreso ? 'Marcando...' : 'Listo para entregar',
-                        icon: ClipboardCheck,
-                        action: () => handleMarcarListo(pedido),
-                        disabled: enProgreso,
-                        className: enProgreso
-                          ? 'bg-blue-300 text-white cursor-not-allowed'
-                          : 'bg-blue-600 text-white hover:bg-blue-700',
                       };
                     }
 
