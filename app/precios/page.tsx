@@ -56,6 +56,9 @@ export default function PreciosPage() {
   const [saving, setSaving] = useState(false);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [nuevoPrecio, setNuevoPrecio] = useState('');
+  const [nuevoNombre, setNuevoNombre] = useState('');
+  const [nuevoDestino, setNuevoDestino] = useState<'pedidos' | 'reventa' | 'ambos'>('pedidos');
+  const [search, setSearch] = useState('');
 
   const fetchPreciosVariedad = useCallback(async () => {
     setLoadingVariedad(true);
@@ -112,6 +115,18 @@ export default function PreciosPage() {
     void fetchPreciosReventa();
   }, [fetchPreciosVariedad, fetchPreciosReventa]);
 
+  const filtradosVariedad = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return preciosVariedad;
+    return preciosVariedad.filter((p) => p.variedad.toLowerCase().includes(term));
+  }, [preciosVariedad, search]);
+
+  const filtradosReventa = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return preciosReventa;
+    return preciosReventa.filter((p) => p.nombre.toLowerCase().includes(term));
+  }, [preciosReventa, search]);
+
   useEffect(() => {
     const channel = supabase
       .channel('precios-live')
@@ -136,7 +151,6 @@ export default function PreciosPage() {
     setEditTarget(target);
     setNuevoPrecio(String(target.precio ?? ''));
   };
-
   const guardarPrecio = async () => {
     if (!editTarget) return;
     const precioNumber = Number(nuevoPrecio);
@@ -167,6 +181,44 @@ export default function PreciosPage() {
     } catch (err) {
       console.error('Error guardando precio:', err);
       showToast('No se pudo guardar el nuevo precio.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const crearProducto = async () => {
+    const nombre = nuevoNombre.trim();
+    const precioNumber = Number(nuevoPrecio);
+    if (!nombre) {
+      showToast('Ingresa un nombre.', 'error');
+      return;
+    }
+    if (!Number.isFinite(precioNumber) || precioNumber <= 0) {
+      showToast('Ingresa un precio v\u00e1lido.', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      if (nuevoDestino === 'pedidos' || nuevoDestino === 'ambos') {
+        const { error } = await (supabase as any)
+          .from('variedad_precios')
+          .upsert({ variedad: nombre, precio: Math.round(precioNumber) });
+        if (error) throw error;
+      }
+      if (nuevoDestino === 'reventa' || nuevoDestino === 'ambos') {
+        const { error } = await (supabase as any)
+          .from('reventa_productos')
+          .upsert({ nombre, precio: Math.round(precioNumber) }, { onConflict: 'nombre' });
+        if (error) throw error;
+      }
+      showToast('Producto agregado.', 'success');
+      setNuevoNombre('');
+      setNuevoPrecio('');
+      setNuevoDestino('pedidos');
+      await Promise.all([fetchPreciosVariedad(), fetchPreciosReventa()]);
+    } catch (err) {
+      console.error('Error creando producto:', err);
+      showToast('No se pudo crear el producto.', 'error');
     } finally {
       setSaving(false);
     }
@@ -226,6 +278,61 @@ export default function PreciosPage() {
         </div>
       </div>
 
+      <div className="card space-y-4">
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="label-field">Buscar</label>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="input-field"
+              placeholder="Ej. Jam\u00f3n, Facturas..."
+            />
+          </div>
+          <div className="grid gap-2 md:grid-cols-[2fr_1fr_1fr] md:items-end">
+            <div className="md:col-span-2">
+              <label className="label-field">Nuevo producto</label>
+              <input
+                type="text"
+                value={nuevoNombre}
+                onChange={(e) => setNuevoNombre(e.target.value)}
+                className="input-field"
+                placeholder="Nombre del producto"
+              />
+            </div>
+            <div>
+              <label className="label-field">Precio</label>
+              <input
+                type="number"
+                min={1}
+                value={nuevoPrecio}
+                onChange={(e) => setNuevoPrecio(e.target.value)}
+                className="input-field"
+                placeholder="0"
+              />
+            </div>
+            <div>
+              <label className="label-field">Destino</label>
+              <select
+                className="input-field"
+                value={nuevoDestino}
+                onChange={(e) => setNuevoDestino(e.target.value as typeof nuevoDestino)}
+              >
+                <option value="pedidos">Pedidos</option>
+                <option value="reventa">Reventa</option>
+                <option value="ambos">Ambos</option>
+              </select>
+            </div>
+            <div className="md:col-span-3 flex justify-end">
+              <button type="button" className="btn-primary" onClick={() => void crearProducto()} disabled={saving}>
+                {saving ? 'Guardando...' : 'Agregar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <section className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -237,7 +344,7 @@ export default function PreciosPage() {
         <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
           {loadingVariedad ? (
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando precios...</p>
-          ) : preciosVariedad.length === 0 ? (
+          ) : filtradosVariedad.length === 0 ? (
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay precios configurados.</p>
           ) : (
             <table className="min-w-full text-sm">
@@ -250,7 +357,7 @@ export default function PreciosPage() {
                 </tr>
               </thead>
               <tbody>
-                {preciosVariedad.map((row) => (
+                {filtradosVariedad.map((row) => (
                   <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
                     <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{row.variedad}</td>
                     <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.precio)}</td>
@@ -287,7 +394,7 @@ export default function PreciosPage() {
         <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
           {loadingReventa ? (
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando cat\u00e1logo...</p>
-          ) : preciosReventa.length === 0 ? (
+          ) : filtradosReventa.length === 0 ? (
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
           ) : (
             <table className="min-w-full text-sm">
@@ -300,7 +407,7 @@ export default function PreciosPage() {
                 </tr>
               </thead>
               <tbody>
-                {preciosReventa.map((row) => (
+                {filtradosReventa.map((row) => (
                   <tr key={row.id} className="border-t border-primary/10 dark:border-dark-border">
                     <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{row.nombre}</td>
                     <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.precio)}</td>
