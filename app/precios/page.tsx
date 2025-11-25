@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BadgeDollarSign, Clock3, Pencil, ShieldAlert, Trash2 } from 'lucide-react';
+import { BadgeDollarSign, Clock3, Pencil, ShieldAlert, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
@@ -61,6 +61,10 @@ export default function PreciosPage() {
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [nuevoDestino, setNuevoDestino] = useState<'pedidos' | 'reventa' | 'ambos'>('pedidos');
   const [search, setSearch] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState<{
+    label: string;
+    onConfirm: () => Promise<void> | void;
+  } | null>(null);
 
   const fetchPreciosVariedad = useCallback(async () => {
     setLoadingVariedad(true);
@@ -196,10 +200,7 @@ export default function PreciosPage() {
     }
   };
 
-  const eliminarVariedad = async (variedad: VariedadPrecio) => {
-    const confirmado = typeof window === 'undefined' ? true : window.confirm(`Eliminar "${variedad.variedad}"?`);
-    if (!confirmado) return;
-
+  const doEliminarVariedad = async (variedad: VariedadPrecio) => {
     setSaving(true);
     try {
       const { error } = await (supabase as any)
@@ -207,20 +208,18 @@ export default function PreciosPage() {
         .update({ activo: false })
         .eq('variedad', variedad.variedad);
       if (error) throw error;
-      showToast('Producto eliminado del catálogo.', 'success');
+      showToast('Producto eliminado del cat?logo.', 'success');
       await fetchPreciosVariedad();
     } catch (err) {
       console.error('Error eliminando variedad:', err);
       showToast('No se pudo eliminar el producto.', 'error');
     } finally {
       setSaving(false);
+      setConfirmDelete(null);
     }
   };
 
-  const eliminarProductoReventa = async (producto: ReventaPrecio) => {
-    const confirmado = typeof window === 'undefined' ? true : window.confirm(`Eliminar "${producto.nombre}"?`);
-    if (!confirmado) return;
-
+  const doEliminarProductoReventa = async (producto: ReventaPrecio) => {
     setSaving(true);
     try {
       const { error } = await (supabase as any)
@@ -228,15 +227,17 @@ export default function PreciosPage() {
         .update({ activo: false })
         .eq('id', producto.id);
       if (error) throw error;
-      showToast('Producto eliminado del catalogo.', 'success');
+      showToast('Producto eliminado del cat?logo.', 'success');
       await fetchPreciosReventa();
     } catch (err) {
       console.error('Error eliminando producto de reventa:', err);
       showToast('No se pudo eliminar el producto.', 'error');
     } finally {
       setSaving(false);
+      setConfirmDelete(null);
     }
   };
+
 
   const crearProducto = async () => {
     const nombre = nuevoNombre.trim();
@@ -249,19 +250,42 @@ export default function PreciosPage() {
       showToast('Ingresa un precio válido.', 'error');
       return;
     }
+
+    const upsertVariedad = async () => {
+      const payload = { variedad: nombre, precio: Math.round(precioNumber), activo: true };
+      const { error } = await (supabase as any).from('variedad_precios').upsert(payload);
+      if (error && String(error?.message || '').toLowerCase().includes('activo')) {
+        const fallback = await (supabase as any)
+          .from('variedad_precios')
+          .upsert({ variedad: nombre, precio: Math.round(precioNumber) });
+        if (fallback.error) throw fallback.error;
+      } else if (error) {
+        throw error;
+      }
+    };
+
+    const upsertReventa = async () => {
+      const payload = { nombre, precio: Math.round(precioNumber), activo: true };
+      const { error } = await (supabase as any)
+        .from('reventa_productos')
+        .upsert(payload, { onConflict: 'nombre' });
+      if (error && String(error?.message || '').toLowerCase().includes('activo')) {
+        const fallback = await (supabase as any)
+          .from('reventa_productos')
+          .upsert({ nombre, precio: Math.round(precioNumber) }, { onConflict: 'nombre' });
+        if (fallback.error) throw fallback.error;
+      } else if (error) {
+        throw error;
+      }
+    };
+
     setSaving(true);
     try {
       if (nuevoDestino === 'pedidos' || nuevoDestino === 'ambos') {
-        const { error } = await (supabase as any)
-          .from('variedad_precios')
-          .upsert({ variedad: nombre, precio: Math.round(precioNumber) });
-        if (error) throw error;
+        await upsertVariedad();
       }
       if (nuevoDestino === 'reventa' || nuevoDestino === 'ambos') {
-        const { error } = await (supabase as any)
-          .from('reventa_productos')
-          .upsert({ nombre, precio: Math.round(precioNumber), activo: true }, { onConflict: 'nombre' });
-        if (error) throw error;
+        await upsertReventa();
       }
       showToast('Producto agregado.', 'success');
       setNuevoNombre('');
@@ -270,7 +294,8 @@ export default function PreciosPage() {
       await Promise.all([fetchPreciosVariedad(), fetchPreciosReventa()]);
     } catch (err) {
       console.error('Error creando producto:', err);
-      showToast('No se pudo crear el producto.', 'error');
+      const detail = (err as any)?.message ? ` Detalle: ${(err as any).message}` : '';
+      showToast(`No se pudo crear el producto.${detail}`, 'error');
     } finally {
       setSaving(false);
     }
@@ -353,7 +378,7 @@ export default function PreciosPage() {
                 value={nuevoNombre}
                 onChange={(e) => setNuevoNombre(e.target.value)}
                 className="input-field"
-                placeholder="Nombre del producto"
+                placeholder="Ingrese producto nuevo"
               />
               <input
                 type="number"
@@ -361,7 +386,7 @@ export default function PreciosPage() {
                 value={nuevoPrecio}
                 onChange={(e) => setNuevoPrecio(e.target.value)}
                 className="input-field"
-                placeholder="0"
+                placeholder="Ingrese el precio"
               />
               <div className="md:col-span-2 grid grid-cols-[1fr_auto] items-end gap-2">
                 <select
@@ -421,7 +446,7 @@ export default function PreciosPage() {
                     <td className="px-4 py-2 text-right space-x-2">
                       <button
                         type="button"
-                        className="btn-secondary inline-flex items-center gap-1"
+                        className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
                         onClick={() =>
                           abrirEdicion({ tipo: 'variedad', id: row.variedad, label: row.variedad, precio: row.precio })
                         }
@@ -431,8 +456,13 @@ export default function PreciosPage() {
                       </button>
                       <button
                         type="button"
-                        className="btn-secondary inline-flex items-center gap-1 text-red-600 hover:text-red-700 dark:text-red-300 dark:hover:text-red-200"
-                        onClick={() => void eliminarVariedad(row)}
+                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                        onClick={() =>
+                          setConfirmDelete({
+                            label: row.variedad,
+                            onConfirm: () => doEliminarVariedad(row),
+                          })
+                        }
                         disabled={saving}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -481,7 +511,7 @@ export default function PreciosPage() {
                     <td className="px-4 py-2 text-right space-x-2">
                       <button
                         type="button"
-                        className="btn-secondary inline-flex items-center gap-1"
+                        className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
                         onClick={() =>
                           abrirEdicion({ tipo: 'reventa', id: row.id, label: row.nombre, precio: row.precio })
                         }
@@ -491,8 +521,13 @@ export default function PreciosPage() {
                       </button>
                       <button
                         type="button"
-                        className="btn-secondary inline-flex items-center gap-1 text-red-600 hover:text-red-700 dark:text-red-300 dark:hover:text-red-200"
-                        onClick={() => void eliminarProductoReventa(row)}
+                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                        onClick={() =>
+                          setConfirmDelete({
+                            label: row.nombre,
+                            onConfirm: () => doEliminarProductoReventa(row),
+                          })
+                        }
                         disabled={saving}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -534,6 +569,51 @@ export default function PreciosPage() {
           </div>
         )}
       </section>
+
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div
+            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+            onClick={() => setConfirmDelete(null)}
+          />
+          <div className="relative w-full max-w-md rounded-2xl border border-primary/10 bg-white p-5 text-primary-dark shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <p className="text-xs uppercase tracking-[0.25em] text-primary-dark/70 dark:text-dark-text-secondary">Confirmar</p>
+                <h3 className="text-lg font-semibold">¿Eliminar {confirmDelete.label}?</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(null)}
+                className="rounded-full p-1 text-primary-dark/70 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+              Esta acción lo ocultará de futuros pedidos/reventas. Puedes volver a crearlo más adelante si lo necesitas.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(null)}
+                className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-dark-text dark:hover:bg-dark-hover"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => void confirmDelete.onConfirm()}
+                className="inline-flex items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                disabled={saving}
+              >
+                <Trash2 className="h-4 w-4" />
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {editTarget && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4">
