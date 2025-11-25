@@ -208,7 +208,7 @@ export default function PreciosPage() {
         .update({ activo: false })
         .eq('variedad', variedad.variedad);
       if (error) throw error;
-      showToast('Producto eliminado del cat?logo.', 'success');
+      showToast('Producto eliminado del catálogo.', 'success');
       await fetchPreciosVariedad();
     } catch (err) {
       console.error('Error eliminando variedad:', err);
@@ -227,7 +227,7 @@ export default function PreciosPage() {
         .update({ activo: false })
         .eq('id', producto.id);
       if (error) throw error;
-      showToast('Producto eliminado del cat?logo.', 'success');
+      showToast('Producto eliminado del catálogo.', 'success');
       await fetchPreciosReventa();
     } catch (err) {
       console.error('Error eliminando producto de reventa:', err);
