@@ -1683,7 +1683,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
           </p>
           <p className="text-primary-dark dark:text-dark-text">
-            Señá: <span className="font-semibold">{formatCurrency(montoSena)}</span>
+            Seña: <span className="font-semibold">{formatCurrency(montoSena)}</span>
           </p>
           <p className="text-primary-dark dark:text-dark-text">
             Saldo: <span className="font-semibold">{formatCurrency(saldoCalculado)}</span>
@@ -1702,7 +1702,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                value={montoSena === 0 ? '' : montoSena}
+                value={montoSena}
                 onChange={(event) => {
                   const valor = event.target.value.replace(/\D/g, '');
                   manejarCambioMontoSena(valor || '0');
