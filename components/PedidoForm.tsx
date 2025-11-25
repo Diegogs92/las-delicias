@@ -224,7 +224,7 @@ const crearSandwichVacio = (resolverPrecio?: (variedad?: VariedadNombre | '') =>
   id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
   variedad: '',
   tipo_pan: '',
-  cantidad: MIN_CANTIDAD,
+  cantidad: 0,
   precio_unitario: resolverPrecio ? resolverPrecio('') : PRECIO_VARIEDAD,
 });
 
@@ -1499,13 +1499,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                     ) : (
                       <>
                         <select
-                          value={sandwich.cantidad}
+                          value={sandwich.cantidad || ''}
                           onChange={(event) =>
                             actualizarSandwich(index, 'cantidad', Number(event.target.value))
                           }
                           className="input-field"
                           required
                         >
+                          <option value="">Seleccione cantidad</option>
                           {OPCIONES_CANTIDAD.map((cantidad) => (
                             <option key={cantidad} value={cantidad}>
                               {cantidad}
