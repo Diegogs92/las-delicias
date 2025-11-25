@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BadgeDollarSign, Clock3, ShieldAlert } from 'lucide-react';
+import { BadgeDollarSign, Clock3, Pencil, ShieldAlert, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
@@ -10,6 +10,7 @@ import { formatCurrency } from '@/lib/format';
 type VariedadPrecio = {
   variedad: string;
   precio: number;
+  activo?: boolean;
   updated_at?: string | null;
 };
 
@@ -65,7 +66,11 @@ export default function PreciosPage() {
     setLoadingVariedad(true);
     try {
       const [preciosRes, historialRes] = await Promise.all([
-        supabase.from('variedad_precios').select('variedad, precio, updated_at').order('variedad', { ascending: true }),
+        supabase
+          .from('variedad_precios')
+          .select('variedad, precio, updated_at, activo')
+          .eq('activo', true)
+          .order('variedad', { ascending: true }),
         supabase
           .from('variedad_precios_historial')
           .select('variedad, precio, cambiado_en')
@@ -186,6 +191,27 @@ export default function PreciosPage() {
     } catch (err) {
       console.error('Error guardando precio:', err);
       showToast('No se pudo guardar el nuevo precio.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const eliminarVariedad = async (variedad: VariedadPrecio) => {
+    const confirmado = typeof window === 'undefined' ? true : window.confirm(`Eliminar "${variedad.variedad}"?`);
+    if (!confirmado) return;
+
+    setSaving(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('variedad_precios')
+        .update({ activo: false })
+        .eq('variedad', variedad.variedad);
+      if (error) throw error;
+      showToast('Producto eliminado del catálogo.', 'success');
+      await fetchPreciosVariedad();
+    } catch (err) {
+      console.error('Error eliminando variedad:', err);
+      showToast('No se pudo eliminar el producto.', 'error');
     } finally {
       setSaving(false);
     }
@@ -381,7 +407,7 @@ export default function PreciosPage() {
                   <th className="px-4 py-2 font-semibold">Variedad</th>
                   <th className="px-4 py-2 font-semibold">Precio actual</th>
                   <th className="px-4 py-2 font-semibold">Actualizado</th>
-                  <th className="px-4 py-2" />
+                  <th className="px-4 py-2 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -392,15 +418,25 @@ export default function PreciosPage() {
                     <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
                       {formatDateTime(row.updated_at)}
                     </td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-4 py-2 text-right space-x-2">
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="btn-secondary inline-flex items-center gap-1"
                         onClick={() =>
                           abrirEdicion({ tipo: 'variedad', id: row.variedad, label: row.variedad, precio: row.precio })
                         }
                       >
-                        Cambiar precio
+                        <Pencil className="h-4 w-4" />
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary inline-flex items-center gap-1 text-red-600 hover:text-red-700 dark:text-red-300 dark:hover:text-red-200"
+                        onClick={() => void eliminarVariedad(row)}
+                        disabled={saving}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Eliminar
                       </button>
                     </td>
                   </tr>
@@ -445,19 +481,21 @@ export default function PreciosPage() {
                     <td className="px-4 py-2 text-right space-x-2">
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="btn-secondary inline-flex items-center gap-1"
                         onClick={() =>
                           abrirEdicion({ tipo: 'reventa', id: row.id, label: row.nombre, precio: row.precio })
                         }
                       >
-                        Cambiar precio
+                        <Pencil className="h-4 w-4" />
+                        Editar
                       </button>
                       <button
                         type="button"
-                        className="btn-secondary text-red-600 hover:text-red-700 dark:text-red-300 dark:hover:text-red-200"
+                        className="btn-secondary inline-flex items-center gap-1 text-red-600 hover:text-red-700 dark:text-red-300 dark:hover:text-red-200"
                         onClick={() => void eliminarProductoReventa(row)}
                         disabled={saving}
                       >
+                        <Trash2 className="h-4 w-4" />
                         Eliminar
                       </button>
                     </td>

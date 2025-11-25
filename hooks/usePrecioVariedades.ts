@@ -29,7 +29,10 @@ export const usePrecioVariedades = () => {
   const fetchPrecios = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.from('variedad_precios').select('variedad, precio');
+      const { data, error } = await supabase
+        .from('variedad_precios')
+        .select('variedad, precio')
+        .eq('activo', true);
       if (error) throw error;
       if (Array.isArray(data)) {
         setPrecios(mapearPrecios(data));
