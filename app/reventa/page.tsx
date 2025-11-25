@@ -219,6 +219,7 @@ export default function ReventaPage() {
       const { data, error } = await (supabase as any)
         .from('reventa_productos')
         .select('*')
+        .eq('activo', true)
         .order('nombre');
       if (error) throw error;
       setProductos(data ?? []);

@@ -23,6 +23,7 @@ type ReventaPrecio = {
   id: string;
   nombre: string;
   precio: number;
+  activo?: boolean;
   updated_at?: string | null;
 };
 
@@ -89,7 +90,11 @@ export default function PreciosPage() {
     setLoadingReventa(true);
     try {
       const [preciosRes, historialRes] = await Promise.all([
-        supabase.from('reventa_productos').select('id, nombre, precio, updated_at').order('nombre'),
+        supabase
+          .from('reventa_productos')
+          .select('id, nombre, precio, updated_at, activo')
+          .eq('activo', true)
+          .order('nombre'),
         supabase
           .from('reventa_productos_historial')
           .select('producto_id, precio, cambiado_en, reventa_productos(nombre)')
@@ -186,6 +191,27 @@ export default function PreciosPage() {
     }
   };
 
+  const eliminarProductoReventa = async (producto: ReventaPrecio) => {
+    const confirmado = typeof window === 'undefined' ? true : window.confirm(`Eliminar "${producto.nombre}"?`);
+    if (!confirmado) return;
+
+    setSaving(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_productos')
+        .update({ activo: false })
+        .eq('id', producto.id);
+      if (error) throw error;
+      showToast('Producto eliminado del catalogo.', 'success');
+      await fetchPreciosReventa();
+    } catch (err) {
+      console.error('Error eliminando producto de reventa:', err);
+      showToast('No se pudo eliminar el producto.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const crearProducto = async () => {
     const nombre = nuevoNombre.trim();
     const precioNumber = Number(nuevoPrecio);
@@ -208,7 +234,7 @@ export default function PreciosPage() {
       if (nuevoDestino === 'reventa' || nuevoDestino === 'ambos') {
         const { error } = await (supabase as any)
           .from('reventa_productos')
-          .upsert({ nombre, precio: Math.round(precioNumber) }, { onConflict: 'nombre' });
+          .upsert({ nombre, precio: Math.round(precioNumber), activo: true }, { onConflict: 'nombre' });
         if (error) throw error;
       }
       showToast('Producto agregado.', 'success');
@@ -405,7 +431,7 @@ export default function PreciosPage() {
                   <th className="px-4 py-2 font-semibold">Producto</th>
                   <th className="px-4 py-2 font-semibold">Precio actual</th>
                   <th className="px-4 py-2 font-semibold">Actualizado</th>
-                  <th className="px-4 py-2" />
+                  <th className="px-4 py-2 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -416,7 +442,7 @@ export default function PreciosPage() {
                     <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
                       {formatDateTime(row.updated_at)}
                     </td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-4 py-2 text-right space-x-2">
                       <button
                         type="button"
                         className="btn-secondary"
@@ -425,6 +451,14 @@ export default function PreciosPage() {
                         }
                       >
                         Cambiar precio
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary text-red-600 hover:text-red-700 dark:text-red-300 dark:hover:text-red-200"
+                        onClick={() => void eliminarProductoReventa(row)}
+                        disabled={saving}
+                      >
+                        Eliminar
                       </button>
                     </td>
                   </tr>
