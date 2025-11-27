@@ -1,5 +1,4 @@
 import PDFDocument from 'pdfkit/js/pdfkit.standalone.js';
-import path from 'node:path';
 import type { Movimiento } from './movimientos';
 
 type BarItem = { label: string; value: number };
@@ -10,19 +9,6 @@ const colors = {
   accent: '#d97706',
   muted: '#4b5563',
   grid: '#e5e7eb',
-};
-
-const fontRegularPath = path.join(process.cwd(), 'public', 'OpenSans-Regular.ttf');
-const fontBoldPath = path.join(process.cwd(), 'public', 'OpenSans-SemiBold.ttf');
-
-const registerFonts = (doc: PdfDoc) => {
-  try {
-    doc.registerFont('Report-Regular', fontRegularPath);
-    doc.registerFont('Report-Bold', fontBoldPath);
-  } catch (error) {
-    // If fonts cannot be registered, fallback to defaults to avoid crashing.
-    console.warn('No se pudieron registrar las fuentes personalizadas para el PDF.', error);
-  }
 };
 
 const formatCurrency = (value: number) =>
@@ -70,10 +56,10 @@ const drawSummaryCard = (
   doc.save();
   doc.roundedRect(x, y, width, height, 10).fillOpacity(0.08).fill(colors.accent).stroke(colors.grid);
   doc.fillOpacity(1);
-  doc.fillColor(colors.muted).font('Report-Bold').fontSize(9).text(title.toUpperCase(), x + 12, y + 10);
-  doc.fillColor(colors.ink).font('Report-Bold').fontSize(18).text(value, x + 12, y + 28);
+  doc.fillColor(colors.muted).font('Helvetica-Bold').fontSize(9).text(title.toUpperCase(), x + 12, y + 10);
+  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(18).text(value, x + 12, y + 28);
   if (caption) {
-    doc.fillColor(colors.muted).font('Report-Regular').fontSize(9).text(caption, x + 12, y + 48);
+    doc.fillColor(colors.muted).font('Helvetica').fontSize(9).text(caption, x + 12, y + 48);
   }
   doc.restore();
 };
@@ -91,19 +77,19 @@ const drawBarChart = (
   const maxValue = Math.max(...data.map((d) => d.value), 1);
 
   doc.save();
-  doc.fillColor(colors.ink).font('Report-Bold').fontSize(12).text(title, x, y, { width });
+  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text(title, x, y, { width });
 
   data.forEach((item, idx) => {
     const barY = top + idx * (barHeight + barGap);
     const barWidth = Math.max((item.value / maxValue) * (width - padding * 2), 3);
     doc.roundedRect(x + padding, barY, barWidth, barHeight, 4).fillOpacity(0.15).fill(colors.accent);
     doc.fillOpacity(1);
-    doc.fillColor(colors.ink).font('Report-Regular').fontSize(9).text(item.label, x + padding + 4, barY + 3, {
+    doc.fillColor(colors.ink).font('Helvetica').fontSize(9).text(item.label, x + padding + 4, barY + 3, {
       width: width - padding * 2,
       ellipsis: true,
     });
     doc.fillColor(colors.muted)
-      .font('Report-Regular')
+      .font('Helvetica')
       .fontSize(8)
       .text(formatCurrency(item.value), x + padding + 4, barY + barHeight - 12, {
         width: width - padding * 2,
@@ -121,10 +107,10 @@ const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; row
   const lineHeight = 16;
 
   doc.save();
-  doc.fillColor(colors.ink).font('Report-Bold').fontSize(10).text('Detalle r\u00e1pido', x, y);
+  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(10).text('Detalle r\u00e1pido', x, y);
 
   let cursorY = y + 16;
-  doc.fillColor(colors.muted).font('Report-Regular').fontSize(8);
+  doc.fillColor(colors.muted).font('Helvetica').fontSize(8);
   let cursorX = x;
   headers.forEach((header, idx) => {
     doc.text(header.toUpperCase(), cursorX, cursorY, { width: colWidths[idx] });
@@ -132,7 +118,7 @@ const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; row
   });
 
   cursorY += lineHeight;
-  doc.font('Report-Regular').fillColor(colors.ink).fontSize(9);
+  doc.font('Helvetica').fillColor(colors.ink).fontSize(9);
   rows.slice(0, 20).forEach((row) => {
     cursorX = x;
     const values = [
@@ -168,8 +154,7 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    registerFonts(doc);
-    doc.font('Report-Regular');
+    doc.font('Helvetica');
 
     const { totalIngresos, totalSena, totalSaldo, pedidosUnicos, medios, tipos } = summarize(rows);
 
