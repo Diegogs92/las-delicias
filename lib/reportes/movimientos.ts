@@ -21,6 +21,8 @@ export interface Movimiento {
   fechaRetiro: string | null;
   horaRetiro: string | null;
   creadoEn: string;
+  registradoPor: string;
+  entregadoPor: string;
 }
 
 type SupabaseAdmin = ReturnType<typeof createClient<Database>>;
@@ -75,6 +77,14 @@ export const fetchMovimientos = async (date: string) => {
         cliente:clientes (
           apellido_nombre,
           telefono
+        ),
+        empleado_toma_pedido:empleados!empleado_toma_pedido_id (
+          nombre,
+          usuario
+        ),
+        empleado_entrega_pedido:empleados!empleado_entrega_pedido_id (
+          nombre,
+          usuario
         )
       `
     )
@@ -95,6 +105,14 @@ export const fetchMovimientos = async (date: string) => {
     const total = Number(pedido.precio_total ?? 0);
     const sena = Number(pedido.sena ?? 0);
     const saldoTotal = Math.max(total - sena, 0);
+    const tomaData = Array.isArray(pedido.empleado_toma_pedido)
+      ? pedido.empleado_toma_pedido[0]
+      : pedido.empleado_toma_pedido;
+    const entregaData = Array.isArray(pedido.empleado_entrega_pedido)
+      ? pedido.empleado_entrega_pedido[0]
+      : pedido.empleado_entrega_pedido;
+    const registradoPor = tomaData?.nombre || tomaData?.usuario || 'No asignado';
+    const entregadoPor = entregaData?.nombre || entregaData?.usuario || 'No asignado';
 
     if (pedido.fecha_pago_sena === date && sena > 0) {
       rows.push({
@@ -113,6 +131,8 @@ export const fetchMovimientos = async (date: string) => {
         fechaRetiro: pedido.fecha_retiro ?? null,
         horaRetiro: pedido.hora_retiro ?? null,
         creadoEn: pedido.created_at,
+        registradoPor,
+        entregadoPor,
       });
     }
 
@@ -133,6 +153,8 @@ export const fetchMovimientos = async (date: string) => {
         fechaRetiro: pedido.fecha_retiro ?? null,
         horaRetiro: pedido.hora_retiro ?? null,
         creadoEn: pedido.created_at,
+        registradoPor,
+        entregadoPor,
       });
     }
   });
@@ -154,6 +176,8 @@ export const movimientosToCsv = (rows: Movimiento[], date: string) => {
     'Saldo total',
     'Estado pago',
     'Estado pedido',
+    'Registrado por',
+    'Entregado por',
     'Fecha retiro',
     'Hora retiro',
     'Pedido creado en',
@@ -174,6 +198,8 @@ export const movimientosToCsv = (rows: Movimiento[], date: string) => {
       escapeCsv(row.saldoTotal.toFixed(2)),
       escapeCsv(row.estadoPago),
       escapeCsv(row.estadoPedido),
+      escapeCsv(row.registradoPor),
+      escapeCsv(row.entregadoPor),
       escapeCsv(row.fechaRetiro ?? ''),
       escapeCsv(row.horaRetiro ?? ''),
       escapeCsv(row.creadoEn),
