@@ -1,5 +1,5 @@
 import PDFDocument from 'pdfkit';
-import path from 'node:path';
+import { createRequire } from 'node:module';
 import type { Movimiento } from './movimientos';
 
 type BarItem = { label: string; value: number };
@@ -12,9 +12,10 @@ const colors = {
   grid: '#e5e7eb',
 };
 
-const helveticaPath = path.join(process.cwd(), 'public', 'Helvetica.afm');
-const helveticaBoldPath = path.join(process.cwd(), 'public', 'Helvetica-Bold.afm');
-const helveticaObliquePath = path.join(process.cwd(), 'public', 'Helvetica-Oblique.afm');
+const require = createRequire(import.meta.url);
+const helveticaPath = require.resolve('pdfkit/js/data/Helvetica.afm');
+const helveticaBoldPath = require.resolve('pdfkit/js/data/Helvetica-Bold.afm');
+const helveticaObliquePath = require.resolve('pdfkit/js/data/Helvetica-Oblique.afm');
 
 const registerFonts = (doc: PdfDoc) => {
   try {
