@@ -9,17 +9,21 @@ const todayISO = new Date().toISOString().split('T')[0];
 export default function ReportesMovimientosPage() {
   const { isAdmin } = useAuth();
   const [date, setDate] = useState(todayISO);
-  const [isWorking, setIsWorking] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [isWorkingCsv, setIsWorkingCsv] = useState(false);
+  const [csvStatus, setCsvStatus] = useState<string | null>(null);
+  const [csvError, setCsvError] = useState<string | null>(null);
+  const [isWorkingPdf, setIsWorkingPdf] = useState(false);
+  const [pdfStatus, setPdfStatus] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
-  const disabled = useMemo(() => !date || isWorking, [date, isWorking]);
+  const csvDisabled = useMemo(() => !date || isWorkingCsv, [date, isWorkingCsv]);
+  const pdfDisabled = useMemo(() => !date || isWorkingPdf, [date, isWorkingPdf]);
 
   const triggerDownload = async () => {
     if (!date) return;
-    setIsWorking(true);
-    setError(null);
-    setStatus(null);
+    setIsWorkingCsv(true);
+    setCsvError(null);
+    setCsvStatus(null);
 
     try {
       const params = new URLSearchParams({
@@ -44,12 +48,49 @@ export default function ReportesMovimientosPage() {
       link.remove();
       window.URL.revokeObjectURL(url);
 
-      setStatus('Reporte descargado.');
+      setCsvStatus('CSV descargado.');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error desconocido generando el CSV.';
-      setError(message);
+      setCsvError(message);
     } finally {
-      setIsWorking(false);
+      setIsWorkingCsv(false);
+    }
+  };
+
+  const triggerPdfDownload = async () => {
+    if (!date) return;
+    setIsWorkingPdf(true);
+    setPdfError(null);
+    setPdfStatus(null);
+
+    try {
+      const params = new URLSearchParams({
+        date,
+        persist: 'true',
+      });
+
+      const response = await fetch(`/api/reportes/movimientos/pdf?${params.toString()}`);
+      if (!response.ok) {
+        const details = await response.text();
+        throw new Error(details || 'No se pudo descargar el PDF.');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `reporte-movimientos-${date}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      setPdfStatus('PDF descargado.');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error desconocido generando el PDF.';
+      setPdfError(message);
+    } finally {
+      setIsWorkingPdf(false);
     }
   };
 
@@ -70,7 +111,7 @@ export default function ReportesMovimientosPage() {
         </div>
         <p className="text-primary-dark/80 dark:text-dark-text-secondary">
           Se genera un CSV diario con todos los movimientos de pagos (señas y saldos). El archivo queda guardado en el almacenamiento seguro y
-          puedes volver a descargarlo o regenerarlo si hay cambios.
+          puedes volver a descargarlo o regenerarlo si hay cambios. Además, ahora puedes bajar un PDF ejecutivo con resúmenes y gráficos rápidos.
         </p>
         <div className="mt-4 flex items-center gap-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
           <CalendarClock className="w-4 h-4" />
@@ -93,27 +134,49 @@ export default function ReportesMovimientosPage() {
 
           <div className="flex flex-wrap gap-2">
             <button
-              disabled={disabled}
+              disabled={csvDisabled}
               onClick={() => triggerDownload()}
               className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:shadow-lg disabled:cursor-not-allowed disabled:bg-primary/50"
             >
               <Download className="w-4 h-4" />
               Descargar CSV diario
             </button>
+            <button
+              disabled={pdfDisabled}
+              onClick={() => triggerPdfDownload()}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary-dark px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:shadow-lg disabled:cursor-not-allowed disabled:bg-primary-dark/50"
+            >
+              <Download className="w-4 h-4" />
+              Descargar PDF con resumen
+            </button>
           </div>
         </div>
 
-        {status && (
+        {csvStatus && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-900/30 dark:text-emerald-200">
-            {status}
+            {csvStatus}
           </div>
         )}
-        {error && (
+        {csvError && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-900/30 dark:text-rose-200">
-            {error}
+            {csvError}
           </div>
         )}
-        {isWorking && <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Generando y descargando CSV...</p>}
+        {pdfStatus && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-900/30 dark:text-emerald-200">
+            {pdfStatus}
+          </div>
+        )}
+        {pdfError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-900/30 dark:text-rose-200">
+            {pdfError}
+          </div>
+        )}
+        {(isWorkingCsv || isWorkingPdf) && (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            Generando y descargando {isWorkingPdf ? 'PDF' : 'CSV'}...
+          </p>
+        )}
       </div>
     </div>
   );
