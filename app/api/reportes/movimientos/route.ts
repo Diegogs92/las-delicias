@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
 
   const filename = `movimientos-${targetDate}.csv`;
 
-  return new NextResponse(csvBuffer, {
+  return new NextResponse(csvBuffer as unknown as BodyInit, {
     status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
