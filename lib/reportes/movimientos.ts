@@ -111,8 +111,8 @@ export const fetchMovimientos = async (date: string) => {
     const entregaData = Array.isArray(pedido.empleado_entrega_pedido)
       ? pedido.empleado_entrega_pedido[0]
       : pedido.empleado_entrega_pedido;
-    const registradoPor = tomaData?.nombre || tomaData?.usuario || 'No asignado';
-    const entregadoPor = entregaData?.nombre || entregaData?.usuario || 'No asignado';
+    const registradoPor = tomaData?.usuario || tomaData?.nombre || 'No asignado';
+    const entregadoPor = entregaData?.usuario || entregaData?.nombre || 'No asignado';
 
     if (pedido.fecha_pago_sena === date && sena > 0) {
       rows.push({
@@ -176,8 +176,8 @@ export const movimientosToCsv = (rows: Movimiento[], date: string) => {
     'Saldo total',
     'Estado pago',
     'Estado pedido',
-    'Registrado por',
-    'Entregado por',
+    'Registrado por (usuario)',
+    'Entregado por (usuario)',
     'Fecha retiro',
     'Hora retiro',
     'Pedido creado en',
