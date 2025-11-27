@@ -17,6 +17,8 @@ const supabaseAdmin =
       })
     : null;
 
+type PdfDoc = InstanceType<typeof PDFDocument>;
+
 const LOGO_PATH = path.join(process.cwd(), 'public', 'logo-las-delicias.svg');
 const fontRegularPath = path.join(process.cwd(), 'public', 'OpenSans-Regular.ttf');
 const fontBoldPath = path.join(process.cwd(), 'public', 'OpenSans-SemiBold.ttf');
@@ -36,7 +38,7 @@ const getLogoSvg = () => {
   return cachedLogoSvg;
 };
 
-const registerFonts = (doc: PDFDocument) => {
+const registerFonts = (doc: PdfDoc) => {
   try {
     if (!cachedRegular) {
       cachedRegular = readFileSync(fontRegularPath);
