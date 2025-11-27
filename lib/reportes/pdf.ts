@@ -1,5 +1,4 @@
 import PDFDocument from 'pdfkit';
-import { createRequire } from 'node:module';
 import type { Movimiento } from './movimientos';
 
 type BarItem = { label: string; value: number };
@@ -12,16 +11,13 @@ const colors = {
   grid: '#e5e7eb',
 };
 
-const require = createRequire(import.meta.url);
-const helveticaPath = require.resolve('pdfkit/js/data/Helvetica.afm');
-const helveticaBoldPath = require.resolve('pdfkit/js/data/Helvetica-Bold.afm');
-const helveticaObliquePath = require.resolve('pdfkit/js/data/Helvetica-Oblique.afm');
+const fontRegularPath = `${process.cwd()}/public/OpenSans-Regular.ttf`;
+const fontBoldPath = `${process.cwd()}/public/OpenSans-SemiBold.ttf`;
 
 const registerFonts = (doc: PdfDoc) => {
   try {
-    doc.registerFont('Helvetica', helveticaPath);
-    doc.registerFont('Helvetica-Bold', helveticaBoldPath);
-    doc.registerFont('Helvetica-Oblique', helveticaObliquePath);
+    doc.registerFont('Report-Regular', fontRegularPath);
+    doc.registerFont('Report-Bold', fontBoldPath);
   } catch (error) {
     // If fonts cannot be registered, fallback to defaults to avoid crashing.
     console.warn('No se pudieron registrar las fuentes personalizadas para el PDF.', error);
@@ -73,10 +69,10 @@ const drawSummaryCard = (
   doc.save();
   doc.roundedRect(x, y, width, height, 10).fillOpacity(0.08).fill(colors.accent).stroke(colors.grid);
   doc.fillOpacity(1);
-  doc.fillColor(colors.muted).font('Helvetica-Bold').fontSize(9).text(title.toUpperCase(), x + 12, y + 10);
-  doc.fillColor(colors.ink).fontSize(18).text(value, x + 12, y + 28);
+  doc.fillColor(colors.muted).font('Report-Bold').fontSize(9).text(title.toUpperCase(), x + 12, y + 10);
+  doc.fillColor(colors.ink).font('Report-Bold').fontSize(18).text(value, x + 12, y + 28);
   if (caption) {
-    doc.fillColor(colors.muted).font('Helvetica').fontSize(9).text(caption, x + 12, y + 48);
+    doc.fillColor(colors.muted).font('Report-Regular').fontSize(9).text(caption, x + 12, y + 48);
   }
   doc.restore();
 };
@@ -94,20 +90,24 @@ const drawBarChart = (
   const maxValue = Math.max(...data.map((d) => d.value), 1);
 
   doc.save();
-  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text(title, x, y, { width });
+  doc.fillColor(colors.ink).font('Report-Bold').fontSize(12).text(title, x, y, { width });
 
   data.forEach((item, idx) => {
     const barY = top + idx * (barHeight + barGap);
     const barWidth = Math.max((item.value / maxValue) * (width - padding * 2), 3);
     doc.roundedRect(x + padding, barY, barWidth, barHeight, 4).fillOpacity(0.15).fill(colors.accent);
     doc.fillOpacity(1);
-    doc.fillColor(colors.ink).font('Helvetica').fontSize(9).text(item.label, x + padding + 4, barY + 3, {
+    doc.fillColor(colors.ink).font('Report-Regular').fontSize(9).text(item.label, x + padding + 4, barY + 3, {
       width: width - padding * 2,
       ellipsis: true,
     });
     doc.fillColor(colors.muted)
+      .font('Report-Regular')
       .fontSize(8)
-      .text(formatCurrency(item.value), x + padding + 4, barY + barHeight - 12, { width: width - padding * 2, ellipsis: true });
+      .text(formatCurrency(item.value), x + padding + 4, barY + barHeight - 12, {
+        width: width - padding * 2,
+        ellipsis: true,
+      });
   });
 
   doc.restore();
@@ -120,10 +120,10 @@ const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; row
   const lineHeight = 16;
 
   doc.save();
-  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(10).text('Detalle r\u00e1pido', x, y);
+  doc.fillColor(colors.ink).font('Report-Bold').fontSize(10).text('Detalle r\u00e1pido', x, y);
 
   let cursorY = y + 16;
-  doc.fillColor(colors.muted).fontSize(8);
+  doc.fillColor(colors.muted).font('Report-Regular').fontSize(8);
   let cursorX = x;
   headers.forEach((header, idx) => {
     doc.text(header.toUpperCase(), cursorX, cursorY, { width: colWidths[idx] });
@@ -131,7 +131,7 @@ const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; row
   });
 
   cursorY += lineHeight;
-  doc.font('Helvetica').fillColor(colors.ink).fontSize(9);
+  doc.font('Report-Regular').fillColor(colors.ink).fontSize(9);
   rows.slice(0, 20).forEach((row) => {
     cursorX = x;
     const values = [
@@ -171,9 +171,9 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
 
     const { totalIngresos, totalSena, totalSaldo, pedidosUnicos, medios, tipos } = summarize(rows);
 
-    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(18).text('Reporte diario de movimientos', { align: 'left' });
-    doc.moveDown(0.4);
-    doc.font('Helvetica').fontSize(10).fillColor(colors.muted).text(`Generado para: ${date}`);
+  doc.fillColor(colors.ink).font('Report-Bold').fontSize(18).text('Reporte diario de movimientos', { align: 'left' });
+  doc.moveDown(0.4);
+  doc.font('Report-Regular').fontSize(10).fillColor(colors.muted).text(`Generado para: ${date}`);
     doc.moveDown(1);
 
     const summaryY = doc.y;
