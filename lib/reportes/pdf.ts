@@ -175,8 +175,8 @@ const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; row
 
 export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
   new Promise<Buffer>((resolve, reject) => {
-    const { regular } = ensureFontBuffers();
-    const doc = new PDFDocument({ size: 'A4', margin: 32, layout: 'portrait', font: regular });
+    ensureFontBuffers();
+    const doc = new PDFDocument({ size: 'A4', margin: 32, layout: 'portrait', font: fontRegularPath });
     const chunks: Buffer[] = [];
 
     doc.on('data', (chunk) => chunks.push(chunk));
