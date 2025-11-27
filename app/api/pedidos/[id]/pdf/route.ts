@@ -18,7 +18,12 @@ const supabaseAdmin =
     : null;
 
 const LOGO_PATH = path.join(process.cwd(), 'public', 'logo-las-delicias.svg');
+const fontRegularPath = path.join(process.cwd(), 'public', 'OpenSans-Regular.ttf');
+const fontBoldPath = path.join(process.cwd(), 'public', 'OpenSans-SemiBold.ttf');
+
 let cachedLogoSvg: string | null = null;
+let cachedRegular: Buffer | null = null;
+let cachedBold: Buffer | null = null;
 
 const getLogoSvg = () => {
   if (cachedLogoSvg) return cachedLogoSvg;
@@ -31,6 +36,21 @@ const getLogoSvg = () => {
   return cachedLogoSvg;
 };
 
+const registerFonts = (doc: PDFDocument) => {
+  try {
+    if (!cachedRegular) {
+      cachedRegular = readFileSync(fontRegularPath);
+    }
+    if (!cachedBold) {
+      cachedBold = readFileSync(fontBoldPath);
+    }
+    doc.registerFont('Report-Regular', cachedRegular);
+    doc.registerFont('Report-Bold', cachedBold);
+  } catch (error) {
+    console.warn('No se pudieron registrar las fuentes personalizadas para el PDF de pedidos.', error);
+  }
+};
+
 const generatePedidoPdf = (pedido: Pedido) =>
   new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 48 });
@@ -39,6 +59,8 @@ const generatePedidoPdf = (pedido: Pedido) =>
     doc.on('data', (chunk) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
+
+    registerFonts(doc);
 
     const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
     const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente';
@@ -57,7 +79,7 @@ const generatePedidoPdf = (pedido: Pedido) =>
     );
 
     // Número de pedido grande arriba a la izquierda
-    doc.fillColor('#d97706').fontSize(28).font('Helvetica-Bold').text(displayCodigo, 48, 48);
+    doc.fillColor('#d97706').fontSize(28).font('Report-Bold').text(displayCodigo, 48, 48);
     doc.moveDown(0.5);
 
     // Logo centrado
@@ -71,22 +93,22 @@ const generatePedidoPdf = (pedido: Pedido) =>
     }
 
     doc.moveDown(1);
-    doc.font('Helvetica').fillColor('#6b4423').fontSize(12).text('Cliente: ', { continued: true });
+    doc.font('Report-Regular').fillColor('#6b4423').fontSize(12).text('Cliente: ', { continued: true });
     doc.fillColor('#4b5563').text(nombreCliente);
-    
+
     doc.fillColor('#6b4423').text('Retiro: ', { continued: true });
     doc.fillColor('#4b5563').text(`${fechaRetiro} · ${horaRetiro}`);
-    
+
     doc.fillColor('#d97706').text('Total: ', { continued: true });
     doc.fillColor('#4b5563').text(`${totalSandwiches} sandwiches`);
-    
+
     doc.fillColor('#6b4423').text('Emitido: ', { continued: true });
     doc.fillColor('#4b5563').text(new Date().toLocaleDateString('es-AR'));
 
     doc.moveDown(1.2);
-    doc.font('Helvetica-Bold').fontSize(13).fillColor('#ea580c').text('Cant.   Descripción');
+    doc.font('Report-Bold').fontSize(13).fillColor('#ea580c').text('Cant.   Descripción');
     doc.moveDown(0.3);
-    doc.font('Helvetica').fontSize(12).fillColor('#1f2937');
+    doc.font('Report-Regular').fontSize(12).fillColor('#1f2937');
 
     if (sandwiches.length > 0) {
       sandwiches.forEach((sandwich: any) => {
