@@ -3,6 +3,7 @@ import { assertSupabaseConfigured, generateMovimientosReport, normalizeDate } fr
 import { generateMovimientosPdf } from '@/lib/reportes/pdf';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
