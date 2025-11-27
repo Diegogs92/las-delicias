@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Download, RefreshCw, ShieldCheck, CalendarClock } from 'lucide-react';
+import { Download, ShieldCheck, CalendarClock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
 const todayISO = new Date().toISOString().split('T')[0];
@@ -15,7 +15,7 @@ export default function ReportesMovimientosPage() {
 
   const disabled = useMemo(() => !date || isWorking, [date, isWorking]);
 
-  const triggerDownload = async (forceRegenerate: boolean) => {
+  const triggerDownload = async () => {
     if (!date) return;
     setIsWorking(true);
     setError(null);
@@ -24,7 +24,7 @@ export default function ReportesMovimientosPage() {
     try {
       const params = new URLSearchParams({
         date,
-        preferStored: forceRegenerate ? 'false' : 'true',
+        preferStored: 'true',
         persist: 'true',
       });
 
@@ -44,7 +44,7 @@ export default function ReportesMovimientosPage() {
       link.remove();
       window.URL.revokeObjectURL(url);
 
-      setStatus(forceRegenerate ? 'Reporte regenerado y descargado.' : 'Reporte descargado.');
+      setStatus('Reporte descargado.');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error desconocido generando el CSV.';
       setError(message);
@@ -94,19 +94,11 @@ export default function ReportesMovimientosPage() {
           <div className="flex flex-wrap gap-2">
             <button
               disabled={disabled}
-              onClick={() => triggerDownload(false)}
+              onClick={() => triggerDownload()}
               className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:shadow-lg disabled:cursor-not-allowed disabled:bg-primary/50"
             >
               <Download className="w-4 h-4" />
               Descargar CSV diario
-            </button>
-            <button
-              disabled={disabled}
-              onClick={() => triggerDownload(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-primary/30 px-4 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-dark-border dark:text-white dark:hover:bg-white/10"
-            >
-              <RefreshCw className="w-4 h-4" />
-              Regenerar para la fecha
             </button>
           </div>
         </div>
