@@ -18,16 +18,21 @@ const fontBoldPath = path.join(process.cwd(), 'public', 'OpenSans-SemiBold.ttf')
 let cachedRegular: Buffer | null = null;
 let cachedBold: Buffer | null = null;
 
+const ensureFontBuffers = () => {
+  if (!cachedRegular) {
+    cachedRegular = readFileSync(fontRegularPath);
+  }
+  if (!cachedBold) {
+    cachedBold = readFileSync(fontBoldPath);
+  }
+  return { regular: cachedRegular, bold: cachedBold };
+};
+
 const registerFonts = (doc: PdfDoc) => {
   try {
-    if (!cachedRegular) {
-      cachedRegular = readFileSync(fontRegularPath);
-    }
-    if (!cachedBold) {
-      cachedBold = readFileSync(fontBoldPath);
-    }
-    doc.registerFont('Report-Regular', cachedRegular);
-    doc.registerFont('Report-Bold', cachedBold);
+    const { regular, bold } = ensureFontBuffers();
+    doc.registerFont('Report-Regular', regular);
+    doc.registerFont('Report-Bold', bold);
   } catch (error) {
     // If fonts cannot be registered, fallback to defaults to avoid crashing.
     console.warn('No se pudieron registrar las fuentes personalizadas para el PDF.', error);
@@ -170,7 +175,8 @@ const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; row
 
 export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
   new Promise<Buffer>((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 32, layout: 'portrait' });
+    const { regular } = ensureFontBuffers();
+    const doc = new PDFDocument({ size: 'A4', margin: 32, layout: 'portrait', font: regular });
     const chunks: Buffer[] = [];
 
     doc.on('data', (chunk) => chunks.push(chunk));
