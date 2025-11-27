@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit';
 import type { Movimiento } from './movimientos';
 
 type BarItem = { label: string; value: number };
+type PdfDoc = InstanceType<typeof PDFDocument>;
 
 const colors = {
   ink: '#0f172a',
@@ -46,7 +47,7 @@ const summarize = (rows: Movimiento[]) => {
 };
 
 const drawSummaryCard = (
-  doc: PDFDocument,
+  doc: PdfDoc,
   opts: { x: number; y: number; title: string; value: string; caption?: string; width?: number }
 ) => {
   const { x, y, title, value, caption, width = 240 } = opts;
@@ -64,7 +65,7 @@ const drawSummaryCard = (
 };
 
 const drawBarChart = (
-  doc: PDFDocument,
+  doc: PdfDoc,
   opts: { x: number; y: number; width: number; height: number; title: string; data: BarItem[] }
 ) => {
   const { x, y, width, height, title, data } = opts;
@@ -95,7 +96,7 @@ const drawBarChart = (
   doc.restore();
 };
 
-const drawTable = (doc: PDFDocument, opts: { x: number; y: number; width: number; rows: Movimiento[] }) => {
+const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; rows: Movimiento[] }) => {
   const { x, y, width, rows } = opts;
   const headers = ['Tipo', 'Pedido', 'Cliente', 'Monto', 'Medio', 'Estado'];
   const colWidths = [50, 70, 160, 70, 90, 70];
