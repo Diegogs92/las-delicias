@@ -1,5 +1,4 @@
 import PDFDocument from 'pdfkit';
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Movimiento } from './movimientos';
 
@@ -15,24 +14,11 @@ const colors = {
 
 const fontRegularPath = path.join(process.cwd(), 'public', 'OpenSans-Regular.ttf');
 const fontBoldPath = path.join(process.cwd(), 'public', 'OpenSans-SemiBold.ttf');
-let cachedRegular: Buffer | null = null;
-let cachedBold: Buffer | null = null;
-
-const ensureFontBuffers = () => {
-  if (!cachedRegular) {
-    cachedRegular = readFileSync(fontRegularPath);
-  }
-  if (!cachedBold) {
-    cachedBold = readFileSync(fontBoldPath);
-  }
-  return { regular: cachedRegular, bold: cachedBold };
-};
 
 const registerFonts = (doc: PdfDoc) => {
   try {
-    const { regular, bold } = ensureFontBuffers();
-    doc.registerFont('Report-Regular', regular);
-    doc.registerFont('Report-Bold', bold);
+    doc.registerFont('Report-Regular', fontRegularPath);
+    doc.registerFont('Report-Bold', fontBoldPath);
   } catch (error) {
     // If fonts cannot be registered, fallback to defaults to avoid crashing.
     console.warn('No se pudieron registrar las fuentes personalizadas para el PDF.', error);
@@ -175,8 +161,7 @@ const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; row
 
 export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
   new Promise<Buffer>((resolve, reject) => {
-    ensureFontBuffers();
-    const doc = new PDFDocument({ size: 'A4', margin: 32, layout: 'portrait', font: fontRegularPath });
+    const doc = new PDFDocument({ size: 'A4', margin: 32, layout: 'portrait' });
     const chunks: Buffer[] = [];
 
     doc.on('data', (chunk) => chunks.push(chunk));
@@ -184,6 +169,7 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
     doc.on('error', reject);
 
     registerFonts(doc);
+    doc.font('Report-Regular');
 
     const { totalIngresos, totalSena, totalSaldo, pedidosUnicos, medios, tipos } = summarize(rows);
 
