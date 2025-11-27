@@ -1,4 +1,6 @@
 import PDFDocument from 'pdfkit';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { Movimiento } from './movimientos';
 
 type BarItem = { label: string; value: number };
@@ -11,13 +13,21 @@ const colors = {
   grid: '#e5e7eb',
 };
 
-const fontRegularPath = `${process.cwd()}/public/OpenSans-Regular.ttf`;
-const fontBoldPath = `${process.cwd()}/public/OpenSans-SemiBold.ttf`;
+const fontRegularPath = path.join(process.cwd(), 'public', 'OpenSans-Regular.ttf');
+const fontBoldPath = path.join(process.cwd(), 'public', 'OpenSans-SemiBold.ttf');
+let cachedRegular: Buffer | null = null;
+let cachedBold: Buffer | null = null;
 
 const registerFonts = (doc: PdfDoc) => {
   try {
-    doc.registerFont('Report-Regular', fontRegularPath);
-    doc.registerFont('Report-Bold', fontBoldPath);
+    if (!cachedRegular) {
+      cachedRegular = readFileSync(fontRegularPath);
+    }
+    if (!cachedBold) {
+      cachedBold = readFileSync(fontBoldPath);
+    }
+    doc.registerFont('Report-Regular', cachedRegular);
+    doc.registerFont('Report-Bold', cachedBold);
   } catch (error) {
     // If fonts cannot be registered, fallback to defaults to avoid crashing.
     console.warn('No se pudieron registrar las fuentes personalizadas para el PDF.', error);
