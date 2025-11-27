@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Download, ShieldCheck, CalendarClock } from 'lucide-react';
+import { Download, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
 const todayISO = new Date().toISOString().split('T')[0];
@@ -110,13 +110,8 @@ export default function ReportesMovimientosPage() {
           <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Reportes de movimientos</h1>
         </div>
         <p className="text-primary-dark/80 dark:text-dark-text-secondary">
-          Se genera un CSV diario con todos los movimientos de pagos (señas y saldos). El archivo queda guardado en el almacenamiento seguro y
-          puedes volver a descargarlo o regenerarlo si hay cambios. Además, ahora puedes bajar un PDF ejecutivo con resúmenes y gráficos rápidos.
+          Se genera un CSV diario con todos los movimientos. El archivo queda guardado en el almacenamiento seguro y puedes volver a descargarlo. Además, ahora puedes bajar un PDF ejecutivo con resúmenes y gráficos rápidos.
         </p>
-        <div className="mt-4 flex items-center gap-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-          <CalendarClock className="w-4 h-4" />
-          <span>El cron diario ejecuta la generación automática a primera hora.</span>
-        </div>
       </div>
 
       <div className="card space-y-4">

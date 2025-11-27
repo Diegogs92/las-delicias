@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import path from 'node:path';
 import type { Movimiento } from './movimientos';
 
 type BarItem = { label: string; value: number };
@@ -9,6 +10,21 @@ const colors = {
   accent: '#d97706',
   muted: '#4b5563',
   grid: '#e5e7eb',
+};
+
+const helveticaPath = path.join(process.cwd(), 'public', 'Helvetica.afm');
+const helveticaBoldPath = path.join(process.cwd(), 'public', 'Helvetica-Bold.afm');
+const helveticaObliquePath = path.join(process.cwd(), 'public', 'Helvetica-Oblique.afm');
+
+const registerFonts = (doc: PdfDoc) => {
+  try {
+    doc.registerFont('Helvetica', helveticaPath);
+    doc.registerFont('Helvetica-Bold', helveticaBoldPath);
+    doc.registerFont('Helvetica-Oblique', helveticaObliquePath);
+  } catch (error) {
+    // If fonts cannot be registered, fallback to defaults to avoid crashing.
+    console.warn('No se pudieron registrar las fuentes personalizadas para el PDF.', error);
+  }
 };
 
 const formatCurrency = (value: number) =>
@@ -149,6 +165,8 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
     doc.on('data', (chunk) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
+
+    registerFonts(doc);
 
     const { totalIngresos, totalSena, totalSaldo, pedidosUnicos, medios, tipos } = summarize(rows);
 
