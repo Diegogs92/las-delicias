@@ -2,19 +2,8 @@ import type { Pedido, Sandwich } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('es-AR', {
-    style: 'currency',
-    currency: 'ARS',
-    minimumFractionDigits: 2,
-  }).format(amount);
-};
-
 const describeSandwichForDisplay = (sandwich: Sandwich) => {
   const cantidad = Number(sandwich.cantidad ?? 0);
-  const precioUnitario = Number(sandwich.precio_unitario ?? 0);
-  const subtotal = cantidad * precioUnitario;
-
   const descriptorParts = [
     sandwich.variedad ?? 'Sandwich',
     sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' ? `Pan: ${sandwich.tipo_pan}` : '',
@@ -25,11 +14,7 @@ const describeSandwichForDisplay = (sandwich: Sandwich) => {
   }
 
   const descripcion = descriptorParts.join(' - ');
-  const precioInfo = precioUnitario > 0
-    ? ` | ${formatCurrency(precioUnitario)} c/u = ${formatCurrency(subtotal)}`
-    : '';
-
-  return `${cantidad} x ${descripcion}${precioInfo}`.trim();
+  return `${cantidad} x ${descripcion}`.trim();
 };
 
 const MAX_VARIEDADES = 18;
@@ -193,21 +178,15 @@ const wrapHtml = (bodyContent: string) => `
 
       .variedades-table td {
         border-top: 1px solid var(--border);
-        padding: 8px 0;
-        font-size: 11px;
+        padding: 6px 0;
+        font-size: 12px;
         font-weight: 600;
         color: var(--primary-dark);
-        letter-spacing: 0.02em;
-        line-height: 1.4;
+        letter-spacing: 0.04em;
       }
 
       .variedades-table tr:first-child td {
         border-top: 1px solid var(--border);
-      }
-
-      .variedades-table td strong {
-        font-weight: 700;
-        color: var(--accent-warm);
       }
 
       @media print {
@@ -239,10 +218,6 @@ const buildPedidoSection = (pedido: Pedido) => {
   const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente desconocido';
   const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`);
   const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
-
-  // Debug: Log para verificar datos
-  console.log('Pedido:', codigoPedido, 'Sandwiches:', sandwiches);
-
   const totalSandwiches = sandwiches.reduce((acc, item) => acc + Number(item.cantidad ?? 0), 0);
 
   const fechaRetiro = pedido.fecha_retiro

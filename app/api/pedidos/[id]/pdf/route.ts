@@ -108,13 +108,15 @@ const generatePedidoPdf = (pedido: Pedido) =>
     doc.fillColor('#4b5563').text(new Date().toLocaleDateString('es-AR'));
 
     doc.moveDown(1.2);
-    doc.font('Report-Bold').fontSize(13).fillColor('#ea580c').text('Cant.   Descripción');
-    doc.moveDown(0.3);
-    doc.font('Report-Regular').fontSize(12).fillColor('#1f2937');
+    doc.font('Report-Bold').fontSize(13).fillColor('#ea580c').text('Detalle de sandwiches');
+    doc.moveDown(0.5);
 
     if (sandwiches.length > 0) {
       sandwiches.forEach((sandwich: any) => {
         const cantidad = Number(sandwich.cantidad ?? 0);
+        const precioUnitario = Number(sandwich.precio_unitario ?? 0);
+        const subtotal = cantidad * precioUnitario;
+
         const descripcion = [
           sandwich.variedad ?? 'Sandwich',
           sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' ? `(Pan: ${sandwich.tipo_pan})` : '',
@@ -122,10 +124,30 @@ const generatePedidoPdf = (pedido: Pedido) =>
           .filter(Boolean)
           .join(' ');
 
-        doc.text(`${cantidad}   ${descripcion}`);
+        // Línea principal: cantidad y descripción
+        doc.font('Report-Regular').fontSize(11).fillColor('#1f2937');
+        doc.text(`${cantidad} × ${descripcion}`, { continued: false });
+
+        // Línea de precio si existe
+        if (precioUnitario > 0) {
+          const formatCurrency = (value: number) =>
+            new Intl.NumberFormat('es-AR', {
+              style: 'currency',
+              currency: 'ARS',
+              minimumFractionDigits: 2,
+            }).format(value);
+
+          doc.font('Report-Regular').fontSize(10).fillColor('#6b7280');
+          doc.text(`   ${formatCurrency(precioUnitario)} c/u = ${formatCurrency(subtotal)}`, {
+            continued: false,
+          });
+        }
+
+        doc.moveDown(0.3);
       });
     } else {
-      doc.text(`0   Sin variedades registradas`);
+      doc.font('Report-Regular').fontSize(12).fillColor('#1f2937');
+      doc.text(`Sin variedades registradas`);
     }
 
     doc.end();
