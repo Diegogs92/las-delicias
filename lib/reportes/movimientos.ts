@@ -23,6 +23,12 @@ export interface Movimiento {
   creadoEn: string;
   registradoPor: string;
   entregadoPor: string;
+  sandwiches?: Array<{
+    variedad: string;
+    cantidad: number;
+    precio_unitario: number;
+    tipo_pan: string | null;
+  }>;
 }
 
 type SupabaseAdmin = ReturnType<typeof createClient<Database>>;
@@ -85,6 +91,12 @@ export const fetchMovimientos = async (date: string) => {
         empleado_entrega_pedido:empleados!empleado_entrega_pedido_id (
           nombre,
           usuario
+        ),
+        sandwiches (
+          variedad,
+          cantidad,
+          precio_unitario,
+          tipo_pan
         )
       `
     )
@@ -114,6 +126,15 @@ export const fetchMovimientos = async (date: string) => {
     const registradoPor = tomaData?.usuario || tomaData?.nombre || 'No asignado';
     const entregadoPor = entregaData?.usuario || entregaData?.nombre || 'No asignado';
 
+    const sandwiches = Array.isArray(pedido.sandwiches)
+      ? pedido.sandwiches.map((s: any) => ({
+          variedad: s.variedad || 'Sandwich',
+          cantidad: Number(s.cantidad ?? 0),
+          precio_unitario: Number(s.precio_unitario ?? 0),
+          tipo_pan: s.tipo_pan,
+        }))
+      : [];
+
     if (pedido.fecha_pago_sena === date && sena > 0) {
       rows.push({
         fecha: pedido.fecha_pago_sena,
@@ -133,6 +154,7 @@ export const fetchMovimientos = async (date: string) => {
         creadoEn: pedido.created_at,
         registradoPor,
         entregadoPor,
+        sandwiches,
       });
     }
 
@@ -155,6 +177,7 @@ export const fetchMovimientos = async (date: string) => {
         creadoEn: pedido.created_at,
         registradoPor,
         entregadoPor,
+        sandwiches,
       });
     }
   });

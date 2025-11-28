@@ -147,6 +147,64 @@ const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; row
   doc.restore();
 };
 
+const drawPedidosDetalle = (doc: PdfDoc, opts: { x: number; y: number; rows: Movimiento[] }) => {
+  const { x, y, rows } = opts;
+
+  // Agrupar movimientos por pedido (mismo código)
+  const pedidosMap = new Map<string, Movimiento>();
+  rows.forEach((row) => {
+    if (!pedidosMap.has(row.pedido) && row.sandwiches && row.sandwiches.length > 0) {
+      pedidosMap.set(row.pedido, row);
+    }
+  });
+
+  const pedidosUnicos = Array.from(pedidosMap.values());
+
+  if (pedidosUnicos.length === 0) {
+    return;
+  }
+
+  doc.save();
+  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Detalle de pedidos', x, y);
+  doc.moveDown(0.5);
+
+  pedidosUnicos.forEach((pedido) => {
+    doc.fillColor(colors.accent).font('Helvetica-Bold').fontSize(10).text(pedido.pedido, { continued: true });
+    doc.fillColor(colors.muted).font('Helvetica').fontSize(9).text(` - ${pedido.cliente}`);
+    doc.moveDown(0.2);
+
+    if (pedido.sandwiches && pedido.sandwiches.length > 0) {
+      pedido.sandwiches.forEach((sandwich) => {
+        const descripcion = [
+          sandwich.variedad,
+          sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' ? `(${sandwich.tipo_pan})` : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+
+        const precioUnitario = Number(sandwich.precio_unitario ?? 0);
+        const subtotal = sandwich.cantidad * precioUnitario;
+
+        doc.fillColor(colors.ink).font('Helvetica').fontSize(9);
+        doc.text(`  ${sandwich.cantidad} × ${descripcion}`, { continued: false });
+
+        if (precioUnitario > 0) {
+          doc.fillColor(colors.muted).fontSize(8);
+          doc.text(`     ${formatCurrency(precioUnitario)} c/u = ${formatCurrency(subtotal)}`, {
+            continued: false,
+          });
+        }
+      });
+    } else {
+      doc.fillColor(colors.muted).font('Helvetica').fontSize(8).text('  Sin detalle de sandwiches');
+    }
+
+    doc.moveDown(0.5);
+  });
+
+  doc.restore();
+};
+
 export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
   new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 32, layout: 'portrait' });
@@ -222,6 +280,9 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
 
     doc.moveDown(11);
     drawTable(doc, { x: summaryX, y: doc.y, width: 560, rows });
+
+    doc.moveDown(2);
+    drawPedidosDetalle(doc, { x: summaryX, y: doc.y, rows });
 
     doc.end();
   });
