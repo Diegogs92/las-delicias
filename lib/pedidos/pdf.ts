@@ -239,6 +239,10 @@ const buildPedidoSection = (pedido: Pedido) => {
   const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente desconocido';
   const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`);
   const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
+
+  // Debug: Log para verificar datos
+  console.log('Pedido:', codigoPedido, 'Sandwiches:', sandwiches);
+
   const totalSandwiches = sandwiches.reduce((acc, item) => acc + Number(item.cantidad ?? 0), 0);
 
   const fechaRetiro = pedido.fecha_retiro
