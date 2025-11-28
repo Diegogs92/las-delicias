@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Download, ShieldCheck } from 'lucide-react';
+import { FileText, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
 const todayISO = new Date().toISOString().split('T')[0];
@@ -9,59 +9,17 @@ const todayISO = new Date().toISOString().split('T')[0];
 export default function ReportesMovimientosPage() {
   const { isAdmin } = useAuth();
   const [date, setDate] = useState(todayISO);
-  const [isWorkingCsv, setIsWorkingCsv] = useState(false);
-  const [csvStatus, setCsvStatus] = useState<string | null>(null);
-  const [csvError, setCsvError] = useState<string | null>(null);
-  const [isWorkingPdf, setIsWorkingPdf] = useState(false);
-  const [pdfStatus, setPdfStatus] = useState<string | null>(null);
-  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [isWorking, setIsWorking] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const csvDisabled = useMemo(() => !date || isWorkingCsv, [date, isWorkingCsv]);
-  const pdfDisabled = useMemo(() => !date || isWorkingPdf, [date, isWorkingPdf]);
-
-  const triggerDownload = async () => {
-    if (!date) return;
-    setIsWorkingCsv(true);
-    setCsvError(null);
-    setCsvStatus(null);
-
-    try {
-      const params = new URLSearchParams({
-        date,
-        preferStored: 'true',
-        persist: 'true',
-      });
-
-      const response = await fetch(`/api/reportes/movimientos?${params.toString()}`);
-      if (!response.ok) {
-        const details = await response.text();
-        throw new Error(details || 'No se pudo descargar el CSV.');
-      }
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `movimientos-${date}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-
-      setCsvStatus('CSV descargado.');
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error desconocido generando el CSV.';
-      setCsvError(message);
-    } finally {
-      setIsWorkingCsv(false);
-    }
-  };
+  const disabled = useMemo(() => !date || isWorking, [date, isWorking]);
 
   const triggerPdfDownload = async () => {
     if (!date) return;
-    setIsWorkingPdf(true);
-    setPdfError(null);
-    setPdfStatus(null);
+    setIsWorking(true);
+    setError(null);
+    setStatus(null);
 
     try {
       const params = new URLSearchParams({
@@ -72,7 +30,7 @@ export default function ReportesMovimientosPage() {
       const response = await fetch(`/api/reportes/movimientos/pdf?${params.toString()}`);
       if (!response.ok) {
         const details = await response.text();
-        throw new Error(details || 'No se pudo descargar el PDF.');
+        throw new Error(details || 'No se pudo descargar el reporte.');
       }
 
       const blob = await response.blob();
@@ -85,12 +43,12 @@ export default function ReportesMovimientosPage() {
       link.remove();
       window.URL.revokeObjectURL(url);
 
-      setPdfStatus('PDF descargado.');
+      setStatus('✓ Reporte descargado exitosamente');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error desconocido generando el PDF.';
-      setPdfError(message);
+      const message = err instanceof Error ? err.message : 'Error al generar el reporte.';
+      setError(message);
     } finally {
-      setIsWorkingPdf(false);
+      setIsWorking(false);
     }
   };
 
@@ -107,70 +65,45 @@ export default function ReportesMovimientosPage() {
       <div className="card mb-8 bg-gradient-to-r from-primary-light to-primary-medium/60 dark:from-dark-card dark:to-dark-hover">
         <div className="flex items-center gap-3 mb-3">
           <ShieldCheck className="w-7 h-7 text-primary dark:text-dark-accent" />
-          <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Reportes de movimientos</h1>
+          <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Reportes diarios</h1>
         </div>
         <p className="text-primary-dark/80 dark:text-dark-text-secondary">
-          Se genera un CSV diario con todos los movimientos. El archivo queda guardado en el almacenamiento seguro y puedes volver a descargarlo. Además, ahora puedes bajar un PDF ejecutivo con resúmenes y gráficos rápidos.
+          Genera un reporte PDF con resúmenes de ingresos, medios de pago y detalle de movimientos del día seleccionado.
         </p>
       </div>
 
-      <div className="card space-y-4">
-        <div className="flex flex-wrap items-end gap-4">
+      <div className="card space-y-6">
+        <div className="space-y-4">
           <label className="flex flex-col">
-            <span className="text-sm font-semibold text-primary-dark dark:text-white mb-1">Fecha del movimiento</span>
+            <span className="text-sm font-semibold text-primary-dark dark:text-white mb-2">Selecciona la fecha</span>
             <input
               type="date"
               value={date}
               max={todayISO}
               onChange={(e) => setDate(e.target.value)}
-              className="rounded-xl border border-primary/20 bg-white px-3 py-2 text-primary-dark shadow-inner focus:border-primary focus:outline-none dark:border-dark-border dark:bg-dark-bg dark:text-white"
+              className="rounded-xl border border-primary/20 bg-white px-4 py-3 text-primary-dark shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none dark:border-dark-border dark:bg-dark-bg dark:text-white transition-all"
             />
           </label>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              disabled={csvDisabled}
-              onClick={() => triggerDownload()}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:shadow-lg disabled:cursor-not-allowed disabled:bg-primary/50"
-            >
-              <Download className="w-4 h-4" />
-              Descargar CSV diario
-            </button>
-            <button
-              disabled={pdfDisabled}
-              onClick={() => triggerPdfDownload()}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary-dark px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:shadow-lg disabled:cursor-not-allowed disabled:bg-primary-dark/50"
-            >
-              <Download className="w-4 h-4" />
-              Descargar PDF con resumen
-            </button>
-          </div>
+          <button
+            disabled={disabled}
+            onClick={() => triggerPdfDownload()}
+            className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-white shadow-lg transition-all hover:bg-primary-dark hover:shadow-xl disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
+          >
+            <FileText className="w-5 h-5" />
+            {isWorking ? 'Generando reporte...' : 'Descargar reporte PDF'}
+          </button>
         </div>
 
-        {csvStatus && (
+        {status && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-900/30 dark:text-emerald-200">
-            {csvStatus}
+            {status}
           </div>
         )}
-        {csvError && (
+        {error && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-900/30 dark:text-rose-200">
-            {csvError}
+            {error}
           </div>
-        )}
-        {pdfStatus && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-900/30 dark:text-emerald-200">
-            {pdfStatus}
-          </div>
-        )}
-        {pdfError && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-900/30 dark:text-rose-200">
-            {pdfError}
-          </div>
-        )}
-        {(isWorkingCsv || isWorkingPdf) && (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            Generando y descargando {isWorkingPdf ? 'PDF' : 'CSV'}...
-          </p>
         )}
       </div>
     </div>

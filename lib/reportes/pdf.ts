@@ -16,6 +16,8 @@ const formatCurrency = (value: number) =>
 
 const formatNumber = (value: number) => new Intl.NumberFormat('es-AR').format(value);
 
+const formatTipo = (tipo: string) => tipo === 'Sena' ? 'Seña' : tipo;
+
 const summarize = (rows: Movimiento[]) => {
   const totalIngresos = rows.reduce((sum, row) => sum + Number(row.monto ?? 0), 0);
   const totalSena = rows.filter((row) => row.tipo === 'Sena').reduce((sum, row) => sum + Number(row.monto ?? 0), 0);
@@ -33,7 +35,7 @@ const summarize = (rows: Movimiento[]) => {
 
   const toSortedItems = (map: Map<string, number>): BarItem[] =>
     Array.from(map.entries())
-      .map(([label, value]) => ({ label, value }))
+      .map(([label, value]) => ({ label: formatTipo(label), value }))
       .sort((a, b) => b.value - a.value);
 
   return {
@@ -122,7 +124,7 @@ const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; row
   rows.slice(0, 20).forEach((row) => {
     cursorX = x;
     const values = [
-      row.tipo,
+      formatTipo(row.tipo),
       row.pedido,
       row.cliente,
       formatCurrency(Number(row.monto ?? 0)),
@@ -158,9 +160,13 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
 
     const { totalIngresos, totalSena, totalSaldo, pedidosUnicos, medios, tipos } = summarize(rows);
 
-  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(18).text('Reporte diario de movimientos', { align: 'left' });
-  doc.moveDown(0.4);
-  doc.font('Helvetica').fontSize(10).fillColor(colors.muted).text(`Generado para: ${date}`);
+    // Header con logo de texto
+    doc.save();
+    doc.fillColor(colors.accent).font('Helvetica-Bold').fontSize(24).text('Las Delicias', { align: 'left' });
+    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(18).text('Reporte diario de movimientos', { align: 'left' });
+    doc.moveDown(0.4);
+    doc.font('Helvetica').fontSize(10).fillColor(colors.muted).text(`Generado para: ${date}`);
+    doc.restore();
     doc.moveDown(1);
 
     const summaryY = doc.y;
@@ -191,7 +197,7 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
       y: summaryY + 88,
       title: 'Pedidos alcanzados',
       value: formatNumber(pedidosUnicos),
-      caption: 'U\u00danicos por c\u00f3digo',
+      caption: 'Únicos por código',
     });
 
     doc.moveDown(7);
