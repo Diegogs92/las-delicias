@@ -2,8 +2,19 @@ import type { Pedido, Sandwich } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    minimumFractionDigits: 2,
+  }).format(amount);
+};
+
 const describeSandwichForDisplay = (sandwich: Sandwich) => {
   const cantidad = Number(sandwich.cantidad ?? 0);
+  const precioUnitario = Number(sandwich.precio_unitario ?? 0);
+  const subtotal = cantidad * precioUnitario;
+
   const descriptorParts = [
     sandwich.variedad ?? 'Sandwich',
     sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' ? `Pan: ${sandwich.tipo_pan}` : '',
@@ -14,7 +25,11 @@ const describeSandwichForDisplay = (sandwich: Sandwich) => {
   }
 
   const descripcion = descriptorParts.join(' - ');
-  return `${cantidad} x ${descripcion}`.trim();
+  const precioInfo = precioUnitario > 0
+    ? ` | ${formatCurrency(precioUnitario)} c/u = ${formatCurrency(subtotal)}`
+    : '';
+
+  return `${cantidad} x ${descripcion}${precioInfo}`.trim();
 };
 
 const MAX_VARIEDADES = 18;
@@ -178,15 +193,21 @@ const wrapHtml = (bodyContent: string) => `
 
       .variedades-table td {
         border-top: 1px solid var(--border);
-        padding: 6px 0;
-        font-size: 12px;
+        padding: 8px 0;
+        font-size: 11px;
         font-weight: 600;
         color: var(--primary-dark);
-        letter-spacing: 0.04em;
+        letter-spacing: 0.02em;
+        line-height: 1.4;
       }
 
       .variedades-table tr:first-child td {
         border-top: 1px solid var(--border);
+      }
+
+      .variedades-table td strong {
+        font-weight: 700;
+        color: var(--accent-warm);
       }
 
       @media print {
