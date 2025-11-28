@@ -158,9 +158,9 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
 
     const { totalIngresos, totalSena, totalSaldo, pedidosUnicos, medios, tipos } = summarize(rows);
 
-  doc.fillColor(colors.ink).font('Report-Bold').fontSize(18).text('Reporte diario de movimientos', { align: 'left' });
+  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(18).text('Reporte diario de movimientos', { align: 'left' });
   doc.moveDown(0.4);
-  doc.font('Report-Regular').fontSize(10).fillColor(colors.muted).text(`Generado para: ${date}`);
+  doc.font('Helvetica').fontSize(10).fillColor(colors.muted).text(`Generado para: ${date}`);
     doc.moveDown(1);
 
     const summaryY = doc.y;
