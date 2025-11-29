@@ -949,9 +949,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       const montoSenaNormalizado = Number.isFinite(montoSena) ? Math.round(montoSena) : 0;
       const sena = Math.min(Math.max(montoSenaNormalizado, 0), total);
 
+      // En modo solo pago forzar marcado de saldo y completar valores faltantes
+      const saldoRestantePagadoFinal = paymentOnly ? true : saldoRestantePagado;
+      const fechaPagoSaldoFinal = paymentOnly ? fechaPagoSaldo || new Date().toISOString().slice(0, 10) : fechaPagoSaldo;
+      const medioPagoSaldoFinal = paymentOnly ? medioPagoSaldo || medioPagoSena || 'Transferencia' : medioPagoSaldo;
+
       // Determinar estado_pago y estado_pedido
-      let estadoPago: EstadoPago = saldoRestantePagado ? 'Pagado totalmente' : 'Señado';
+      let estadoPago: EstadoPago = saldoRestantePagadoFinal ? 'Pagado totalmente' : 'Señado';
       let estadoPedido: EstadoPedido = pedido?.estado_pedido ?? 'Pendiente de cocina';
+
 
       // Si es nuevo pedido, siempre empieza en 'Pendiente de cocina'
       if (!pedido) {
@@ -1007,9 +1013,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               medio_pago_sena: medioPagoSena,
               fecha_retiro: fechaRetiro,
               hora_retiro: horaRetiroNormalizada,
-              saldo_restante_pagado: saldoRestantePagado,
-              medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
-              fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
+              saldo_restante_pagado: saldoRestantePagadoFinal,
+              medio_pago_saldo: saldoRestantePagadoFinal ? medioPagoSaldoFinal : null,
+              fecha_pago_saldo: saldoRestantePagadoFinal ? fechaPagoSaldoFinal || null : null,
               estado_pago: estadoPago,
               estado_pedido: estadoPedido,
               observaciones: observaciones.trim() || null,
@@ -1049,9 +1055,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 medio_pago_sena: medioPagoSena,
                 fecha_retiro: fechaRetiro,
                 hora_retiro: horaRetiroNormalizada,
-                saldo_restante_pagado: saldoRestantePagado,
-                medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
-                fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
+                saldo_restante_pagado: saldoRestantePagadoFinal,
+                medio_pago_saldo: saldoRestantePagadoFinal ? medioPagoSaldoFinal : null,
+                fecha_pago_saldo: saldoRestantePagadoFinal ? fechaPagoSaldoFinal || null : null,
                 estado_pago: estadoPago,
                 estado_pedido: estadoPedido,
                 empleado_toma_pedido_id: employeeId,
