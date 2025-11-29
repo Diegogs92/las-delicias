@@ -994,37 +994,39 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       };
 
       if (pedido) {
-        // Para pedidos existentes, intentamos usar el mismo código o generar uno nuevo
-        const codigoAsignado = await ejecutarConCodigoUnico(
-          fechaRetiro,
-          async (codigoGenerado) => {
-            const { error: updateError } = await (supabase as any)
-              .from('pedidos')
-              .update({
-                cliente_id: clienteId,
-                codigo: codigoGenerado,
-                precio_total: total,
-                sena,
-                fecha_pago_sena: fechaPagoSena,
-                medio_pago_sena: medioPagoSena,
-                fecha_retiro: fechaRetiro,
-                hora_retiro: horaRetiroNormalizada,
-                saldo_restante_pagado: saldoRestantePagado,
-                medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
-                fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
-                estado_pago: estadoPago,
-                estado_pedido: estadoPedido,
-                observaciones: observaciones.trim() || null,
-              })
-              .eq('id', pedido.id);
+        // Para pedidos existentes, mantener el codigo actual y solo generar uno nuevo si falta
+        const updatePedidoConCodigo = async (codigoParaUsar: string) => {
+          const { error: updateError } = await (supabase as any)
+            .from('pedidos')
+            .update({
+              cliente_id: clienteId,
+              codigo: codigoParaUsar,
+              precio_total: total,
+              sena,
+              fecha_pago_sena: fechaPagoSena,
+              medio_pago_sena: medioPagoSena,
+              fecha_retiro: fechaRetiro,
+              hora_retiro: horaRetiroNormalizada,
+              saldo_restante_pagado: saldoRestantePagado,
+              medio_pago_saldo: saldoRestantePagado ? medioPagoSaldo : null,
+              fecha_pago_saldo: saldoRestantePagado ? fechaPagoSaldo || null : null,
+              estado_pago: estadoPago,
+              estado_pedido: estadoPedido,
+              observaciones: observaciones.trim() || null,
+            })
+            .eq('id', pedido.id);
 
-            if (updateError) throw updateError;
-            return codigoGenerado;
-          }
-        );
+          if (updateError) throw updateError;
+          return codigoParaUsar;
+        };
+
+        const codigoExistente = pedido.codigo?.trim();
+        const codigoAsignado =
+          codigoExistente && codigoExistente.length > 0
+            ? await updatePedidoConCodigo(codigoExistente)
+            : await ejecutarConCodigoUnico(fechaRetiro, updatePedidoConCodigo);
 
         codigoActual = codigoAsignado;
-
         const { error: deleteError } = await (supabase as any)
           .from('sandwiches')
           .delete()
