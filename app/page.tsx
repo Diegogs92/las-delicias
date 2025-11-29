@@ -171,15 +171,22 @@ export default function Home() {
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   {label}
                 </p>
-                <p className="text-3xl font-extrabold text-primary-dark dark:text-white">
-                  {capacidad.toLocaleString('es-AR')} <span className="text-base font-semibold">sandwiches</span>
-                </p>
-                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                  Usados: {ocupado.toLocaleString('es-AR')}
-                </p>
-                <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                  Disponible: {restante.toLocaleString('es-AR')}
-                </p>
+                <div className="mt-1 flex flex-col gap-1">
+                  <div className="flex items-baseline gap-2">
+                    <p className="text-4xl font-extrabold text-emerald-700 dark:text-emerald-300">
+                      {restante.toLocaleString('es-AR')}
+                    </p>
+                    <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                      disponibles
+                    </span>
+                  </div>
+                  <p className="text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                    Usados: {ocupado.toLocaleString('es-AR')}
+                  </p>
+                  <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                    Capacidad: {capacidad.toLocaleString('es-AR')} sandwiches
+                  </p>
+                </div>
                 <div className="mt-3 h-2 rounded-full bg-primary/10 dark:bg-dark-hover">
                   <div
                     className="h-2 rounded-full bg-primary dark:bg-dark-accent transition-all duration-500"
