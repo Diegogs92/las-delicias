@@ -13,6 +13,7 @@ import type { Cliente, MedioPago, Pedido, TipoPan, Database, Sandwich, EstadoPag
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { usePrecioVariedades } from '@/hooks/usePrecioVariedades';
+import { useCodigoUnico } from '@/hooks/useCodigoUnico';
 import {
   RETIRO_TURNOS,
   formatHoraRetiroDisplay,
@@ -20,6 +21,7 @@ import {
 } from '@/lib/pedidos/turnos';
 import { formatFechaCortaEs, getCapacidadPorFecha } from '@/lib/capacidad';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
+import { isCodigoDuplicateError } from '@/lib/pedidos/form-utils';
 
 registerLocale('es', es);
 
@@ -80,111 +82,11 @@ const FECHA_RETIRO_MINIMA_ABSOLUTA = FECHAS_RETIRO_ESPECIALES_2025[0];
 const FECHAS_RETIRO_ESPECIALES_SET = new Set<string>(FECHAS_RETIRO_ESPECIALES_2025);
 const MENSAJE_FECHA_NO_DISPONIBLE = 'La fecha seleccionada no está disponible para retiros.';
 
-const NAVIDAD_DATES = ['2025-12-23', '2025-12-24'] as const;
-const FIN_ANIO_DATES = ['2025-12-30', '2025-12-31'] as const;
-const NUEVO_ANIO_DESDE = '2026-01-01';
-const CODIGO_PAD_LENGTH = 6;
-const CODIGO_MAX_RETRIES = 5;
-
-type SupabaseErrorLike = {
-  message?: string;
-  details?: string;
-  hint?: string;
-};
-
-const buildErrorFingerprint = (error: unknown) => {
-  if (!error) return '';
-  if (typeof error === 'string') {
-    return error.toLowerCase();
-  }
-  if (typeof error === 'object') {
-    const { message, details, hint } = error as SupabaseErrorLike;
-    return [message, details, hint].filter(Boolean).join(' ').toLowerCase();
-  }
-  return '';
-};
-
-const isCodigoDuplicateError = (error: unknown) => {
-  const fingerprint = buildErrorFingerprint(error);
-  return fingerprint.includes('idx_pedidos_codigo') || fingerprint.includes('duplicate key value');
-};
-
-async function ejecutarConCodigoUnico<T>(
-  generarCodigo: (targetFecha?: string | null) => Promise<string>,
-  operation: (codigo: string) => Promise<T>,
-  options?: { initialCodigo?: string | null; fechaObjetivo?: string | null }
-): Promise<{ result: T; codigo: string }> {
-  let codigoActual = options?.initialCodigo ?? '';
-  let ultimoError: unknown = null;
-
-  for (let intento = 0; intento < CODIGO_MAX_RETRIES; intento++) {
-    if (!codigoActual) {
-      codigoActual = await generarCodigo(options?.fechaObjetivo || undefined);
-    }
-
-    try {
-      const resultado = await operation(codigoActual);
-      return { result: resultado, codigo: codigoActual };
-    } catch (error) {
-      ultimoError = error;
-      if (isCodigoDuplicateError(error)) {
-        console.warn('Código duplicado detectado. Reintentando generación...', {
-          intento: intento + 1,
-          codigoActual,
-        });
-        codigoActual = '';
-        continue;
-      }
-      throw error;
-    }
-  }
-
-  if (ultimoError) {
-    throw ultimoError;
-  }
-
-  throw new Error('No se pudo generar un código único para el pedido. Intentalo nuevamente.');
-}
-
-type CodigoScope =
-  | { type: 'navidad'; dates: readonly string[] }
-  | { type: 'fin'; dates: readonly string[] }
-  | { type: 'nuevoAno'; fromDate: string }
-  | { type: 'default'; excludeDates?: readonly string[] };
 
 const COMBO_OPTIONS: { value: ComboTipo; label: string }[] = [
   { value: 'Surtidos', label: 'Sándwiches surtidos' },
   { value: 'Surtidos sin verduras', label: 'Sándwiches sin verduras' },
 ];
-
-const parseCodigoNumber = (codigo?: string | null) => {
-  if (!codigo) return 0;
-  const digits = codigo.replace(/\D/g, '');
-  const numeric = Number(digits);
-  return Number.isFinite(numeric) ? numeric : 0;
-};
-
-const obtenerScopeCodigo = (fecha?: string | null): CodigoScope => {
-  if (!fecha) {
-    return { type: 'default' };
-  }
-
-  const fechaNavidad = fecha as typeof NAVIDAD_DATES[number];
-  if (NAVIDAD_DATES.includes(fechaNavidad)) {
-    return { type: 'navidad', dates: NAVIDAD_DATES };
-  }
-
-  const fechaFinAno = fecha as typeof FIN_ANIO_DATES[number];
-  if (FIN_ANIO_DATES.includes(fechaFinAno)) {
-    return { type: 'fin', dates: FIN_ANIO_DATES };
-  }
-
-  if (fecha >= NUEVO_ANIO_DESDE) {
-    return { type: 'nuevoAno', fromDate: NUEVO_ANIO_DESDE };
-  }
-
-  return { type: 'default', excludeDates: [...NAVIDAD_DATES, ...FIN_ANIO_DATES] };
-};
 
 const esFechaRetiroPermitida = (fecha?: string | null) => {
   if (!fecha) return false;
@@ -285,6 +187,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const { showToast, ToastContainer } = useToast();
   const { employeeId } = useAuth();
   const { getPrecio: getPrecioVariedadActual } = usePrecioVariedades();
+  const { ejecutarConCodigoUnico } = useCodigoUnico();
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [selectedClienteId, setSelectedClienteId] = useState('');
   const [showNewClienteForm, setShowNewClienteForm] = useState(false);
@@ -894,41 +797,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     };
   };
 
-  const generarCodigoPedido = useCallback(
-    async (targetFecha?: string): Promise<string> => {
-      const fechaObjetivo = targetFecha ?? fechaRetiro;
-      const scope = obtenerScopeCodigo(fechaObjetivo);
-      let query = (supabase as any)
-        .from('pedidos')
-        .select('codigo')
-        .order('codigo', { ascending: false })
-        .limit(100);
-
-      if (scope.type === 'navidad' || scope.type === 'fin') {
-        query = query.in('fecha_retiro', scope.dates);
-      } else if (scope.type === 'nuevoAno') {
-        query = query.gte('fecha_retiro', scope.fromDate);
-      } else if (scope.excludeDates) {
-        query = query.not('fecha_retiro', 'in', scope.excludeDates);
-      }
-
-      const { data, error } = await query;
-
-      if (error) {
-        console.error('Error generando código:', error);
-        throw error;
-      }
-
-      const filas = Array.isArray(data) ? (data as Array<{ codigo: string | null }>) : [];
-      const maxCodigo = filas.reduce(
-        (max, row) => Math.max(max, parseCodigoNumber(row.codigo)),
-        0
-      );
-      const siguienteNumero = maxCodigo + 1;
-      return String(siguienteNumero).padStart(CODIGO_PAD_LENGTH, '0');
-    },
-    [fechaRetiro]
-  );
 
   const validarFormulario = () => {
     const horaNormalizada = normalizeHoraRetiro(horaRetiro);
@@ -1126,8 +994,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       };
 
       if (pedido) {
-        const { codigo: codigoAsignado } = await ejecutarConCodigoUnico(
-          generarCodigoPedido,
+        // Para pedidos existentes, intentamos usar el mismo código o generar uno nuevo
+        const codigoAsignado = await ejecutarConCodigoUnico(
+          fechaRetiro,
           async (codigoGenerado) => {
             const { error: updateError } = await (supabase as any)
               .from('pedidos')
@@ -1150,9 +1019,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               .eq('id', pedido.id);
 
             if (updateError) throw updateError;
-            return true;
-          },
-          { initialCodigo: codigoActual, fechaObjetivo: fechaRetiro }
+            return codigoGenerado;
+          }
         );
 
         codigoActual = codigoAsignado;
@@ -1165,8 +1033,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         if (deleteError) throw deleteError;
         pedidoId = pedido.id;
       } else {
-        const { result: nuevoPedido, codigo: codigoAsignado } = await ejecutarConCodigoUnico(
-          generarCodigoPedido,
+        const nuevoPedido = await ejecutarConCodigoUnico(
+          fechaRetiro,
           async (codigoGenerado) => {
             const { data: inserted, error: insertError } = await (supabase as any)
               .from('pedidos')
@@ -1195,8 +1063,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             }
 
             return inserted as Pedido;
-          },
-          { initialCodigo: codigoActual, fechaObjetivo: fechaRetiro }
+          }
         );
 
         if (!nuevoPedido) {
@@ -1204,7 +1071,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         }
 
         pedidoId = nuevoPedido.id;
-        codigoActual = codigoAsignado || nuevoPedido.codigo || codigoAsignado;
+        codigoActual = nuevoPedido.codigo;
       }
 
       const payloadSandwiches = sandwiches.map((sandwich) => {
