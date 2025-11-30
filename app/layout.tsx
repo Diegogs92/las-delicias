@@ -5,6 +5,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import AuthGuard from "@/components/AuthGuard";
 import Footer from "@/components/Footer";
 import ListosFloatingCard from "@/components/ListosFloatingCard";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
   title: "Las Delicias - Gestión de Pedidos",
@@ -32,11 +33,12 @@ export default function RootLayout({
                   {children}
                 </main>
                 <Footer />
-              </div>
-              <ListosFloatingCard />
             </div>
-          </AuthGuard>
-        </AuthProvider>
+            <ListosFloatingCard />
+            <SpeedInsights />
+          </div>
+        </AuthGuard>
+      </AuthProvider>
       </body>
     </html>
   );

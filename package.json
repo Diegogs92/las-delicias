@@ -12,6 +12,7 @@
     "@supabase/supabase-js": "^2.39.3",
     "@types/bcryptjs": "^2.4.6",
     "@types/pdfkit": "^0.17.3",
+    "@vercel/speed-insights": "^1.2.0",
     "autoprefixer": "^10.4.21",
     "bcryptjs": "^3.0.2",
     "lucide-react": "^0.344.0",
