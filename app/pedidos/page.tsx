@@ -348,7 +348,13 @@ export default function PedidosPage() {
       );
 
       setPedidos(pedidosConDatos as Pedido[]);
-      setSelectedPedidos([]);
+      setSelectedPedidos((prev) =>
+        prev.filter((id) => {
+          const pedidoActualizado = pedidosConDatos.find((p: Pedido) => p.id === id);
+          if (!pedidoActualizado) return false;
+          return normalizeEstado(pedidoActualizado.estado_pedido) === 'pendiente de cocina';
+        })
+      );
     } catch (err) {
       console.error('Error fetching pedidos:', err);
       showToast('No pudimos cargar los pedidos.', 'error');
