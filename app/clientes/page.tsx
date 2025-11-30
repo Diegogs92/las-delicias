@@ -16,6 +16,8 @@ export default function ClientesPage() {
   const [pedidosCounts, setPedidosCounts] = useState<Record<string, number>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Cliente | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Cliente | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const { showToast, ToastContainer } = useToast();
   const { isAdmin } = useAuth();
 
@@ -147,18 +149,13 @@ export default function ClientesPage() {
     }
   };
 
-  const handleDelete = async (clienteId: string) => {
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
     if (!isAdmin) return;
 
-    const confirmDelete = window.confirm(
-      '¿Eliminar este cliente? También se eliminarán sus pedidos asociados.'
-    );
-    if (!confirmDelete) {
-      return;
-    }
-
+    setDeleting(true);
     try {
-      const { error } = await supabase.from('clientes').delete().eq('id', clienteId);
+      const { error } = await supabase.from('clientes').delete().eq('id', deleteTarget.id);
       if (error) throw error;
 
       showToast('Cliente eliminado correctamente', 'success');
@@ -166,6 +163,9 @@ export default function ClientesPage() {
     } catch (error) {
       console.error('Error deleting cliente:', error);
       showToast('Error al eliminar el cliente', 'error');
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
     }
   };
 
@@ -264,7 +264,7 @@ export default function ClientesPage() {
                   </div>
                   {isAdmin && (
                     <button
-                      onClick={() => handleDelete(cliente.id)}
+                      onClick={() => setDeleteTarget(cliente)}
                       className="mt-4 flex items-center justify-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -318,7 +318,7 @@ export default function ClientesPage() {
                   </div>
                   {isAdmin && (
                     <button
-                      onClick={() => handleDelete(cliente.id)}
+                      onClick={() => setDeleteTarget(cliente)}
                       className="mt-4 flex items-center justify-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -329,6 +329,54 @@ export default function ClientesPage() {
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 px-4 py-10">
+          <div className="card w-full max-w-lg animate-slide-in">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:text-dark-text-secondary">
+                  Confirmar eliminación
+                </p>
+                <h3 className="text-2xl font-bold text-primary-dark dark:text-white mt-1">
+                  Eliminar cliente
+                </h3>
+                <p className="text-primary-dark/80 dark:text-dark-text-secondary mt-2">
+                  ¿Eliminar a <span className="font-semibold">{deleteTarget.apellido_nombre}</span>? También se eliminarán sus pedidos asociados.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !deleting && setDeleteTarget(null)}
+                className="text-primary-dark dark:text-dark-text-secondary hover:text-primary"
+                aria-label="Cerrar confirmación"
+                disabled={deleting}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="btn-secondary"
+                disabled={deleting}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDelete()}
+                className="btn-primary bg-red-600 hover:bg-red-700 text-white border-red-700"
+                disabled={deleting}
+              >
+                {deleting ? 'Eliminando...' : 'Eliminar'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
