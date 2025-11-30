@@ -536,10 +536,20 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   }, []);
 
   useEffect(() => {
+    let isMounted = true;
+    const abortController = new AbortController();
+    let didTimeout = false;
+    const timeoutId = setTimeout(() => {
+      didTimeout = true;
+      abortController.abort();
+    }, 10000);
+
     const fetchTotalSandwiches = async () => {
       if (!limiteActivo || !fechaRetiro) {
+        if (!isMounted) return;
         setTotalSandwichesExistentes(0);
         setVerificandoLimite(false);
+        clearTimeout(timeoutId);
         return;
       }
 
@@ -550,7 +560,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           .from('pedidos')
           .select('id, fecha_retiro, sandwiches(cantidad, variedad)')
           .eq('fecha_retiro', fechaRetiro)
-          .neq('estado_pedido', 'Cancelado');
+          .neq('estado_pedido', 'Cancelado')
+          .abortSignal(abortController.signal);
 
         if (error) throw error;
 
@@ -577,16 +588,32 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           total = Math.max(0, total - totalPedidoRegistrado);
         }
 
+        if (!isMounted) return;
         setTotalSandwichesExistentes(total);
       } catch (err) {
+        if (!isMounted) return;
         console.error('Error fetching total sandwiches:', err);
+        const isAbortError = err instanceof DOMException && err.name === 'AbortError';
+        if (didTimeout) {
+          showToast('No pudimos verificar la capacidad. Revisá la conexión y volvé a intentar.', 'info');
+        } else if (!isAbortError) {
+          showToast('No pudimos verificar la capacidad. Podés continuar, pero revisá el límite.', 'info');
+        }
       } finally {
+        if (!isMounted) return;
+        clearTimeout(timeoutId);
         setVerificandoLimite(false);
       }
     };
 
     void fetchTotalSandwiches();
-  }, [limiteActivo, fechaRetiro, pedido]);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timeoutId);
+      abortController.abort();
+    };
+  }, [limiteActivo, fechaRetiro, pedido, showToast]);
 
   useEffect(() => {
     void cargarPedido();
