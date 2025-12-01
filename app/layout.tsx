@@ -8,12 +8,14 @@ import ListosFloatingCard from "@/components/ListosFloatingCard";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
-  title: "Las Delicias - Gestión de Pedidos",
-  description: "Sistema de gestión de pedidos de sandwiches",
+  title: "Las Delicias - Gestion de Pedidos",
+  description: "Sistema de gestion de pedidos de sandwiches",
   icons: {
-    icon: '/logo-las-delicias.svg',
-    apple: '/logo-las-delicias.svg',
+    icon: "/logo-las-delicias.svg",
+    apple: "/logo-las-delicias.svg",
+    shortcut: "/logo-las-delicias.svg",
   },
+  manifest: "/manifest.webmanifest",
 };
 
 export default function RootLayout({
@@ -33,12 +35,12 @@ export default function RootLayout({
                   {children}
                 </main>
                 <Footer />
+              </div>
+              <ListosFloatingCard />
+              <SpeedInsights />
             </div>
-            <ListosFloatingCard />
-            <SpeedInsights />
-          </div>
-        </AuthGuard>
-      </AuthProvider>
+          </AuthGuard>
+        </AuthProvider>
       </body>
     </html>
   );
