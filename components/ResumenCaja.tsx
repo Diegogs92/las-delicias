@@ -100,8 +100,31 @@ export default function ResumenCaja() {
 
   if (loading) {
     return (
-      <div className="card mb-8">
-        <p className="text-primary-dark dark:text-dark-text-secondary">Cargando resumen de caja...</p>
+      <div className="card mb-8 bg-gradient-to-r from-green-50 to-emerald-100 dark:from-green-900/20 dark:to-emerald-800/20">
+        <div className="flex items-center mb-4">
+          <DollarSign className="w-8 h-8 text-green-600 dark:text-green-400 mr-3" />
+          <div className="space-y-2">
+            <div className="h-4 w-48 rounded bg-green-200/60 dark:bg-emerald-800/40 animate-pulse" />
+            <div className="h-3 w-32 rounded bg-green-200/60 dark:bg-emerald-800/40 animate-pulse" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+          {[...Array(5)].map((_, index) => (
+            <div
+              key={index}
+              className="rounded-lg border bg-white p-4 text-center shadow-inner dark:border-dark-border dark:bg-dark-bg"
+            >
+              <div className="mx-auto mb-2 h-5 w-5 rounded-full bg-gray-200 animate-pulse dark:bg-gray-700" />
+              <div className="mb-2 h-3 rounded bg-gray-200 animate-pulse dark:bg-gray-700" />
+              <div className="mx-auto h-5 w-20 rounded bg-gray-300 animate-pulse dark:bg-gray-600" />
+            </div>
+          ))}
+          <div className="rounded-lg border-2 border-green-700 bg-gradient-to-br from-green-600 to-emerald-600 p-4 text-center">
+            <div className="mb-2 h-3 rounded bg-white/50 animate-pulse" />
+            <div className="mx-auto h-6 w-24 rounded bg-white/80 animate-pulse" />
+          </div>
+        </div>
       </div>
     );
   }
