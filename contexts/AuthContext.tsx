@@ -49,6 +49,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         const stored = JSON.parse(raw) as AuthSession;
         if (stored?.role === 'admin' || stored?.role === 'user' || stored?.role === 'developer') {
+          if (stored.username === 'dgarcias') {
+            stored.role = 'developer';
+          }
           setSession(stored);
         }
       }
@@ -103,12 +106,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return false;
         }
 
-        const derivedRole: UserRole =
+        let derivedRole: UserRole =
           empleado.rol === 'admin'
             ? 'admin'
             : empleado.rol === 'developer'
             ? 'developer'
             : 'user';
+
+        // For now, force the special user "dgarcias" to have developer privileges
+        if (empleado.usuario === 'dgarcias') {
+          derivedRole = 'developer';
+        }
 
         const employeeSession: AuthSession = {
           role: derivedRole,
@@ -133,7 +141,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [persistSession]);
 
   const contextValue = useMemo<AuthContextType>(() => {
-    const role = session?.role ?? null;
+    const rawRole = session?.role ?? null;
+    const role = session?.username === 'dgarcias' ? 'developer' : rawRole;
     return {
       isAuthenticated: Boolean(session),
       role,
