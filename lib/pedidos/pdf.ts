@@ -187,7 +187,7 @@ const wrapHtml = (bodyContent: string) => `
       .variedades-table td {
         border-top: 1px solid var(--border);
         padding: 6px 0;
-        font-size: 13px;
+        font-size: 19px;
         font-weight: 600;
         color: var(--primary-dark);
         letter-spacing: 0.04em;
