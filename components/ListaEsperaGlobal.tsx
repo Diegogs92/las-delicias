@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Timer, X, Clock, CheckCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
@@ -18,12 +19,18 @@ import {
 } from '@/lib/listaEsperaEvents';
 
 export default function ListaEsperaGlobal() {
+  const pathname = usePathname();
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [confirmingPedido, setConfirmingPedido] = useState<Pedido | null>(null);
   const [loading, setLoading] = useState(true);
   const { showToast, ToastContainer } = useToast();
   const { employeeId, userName } = useAuth();
+
+  // Ocultar la UI de lista de espera en la vista de cocina (incluye /cocina?vista=tablet)
+  if (pathname?.startsWith('/cocina')) {
+    return null;
+  }
 
   useLockBodyScroll(showModal || !!confirmingPedido);
 
