@@ -126,7 +126,7 @@ const wrapHtml = (bodyContent: string) => `
       }
 
       .pedido-number-value {
-        font-size: 48px;
+        font-size: 52px;
         font-weight: 800;
         color: var(--accent-warm);
         letter-spacing: 0.05em;
@@ -155,12 +155,16 @@ const wrapHtml = (bodyContent: string) => `
         vertical-align: top;
       }
 
+      .pedido-table tbody tr:first-child td {
+        border-top: none;
+      }
+
       .pedido-table tr:last-child td {
         border-bottom: 1px solid var(--muted-line);
       }
 
       .info-table td.label {
-        font-size: 9px;
+        font-size: 11px;
         font-weight: 600;
         letter-spacing: 0.28em;
         text-transform: uppercase;
@@ -169,17 +173,21 @@ const wrapHtml = (bodyContent: string) => `
       }
 
       .info-table td.value {
-        font-size: 12px;
+        font-size: 14px;
         font-weight: 700;
         text-transform: uppercase;
         color: var(--primary-dark);
         letter-spacing: 0.08em;
       }
 
+      .info-table tr:last-child td {
+        border-bottom: none;
+      }
+
       .variedades-table td {
         border-top: 1px solid var(--border);
         padding: 6px 0;
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 600;
         color: var(--primary-dark);
         letter-spacing: 0.04em;
