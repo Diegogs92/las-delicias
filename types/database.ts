@@ -41,7 +41,7 @@ export interface Empleado {
   nombre: string;
   usuario: string;
   password_hash: string;
-  rol: 'admin' | 'user';
+  rol: 'admin' | 'user' | 'developer';
   created_at: string;
   updated_at: string;
 }

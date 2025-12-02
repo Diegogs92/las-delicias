@@ -12,7 +12,7 @@ import { compare } from 'bcryptjs';
 import { supabase } from '@/lib/supabase';
 import type { Empleado } from '@/types/database';
 
-type UserRole = 'admin' | 'user';
+type UserRole = 'admin' | 'user' | 'developer';
 
 interface AuthSession {
   role: UserRole;
@@ -25,6 +25,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   role: UserRole | null;
   isAdmin: boolean;
+  isDeveloper: boolean;
   userName: string | null;
   username: string | null;
   employeeId: string | null;
@@ -47,7 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(AUTH_STORAGE_KEY);
       if (raw) {
         const stored = JSON.parse(raw) as AuthSession;
-        if (stored?.role === 'admin' || stored?.role === 'user') {
+        if (stored?.role === 'admin' || stored?.role === 'user' || stored?.role === 'developer') {
           setSession(stored);
         }
       }
@@ -102,7 +103,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return false;
         }
 
-        const derivedRole = empleado.rol === 'admin' ? 'admin' : 'user';
+        const derivedRole: UserRole =
+          empleado.rol === 'admin'
+            ? 'admin'
+            : empleado.rol === 'developer'
+            ? 'developer'
+            : 'user';
 
         const employeeSession: AuthSession = {
           role: derivedRole,
@@ -131,7 +137,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return {
       isAuthenticated: Boolean(session),
       role,
-      isAdmin: role === 'admin',
+      isAdmin: role === 'admin' || role === 'developer',
+      isDeveloper: role === 'developer',
       userName: session?.name ?? null,
       username: session?.username ?? null,
       employeeId: session?.employeeId ?? null,

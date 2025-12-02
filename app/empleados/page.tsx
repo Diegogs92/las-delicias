@@ -19,7 +19,13 @@ import {
   X,
 } from 'lucide-react';
 
-type EmployeeRole = 'admin' | 'user';
+type EmployeeRole = 'admin' | 'user' | 'developer';
+
+const ROLE_LABELS: Record<EmployeeRole, string> = {
+  admin: 'Administrador',
+  user: 'Empleado',
+  developer: 'Desarrollador',
+};
 
 interface EmpleadoStats {
   id: string;
@@ -38,17 +44,11 @@ interface EmpleadoFormState {
 }
 
 const EMPLOYEE_ROLE_OPTIONS: Array<{ value: EmployeeRole; label: string; description: string }> = [
-  {
-    value: 'user',
-    label: 'Usuario',
-    description: 'Puede gestionar pedidos y clientes.',
-  },
-  {
-    value: 'admin',
-    label: 'Administrador',
-    description: 'Acceso completo, incluye gestión de empleados.',
-  },
+  { value: 'user', label: 'Empleado', description: 'Puede gestionar pedidos y clientes.' },
+  { value: 'admin', label: 'Administrador', description: 'Acceso completo, incluye gestion de usuarios.' },
+  { value: 'developer', label: 'Desarrollador', description: 'Acceso total para mantenimiento y soporte.' },
 ];
+
 
 const EMPTY_EMPLOYEE: EmpleadoFormState = {
   nombre: '',
@@ -104,7 +104,7 @@ export default function EmpleadosPage() {
 
       if (error) {
         console.error('Error fetching empleados:', error);
-        showToast('No se pudieron cargar los empleados', 'error');
+        showToast('No se pudieron cargar los usuarios', 'error');
         return;
       }
 
@@ -135,10 +135,10 @@ export default function EmpleadosPage() {
     const trimmedName = newEmpleado.nombre.trim();
     const trimmedUser = newEmpleado.usuario.trim().toLowerCase();
     const trimmedPassword = newEmpleado.password.trim();
-    const selectedRole = newEmpleado.rol === 'admin' ? 'admin' : 'user';
+    const selectedRole: EmployeeRole = (newEmpleado.rol === 'admin' || newEmpleado.rol === 'developer') ? newEmpleado.rol : 'user';
 
     if (!trimmedName || !trimmedUser || !trimmedPassword) {
-      showToast('Completá todos los campos para crear un empleado', 'error');
+      showToast('Completa todos los campos para crear un usuario', 'error');
       return;
     }
 
@@ -155,12 +155,12 @@ export default function EmpleadosPage() {
 
       if (error) throw error;
 
-      showToast('Empleado creado correctamente', 'success');
+      showToast('Usuario creado correctamente', 'success');
       resetForms();
       await fetchEmpleados();
     } catch (error) {
       console.error('Error creating empleado:', error);
-      showToast('No se pudo crear el empleado. Verificá que el usuario no exista.', 'error');
+      showToast('No se pudo crear el usuario. Verificá que el nombre de usuario no exista.', 'error');
     }
   };
 
@@ -170,7 +170,7 @@ const startEdit = (empleado: Empleado) => {
     nombre: empleado.nombre,
     usuario: empleado.usuario,
     password: '',
-    rol: empleado.rol,
+    rol: (empleado.rol as EmployeeRole) ?? 'user',
   });
 };
 
@@ -186,7 +186,7 @@ const startEdit = (empleado: Empleado) => {
       return;
     }
 
-    const selectedRole: EmployeeRole = editForm.rol === 'admin' ? 'admin' : 'user';
+    const selectedRole: EmployeeRole = (editForm.rol === 'admin' || editForm.rol === 'developer') ? editForm.rol : 'user';
 
     const updatePayload: EmpleadoUpdate = {
       nombre: toTitleCase(trimmedName),
@@ -205,19 +205,17 @@ const startEdit = (empleado: Empleado) => {
 
       if (error) throw error;
 
-      showToast('Empleado actualizado correctamente', 'success');
+      showToast('Usuario actualizado correctamente', 'success');
       resetForms();
       await fetchEmpleados();
     } catch (error) {
       console.error('Error updating empleado:', error);
-      showToast('No se pudo actualizar el empleado. Probá con otro usuario.', 'error');
+      showToast('No se pudo actualizar el usuario. Probá con otro nombre de usuario.', 'error');
     }
   };
 
   const handleDeleteEmpleado = async (empleado: Empleado) => {
-    const confirmDelete = window.confirm(
-      `¿Eliminar a "${empleado.nombre}"? Esta acción no se puede deshacer.`
-    );
+    const confirmDelete = window.confirm(`Eliminar a "${empleado.nombre}"? Esta accion no se puede deshacer.`);
     if (!confirmDelete) {
       return;
     }
@@ -226,14 +224,14 @@ const startEdit = (empleado: Empleado) => {
       const { error } = await (supabase.from(EMPLEADOS_TABLE) as any).delete().eq('id', empleado.id);
       if (error) throw error;
 
-      showToast('Empleado eliminado', 'success');
+      showToast('Usuario eliminado', 'success');
       if (editingId === empleado.id) {
         resetForms();
       }
       await fetchEmpleados();
     } catch (error) {
       console.error('Error deleting empleado:', error);
-      showToast('No se pudo eliminar el empleado', 'error');
+      showToast('No se pudo eliminar el usuario', 'error');
     }
   };
 
@@ -298,7 +296,7 @@ const startEdit = (empleado: Empleado) => {
             Sección exclusiva para administradores
           </h1>
           <p className="text-primary-dark dark:text-dark-text-secondary">
-            No tenés permisos para acceder a la información de empleados.
+            No tenés permisos para acceder a la información de usuarios.
           </p>
         </div>
       </div>
@@ -311,9 +309,9 @@ const startEdit = (empleado: Empleado) => {
         <div className="flex items-center gap-3">
           <Briefcase className="w-10 h-10 text-primary dark:text-dark-accent" />
           <div>
-            <h1 className="text-4xl font-bold text-primary-dark dark:text-dark-text">Empleados</h1>
+            <h1 className="text-4xl font-bold text-primary-dark dark:text-dark-text">Usuarios</h1>
             <p className="text-primary-dark dark:text-dark-text-secondary">
-              Gestioná credenciales y seguí el rendimiento de tu equipo.
+              Gestioná credenciales y roles del equipo.
             </p>
           </div>
         </div>
@@ -323,11 +321,9 @@ const startEdit = (empleado: Empleado) => {
         <div className="flex items-center gap-3 mb-6">
           <ShieldCheck className="w-6 h-6 text-primary dark:text-dark-accent" />
           <div>
-            <h2 className="text-2xl font-bold text-primary-dark dark:text-dark-text">
-              Gestión de credenciales
-            </h2>
+            <h2 className="text-2xl font-bold text-primary-dark dark:text-dark-text">Gestión de credenciales</h2>
             <p className="text-sm text-primary-dark dark:text-dark-text-secondary">
-              Creá usuarios para tu equipo. Cada empleado tendrá acceso con permisos de usuario.
+              Creá usuarios para tu equipo. Cada usuario tendrá acceso con permisos asignados.
             </p>
           </div>
         </div>
@@ -339,7 +335,7 @@ const startEdit = (empleado: Empleado) => {
           >
             <h3 className="flex items-center gap-2 text-lg font-semibold text-primary-dark dark:text-dark-text">
               <Plus className="w-5 h-5" />
-              Nuevo empleado
+              Nuevo usuario
             </h3>
 
             <div>
@@ -395,18 +391,18 @@ const startEdit = (empleado: Empleado) => {
             </div>
             <button type="submit" className="btn-primary w-full flex items-center justify-center gap-2">
               <Save className="w-4 h-4" />
-              Crear empleado
+              Crear usuario
             </button>
           </form>
 
           <div className="lg:col-span-3 space-y-4">
             {loadingEmpleados ? (
               <div className="rounded-xl border border-dashed border-primary/40 p-6 text-center text-primary-dark dark:text-dark-text-secondary">
-                Cargando empleados...
+                Cargando usuarios...
               </div>
             ) : empleados.length === 0 ? (
               <div className="rounded-xl border border-dashed border-primary/40 p-6 text-center text-primary-dark dark:text-dark-text-secondary">
-                Todavía no hay empleados registrados.
+                Todavía no hay usuarios registrados.
               </div>
             ) : (
               <div className="space-y-4">
@@ -502,7 +498,10 @@ const startEdit = (empleado: Empleado) => {
                               Usuario: <span className="font-mono">{empleado.usuario}</span>
                             </p>
                             <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                              Rol: <span className="font-semibold">{empleado.rol === 'admin' ? 'Administrador' : 'Usuario'}</span>
+                              Rol:{' '}
+                              <span className="font-semibold">
+                                {ROLE_LABELS[empleado.rol as EmployeeRole] ?? 'Empleado'}
+                              </span>
                             </p>
                             <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary mt-1">
                               Alta: {new Date(empleado.created_at).toLocaleDateString('es-AR')}
@@ -547,12 +546,12 @@ const startEdit = (empleado: Empleado) => {
             <p className="text-primary-dark dark:text-dark-text-secondary">Cargando métricas...</p>
           ) : pedidos.length === 0 ? (
             <p className="text-primary-dark dark:text-dark-text-secondary">
-              Todavía no hay pedidos asociados a empleados.
+              Todavía no hay pedidos asociados a usuarios.
             </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
-                <p className="text-sm text-primary-dark dark:text-dark-text-secondary">Empleados activos</p>
+                <p className="text-sm text-primary-dark dark:text-dark-text-secondary">Usuarios activos</p>
                 <p className="text-3xl font-bold text-primary dark:text-dark-accent">{totalEmpleadosActivos}</p>
               </div>
               <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">

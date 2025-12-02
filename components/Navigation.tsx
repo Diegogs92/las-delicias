@@ -33,8 +33,9 @@ export default function Navigation() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isDark, toggleTheme } = useTheme();
-  const { isAdmin, role, logout, userName } = useAuth();
-  const roleLabel = role === 'admin' ? 'Administrador' : role === 'user' ? 'Empleado' : null;
+  const { isAdmin, isDeveloper, role, logout, userName } = useAuth();
+  const roleLabel =
+    role === 'admin' ? 'Administrador' : role === 'user' ? 'Empleado' : role === 'developer' ? 'Desarrollador' : null;
   const displayName = userName || roleLabel;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [counts, setCounts] = useState<{ espera: number | null; cocina: number | null }>({
@@ -137,9 +138,9 @@ export default function Navigation() {
     { href: '/pedidos-en-espera', label: 'Pedidos en espera', icon: Clock8 },
     { href: '/cocina', label: 'Cocina', icon: ChefHat },
     ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),
-    ...(isAdmin ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
+    ...(isDeveloper ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
     ...(isAdmin ? [{ href: '/reportes', label: 'Reportes', icon: Download }] : []),
-    ...(isAdmin ? [{ href: '/empleados', label: 'Empleados', icon: UserCheck }] : []),
+    ...(isAdmin ? [{ href: '/empleados', label: 'Usuarios', icon: UserCheck }] : []),
   ];
 
   const sessionLabel = displayName || roleLabel;

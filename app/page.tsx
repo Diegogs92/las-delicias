@@ -323,7 +323,7 @@ export default function Home() {
           <Link href="/empleados" className="card hover:shadow-xl hover:scale-105 transition-all duration-300 ease-in-out">
             <div className="flex flex-col items-center text-center">
               <UserCheck className="w-16 h-16 text-primary dark:text-dark-accent mb-4 transition-colors duration-300" />
-              <h2 className="text-2xl font-bold text-primary-dark dark:text-white mb-2">Empleados</h2>
+              <h2 className="text-2xl font-bold text-primary-dark dark:text-white mb-2">Usuarios</h2>
               <p className="text-primary-dark dark:text-dark-text-secondary">Controla ventas y entregas del equipo</p>
             </div>
           </Link>

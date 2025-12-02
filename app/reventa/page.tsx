@@ -59,7 +59,7 @@ const getNextMonthRange = () => {
 
 export default function ReventaPage() {
 
-  const { isAdmin } = useAuth();
+  const { isDeveloper } = useAuth();
 
   const { showToast, ToastContainer } = useToast();
 
@@ -1811,6 +1811,22 @@ export default function ReventaPage() {
 
 
 
+  if (!isDeveloper) {
+    return (
+      <div className="max-w-3xl mx-auto py-12">
+        <div className="card text-center animate-fade-in">
+          <X className="w-12 h-12 mx-auto text-primary mb-4" />
+          <h1 className="text-3xl font-bold text-primary-dark dark:text-dark-text mb-2">
+            Sección exclusiva para desarrolladores
+          </h1>
+          <p className="text-primary-dark dark:text-dark-text-secondary">
+            No tenés permisos para acceder a esta sección.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
 
     <div className="mx-auto max-w-5xl space-y-8">
@@ -2025,7 +2041,7 @@ export default function ReventaPage() {
 
               </select>
 
-              {isAdmin && (
+              {isDeveloper && (
 
                 <button
 
@@ -2049,7 +2065,7 @@ export default function ReventaPage() {
 
           </div>
 
-        {!isAdmin && (
+        {!isDeveloper && (
 
           <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
 
@@ -2091,7 +2107,7 @@ export default function ReventaPage() {
                     >
                       <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">
                         <div className="flex items-center gap-2">
-                          {isAdmin && editingId !== cliente.id && (
+                          {isDeveloper && editingId !== cliente.id && (
                             <>
                               <button
                                 type="button"
@@ -3099,7 +3115,7 @@ export default function ReventaPage() {
 
 
 
-      {showAddModal && isAdmin &&
+      {showAddModal && isDeveloper &&
         renderPortal(
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
             <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
@@ -3149,7 +3165,7 @@ export default function ReventaPage() {
         )
       }
 
-      {deleteTarget && isAdmin &&
+      {deleteTarget && isDeveloper &&
         renderPortal(
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
             <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
