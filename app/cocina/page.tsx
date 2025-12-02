@@ -334,6 +334,7 @@ export default function CocinaPage() {
             <div className="grid auto-rows-fr gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {enPreparacion.map((pedido) => {
                 const numeroPedido = obtenerNumeroPedido(pedido);
+                const isEnEspera = Boolean(pedido.en_espera);
                 const numeroLength = numeroPedido.length;
                 const numeroSizeClass =
                   numeroLength >= 5
@@ -369,6 +370,8 @@ export default function CocinaPage() {
                       estaActualizando
                         ? 'cursor-progress opacity-60'
                         : 'cursor-pointer'
+                    } ${
+                      isEnEspera ? 'waiting-pulse border-red-400 shadow-[0_0_0_0_rgba(248,113,113,0.35)]' : ''
                     }`}
                   >
                     <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
@@ -406,6 +409,27 @@ export default function CocinaPage() {
         </section>
       </div>
       <ToastContainer />
+      <style jsx global>{`
+        @keyframes waitingPulse {
+          0% {
+            box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.45);
+            border-color: rgba(248, 113, 113, 0.5);
+          }
+          60% {
+            box-shadow: 0 0 0 12px rgba(248, 113, 113, 0);
+            border-color: rgba(248, 113, 113, 0.6);
+          }
+          100% {
+            box-shadow: 0 0 0 0 rgba(248, 113, 113, 0);
+            border-color: rgba(248, 113, 113, 0.5);
+          }
+        }
+
+        .waiting-pulse {
+          animation: waitingPulse 1.4s ease-in-out infinite;
+          background: linear-gradient(180deg, rgba(254, 242, 242, 0.65) 0%, rgba(255, 255, 255, 0.95) 100%);
+        }
+      `}</style>
       
       {/* Modal de confirmación */}
       {showConfirmModal && pedidoAConfirmar && (
