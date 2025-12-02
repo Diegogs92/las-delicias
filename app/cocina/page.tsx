@@ -338,10 +338,10 @@ export default function CocinaPage() {
                 const numeroLength = numeroPedido.length;
                 const numeroSizeClass =
                   numeroLength >= 5
-                    ? 'text-5xl md:text-6xl'
-                    : numeroLength === 4
                     ? 'text-6xl md:text-7xl'
-                    : 'text-7xl md:text-8xl';
+                    : numeroLength === 4
+                    ? 'text-7xl md:text-8xl'
+                    : 'text-8xl md:text-9xl';
                 const estaActualizando = updatingId === pedido.id;
 
                 const handleCardAction = () => {
@@ -412,22 +412,25 @@ export default function CocinaPage() {
       <style jsx global>{`
         @keyframes waitingPulse {
           0% {
-            box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.45);
-            border-color: rgba(248, 113, 113, 0.5);
+            box-shadow: inset 0 0 0 0 rgba(248, 113, 113, 0.2);
+            border-color: rgba(248, 113, 113, 0.45);
+            background: linear-gradient(180deg, rgba(254, 226, 226, 0.5) 0%, rgba(255, 255, 255, 0.95) 100%);
           }
           60% {
-            box-shadow: 0 0 0 12px rgba(248, 113, 113, 0);
-            border-color: rgba(248, 113, 113, 0.6);
+            box-shadow: inset 0 0 0 12px rgba(248, 113, 113, 0.08);
+            border-color: rgba(248, 113, 113, 0.65);
+            background: linear-gradient(180deg, rgba(254, 202, 202, 0.6) 0%, rgba(255, 255, 255, 0.95) 100%);
           }
           100% {
-            box-shadow: 0 0 0 0 rgba(248, 113, 113, 0);
-            border-color: rgba(248, 113, 113, 0.5);
+            box-shadow: inset 0 0 0 0 rgba(248, 113, 113, 0);
+            border-color: rgba(248, 113, 113, 0.45);
+            background: linear-gradient(180deg, rgba(254, 226, 226, 0.5) 0%, rgba(255, 255, 255, 0.95) 100%);
           }
         }
 
         .waiting-pulse {
           animation: waitingPulse 1.4s ease-in-out infinite;
-          background: linear-gradient(180deg, rgba(254, 242, 242, 0.65) 0%, rgba(255, 255, 255, 0.95) 100%);
+          background: linear-gradient(180deg, rgba(254, 226, 226, 0.5) 0%, rgba(255, 255, 255, 0.95) 100%);
         }
       `}</style>
       
