@@ -103,7 +103,7 @@ const wrapHtml = (bodyContent: string) => `
         box-shadow: none;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 4px;
         min-height: 240px;
         padding: 12px 14px;
         page-break-inside: avoid;
@@ -182,6 +182,7 @@ const wrapHtml = (bodyContent: string) => `
 
       .info-table tr:last-child td {
         border-bottom: none;
+        padding-bottom: 2px;
       }
 
       .variedades-table td {
