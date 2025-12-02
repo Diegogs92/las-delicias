@@ -20,17 +20,13 @@ import {
 
 export default function ListaEsperaGlobal() {
   const pathname = usePathname();
+  const isCocinaView = pathname?.startsWith('/cocina');
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [confirmingPedido, setConfirmingPedido] = useState<Pedido | null>(null);
   const [loading, setLoading] = useState(true);
   const { showToast, ToastContainer } = useToast();
   const { employeeId, userName } = useAuth();
-
-  // Ocultar la UI de lista de espera en la vista de cocina (incluye /cocina?vista=tablet)
-  if (pathname?.startsWith('/cocina')) {
-    return null;
-  }
 
   useLockBodyScroll(showModal || !!confirmingPedido);
 
@@ -176,6 +172,11 @@ export default function ListaEsperaGlobal() {
   };
 
   const hayPedidosEnEspera = pedidosEnEspera.length > 0;
+
+  // Ocultar la UI de lista de espera en la vista de cocina (incluye /cocina?vista=tablet)
+  if (isCocinaView) {
+    return null;
+  }
 
   return (
     <>
