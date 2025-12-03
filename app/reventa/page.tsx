@@ -2309,119 +2309,17 @@ export default function ReventaPage() {
 
 
 
-      {activeTab === 'pagos' && (
+            {activeTab === 'pagos' && (
 
         <section className="card space-y-6">
 
-          <div className="space-y-2">
-            <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Pagos</p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Ajustes de pago</h2>
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              Registra cuando el cliente deja dinero de más o paga de menos al retirar. Mostramos la alerta el día siguiente que tenga retiro.
-            </p>
-          </div>
-
-          <form
-            onSubmit={handleGuardarPago}
-            className="grid gap-4 rounded-xl border border-primary-darker/30 bg-primary-light/5 p-4 dark:border-dark-border dark:bg-dark-card md:grid-cols-2"
-          >
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Cliente</label>
-              <select
-                className="input-field"
-                value={pagoClienteId}
-                onChange={(e) => setPagoClienteId(e.target.value)}
-                required
-              >
-                <option value="">Selecciona un cliente</option>
-                {clientes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Fecha del pedido retirado</label>
-              <input
-                type="date"
-                className="input-field"
-                value={pagoFechaPedido}
-                onChange={(e) => setPagoFechaPedido(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Tipo</label>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setPagoTipo('a_favor')}
-                  className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
-                    pagoTipo === 'a_favor'
-                      ? 'border-green-400 bg-green-50 text-green-700 dark:border-green-700/60 dark:bg-green-900/30 dark:text-green-200'
-                      : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
-                  }`}
-                >
-                  Saldo a favor
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPagoTipo('falta')}
-                  className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
-                    pagoTipo === 'falta'
-                      ? 'border-red-400 bg-red-50 text-red-700 dark:border-red-700/60 dark:bg-red-900/30 dark:text-red-200'
-                      : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
-                  }`}
-                >
-                  Falta de pago
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto</label>
-              <input
-                type="number"
-                step="0.01"
-                className="input-field"
-                value={pagoMonto}
-                onChange={(e) => setPagoMonto(e.target.value)}
-                placeholder="0,00"
-                required
-              />
-              <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                Usa monto positivo. Si es falta de pago, marca &quot;Falta de pago&quot; y se guardará como negativo.
-              </p>
-            </div>
-
-            <div className="space-y-2 md:col-span-2">
-              <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Nota</label>
-              <textarea
-                className="input-field"
-                value={pagoNota}
-                onChange={(e) => setPagoNota(e.target.value)}
-                rows={2}
-                placeholder="Ej: dejó $500 de más, se descuenta en próximo retiro"
-              />
-            </div>
-
-            <div className="md:col-span-2 flex justify-end">
-              <button
-                type="submit"
-                className="btn-primary px-6"
-                disabled={savingPago}
-              >
-                {savingPago ? 'Guardando...' : 'Registrar ajuste'}
-              </button>
-            </div>
-          </form>
-
           <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
             <div className="flex items-center justify-between gap-3 px-4 py-3">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Últimos ajustes</h3>
+              <div>
+                <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Pagos</p>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Historial de ajustes (Agenda)</h3>
+                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">Solo muestra ajustes registrados al entregar pedidos.</p>
+              </div>
               <button
                 type="button"
                 onClick={() => void fetchPagos()}
@@ -2435,7 +2333,7 @@ export default function ReventaPage() {
             {loadingPagos ? (
               <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando ajustes...</p>
             ) : pagosListado.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Aún no registraste ajustes.</p>
+              <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">A?n no hay ajustes registrados.</p>
             ) : (
               <div className="divide-y divide-primary/10 dark:divide-dark-border">
                 {pagosListado.map((pago) => (
@@ -2444,11 +2342,32 @@ export default function ReventaPage() {
                       <div className="space-y-1">
                         <p className="font-semibold text-primary-dark dark:text-white">{pago.cliente?.nombre ?? 'Cliente'}</p>
                         <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                          Pedido: {pago.pedido_fecha} · Alerta: {pago.alertar_en_fecha}
+                          Pedido: {pago.pedido_fecha} ? Alerta: {pago.alertar_en_fecha}
                         </p>
                         {pago.nota && (
                           <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">Nota: {pago.nota}</p>
                         )}
+                      </div>
+                      <span
+                        className={`text-sm font-semibold ${
+                          pago.monto >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'
+                        }`}
+                      >
+                        {pago.monto >= 0
+                          ? `Saldo a favor ${formatCurrency(pago.monto)}`
+                          : `Debe ${formatCurrency(Math.abs(pago.monto))}`}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+        </section>
+
+      )}
+}
                       </div>
                       <span
                         className={`text-sm font-semibold ${
