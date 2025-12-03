@@ -36,6 +36,8 @@ export function buildPedidoWhatsAppMessage(pedido: Pedido): string | null {
   const saldo = Math.max(total - sena, 0);
   const isNavidad2025 =
     pedido.fecha_retiro === '2025-12-23' || pedido.fecha_retiro === '2025-12-24';
+  const isFinAnio2025 =
+    pedido.fecha_retiro === '2025-12-30' || pedido.fecha_retiro === '2025-12-31';
   
   const formatDate = (dateString?: string | null) => {
     if (!dateString) return null;
@@ -52,6 +54,12 @@ export function buildPedidoWhatsAppMessage(pedido: Pedido): string | null {
     return `a las ${display}`;
   };
 
+  const pagoCompletoMensaje = isNavidad2025
+    ? 'Importante: para retiros del 23 y 24/12 el pedido debe estar completamente pagado hasta el 20/12.'
+    : isFinAnio2025
+      ? 'Importante: para retiros del 30 y 31/12 el pedido debe estar completamente pagado hasta el 28/12.'
+      : null;
+
   const mensajeParts = [
     `Hola ${clienteNombre}, te recordamos tu pedido en Las Delicias.`,
     pedido.codigo ? `Código: ${formatCodigoDisplay(pedido.codigo)}.` : null,
@@ -63,9 +71,7 @@ export function buildPedidoWhatsAppMessage(pedido: Pedido): string | null {
     `Total: ${formatCurrency(total)}.`,
     sena > 0 ? `Seña registrada por ${formatCurrency(sena)}.` : null,
     saldo > 0 ? `Saldo pendiente: ${formatCurrency(saldo)}.` : null,
-    isNavidad2025
-      ? 'Importante: para retiros del 23 y 24/12 el pedido debe estar completamente pagado hasta el 20/12.'
-      : null,
+    pagoCompletoMensaje,
   ];
 
   return mensajeParts.filter(Boolean).join(' ');
