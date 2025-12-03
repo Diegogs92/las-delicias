@@ -95,6 +95,8 @@ export default function ReventaPage() {
 
   const [savingPedido, setSavingPedido] = useState(false);
 
+  const [pedidosPorCliente, setPedidosPorCliente] = useState<Record<string, number>>({});
+
   const [prearmandoMes, setPrearmandoMes] = useState(false);
 
   const [agenda, setAgenda] = useState<
@@ -260,6 +262,48 @@ export default function ReventaPage() {
       setLoadingProductos(false);
     }
   }, [showToast]);
+
+  const fetchPedidosStats = useCallback(async () => {
+    try {
+      const hasProducto = Boolean(filtroProducto);
+
+      if (!hasProducto) {
+        let query = (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('cliente_id, count:id')
+          .group('cliente_id');
+        if (filtroFechaDesde) query = query.gte('fecha_entrega', filtroFechaDesde);
+        if (filtroFechaHasta) query = query.lte('fecha_entrega', filtroFechaHasta);
+        const { data, error } = await query;
+        if (error) throw error;
+        const map: Record<string, number> = {};
+        (data ?? []).forEach((row: any) => {
+          map[row.cliente_id] = Number(row.count ?? 0);
+        });
+        setPedidosPorCliente(map);
+        return;
+      }
+
+      // Con filtro de producto: contamos pedidos que incluyan el producto filtrado
+      let query = (supabase as any)
+        .from('reventa_pedido_items')
+        .select('id, pedido:reventa_pedidos_dia!inner(cliente_id, fecha_entrega)')
+        .eq('producto_id', filtroProducto);
+      if (filtroFechaDesde) query = query.gte('pedido.fecha_entrega', filtroFechaDesde);
+      if (filtroFechaHasta) query = query.lte('pedido.fecha_entrega', filtroFechaHasta);
+      const { data, error } = await query;
+      if (error) throw error;
+      const map: Record<string, number> = {};
+      (data ?? []).forEach((row: any) => {
+        const cli = row.pedido?.cliente_id;
+        if (!cli) return;
+        map[cli] = (map[cli] ?? 0) + 1;
+      });
+      setPedidosPorCliente(map);
+    } catch (err) {
+      console.error('Error cargando pedidos por cliente:', err);
+    }
+  }, [filtroFechaDesde, filtroFechaHasta, filtroProducto]);
 
   const fetchPagos = useCallback(async () => {
     setLoadingPagos(true);
@@ -473,8 +517,12 @@ export default function ReventaPage() {
 
 
   useEffect(() => {
-    void Promise.all([fetchClientes(), fetchProductos()]);
-  }, [fetchClientes, fetchProductos]);
+    void Promise.all([fetchClientes(), fetchProductos(), fetchPedidosStats()]);
+  }, [fetchClientes, fetchProductos, fetchPedidosStats]);
+
+  useEffect(() => {
+    void fetchPedidosStats();
+  }, [fetchPedidosStats]);
 
   useEffect(() => {
     const channel = supabase
@@ -2082,27 +2130,160 @@ export default function ReventaPage() {
 
       
       {activeTab === 'clientes' && (
-        <section className="card space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div>
-              <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Clientes revendedores</p>
-              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">{clientesFiltrados.length} {clientesFiltrados.length === 1 ? 'cliente' : 'clientes'}</h2>
+        <section className="card space-y-6">
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-end gap-6">
+              <div className="flex-1 min-w-[220px] space-y-1">
+                <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Clientes revendedores</p>
+                <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+                  {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
+                </h2>
+              </div>
+              <div className="flex w-full max-w-5xl flex-col gap-3 sm:flex-row sm:items-end">
+                <input
+                  type="text"
+                  placeholder="Buscar..."
+                  className="input-field flex-1 min-w-[220px]"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <input
+                  type="date"
+                  className="input-field"
+                  value={filtroFechaDesde}
+                  onChange={(e) => setFiltroFechaDesde(e.target.value)}
+                  placeholder="Desde"
+                />
+                <input
+                  type="date"
+                  className="input-field"
+                  value={filtroFechaHasta}
+                  onChange={(e) => setFiltroFechaHasta(e.target.value)}
+                  placeholder="Hasta"
+                />
+                <select
+                  className="input-field"
+                  value={filtroProducto}
+                  onChange={(e) => setFiltroProducto(e.target.value)}
+                >
+                  <option value="">Todos los productos</option>
+                  {productosOrdenados.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nombre}
+                    </option>
+                  ))}
+                </select>
+                {isDeveloper && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddModal(true)}
+                    className="btn-primary w-full sm:w-auto whitespace-nowrap px-6"
+                  >
+                    Agregar
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-
-          {loading ? (
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando clientes...</p>
-          ) : clientesFiltrados.length === 0 ? (
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay coincidencias.</p>
-          ) : (
-            <ul className="space-y-2">
-              {clientesFiltrados.map((cliente) => (
-                <li key={cliente.id} className="rounded-lg border border-primary/20 bg-white px-4 py-2 shadow-sm dark:border-dark-border dark:bg-dark-card">
-                  <p className="font-semibold text-primary-dark dark:text-white">{cliente.nombre}</p>
-                </li>
-              ))}
-            </ul>
+          {!isDeveloper && (
+            <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
+              Solo el administrador puede sumar nuevos clientes. El listado es visible para todo el equipo.
+            </p>
           )}
+          <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
+            {loading ? (
+              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando clientes...</p>
+            ) : clientesFiltrados.length === 0 ? (
+              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay coincidencias.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Nombre</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Pedidos</th>
+                      {isDeveloper && (
+                        <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {clientesFiltrados.map((cliente) => (
+                      <tr
+                        key={cliente.id}
+                        className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
+                      >
+                        <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">
+                          {editingId === cliente.id ? (
+                            <form onSubmit={saveEdit} className="flex items-center gap-2">
+                              <input
+                                autoFocus
+                                value={editingName}
+                                onChange={(e) => setEditingName(e.target.value)}
+                                className="input-field py-1 px-2 text-sm"
+                                disabled={savingEdit}
+                              />
+                              <button
+                                type="submit"
+                                className="btn-primary px-3 py-1 text-xs"
+                                disabled={savingEdit || !editingName.trim()}
+                              >
+                                Guardar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={cancelEdit}
+                                className="btn-secondary px-3 py-1 text-xs"
+                                disabled={savingEdit}
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </form>
+                          ) : (
+                            cliente.nombre
+                          )}
+                        </td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">
+                          {pedidosPorCliente[cliente.id] ?? 0}
+                        </td>
+                        {isDeveloper && (
+                          <td className="px-4 py-2 text-primary-dark dark:text-white">
+                            {editingId !== cliente.id && (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => startEdit(cliente)}
+                                  className="rounded-md border border-primary/30 px-2 py-1 text-xs font-semibold hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteTarget(cliente)}
+                                  className="rounded-md border border-red-300 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => prearmarMesSiguiente(cliente.id)}
+                                  className="rounded-md border border-primary/30 px-2 py-1 text-xs font-semibold hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
+                                  disabled={prearmandoMes}
+                                  title="Prearmar mes siguiente para este cliente"
+                                >
+                                  Prearmar mes
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </section>
       )}
 
