@@ -179,15 +179,6 @@ export default function ReventaPage() {
   const [pagoEntregaEstado, setPagoEntregaEstado] = useState<'completo' | 'a_favor' | 'falta'>('completo');
   const [pagoEntregaMonto, setPagoEntregaMonto] = useState<string>('');
   const [pagoEntregaNota, setPagoEntregaNota] = useState<string>('');
-  const ajustesClienteSeleccionado = useMemo(
-    () => (agendaClienteSeleccionado ? pagosAlertas[agendaClienteSeleccionado] ?? [] : []),
-    [agendaClienteSeleccionado, pagosAlertas]
-  );
-  const ajusteSaldo = useMemo(
-    () => ajustesClienteSeleccionado.reduce((acc, item) => acc + Number(item.monto ?? 0), 0),
-    [ajustesClienteSeleccionado]
-  );
-  const totalConAjuste = useMemo(() => pedidoTotal - ajusteSaldo, [pedidoTotal, ajusteSaldo]);
   const [pagosAlertas, setPagosAlertas] = useState<
     Record<
       string,
@@ -199,6 +190,15 @@ export default function ReventaPage() {
     Array<{ id: string; cliente_id: string; monto: number; nota?: string | null; pedido_fecha: string; alertar_en_fecha: string; cliente?: { nombre?: string | null } }>
   >([]);
   const [loadingPagos, setLoadingPagos] = useState(false);
+  const ajustesClienteSeleccionado = useMemo(
+    () => (agendaClienteSeleccionado ? pagosAlertas[agendaClienteSeleccionado] ?? [] : []),
+    [agendaClienteSeleccionado, pagosAlertas]
+  );
+  const ajusteSaldo = useMemo(
+    () => ajustesClienteSeleccionado.reduce((acc, item) => acc + Number(item.monto ?? 0), 0),
+    [ajustesClienteSeleccionado]
+  );
+  const totalConAjuste = useMemo(() => pedidoTotal - ajusteSaldo, [pedidoTotal, ajusteSaldo]);
 
 
 
