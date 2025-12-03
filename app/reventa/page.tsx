@@ -198,7 +198,6 @@ export default function ReventaPage() {
     () => ajustesClienteSeleccionado.reduce((acc, item) => acc + Number(item.monto ?? 0), 0),
     [ajustesClienteSeleccionado]
   );
-  const totalConAjuste = useMemo(() => pedidoTotal - ajusteSaldo, [pedidoTotal, ajusteSaldo]);
 
 
 
@@ -758,6 +757,7 @@ export default function ReventaPage() {
     }, 0);
 
   }, [pedidoItems, productos]);
+  const totalConAjuste = useMemo(() => pedidoTotal - ajusteSaldo, [pedidoTotal, ajusteSaldo]);
 
 
 
