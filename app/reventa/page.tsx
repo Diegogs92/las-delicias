@@ -259,7 +259,14 @@ export default function ReventaPage() {
         .select('id, cliente_id, monto, nota, pedido_fecha, alertar_en_fecha, cliente:reventa_clientes(nombre)')
         .order('created_at', { ascending: false })
         .limit(20);
-      if (error) throw error;
+      if (error) {
+        // Si la tabla aún no existe (migration no aplicada), no mostrar toast.
+        if ((error as any)?.code === '42P01') {
+          setPagosListado([]);
+          return;
+        }
+        throw error;
+      }
       setPagosListado(data ?? []);
     } catch (err) {
       console.error('Error cargando pagos/ajustes de reventa:', err);
@@ -277,7 +284,13 @@ export default function ReventaPage() {
           .from('reventa_pagos_ajustes')
           .select('id, cliente_id, monto, nota, pedido_fecha, alertar_en_fecha')
           .eq('alertar_en_fecha', fecha);
-        if (error) throw error;
+        if (error) {
+          if ((error as any)?.code === '42P01') {
+            setPagosAlertas({});
+            return;
+          }
+          throw error;
+        }
 
         const grouped: Record<string, Array<{ id: string; monto: number; nota?: string | null; pedido_fecha: string; alertar_en_fecha: string }>> = {};
         (data ?? []).forEach((row: any) => {
