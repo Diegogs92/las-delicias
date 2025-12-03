@@ -3887,7 +3887,7 @@ export default function ReventaPage() {
 
                 <div className="space-y-2">
                   <p className="text-sm font-semibold text-primary-dark dark:text-dark-text">Estado de pago</p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-3">
                     <button
                       type="button"
                       onClick={() => setPagoEntregaEstado('completo')}
@@ -3908,7 +3908,7 @@ export default function ReventaPage() {
                           : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
                       }`}
                     >
-                      Dej? de m?s
+                      Dejó de más
                     </button>
                     <button
                       type="button"
@@ -3919,7 +3919,7 @@ export default function ReventaPage() {
                           : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
                       }`}
                     >
-                      Pag? de menos
+                      Pagó de menos
                     </button>
                   </div>
                 </div>
@@ -3937,7 +3937,7 @@ export default function ReventaPage() {
                         placeholder="0,00"
                       />
                       <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                        Ingresa el monto que qued? a favor (+) o faltante (-). Guarda valores positivos; aplicamos el signo autom?ticamente.
+                        Ingresa el monto que quedó a favor (+) o faltante (-). Guarda valores positivos; aplicamos el signo automáticamente.
                       </p>
                     </div>
                     <div className="space-y-1">
@@ -3947,7 +3947,7 @@ export default function ReventaPage() {
                         rows={2}
                         value={pagoEntregaNota}
                         onChange={(e) => setPagoEntregaNota(e.target.value)}
-                        placeholder="Ej: dej? $500 extra, descontar pr?ximo pedido"
+                        placeholder="Ej: dejó $500 extra, descontar próximo pedido"
                       />
                     </div>
                   </div>
