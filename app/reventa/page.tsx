@@ -2061,15 +2061,16 @@ export default function ReventaPage() {
 
                     ))}
 
-                  </tbody>
+                  
+                </tbody>
 
-                </table>
+              </table>
 
-              </div>
+            </div>
 
-            )}
+          )}
 
-          </div>
+        </div>
 
         </section>
 
@@ -2077,183 +2078,7 @@ export default function ReventaPage() {
 
 
 
-      {activeTab === 'clientes' && (
-
-        <section className="card space-y-6">
-
-          <div className="space-y-5">
-
-            <div className="flex flex-wrap items-end gap-6">
-
-              <div className="flex-1 min-w-[220px] space-y-1">
-
-                <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Clientes revendedores</p>
-
-                <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-
-                  {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
-
-                </h2>
-
-              </div>
-
-          <div className="flex w-full max-w-5xl flex-col gap-3 sm:flex-row sm:items-end">
-
-                <input
-
-                  type="text"
-
-                  placeholder="Buscar..."
-
-                  className="input-field flex-1 min-w-[220px]"
-
-                  value={search}
-
-                  onChange={(e) => setSearch(e.target.value)}
-
-                />
-
-                <input
-
-                  type="date"
-
-                  className="input-field"
-
-                  value={filtroFechaDesde}
-
-                  onChange={(e) => setFiltroFechaDesde(e.target.value)}
-
-                  placeholder="Desde"
-
-                />
-
-                <input
-
-                  type="date"
-
-                  className="input-field"
-
-                  value={filtroFechaHasta}
-
-                  onChange={(e) => setFiltroFechaHasta(e.target.value)}
-
-                  placeholder="Hasta"
-
-                />
-
-              <select
-
-                className="input-field"
-
-                value={filtroProducto}
-
-                onChange={(e) => setFiltroProducto(e.target.value)}
-
-              >
-
-                <option value="">Todos los productos</option>
-
-                {productosOrdenados.map((p) => (
-
-                  <option key={p.id} value={p.id}>
-
-                    {p.nombre}
-
-                  </option>
-
-                ))}
-
-              </select>
-
-              {isDeveloper && (
-
-                <button
-
-                  type="button"
-
-                  onClick={() => setShowAddModal(true)}
-
-                  className="btn-primary w-full sm:w-auto whitespace-nowrap px-6"
-
-                  >
-
-                    Agregar
-
-                  </button>
-
-                )}
-
-              </div>
-
-            </div>
-
-          </div>
-
-        {!isDeveloper && (
-
-          <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
-
-            Solo el administrador puede sumar nuevos clientes. El listado es visible para todo el equipo.
-
-          </p>
-
-        )}
-
-        <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
-
-          {loading ? (
-
-            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando clientes...</p>
-
-          ) : clientesFiltrados.length === 0 ? (
-
-            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay coincidencias.</p>
-
-          ) : (
-
-            <div className="overflow-x-auto">
-
-              <table className="w-full text-sm">
-
-                <thead>
-                  <tr className="border-b border-primary-darker/20 bg-white/70 text-left font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-hover dark:text-white">
-                    <th className="px-4 py-2">Nombre</th>
-                    <th className="px-4 py-2">Pedido</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-
-                                    {clientesFiltrados.map((cliente) => (
-                    <tr
-                      key={cliente.id}
-                      className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
-                    >
-                      <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">
-                        <div className="flex items-center gap-2">
-                          {isDeveloper && editingId !== cliente.id && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => startEdit(cliente)}
-                                className="rounded-md border border-primary/30 p-2 text-xs font-semibold hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
-                                title="Editar nombre"
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDeleteTarget(cliente)}
-                                className="rounded-md border border-red-300 p-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
-                                title="Eliminar cliente"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </>
-                          )}
-                          {editingId === cliente.id ? (
-                  
-          <div className="{activeTab === 'pagos' && (
+      {activeTab === 'pagos' && (
 
         <section className="card space-y-6">
 
@@ -2277,7 +2102,7 @@ export default function ReventaPage() {
             {loadingPagos ? (
               <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando ajustes...</p>
             ) : pagosListado.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">A?n no hay ajustes registrados.</p>
+              <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Aún no hay ajustes registrados.</p>
             ) : (
               <div className="divide-y divide-primary/10 dark:divide-dark-border">
                 {pagosListado.map((pago) => (
@@ -2286,7 +2111,7 @@ export default function ReventaPage() {
                       <div className="space-y-1">
                         <p className="font-semibold text-primary-dark dark:text-white">{pago.cliente?.nombre ?? 'Cliente'}</p>
                         <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                          Pedido: {pago.pedido_fecha} ? Alerta: {pago.alertar_en_fecha}
+                          Pedido: {pago.pedido_fecha} · Alerta: {pago.alertar_en_fecha}
                         </p>
                         {pago.nota && (
                           <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">Nota: {pago.nota}</p>
@@ -2311,27 +2136,8 @@ export default function ReventaPage() {
         </section>
 
       )}
-}
-                      </div>
-                      <span
-                        className={`text-sm font-semibold ${
-                          pago.monto >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'
-                        }`}
-                      >
-                        {pago.monto >= 0
-                          ? `Saldo a favor ${formatCurrency(pago.monto)}`
-                          : `Debe ${formatCurrency(Math.abs(pago.monto))}`}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
 
-        </section>
 
-      )}
 {activeTab === 'plantilla' && (
 
         <section className="card space-y-6">
