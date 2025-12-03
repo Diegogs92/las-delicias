@@ -98,6 +98,11 @@ export default function ReventaPage() {
   const [pedidosPorCliente, setPedidosPorCliente] = useState<Record<string, number>>({});
 
   const [prearmandoMes, setPrearmandoMes] = useState(false);
+  const prearmMesLabel = useMemo(() => {
+    const range = getNextMonthRange();
+    if (!range) return 'mes siguiente';
+    return new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' }).format(range.startDate);
+  }, []);
 
   const [agenda, setAgenda] = useState<
 
@@ -2271,7 +2276,7 @@ export default function ReventaPage() {
                                   disabled={prearmandoMes}
                                   title="Prearmar mes siguiente para este cliente"
                                 >
-                                  Prearmar mes
+                                  Prearmar mes ({prearmMesLabel})
                                 </button>
                               </div>
                             )}
@@ -2817,7 +2822,7 @@ export default function ReventaPage() {
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-                    {editandoPrearmado ? 'Editar pedido del mes siguiente' : 'Prearmar mes siguiente'}
+                    {editandoPrearmado ? `Editar pedido de ${prearmMesLabel}` : `Prearmar mes (${prearmMesLabel})`}
                   </h3>
                   <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">{prearmClienteNombre}</p>
                 </div>
@@ -2915,7 +2920,13 @@ export default function ReventaPage() {
                   </button>
 
                   <button type="button" className="btn-primary" onClick={handleConfirmPrearm} disabled={prearmandoMes}>
-                    {editandoPrearmado ? (prearmandoMes ? 'Actualizando...' : 'Actualizar mes') : prearmandoMes ? 'Prearmando...' : 'Prearmar mes'}
+                    {editandoPrearmado
+                      ? prearmandoMes
+                        ? 'Actualizando...'
+                        : `Actualizar ${prearmMesLabel}`
+                      : prearmandoMes
+                        ? 'Prearmando...'
+                        : `Prearmar mes (${prearmMesLabel})`}
                   </button>
                 </div>
               </div>
