@@ -185,6 +185,7 @@ export default function ReventaPage() {
   const [portalReady, setPortalReady] = useState(false);
   const [pagoEntregaMonto, setPagoEntregaMonto] = useState<string>('');
   const [pagoEntregaNota, setPagoEntregaNota] = useState<string>('');
+  const [aplicarSaldoPendiente, setAplicarSaldoPendiente] = useState(true);
   const [pagosAlertas, setPagosAlertas] = useState<
     Record<
       string,
@@ -1356,12 +1357,15 @@ export default function ReventaPage() {
 
     if (!agendaClienteSeleccionado || !agendaFechaSeleccionada) return;
 
+    const saldoPrevio = pagosBalance[agendaClienteSeleccionado] ?? 0;
+
     const montoNumber = Number(pagoEntregaMonto);
     if (!Number.isFinite(montoNumber) || montoNumber <= 0) {
       showToast('Ingresa un monto válido para registrar el pago.', 'error');
       return;
     }
-    const diff = montoNumber - pedidoTotal;
+    const diffBase = montoNumber - pedidoTotal;
+    const diff = aplicarSaldoPendiente ? diffBase + saldoPrevio : diffBase;
     const estadoCalculado: 'completo' | 'a_favor' | 'falta' =
       Math.abs(diff) < 0.01 ? 'completo' : diff > 0 ? 'a_favor' : 'falta';
 
@@ -1372,22 +1376,37 @@ export default function ReventaPage() {
     if (!saved) return;
 
     try {
-      let alertarDate: string | null = null;
+      const ajustesAInsertar: Array<{ monto: number; nota?: string | null; alertar_en_fecha: string }> = [];
 
-      if (estadoCalculado !== 'completo') {
+      if (aplicarSaldoPendiente && Math.abs(saldoPrevio) >= 0.01) {
+        ajustesAInsertar.push({
+          monto: -saldoPrevio,
+          nota: 'Aplicación de saldo previo al entregar',
+          alertar_en_fecha: agendaFechaSeleccionada,
+        });
+      }
+
+      if (Math.abs(diff) >= 0.01) {
         const montoFinal = estadoCalculado === 'a_favor' ? Math.abs(diff) : -Math.abs(diff);
         const base = new Date(`${agendaFechaSeleccionada}T00:00:00`);
         base.setDate(base.getDate() + 1);
-        alertarDate = formatDate(base);
-        const { error: pagoError } = await (supabase as any).from('reventa_pagos_ajustes').insert({
-          cliente_id: agendaClienteSeleccionado,
-          pedido_fecha: agendaFechaSeleccionada,
-          alertar_en_fecha: alertarDate,
+        const alertarDate = formatDate(base);
+        ajustesAInsertar.push({
           monto: montoFinal,
+          alertar_en_fecha: alertarDate,
           nota:
             (pagoEntregaNota && pagoEntregaNota.trim()) ||
             `Registrado al entregar (total ${formatCurrency(pedidoTotal)})`,
         });
+      }
+
+      if (ajustesAInsertar.length > 0) {
+        const payload = ajustesAInsertar.map((item) => ({
+          cliente_id: agendaClienteSeleccionado,
+          pedido_fecha: agendaFechaSeleccionada,
+          ...item,
+        }));
+        const { error: pagoError } = await (supabase as any).from('reventa_pagos_ajustes').insert(payload);
         if (pagoError) throw pagoError;
       }
 
@@ -1434,13 +1453,12 @@ export default function ReventaPage() {
       setShowAgendaEditModal(false);
       setPagoEntregaMonto('');
       setPagoEntregaNota('');
+      setAplicarSaldoPendiente(true);
 
       setPedidoEntregado(true);
 
       await fetchPagos();
-      if (alertarDate) {
-        await fetchPagosAlertas(alertarDate);
-      }
+      await fetchPagosAlertas(agendaFechaSeleccionada);
 
       if (estadoCalculado === 'completo') {
         showToast('Pago completo registrado', 'success');
@@ -3379,6 +3397,22 @@ export default function ReventaPage() {
                     <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
                       Total del pedido: {formatCurrency(pedidoTotal)}. Calculamos automáticamente si es pago completo, de más o de menos.
                     </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Aplicar saldo pendiente</label>
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4"
+                      checked={aplicarSaldoPendiente}
+                      onChange={(e) => setAplicarSaldoPendiente(e.target.checked)}
+                    />
+                    <span className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                      Saldo actual: {(() => {
+                        const saldo = pagosBalance[agendaClienteSeleccionado ?? ''] ?? 0;
+                        if (Math.abs(saldo) < 0.01) return 'sin saldo';
+                        return saldo > 0 ? `a favor ${formatCurrency(saldo)}` : `deuda ${formatCurrency(Math.abs(saldo))}`;
+                      })()}
+                    </span>
                   </div>
                   <div className="space-y-1">
                     <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Nota (opcional)</label>
