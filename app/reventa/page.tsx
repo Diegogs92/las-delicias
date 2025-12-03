@@ -176,6 +176,9 @@ export default function ReventaPage() {
   const [prearmadoNextMonth, setPrearmadoNextMonth] = useState<Record<string, boolean>>({});
   const [editandoPrearmado, setEditandoPrearmado] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
+  const [pagoEntregaEstado, setPagoEntregaEstado] = useState<'completo' | 'a_favor' | 'falta'>('completo');
+  const [pagoEntregaMonto, setPagoEntregaMonto] = useState<string>('');
+  const [pagoEntregaNota, setPagoEntregaNota] = useState<string>('');
   const [pagosAlertas, setPagosAlertas] = useState<
     Record<
       string,
@@ -1371,6 +1374,14 @@ export default function ReventaPage() {
 
     if (!agendaClienteSeleccionado || !agendaFechaSeleccionada) return;
 
+    if (pagoEntregaEstado !== 'completo') {
+      const montoNumber = Number(pagoEntregaMonto);
+      if (!Number.isFinite(montoNumber) || montoNumber === 0) {
+        showToast('Ingresa un monto válido para registrar el ajuste.', 'error');
+        return;
+      }
+    }
+
     setConfirmEntregaOpen(false);
 
     const saved = await handleSavePedido(true);
@@ -1378,6 +1389,24 @@ export default function ReventaPage() {
     if (!saved) return;
 
     try {
+
+      if (pagoEntregaEstado !== 'completo') {
+        const montoNumber = Number(pagoEntregaMonto);
+        const montoFinal = pagoEntregaEstado === 'a_favor' ? Math.abs(montoNumber) : -Math.abs(montoNumber);
+        const base = new Date(`${agendaFechaSeleccionada}T00:00:00`);
+        base.setDate(base.getDate() + 1);
+        const alertarDate = formatDate(base);
+        const { error: pagoError } = await (supabase as any).from('reventa_pagos_ajustes').insert({
+          cliente_id: agendaClienteSeleccionado,
+          pedido_fecha: agendaFechaSeleccionada,
+          alertar_en_fecha: alertarDate,
+          monto: montoFinal,
+          nota:
+            (pagoEntregaNota && pagoEntregaNota.trim()) ||
+            `Registrado al entregar (total ${formatCurrency(pedidoTotal)})`,
+        });
+        if (pagoError) throw pagoError;
+      }
 
       const { error } = await (supabase as any)
 
@@ -1420,6 +1449,9 @@ export default function ReventaPage() {
       }
 
       setShowAgendaEditModal(false);
+      setPagoEntregaEstado('completo');
+      setPagoEntregaMonto('');
+      setPagoEntregaNota('');
 
       setPedidoEntregado(true);
 
@@ -3607,18 +3639,21 @@ export default function ReventaPage() {
                           <Trash2 className="h-4 w-4" />
                         </button>
                         {!cli.entregado && (
-                          <button
-                            type="button"
-                            className="btn-primary px-3 py-2 text-sm"
-                            onClick={() => {
-                              abrirEdicionAgenda(agendaFechaSeleccionada, cli.id, agendaClientesDia);
-                              setShowAgendaDayModal(false);
-                              setConfirmEntregaOpen(true);
-                            }}
-                            title="Entregar pedido"
-                          >
-                            Entregar
-                          </button>
+                        <button
+                          type="button"
+                          className="btn-primary px-3 py-2 text-sm"
+                          onClick={() => {
+                            abrirEdicionAgenda(agendaFechaSeleccionada, cli.id, agendaClientesDia);
+                            setShowAgendaDayModal(false);
+                            setPagoEntregaEstado('completo');
+                            setPagoEntregaMonto('');
+                            setPagoEntregaNota('');
+                            setConfirmEntregaOpen(true);
+                          }}
+                          title="Entregar pedido"
+                        >
+                          Entregar
+                        </button>
                         )}
                       </div>
                     </div>
@@ -3761,7 +3796,12 @@ export default function ReventaPage() {
                   <button
                     type="button"
                     className="btn-primary"
-                    onClick={() => setConfirmEntregaOpen(true)}
+                    onClick={() => {
+                      setPagoEntregaEstado('completo');
+                      setPagoEntregaMonto('');
+                      setPagoEntregaNota('');
+                      setConfirmEntregaOpen(true);
+                    }}
                     disabled={loadingPedido || !agendaClienteSeleccionado || pedidoEntregado}
                   >
                     Entregar
@@ -3812,7 +3852,7 @@ export default function ReventaPage() {
         )
       }
 
-      {confirmEntregaOpen &&
+            {confirmEntregaOpen &&
         renderPortal(
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
             <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
@@ -3826,9 +3866,81 @@ export default function ReventaPage() {
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                Marcar el pedido como entregado. Se guardarán los cambios y se marcará en verde en la agenda.
-              </p>
+
+              <div className="space-y-3">
+                <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                  Marcar el pedido como entregado. Registra el estado de pago al momento de la entrega.
+                </p>
+
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-primary-dark dark:text-dark-text">Estado de pago</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPagoEntregaEstado('completo')}
+                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                        pagoEntregaEstado === 'completo'
+                          ? 'border-green-400 bg-green-50 text-green-700 dark:border-green-700/60 dark:bg-green-900/30 dark:text-green-200'
+                          : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
+                      }`}
+                    >
+                      Pago completo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPagoEntregaEstado('a_favor')}
+                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                        pagoEntregaEstado === 'a_favor'
+                          ? 'border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-200'
+                          : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
+                      }`}
+                    >
+                      Dej? de m?s
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPagoEntregaEstado('falta')}
+                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                        pagoEntregaEstado === 'falta'
+                          ? 'border-amber-400 bg-amber-50 text-amber-800 dark:border-amber-700/60 dark:bg-amber-900/30 dark:text-amber-100'
+                          : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
+                      }`}
+                    >
+                      Pag? de menos
+                    </button>
+                  </div>
+                </div>
+
+                {pagoEntregaEstado !== 'completo' && (
+                  <div className="space-y-3 rounded-lg border border-primary/20 bg-primary-light/5 p-3 dark:border-dark-border dark:bg-dark-hover/30">
+                    <div className="space-y-1">
+                      <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        className="input-field"
+                        value={pagoEntregaMonto}
+                        onChange={(e) => setPagoEntregaMonto(e.target.value)}
+                        placeholder="0,00"
+                      />
+                      <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                        Ingresa el monto que qued? a favor (+) o faltante (-). Guarda valores positivos; aplicamos el signo autom?ticamente.
+                      </p>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Nota (opcional)</label>
+                      <textarea
+                        className="input-field"
+                        rows={2}
+                        value={pagoEntregaNota}
+                        onChange={(e) => setPagoEntregaNota(e.target.value)}
+                        placeholder="Ej: dej? $500 extra, descontar pr?ximo pedido"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="flex justify-end gap-3">
                 <button type="button" className="btn-secondary" onClick={() => setConfirmEntregaOpen(false)}>
                   Cancelar
@@ -3841,6 +3953,7 @@ export default function ReventaPage() {
           </div>
         )
       }
+
 
       <ToastContainer />
 
