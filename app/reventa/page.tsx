@@ -1321,15 +1321,12 @@ export default function ReventaPage() {
 
       await prearmarMesSiguiente(prearmClienteId, prearmItems);
 
-      const next = new Date();
-      next.setMonth(next.getMonth() + 1);
-      const nextMonthName = new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(next);
-      const baseMessage = `Pedido del mes de ${nextMonthName}`;
+      const baseMessage = `Pedido del mes de ${prearmMesLabel}`;
 
       showToast(
         editandoPrearmado
           ? `${baseMessage} actualizado para ${prearmClienteNombre}`
-          : `El pedido de ${prearmClienteNombre} del mes de ${nextMonthName} ha sido prearmado`,
+          : `El pedido de ${prearmClienteNombre} del mes de ${prearmMesLabel} ha sido prearmado`,
         'success'
       );
     } catch (err) {
@@ -2262,12 +2259,12 @@ export default function ReventaPage() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => prearmarMesSiguiente(cliente.id)}
+                                  onClick={() => void openPrearmModal(cliente)}
                                   className="rounded-md border border-primary/30 px-2 py-1 text-xs font-semibold hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
                                   disabled={prearmandoMes}
-                                  title="Prearmar mes siguiente para este cliente"
+                                  title={`Prearmar mes de ${prearmMesLabel}`}
                                 >
-                                  Prearmar mes ({prearmMesLabel})
+                                  Prearmar mes de {prearmMesLabel}
                                 </button>
                               </div>
                             )}
@@ -2813,7 +2810,7 @@ export default function ReventaPage() {
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-                    {editandoPrearmado ? `Editar pedido de ${prearmMesLabel}` : `Prearmar mes (${prearmMesLabel})`}
+                    {editandoPrearmado ? `Editar pedido de ${prearmMesLabel}` : `Prearmar mes de ${prearmMesLabel}`}
                   </h3>
                   <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">{prearmClienteNombre}</p>
                 </div>
@@ -2917,7 +2914,7 @@ export default function ReventaPage() {
                         : `Actualizar ${prearmMesLabel}`
                       : prearmandoMes
                         ? 'Prearmando...'
-                        : `Prearmar mes (${prearmMesLabel})`}
+                        : `Prearmar mes de ${prearmMesLabel}`}
                   </button>
                 </div>
               </div>
