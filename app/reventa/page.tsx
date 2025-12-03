@@ -71,7 +71,7 @@ export default function ReventaPage() {
 
   const [loadingProductos, setLoadingProductos] = useState(true);
 
-  const [activeTab, setActiveTab] = useState<'productos' | 'clientes' | 'plantilla' | 'agenda'>('productos');
+  const [activeTab, setActiveTab] = useState<'productos' | 'clientes' | 'plantilla' | 'agenda' | 'pagos'>('productos');
 
   const [plantillaClienteId, setPlantillaClienteId] = useState<string | null>(null);
 
@@ -176,6 +176,23 @@ export default function ReventaPage() {
   const [prearmadoNextMonth, setPrearmadoNextMonth] = useState<Record<string, boolean>>({});
   const [editandoPrearmado, setEditandoPrearmado] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
+  const [pagosAlertas, setPagosAlertas] = useState<
+    Record<
+      string,
+      Array<{ id: string; monto: number; nota?: string | null; pedido_fecha: string; alertar_en_fecha: string }>
+    >
+  >({});
+  const [loadingPagosAlertas, setLoadingPagosAlertas] = useState(false);
+  const [pagosListado, setPagosListado] = useState<
+    Array<{ id: string; cliente_id: string; monto: number; nota?: string | null; pedido_fecha: string; alertar_en_fecha: string; cliente?: { nombre?: string | null } }>
+  >([]);
+  const [loadingPagos, setLoadingPagos] = useState(false);
+  const [savingPago, setSavingPago] = useState(false);
+  const [pagoClienteId, setPagoClienteId] = useState<string>('');
+  const [pagoFechaPedido, setPagoFechaPedido] = useState<string>(() => formatDate(new Date()));
+  const [pagoTipo, setPagoTipo] = useState<'a_favor' | 'falta'>('a_favor');
+  const [pagoMonto, setPagoMonto] = useState<string>('');
+  const [pagoNota, setPagoNota] = useState<string>('');
 
 
 
@@ -230,6 +247,51 @@ export default function ReventaPage() {
       setLoadingProductos(false);
     }
   }, [showToast]);
+
+  const fetchPagos = useCallback(async () => {
+    setLoadingPagos(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_pagos_ajustes')
+        .select('id, cliente_id, monto, nota, pedido_fecha, alertar_en_fecha, cliente:reventa_clientes(nombre)')
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      setPagosListado(data ?? []);
+    } catch (err) {
+      console.error('Error cargando pagos/ajustes de reventa:', err);
+      showToast('No se pudieron cargar los pagos.', 'error');
+    } finally {
+      setLoadingPagos(false);
+    }
+  }, [showToast]);
+
+  const fetchPagosAlertas = useCallback(
+    async (fecha: string) => {
+      setLoadingPagosAlertas(true);
+      try {
+        const { data, error } = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .select('id, cliente_id, monto, nota, pedido_fecha, alertar_en_fecha')
+          .eq('alertar_en_fecha', fecha);
+        if (error) throw error;
+
+        const grouped: Record<string, Array<{ id: string; monto: number; nota?: string | null; pedido_fecha: string; alertar_en_fecha: string }>> = {};
+        (data ?? []).forEach((row: any) => {
+          const key = row.cliente_id;
+          if (!grouped[key]) grouped[key] = [];
+          grouped[key].push(row);
+        });
+        setPagosAlertas(grouped);
+      } catch (err) {
+        console.error('Error cargando alertas de pagos reventa:', err);
+        showToast('No se pudieron cargar las alertas de pagos.', 'error');
+      } finally {
+        setLoadingPagosAlertas(false);
+      }
+    },
+    [showToast]
+  );
 
   const fetchPrearmadosNextMonth = useCallback(async () => {
     try {
@@ -416,9 +478,11 @@ export default function ReventaPage() {
 
       if (!pedidoClienteId) setPedidoClienteId(clientes[0].id);
 
+      if (!pagoClienteId) setPagoClienteId(clientes[0].id);
+
     }
 
-  }, [clientes, plantillaClienteId, pedidoClienteId]);
+  }, [clientes, plantillaClienteId, pedidoClienteId, pagoClienteId]);
 
   useEffect(() => {
     if (activeTab === 'clientes') {
@@ -433,6 +497,12 @@ export default function ReventaPage() {
     });
   }, [agendaCurrentDate]);
 
+  useEffect(() => {
+    if (agendaFechaSeleccionada) {
+      void fetchPagosAlertas(agendaFechaSeleccionada);
+    }
+  }, [agendaFechaSeleccionada, fetchPagosAlertas]);
+
 
   useEffect(() => {
 
@@ -443,6 +513,12 @@ export default function ReventaPage() {
     }
 
   }, [activeTab, fetchPlantilla, plantillaClienteId]);
+
+  useEffect(() => {
+    if (activeTab === 'pagos') {
+      void fetchPagos();
+    }
+  }, [activeTab, fetchPagos]);
 
 
 
@@ -517,6 +593,91 @@ export default function ReventaPage() {
     setEditingName('');
 
     setSavingEdit(false);
+
+  };
+
+  const handleGuardarPago = async (e: FormEvent<HTMLFormElement>) => {
+
+    e.preventDefault();
+
+    if (!pagoClienteId || !pagoFechaPedido || !pagoMonto) {
+
+      showToast('Completa cliente, fecha y monto.', 'error');
+
+      return;
+
+    }
+
+    const montoNumber = Number(pagoMonto);
+
+    if (!Number.isFinite(montoNumber) || montoNumber === 0) {
+
+      showToast('Ingresa un monto válido distinto de cero.', 'error');
+
+      return;
+
+    }
+
+    const montoFinal = pagoTipo === 'a_favor' ? Math.abs(montoNumber) : -Math.abs(montoNumber);
+
+    const pedidoDate = pagoFechaPedido;
+
+    const alertarDate = (() => {
+
+      const base = new Date(`${pedidoDate}T00:00:00`);
+
+      base.setDate(base.getDate() + 1);
+
+      return formatDate(base);
+
+    })();
+
+
+    setSavingPago(true);
+
+    try {
+
+      const payload = {
+
+        cliente_id: pagoClienteId,
+
+        pedido_fecha: pedidoDate,
+
+        alertar_en_fecha: alertarDate,
+
+        monto: montoFinal,
+
+        nota: pagoNota.trim() ? pagoNota.trim() : null,
+
+      };
+
+      const { error } = await (supabase as any).from('reventa_pagos_ajustes').insert(payload);
+
+      if (error) throw error;
+
+      showToast('Ajuste de pago guardado', 'success');
+
+      setPagoMonto('');
+
+      setPagoNota('');
+
+      setPagoTipo('a_favor');
+
+      setPagoFechaPedido(formatDate(new Date()));
+
+      void fetchPagos();
+
+    } catch (err) {
+
+      console.error('Error guardando ajuste de pago:', err);
+
+      showToast('No se pudo guardar el ajuste de pago.', 'error');
+
+    } finally {
+
+      setSavingPago(false);
+
+    }
 
   };
 
@@ -1845,6 +2006,8 @@ export default function ReventaPage() {
 
             { key: 'clientes', label: 'Clientes' },
 
+            { key: 'pagos', label: 'Pagos' },
+
             { key: 'agenda', label: 'Agenda' },
 
           ].map((tab) => (
@@ -2212,7 +2375,167 @@ export default function ReventaPage() {
 
 
 
-      {activeTab === 'plantilla' && (
+      {activeTab === 'pagos' && (
+
+        <section className="card space-y-6">
+
+          <div className="space-y-2">
+            <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Pagos</p>
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Ajustes de pago</h2>
+            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Registra cuando el cliente deja dinero de más o paga de menos al retirar. Mostramos la alerta el día siguiente que tenga retiro.
+            </p>
+          </div>
+
+          <form
+            onSubmit={handleGuardarPago}
+            className="grid gap-4 rounded-xl border border-primary-darker/30 bg-primary-light/5 p-4 dark:border-dark-border dark:bg-dark-card md:grid-cols-2"
+          >
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Cliente</label>
+              <select
+                className="input-field"
+                value={pagoClienteId}
+                onChange={(e) => setPagoClienteId(e.target.value)}
+                required
+              >
+                <option value="">Selecciona un cliente</option>
+                {clientes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Fecha del pedido retirado</label>
+              <input
+                type="date"
+                className="input-field"
+                value={pagoFechaPedido}
+                onChange={(e) => setPagoFechaPedido(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Tipo</label>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setPagoTipo('a_favor')}
+                  className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
+                    pagoTipo === 'a_favor'
+                      ? 'border-green-400 bg-green-50 text-green-700 dark:border-green-700/60 dark:bg-green-900/30 dark:text-green-200'
+                      : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
+                  }`}
+                >
+                  Saldo a favor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPagoTipo('falta')}
+                  className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
+                    pagoTipo === 'falta'
+                      ? 'border-red-400 bg-red-50 text-red-700 dark:border-red-700/60 dark:bg-red-900/30 dark:text-red-200'
+                      : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
+                  }`}
+                >
+                  Falta de pago
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto</label>
+              <input
+                type="number"
+                step="0.01"
+                className="input-field"
+                value={pagoMonto}
+                onChange={(e) => setPagoMonto(e.target.value)}
+                placeholder="0,00"
+                required
+              />
+              <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                Usa monto positivo. Si es falta de pago, marcá "Falta de pago" y se guardará como negativo.
+              </p>
+            </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Nota</label>
+              <textarea
+                className="input-field"
+                value={pagoNota}
+                onChange={(e) => setPagoNota(e.target.value)}
+                rows={2}
+                placeholder="Ej: dejó $500 de más, se descuenta en próximo retiro"
+              />
+            </div>
+
+            <div className="md:col-span-2 flex justify-end">
+              <button
+                type="submit"
+                className="btn-primary px-6"
+                disabled={savingPago}
+              >
+                {savingPago ? 'Guardando...' : 'Registrar ajuste'}
+              </button>
+            </div>
+          </form>
+
+          <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Últimos ajustes</h3>
+              <button
+                type="button"
+                onClick={() => void fetchPagos()}
+                className="text-sm text-primary-dark underline-offset-2 hover:underline dark:text-dark-text"
+                disabled={loadingPagos}
+              >
+                Recargar
+              </button>
+            </div>
+
+            {loadingPagos ? (
+              <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando ajustes...</p>
+            ) : pagosListado.length === 0 ? (
+              <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Aún no registraste ajustes.</p>
+            ) : (
+              <div className="divide-y divide-primary/10 dark:divide-dark-border">
+                {pagosListado.map((pago) => (
+                  <div key={pago.id} className="px-4 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <p className="font-semibold text-primary-dark dark:text-white">{pago.cliente?.nombre ?? 'Cliente'}</p>
+                        <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                          Pedido: {pago.pedido_fecha} · Alerta: {pago.alertar_en_fecha}
+                        </p>
+                        {pago.nota && (
+                          <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">Nota: {pago.nota}</p>
+                        )}
+                      </div>
+                      <span
+                        className={`text-sm font-semibold ${
+                          pago.monto >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'
+                        }`}
+                      >
+                        {pago.monto >= 0
+                          ? `Saldo a favor ${formatCurrency(pago.monto)}`
+                          : `Debe ${formatCurrency(Math.abs(pago.monto))}`}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+        </section>
+
+      )}
+{activeTab === 'plantilla' && (
 
         <section className="card space-y-6">
 
@@ -2693,6 +3016,8 @@ export default function ReventaPage() {
 
                           setAgendaClientesDia(clientesDia);
 
+                          void fetchPagosAlertas(day.date);
+
                           setShowAgendaDayModal(true);
 
                         }}
@@ -2773,19 +3098,21 @@ export default function ReventaPage() {
 
                     }`}
 
-                    onClick={() => {
+                        onClick={() => {
 
-                      const clientesDia = day.info?.clientes ?? [];
+                          const clientesDia = day.info?.clientes ?? [];
 
-                      setAgendaFechaSeleccionada(day.date);
+                          setAgendaFechaSeleccionada(day.date);
 
-                      setAgendaCurrentDate(day.date);
+                          setAgendaCurrentDate(day.date);
 
-                      setAgendaClientesDia(clientesDia);
+                          setAgendaClientesDia(clientesDia);
 
-                      setShowAgendaDayModal(true);
+                          void fetchPagosAlertas(day.date);
 
-                    }}
+                          setShowAgendaDayModal(true);
+
+                        }}
 
                   >
 
@@ -2924,6 +3251,21 @@ export default function ReventaPage() {
                             {c.entregado ? 'Entregado' : 'Pendiente'}
 
                           </p>
+
+                          {pagosAlertas[c.id] && pagosAlertas[c.id].length > 0 && (
+                            <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                              <p className="font-semibold">Alerta de pago</p>
+                              {pagosAlertas[c.id].map((al) => (
+                                <p key={al.id}>
+                                  {al.monto >= 0
+                                    ? `Saldo a favor ${formatCurrency(al.monto)}`
+                                    : `Deuda ${formatCurrency(Math.abs(al.monto))}`}
+                                  {al.nota ? ` · ${al.nota}` : ''}
+                                  {` (registrado ${al.pedido_fecha})`}
+                                </p>
+                              ))}
+                            </div>
+                          )}
 
                         </div>
 

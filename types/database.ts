@@ -98,6 +98,16 @@ export interface ReventaPedidoItem {
   updated_at: string;
 }
 
+export interface ReventaPagoAjuste {
+  id: string;
+  cliente_id: string;
+  pedido_fecha: string; // fecha en la que retiró y se registró el ajuste
+  alertar_en_fecha: string; // fecha en la que debe mostrarse la alerta (día siguiente)
+  monto: number; // positivo: a favor, negativo: deuda
+  nota: string | null;
+  created_at: string;
+}
+
 export interface Comentario {
   id: string;
   mensaje: string;
@@ -195,6 +205,11 @@ export interface Database {
         Row: ReventaPedidoItem;
         Insert: Omit<ReventaPedidoItem, 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Omit<ReventaPedidoItem, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      reventa_pagos_ajustes: {
+        Row: ReventaPagoAjuste;
+        Insert: Omit<ReventaPagoAjuste, 'id' | 'created_at'>;
+        Update: Partial<Omit<ReventaPagoAjuste, 'id' | 'created_at'>>;
       };
       comentarios: {
         Row: Comentario;
