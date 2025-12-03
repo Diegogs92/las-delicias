@@ -2459,7 +2459,7 @@ export default function ReventaPage() {
                 required
               />
               <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                Usa monto positivo. Si es falta de pago, marcá "Falta de pago" y se guardará como negativo.
+                Usa monto positivo. Si es falta de pago, marca &quot;Falta de pago&quot; y se guardará como negativo.
               </p>
             </div>
 
