@@ -151,6 +151,15 @@ const ordenarPedidosCronologicamente = (items: Pedido[]) =>
     return horaA.localeCompare(horaB);
   });
 
+const ordenarPorFechaPagoSena = (items: Pedido[]) =>
+  [...items].sort((a, b) => {
+    const fechaA = a.fecha_pago_sena || '9999-12-31';
+    const fechaB = b.fecha_pago_sena || '9999-12-31';
+    if (fechaA !== fechaB) {
+      return fechaA.localeCompare(fechaB);
+    }
+    return (a.created_at || '').localeCompare(b.created_at || '');
+  });
 const codigoFallback = (pedido: Pedido) => `#${pedido.id.slice(0, 4).toUpperCase()}`;
 
 const getCodigoDisplay = (pedido: Pedido, fallback?: string) =>
@@ -240,7 +249,7 @@ export default function PedidosPage() {
   const [paymentOnlyMode, setPaymentOnlyMode] = useState(false);
   const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
   const [pedidoParaPagar, setPedidoParaPagar] = useState<Pedido | null>(null);
-  const [ordenamiento, setOrdenamiento] = useState<'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido'>('reciente');
+  const [ordenamiento, setOrdenamiento] = useState<'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido' | 'sena'>('reciente');
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, employeeId, userName } = useAuth();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -328,6 +337,7 @@ export default function PedidosPage() {
           empleado_toma_pedido:empleados!empleado_toma_pedido_id(id, nombre, usuario),
           empleado_entrega_pedido:empleados!empleado_entrega_pedido_id(id, nombre, usuario)
         `)
+        .order('fecha_pago_sena', { ascending: true, nullsFirst: false })
         .order('created_at', { ascending: false });
 
       if (error) throw error;
