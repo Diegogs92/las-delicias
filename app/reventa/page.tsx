@@ -183,7 +183,6 @@ export default function ReventaPage() {
   const [prearmadoNextMonth, setPrearmadoNextMonth] = useState<Record<string, boolean>>({});
   const [editandoPrearmado, setEditandoPrearmado] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
-  const [pagoEntregaEstado, setPagoEntregaEstado] = useState<'completo' | 'a_favor' | 'falta'>('completo');
   const [pagoEntregaMonto, setPagoEntregaMonto] = useState<string>('');
   const [pagoEntregaNota, setPagoEntregaNota] = useState<string>('');
   const [pagosAlertas, setPagosAlertas] = useState<
@@ -522,8 +521,8 @@ export default function ReventaPage() {
 
 
   useEffect(() => {
-    void Promise.all([fetchClientes(), fetchProductos(), fetchPedidosStats()]);
-  }, [fetchClientes, fetchProductos, fetchPedidosStats]);
+    void Promise.all([fetchClientes(), fetchProductos(), fetchPedidosStats(), fetchPagos()]);
+  }, [fetchClientes, fetchProductos, fetchPedidosStats, fetchPagos]);
 
   useEffect(() => {
     void fetchPedidosStats();
@@ -816,6 +815,15 @@ export default function ReventaPage() {
     }, 0);
 
   }, [pedidoItems, productos]);
+
+  const pagoEntregaPreview = useMemo(() => {
+    const montoNumber = Number(pagoEntregaMonto);
+    if (!Number.isFinite(montoNumber) || montoNumber <= 0) return null;
+    const diff = montoNumber - pedidoTotal;
+    if (Math.abs(diff) < 0.01) return { estado: 'completo' as const, diff: 0 };
+    if (diff > 0) return { estado: 'a_favor' as const, diff };
+    return { estado: 'falta' as const, diff };
+  }, [pagoEntregaMonto, pedidoTotal]);
 
   const totalConAjuste = useMemo(() => pedidoTotal - ajusteSaldo, [pedidoTotal, ajusteSaldo]);
 
@@ -1348,13 +1356,14 @@ export default function ReventaPage() {
 
     if (!agendaClienteSeleccionado || !agendaFechaSeleccionada) return;
 
-    if (pagoEntregaEstado !== 'completo') {
-      const montoNumber = Number(pagoEntregaMonto);
-      if (!Number.isFinite(montoNumber) || montoNumber === 0) {
-        showToast('Ingresa un monto válido para registrar el ajuste.', 'error');
-        return;
-      }
+    const montoNumber = Number(pagoEntregaMonto);
+    if (!Number.isFinite(montoNumber) || montoNumber <= 0) {
+      showToast('Ingresa un monto válido para registrar el pago.', 'error');
+      return;
     }
+    const diff = montoNumber - pedidoTotal;
+    const estadoCalculado: 'completo' | 'a_favor' | 'falta' =
+      Math.abs(diff) < 0.01 ? 'completo' : diff > 0 ? 'a_favor' : 'falta';
 
     setConfirmEntregaOpen(false);
 
@@ -1363,13 +1372,13 @@ export default function ReventaPage() {
     if (!saved) return;
 
     try {
+      let alertarDate: string | null = null;
 
-      if (pagoEntregaEstado !== 'completo') {
-        const montoNumber = Number(pagoEntregaMonto);
-        const montoFinal = pagoEntregaEstado === 'a_favor' ? Math.abs(montoNumber) : -Math.abs(montoNumber);
+      if (estadoCalculado !== 'completo') {
+        const montoFinal = estadoCalculado === 'a_favor' ? Math.abs(diff) : -Math.abs(diff);
         const base = new Date(`${agendaFechaSeleccionada}T00:00:00`);
         base.setDate(base.getDate() + 1);
-        const alertarDate = formatDate(base);
+        alertarDate = formatDate(base);
         const { error: pagoError } = await (supabase as any).from('reventa_pagos_ajustes').insert({
           cliente_id: agendaClienteSeleccionado,
           pedido_fecha: agendaFechaSeleccionada,
@@ -1423,13 +1432,23 @@ export default function ReventaPage() {
       }
 
       setShowAgendaEditModal(false);
-      setPagoEntregaEstado('completo');
       setPagoEntregaMonto('');
       setPagoEntregaNota('');
 
       setPedidoEntregado(true);
 
-      showToast('Pedido marcado como entregado', 'success');
+      await fetchPagos();
+      if (alertarDate) {
+        await fetchPagosAlertas(alertarDate);
+      }
+
+      if (estadoCalculado === 'completo') {
+        showToast('Pago completo registrado', 'success');
+      } else if (estadoCalculado === 'a_favor') {
+        showToast(`Dejó de más: ${formatCurrency(Math.abs(diff))}`, 'success');
+      } else {
+        showToast(`Pagó de menos: ${formatCurrency(Math.abs(diff))}`, 'info');
+      }
 
     } catch (err) {
 
@@ -2195,6 +2214,7 @@ export default function ReventaPage() {
                     <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
                       <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Nombre</th>
                       <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Pedidos</th>
+                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Saldo</th>
                       {isDeveloper && (
                         <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
                       )}
@@ -2238,6 +2258,14 @@ export default function ReventaPage() {
                         </td>
                         <td className="px-4 py-2 text-primary-dark dark:text-white">
                           {pedidosPorCliente[cliente.id] ?? 0}
+                        </td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">
+                          {(() => {
+                            const saldo = pagosBalance[cliente.id] ?? 0;
+                            if (Math.abs(saldo) < 0.01) return 'Sin saldo';
+                            if (saldo > 0) return `A favor ${formatCurrency(saldo)}`;
+                            return `Deuda ${formatCurrency(Math.abs(saldo))}`;
+                          })()}
                         </td>
                         {isDeveloper && (
                           <td className="px-4 py-2 text-primary-dark dark:text-white">
@@ -3078,14 +3106,13 @@ export default function ReventaPage() {
                         <button
                           type="button"
                           className="btn-primary px-3 py-2 text-sm"
-                          onClick={() => {
-                            abrirEdicionAgenda(agendaFechaSeleccionada, cli.id, agendaClientesDia);
-                            setShowAgendaDayModal(false);
-                            setPagoEntregaEstado('completo');
-                            setPagoEntregaMonto('');
-                            setPagoEntregaNota('');
-                            setConfirmEntregaOpen(true);
-                          }}
+                            onClick={() => {
+                              abrirEdicionAgenda(agendaFechaSeleccionada, cli.id, agendaClientesDia);
+                              setShowAgendaDayModal(false);
+                              setPagoEntregaMonto('');
+                              setPagoEntregaNota('');
+                              setConfirmEntregaOpen(true);
+                            }}
                           title="Entregar pedido"
                         >
                           Entregar
@@ -3238,7 +3265,6 @@ export default function ReventaPage() {
                     type="button"
                     className="btn-primary"
                     onClick={() => {
-                      setPagoEntregaEstado('completo');
                       setPagoEntregaMonto('');
                       setPagoEntregaNota('');
                       setConfirmEntregaOpen(true);
@@ -3310,76 +3336,52 @@ export default function ReventaPage() {
 
               <div className="space-y-3">
                 <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                  Marcar el pedido como entregado. Registra el estado de pago al momento de la entrega.
+                  Marcar el pedido como entregado. Registra el pago realizado y calculamos si queda saldo a favor o faltante.
                 </p>
 
-                <div className="space-y-2">
-                  <p className="text-sm font-semibold text-primary-dark dark:text-dark-text">Estado de pago</p>
-                  <div className="flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setPagoEntregaEstado('completo')}
-                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                        pagoEntregaEstado === 'completo'
-                          ? 'border-green-400 bg-green-50 text-green-700 dark:border-green-700/60 dark:bg-green-900/30 dark:text-green-200'
-                          : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
-                      }`}
-                    >
-                      Pago completo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPagoEntregaEstado('a_favor')}
-                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                        pagoEntregaEstado === 'a_favor'
-                          ? 'border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-200'
-                          : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
-                      }`}
-                    >
-                      Dejó de más
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPagoEntregaEstado('falta')}
-                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                        pagoEntregaEstado === 'falta'
-                          ? 'border-amber-400 bg-amber-50 text-amber-800 dark:border-amber-700/60 dark:bg-amber-900/30 dark:text-amber-100'
-                          : 'border-primary/30 text-primary-dark hover:bg-primary/10 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover'
-                      }`}
-                    >
-                      Pagó de menos
-                    </button>
+                <div className="space-y-3 rounded-lg border border-primary/20 bg-primary-light/5 p-3 dark:border-dark-border dark:bg-dark-hover/30">
+                  <div className="space-y-1">
+                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto pagado</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      className="input-field"
+                      value={pagoEntregaMonto}
+                      onChange={(e) => setPagoEntregaMonto(e.target.value)}
+                      placeholder="0,00"
+                    />
+                    <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                      Total del pedido: {formatCurrency(pedidoTotal)}. Calculamos automáticamente si es pago completo, de más o de menos.
+                    </p>
                   </div>
+                  <div className="space-y-1">
+                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Nota (opcional)</label>
+                    <textarea
+                      className="input-field"
+                      rows={2}
+                      value={pagoEntregaNota}
+                      onChange={(e) => setPagoEntregaNota(e.target.value)}
+                      placeholder="Ej: dejó $500 extra, descontar próximo pedido"
+                    />
+                  </div>
+                  {pagoEntregaPreview && (
+                    <div
+                      className={`rounded-md px-3 py-2 text-sm font-semibold ${
+                        pagoEntregaPreview.estado === 'completo'
+                          ? 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-200'
+                          : pagoEntregaPreview.estado === 'a_favor'
+                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-200'
+                            : 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-100'
+                      }`}
+                    >
+                      {pagoEntregaPreview.estado === 'completo'
+                        ? 'Pago completo'
+                        : pagoEntregaPreview.estado === 'a_favor'
+                          ? `Dejó de más: ${formatCurrency(Math.abs(pagoEntregaPreview.diff))}`
+                          : `Pagó de menos: ${formatCurrency(Math.abs(pagoEntregaPreview.diff))}`}
+                    </div>
+                  )}
                 </div>
-
-                {pagoEntregaEstado !== 'completo' && (
-                  <div className="space-y-3 rounded-lg border border-primary/20 bg-primary-light/5 p-3 dark:border-dark-border dark:bg-dark-hover/30">
-                    <div className="space-y-1">
-                      <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto</label>
-                      <input
-                        type="number"
-                        step="0.01"
-                        className="input-field"
-                        value={pagoEntregaMonto}
-                        onChange={(e) => setPagoEntregaMonto(e.target.value)}
-                        placeholder="0,00"
-                      />
-                      <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                        Ingresa el monto que quedó a favor (+) o faltante (-). Guarda valores positivos; aplicamos el signo automáticamente.
-                      </p>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Nota (opcional)</label>
-                      <textarea
-                        className="input-field"
-                        rows={2}
-                        value={pagoEntregaNota}
-                        onChange={(e) => setPagoEntregaNota(e.target.value)}
-                        placeholder="Ej: dejó $500 extra, descontar próximo pedido"
-                      />
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="flex justify-end gap-3">
