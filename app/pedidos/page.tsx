@@ -186,16 +186,22 @@ const generarMensajeWhatsApp = (pedido: Pedido) => {
   const sena = Number(pedido.sena ?? 0);
   const total = Number(pedido.precio_total ?? 0);
   const saldo = Math.max(0, total - sena);
-  
+  const isNavidad2025 =
+    pedido.fecha_retiro === '2025-12-23' || pedido.fecha_retiro === '2025-12-24';
+
   let mensajePago = '';
   if (saldo === 0) {
     mensajePago = 'Tu pedido ya se encuentra pagado.';
   } else {
     mensajePago = `Te recordamos que ya pagaste ${formatCurrency(sena)}, y te queda por pagar ${formatCurrency(saldo)}.`;
   }
-  
-  const mensaje = `Hola ${nombreCliente}, te escribimos de Las Delicias! Tu pedido estará listo el ${fechaRetiro}, ${horaRetiroMensaje}. ${mensajePago} Te esperamos!`;
-  
+
+  const navidadAviso = isNavidad2025
+    ? 'Importante: para retiros del 23 y 24/12 el pedido debe estar completamente pagado hasta el 20/12.'
+    : '';
+
+  const mensaje = `Hola ${nombreCliente}, te escribimos de Las Delicias! Tu pedido estará listo el ${fechaRetiro}, ${horaRetiroMensaje}. ${mensajePago} ${navidadAviso} Te esperamos!`;
+
   return encodeURIComponent(mensaje);
 };
 
