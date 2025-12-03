@@ -101,7 +101,7 @@ export default function ReventaPage() {
   const prearmMesLabel = useMemo(() => {
     const range = getNextMonthRange();
     if (!range) return 'mes siguiente';
-    return new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' }).format(range.startDate);
+    return new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(range.startDate);
   }, []);
 
   const [agenda, setAgenda] = useState<
@@ -905,18 +905,6 @@ export default function ReventaPage() {
 
 
 
-  const nextMonthLabel = useMemo(() => {
-
-    const next = new Date();
-
-    next.setMonth(next.getMonth() + 1);
-
-    return new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(next);
-
-  }, []);
-
-
-
   const monthDays = useMemo(() => {
 
     const year = agendaMesBase.getFullYear();
@@ -1705,15 +1693,10 @@ export default function ReventaPage() {
 
 
   const prearmarMesSiguiente = async (
-
     clienteId?: string,
-
     overrideItems?: Array<{ producto_id: string; cantidad: number | '' }>
-
   ) => {
-
     setPrearmandoMes(true);
-
     try {
 
       const { data: plantillas, error: plantillasError } = await (supabase as any)
@@ -1765,9 +1748,18 @@ export default function ReventaPage() {
       }
 
       if (plantillasConItems.length === 0) {
-
-        showToast('No hay plantillas con items para prearmar el mes', 'info');
-
+        if (clienteId) {
+          const clienteNombre = clientes.find((c) => c.id === clienteId)?.nombre ?? 'Cliente';
+          const defaultProducto = productosOrdenados[0]?.id ?? '';
+          setPrearmClienteId(clienteId);
+          setPrearmClienteNombre(clienteNombre);
+          setEditandoPrearmado(false);
+          setPrearmItems(defaultProducto ? [{ producto_id: defaultProducto, cantidad: '' }] : []);
+          setShowPrearmModal(true);
+          setPrearmandoMes(false);
+        } else {
+          showToast('No hay plantillas con items para prearmar el mes', 'info');
+        }
         return;
 
       }
@@ -1821,8 +1813,6 @@ export default function ReventaPage() {
         .lte('fecha_entrega', fechas[fechas.length - 1]);
 
       if (pedidosError) throw pedidosError;
-
-
 
       const plantillaMap: Record<string, any[]> = {};
 
@@ -1884,6 +1874,7 @@ export default function ReventaPage() {
         });
         return clone;
       });
+      showToast('Mes prearmado correctamente', 'success');
     } catch (err) {
       console.error('Error prearmando mes siguiente:', err);
       showToast('No se pudo prearmar el mes siguiente', 'error');
