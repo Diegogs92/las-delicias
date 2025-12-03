@@ -2285,15 +2285,41 @@ export default function ReventaPage() {
                                 >
                                   <Trash2 className="h-4 w-4" />
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => void openPrearmModal(cliente)}
-                                  className="rounded-md border border-primary/30 px-2 py-1 text-xs font-semibold hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
-                                  disabled={prearmandoMes}
-                                  title={`Prearmar mes de ${prearmMesLabel}`}
-                                >
-                                  Prearmar mes de {prearmMesLabel}
-                                </button>
+                                {prearmadoNextMonth[cliente.id] ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => void openPrearmModal(cliente, true)}
+                                    className="group rounded-md border border-green-300 bg-green-100 px-3 py-2 text-xs font-semibold text-green-700 transition disabled:cursor-not-allowed disabled:opacity-70 dark:border-green-800 dark:bg-green-900/30 dark:text-green-200"
+                                    disabled={!canEditPrearmadoNextMonth() || prearmandoMes}
+                                    title={
+                                      !canEditPrearmadoNextMonth()
+                                        ? 'No se puede editar porque el mes ya comenzó'
+                                        : `Editar pedido del mes de ${prearmMesLabel}`
+                                    }
+                                  >
+                                    <span className="group-hover:hidden">
+                                      Pedido del mes de {prearmMesLabel} ya prearmado
+                                    </span>
+                                    <span className="hidden group-hover:inline">
+                                      Editar pedido del mes de {prearmMesLabel}
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => void openPrearmModal(cliente)}
+                                    className="group rounded-md border border-primary/30 px-3 py-2 text-xs font-semibold transition hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
+                                    disabled={prearmandoMes}
+                                    title={`Prearmar mes de ${prearmMesLabel}`}
+                                  >
+                                    <span className="group-hover:hidden">
+                                      Pedido del mes de {prearmMesLabel} sin prearmar
+                                    </span>
+                                    <span className="hidden group-hover:inline">
+                                      Prearmar pedido del mes de {prearmMesLabel}
+                                    </span>
+                                  </button>
+                                )}
                               </div>
                             )}
                           </td>
