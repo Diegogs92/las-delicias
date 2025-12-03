@@ -179,6 +179,15 @@ export default function ReventaPage() {
   const [pagoEntregaEstado, setPagoEntregaEstado] = useState<'completo' | 'a_favor' | 'falta'>('completo');
   const [pagoEntregaMonto, setPagoEntregaMonto] = useState<string>('');
   const [pagoEntregaNota, setPagoEntregaNota] = useState<string>('');
+  const ajustesClienteSeleccionado = useMemo(
+    () => (agendaClienteSeleccionado ? pagosAlertas[agendaClienteSeleccionado] ?? [] : []),
+    [agendaClienteSeleccionado, pagosAlertas]
+  );
+  const ajusteSaldo = useMemo(
+    () => ajustesClienteSeleccionado.reduce((acc, item) => acc + Number(item.monto ?? 0), 0),
+    [ajustesClienteSeleccionado]
+  );
+  const totalConAjuste = useMemo(() => pedidoTotal - ajusteSaldo, [pedidoTotal, ajusteSaldo]);
   const [pagosAlertas, setPagosAlertas] = useState<
     Record<
       string,
@@ -190,12 +199,6 @@ export default function ReventaPage() {
     Array<{ id: string; cliente_id: string; monto: number; nota?: string | null; pedido_fecha: string; alertar_en_fecha: string; cliente?: { nombre?: string | null } }>
   >([]);
   const [loadingPagos, setLoadingPagos] = useState(false);
-  const [savingPago, setSavingPago] = useState(false);
-  const [pagoClienteId, setPagoClienteId] = useState<string>('');
-  const [pagoFechaPedido, setPagoFechaPedido] = useState<string>(() => formatDate(new Date()));
-  const [pagoTipo, setPagoTipo] = useState<'a_favor' | 'falta'>('a_favor');
-  const [pagoMonto, setPagoMonto] = useState<string>('');
-  const [pagoNota, setPagoNota] = useState<string>('');
 
 
 
@@ -258,7 +261,7 @@ export default function ReventaPage() {
         .from('reventa_pagos_ajustes')
         .select('id, cliente_id, monto, nota, pedido_fecha, alertar_en_fecha, cliente:reventa_clientes(nombre)')
         .order('created_at', { ascending: false })
-        .limit(20);
+        .limit(50);
       if (error) {
         // Si la tabla aún no existe (migration no aplicada), no mostrar toast.
         if ((error as any)?.code === '42P01') {
@@ -494,11 +497,9 @@ export default function ReventaPage() {
 
       if (!pedidoClienteId) setPedidoClienteId(clientes[0].id);
 
-      if (!pagoClienteId) setPagoClienteId(clientes[0].id);
-
     }
 
-  }, [clientes, plantillaClienteId, pedidoClienteId, pagoClienteId]);
+  }, [clientes, plantillaClienteId, pedidoClienteId]);
 
   useEffect(() => {
     if (activeTab === 'clientes') {
@@ -609,91 +610,6 @@ export default function ReventaPage() {
     setEditingName('');
 
     setSavingEdit(false);
-
-  };
-
-  const handleGuardarPago = async (e: FormEvent<HTMLFormElement>) => {
-
-    e.preventDefault();
-
-    if (!pagoClienteId || !pagoFechaPedido || !pagoMonto) {
-
-      showToast('Completa cliente, fecha y monto.', 'error');
-
-      return;
-
-    }
-
-    const montoNumber = Number(pagoMonto);
-
-    if (!Number.isFinite(montoNumber) || montoNumber === 0) {
-
-      showToast('Ingresa un monto válido distinto de cero.', 'error');
-
-      return;
-
-    }
-
-    const montoFinal = pagoTipo === 'a_favor' ? Math.abs(montoNumber) : -Math.abs(montoNumber);
-
-    const pedidoDate = pagoFechaPedido;
-
-    const alertarDate = (() => {
-
-      const base = new Date(`${pedidoDate}T00:00:00`);
-
-      base.setDate(base.getDate() + 1);
-
-      return formatDate(base);
-
-    })();
-
-
-    setSavingPago(true);
-
-    try {
-
-      const payload = {
-
-        cliente_id: pagoClienteId,
-
-        pedido_fecha: pedidoDate,
-
-        alertar_en_fecha: alertarDate,
-
-        monto: montoFinal,
-
-        nota: pagoNota.trim() ? pagoNota.trim() : null,
-
-      };
-
-      const { error } = await (supabase as any).from('reventa_pagos_ajustes').insert(payload);
-
-      if (error) throw error;
-
-      showToast('Ajuste de pago guardado', 'success');
-
-      setPagoMonto('');
-
-      setPagoNota('');
-
-      setPagoTipo('a_favor');
-
-      setPagoFechaPedido(formatDate(new Date()));
-
-      void fetchPagos();
-
-    } catch (err) {
-
-      console.error('Error guardando ajuste de pago:', err);
-
-      showToast('No se pudo guardar el ajuste de pago.', 'error');
-
-    } finally {
-
-      setSavingPago(false);
-
-    }
 
   };
 
@@ -2336,84 +2252,57 @@ export default function ReventaPage() {
                             </>
                           )}
                           {editingId === cliente.id ? (
-                            <form onSubmit={saveEdit} className="flex items-center gap-2">
-                              <input
-                                autoFocus
-                                value={editingName}
-                                onChange={(e) => setEditingName(e.target.value)}
-                                className="input-field py-1 px-2 text-sm"
-                                disabled={savingEdit}
-                              />
-                              <button
-                                type="submit"
-                                className="btn-primary px-3 py-1 text-xs"
-                                disabled={savingEdit || !editingName.trim()}
-                              >
-                                Guardar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={cancelEdit}
-                                className="btn-secondary px-3 py-1 text-xs"
-                                disabled={savingEdit}
-                              >
-                                <X className="h-4 w-4" />
-                              </button>
-                            </form>
-                          ) : (
-                            <span>{cliente.nombre}</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-2 text-primary-dark dark:text-white">
-                        {prearmadoNextMonth[cliente.id] ? (
-                          <button
-                            type="button"
-                            className="group rounded-md border border-green-300 bg-green-100 px-3 py-2 text-xs font-semibold text-green-700 disabled:cursor-not-allowed disabled:opacity-70"
-                            onClick={() => void openPrearmModal(cliente, true)}
-                            disabled={!canEditPrearmadoNextMonth() || prearmandoMes}
-                            title={
-                              !canEditPrearmadoNextMonth()
-                                ? 'No se puede editar porque el mes ya comenzo'
-                                : `Editar pedido del mes de ${nextMonthLabel}`
-                            }
-                          >
-                            <span className="group-hover:hidden">
-                              El pedido del mes de {nextMonthLabel} ya ha sido prearmado
-                            </span>
-                            <span className="hidden group-hover:inline">
-                              Editar pedido del mes de {nextMonthLabel}
-                            </span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void openPrearmModal(cliente)}
-                            className="group rounded-md border border-primary/30 px-3 py-2 text-xs font-semibold transition hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
-                            disabled={prearmandoMes}
-                            title={`Prearmar mes de ${nextMonthLabel}`}
-                          >
-                            <span className="group-hover:hidden">
-                              Pedido del mes de {nextMonthLabel} sin prearmar
-                            </span>
-                            <span className="hidden group-hover:inline">
-                              Prearmar pedido del mes de {nextMonthLabel}
-                            </span>
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
- </tbody>
-
-              </table>
-
+                  
+          <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <div>
+                <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Pagos</p>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Historial de ajustes (Agenda)</h3>
+                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">Solo muestra ajustes registrados al entregar pedidos.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void fetchPagos()}
+                className="text-sm text-primary-dark underline-offset-2 hover:underline dark:text-dark-text"
+                disabled={loadingPagos}
+              >
+                Recargar
+              </button>
             </div>
 
-          )}
-
-        </div>
-
+            {loadingPagos ? (
+              <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando ajustes...</p>
+            ) : pagosListado.length === 0 ? (
+              <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">A?n no hay ajustes registrados.</p>
+            ) : (
+              <div className="divide-y divide-primary/10 dark:divide-dark-border">
+                {pagosListado.map((pago) => (
+                  <div key={pago.id} className="px-4 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <p className="font-semibold text-primary-dark dark:text-white">{pago.cliente?.nombre ?? 'Cliente'}</p>
+                        <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                          Pedido: {pago.pedido_fecha} ? Alerta: {pago.alertar_en_fecha}
+                        </p>
+                        {pago.nota && (
+                          <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">Nota: {pago.nota}</p>
+                        )}
+                      </div>
+                      <span
+                        className={`text-sm font-semibold ${
+                          pago.monto >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'
+                        }`}
+                      >
+                        {pago.monto >= 0
+                          ? `Saldo a favor ${formatCurrency(pago.monto)}`
+                          : `Debe ${formatCurrency(Math.abs(pago.monto))}`}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
 
       )}
@@ -3803,9 +3692,14 @@ export default function ReventaPage() {
                 </button>
 
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-semibold text-primary-dark dark:text-white">
-                    Total estimado: {formatCurrency(pedidoTotal)}
-                  </span>
+                  <div className="flex flex-col text-sm font-semibold text-primary-dark dark:text-white">
+                    <span>Total estimado: {formatCurrency(pedidoTotal)}</span>
+                    {ajustesClienteSeleccionado.length > 0 && (
+                      <span className="text-xs font-normal text-primary-dark/70 dark:text-dark-text-secondary">
+                        Ajuste pendiente: {ajusteSaldo >= 0 ? `saldo a favor ${formatCurrency(ajusteSaldo)}` : `deuda ${formatCurrency(Math.abs(ajusteSaldo))}`} · Total con ajuste: {formatCurrency(totalConAjuste)}
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     className="btn-primary"
