@@ -3180,7 +3180,7 @@ export default function ReventaPage() {
                 </button>
               </div>
               <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                ?Confirmas eliminar {deleteTarget.nombre}? Esta acci?n no se puede deshacer.
+                ¿Confirmas eliminar {deleteTarget.nombre}? Esta acción no se puede deshacer.
               </p>
               <div className="flex justify-end gap-3">
                 <button
@@ -3212,7 +3212,7 @@ export default function ReventaPage() {
             <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Pedidos del d?a</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Pedidos del día</p>
                   <h3 className="text-lg font-semibold text-primary-dark dark:text-white">{agendaFechaSeleccionada}</h3>
                 </div>
                 <button
@@ -3225,7 +3225,7 @@ export default function ReventaPage() {
               </div>
 
               {agendaClientesDia.length === 0 ? (
-                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin pedidos para este d?a.</p>
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin pedidos para este día.</p>
               ) : (
                 <div className="grid max-h-[70vh] grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
                   {agendaClientesDia.map((cli) => (
@@ -3297,7 +3297,7 @@ export default function ReventaPage() {
             <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
               <div className="mb-4 flex flex-wrap items-center gap-3">
                 <div className="space-y-1">
-                  <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Edici?n</p>
+                  <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Edición</p>
                   <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
                     Pedido del {agendaFechaSeleccionada}
                   </h3>
@@ -3446,7 +3446,7 @@ export default function ReventaPage() {
                 </button>
               </div>
               <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                ?Eliminar el pedido de este cliente para la fecha seleccionada? Esta acci?n no se puede deshacer.
+                ¿Eliminar el pedido de este cliente para la fecha seleccionada? Esta acción no se puede deshacer.
               </p>
               <div className="flex justify-end gap-3">
                 <button type="button" className="btn-secondary" onClick={() => setDeletePedidoTarget(null)}>
@@ -3485,7 +3485,7 @@ export default function ReventaPage() {
                 </button>
               </div>
               <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                Marcar el pedido como entregado. Se guardar?n los cambios y se marcar? en verde en la agenda.
+                Marcar el pedido como entregado. Se guardarán los cambios y se marcará en verde en la agenda.
               </p>
               <div className="flex justify-end gap-3">
                 <button type="button" className="btn-secondary" onClick={() => setConfirmEntregaOpen(false)}>
