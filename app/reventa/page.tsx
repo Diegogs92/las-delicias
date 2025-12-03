@@ -2253,63 +2253,7 @@ export default function ReventaPage() {
                           )}
                           {editingId === cliente.id ? (
                   
-          <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
-            <div className="flex items-center justify-between gap-3 px-4 py-3">
-              <div>
-                <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Pagos</p>
-                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Historial de ajustes (Agenda)</h3>
-                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">Solo muestra ajustes registrados al entregar pedidos.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void fetchPagos()}
-                className="text-sm text-primary-dark underline-offset-2 hover:underline dark:text-dark-text"
-                disabled={loadingPagos}
-              >
-                Recargar
-              </button>
-            </div>
-
-            {loadingPagos ? (
-              <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando ajustes...</p>
-            ) : pagosListado.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">A?n no hay ajustes registrados.</p>
-            ) : (
-              <div className="divide-y divide-primary/10 dark:divide-dark-border">
-                {pagosListado.map((pago) => (
-                  <div key={pago.id} className="px-4 py-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <p className="font-semibold text-primary-dark dark:text-white">{pago.cliente?.nombre ?? 'Cliente'}</p>
-                        <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                          Pedido: {pago.pedido_fecha} ? Alerta: {pago.alertar_en_fecha}
-                        </p>
-                        {pago.nota && (
-                          <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">Nota: {pago.nota}</p>
-                        )}
-                      </div>
-                      <span
-                        className={`text-sm font-semibold ${
-                          pago.monto >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'
-                        }`}
-                      >
-                        {pago.monto >= 0
-                          ? `Saldo a favor ${formatCurrency(pago.monto)}`
-                          : `Debe ${formatCurrency(Math.abs(pago.monto))}`}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-      )}
-
-
-
-            {activeTab === 'pagos' && (
+          <div className="{activeTab === 'pagos' && (
 
         <section className="card space-y-6">
 
