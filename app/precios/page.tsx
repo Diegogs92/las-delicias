@@ -37,7 +37,7 @@ type ReventaPrecioHistorial = {
 
 type EditTarget =
   | { tipo: 'variedad'; id: string; label: string; precio: number }
-  | { tipo: 'reventa'; id: string; label: string; precio: number };
+  | { tipo: 'reventa'; id: string; label: string; precio: number; nombre: string };
 
 const formatDateTime = (value?: string | null) => {
   if (!value) return '-';
@@ -58,6 +58,7 @@ export default function PreciosPage() {
   const [saving, setSaving] = useState(false);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [nuevoPrecio, setNuevoPrecio] = useState('');
+  const [nuevoNombreEditar, setNuevoNombreEditar] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [nuevoDestino, setNuevoDestino] = useState<'pedidos' | 'reventa' | 'ambos'>('pedidos');
   const [search, setSearch] = useState('');
@@ -164,12 +165,23 @@ export default function PreciosPage() {
   const abrirEdicion = (target: EditTarget) => {
     setEditTarget(target);
     setNuevoPrecio(String(target.precio ?? ''));
+    setNuevoNombreEditar(target.tipo === 'reventa' ? target.nombre : '');
+  };
+
+  const cerrarEdicion = () => {
+    setEditTarget(null);
+    setNuevoPrecio('');
+    setNuevoNombreEditar('');
   };
   const guardarPrecio = async () => {
     if (!editTarget) return;
+    if (editTarget.tipo === 'reventa' && !nuevoNombreEditar.trim()) {
+      showToast('Ingresa un nombre para el producto.', 'error');
+      return;
+    }
     const precioNumber = Number(nuevoPrecio);
     if (!Number.isFinite(precioNumber) || precioNumber <= 0) {
-      showToast('Ingresa un monto válido.', 'error');
+      showToast('Ingresa un monto valido.', 'error');
       return;
     }
 
@@ -184,14 +196,13 @@ export default function PreciosPage() {
       } else {
         const { error } = await (supabase as any)
           .from('reventa_productos')
-          .update({ precio: Math.round(precioNumber) })
+          .update({ precio: Math.round(precioNumber), nombre: nuevoNombreEditar.trim() })
           .eq('id', editTarget.id);
         if (error) throw error;
         await fetchPreciosReventa();
       }
-      showToast('Precio actualizado correctamente.', 'success');
-      setEditTarget(null);
-      setNuevoPrecio('');
+      showToast('Cambios guardados correctamente.', 'success');
+      cerrarEdicion();
     } catch (err) {
       console.error('Error guardando precio:', err);
       showToast('No se pudo guardar el nuevo precio.', 'error');
@@ -513,7 +524,13 @@ export default function PreciosPage() {
                         type="button"
                         className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
                         onClick={() =>
-                          abrirEdicion({ tipo: 'reventa', id: row.id, label: row.nombre, precio: row.precio })
+                          abrirEdicion({
+                            tipo: 'reventa',
+                            id: row.id,
+                            label: row.nombre,
+                            precio: row.precio,
+                            nombre: row.nombre,
+                          })
                         }
                       >
                         <Pencil className="h-4 w-4" />
@@ -630,13 +647,24 @@ export default function PreciosPage() {
               <button
                 type="button"
                 className="rounded-md p-2 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
-                onClick={() => !saving && setEditTarget(null)}
+                onClick={() => !saving && cerrarEdicion()}
               >
                 X
               </button>
             </div>
 
             <div className="space-y-4">
+              {editTarget.tipo === 'reventa' && (
+                <div>
+                  <label className="label-field">Nombre del producto</label>
+                  <input
+                    type="text"
+                    className="input-field"
+                    value={nuevoNombreEditar}
+                    onChange={(e) => setNuevoNombreEditar(e.target.value)}
+                  />
+                </div>
+              )}
               <div>
                 <label className="label-field">Nuevo precio</label>
                 <input
@@ -653,7 +681,7 @@ export default function PreciosPage() {
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => setEditTarget(null)}
+                  onClick={() => cerrarEdicion()}
                   disabled={saving}
                 >
                   Cancelar
