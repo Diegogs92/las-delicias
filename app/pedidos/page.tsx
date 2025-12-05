@@ -206,7 +206,7 @@ const generarMensajeWhatsApp = (pedido: Pedido) => {
   }
 
   const navidadAviso = isNavidad2025
-    ? 'Importante: para retiros del 23 y 24/12 el pedido debe estar completamente pagado hasta el 20/12.'
+    ? '*Importante: para retiros del 23 y 24/12 el pedido debe estar completamente pagado hasta el 20/12.*'
     : '';
 
   const mensaje = `Hola ${nombreCliente}, te escribimos de Las Delicias! Tu pedido estará listo el ${fechaRetiro}, ${horaRetiroMensaje}. ${mensajePago} ${navidadAviso} Te esperamos!`;

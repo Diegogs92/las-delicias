@@ -55,9 +55,9 @@ export function buildPedidoWhatsAppMessage(pedido: Pedido): string | null {
   };
 
   const pagoCompletoMensaje = isNavidad2025
-    ? 'Importante: para retiros del 23 y 24/12 el pedido debe estar completamente pagado hasta el 20/12.'
+    ? '*Importante: para retiros del 23 y 24/12 el pedido debe estar completamente pagado hasta el 20/12.*'
     : isFinAnio2025
-      ? 'Importante: para retiros del 30 y 31/12 el pedido debe estar completamente pagado hasta el 28/12.'
+      ? '*Importante: para retiros del 30 y 31/12 el pedido debe estar completamente pagado hasta el 28/12.*'
       : null;
 
   const mensajeParts = [
