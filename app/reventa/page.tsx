@@ -817,14 +817,31 @@ export default function ReventaPage() {
 
   }, [pedidoItems, productos]);
 
+  const saldoPrevioCliente = useMemo(
+    () => pagosBalance[agendaClienteSeleccionado ?? ''] ?? 0,
+    [pagosBalance, agendaClienteSeleccionado]
+  );
+
+  const totalEsperadoEntrega = useMemo(
+    () => (aplicarSaldoPendiente ? pedidoTotal - saldoPrevioCliente : pedidoTotal),
+    [aplicarSaldoPendiente, pedidoTotal, saldoPrevioCliente]
+  );
+
   const pagoEntregaPreview = useMemo(() => {
     const montoNumber = Number(pagoEntregaMonto);
     if (!Number.isFinite(montoNumber) || montoNumber <= 0) return null;
-    const diff = montoNumber - pedidoTotal;
-    if (Math.abs(diff) < 0.01) return { estado: 'completo' as const, diff: 0 };
-    if (diff > 0) return { estado: 'a_favor' as const, diff };
-    return { estado: 'falta' as const, diff };
-  }, [pagoEntregaMonto, pedidoTotal]);
+    const diff = montoNumber - totalEsperadoEntrega;
+    const alertDate =
+      agendaFechaSeleccionada &&
+      (() => {
+        const base = new Date(`${agendaFechaSeleccionada}T00:00:00`);
+        base.setDate(base.getDate() + 1);
+        return formatDate(base);
+      })();
+    if (Math.abs(diff) < 0.01) return { estado: 'completo' as const, diff: 0, alertDate };
+    if (diff > 0) return { estado: 'a_favor' as const, diff, alertDate };
+    return { estado: 'falta' as const, diff, alertDate };
+  }, [pagoEntregaMonto, totalEsperadoEntrega, agendaFechaSeleccionada]);
 
   const totalConAjuste = useMemo(() => pedidoTotal - ajusteSaldo, [pedidoTotal, ajusteSaldo]);
 
@@ -3159,7 +3176,7 @@ export default function ReventaPage() {
                             }}
                           title="Entregar pedido"
                         >
-                          Entregar
+                          Entregar y cobrar
                         </button>
                         )}
                       </div>
@@ -3315,7 +3332,7 @@ export default function ReventaPage() {
                     }}
                     disabled={loadingPedido || !agendaClienteSeleccionado || pedidoEntregado}
                   >
-                    Entregar
+                    Entregar y cobrar
                   </button>
                 </div>
               </div>
@@ -3380,12 +3397,12 @@ export default function ReventaPage() {
 
               <div className="space-y-3">
                 <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                  Marcar el pedido como entregado. Registra el pago realizado y calculamos si queda saldo a favor o faltante.
+                  Marcar el pedido como entregado. Registramos lo que paga el cliente (puede ser menos o mas) y dejamos una alerta para el dia siguiente si queda diferencia.
                 </p>
 
                 <div className="space-y-3 rounded-lg border border-primary/20 bg-primary-light/5 p-3 dark:border-dark-border dark:bg-dark-hover/30">
                   <div className="space-y-1">
-                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto pagado</label>
+                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto pagado ahora</label>
                     <input
                       type="number"
                       step="0.01"
@@ -3395,9 +3412,39 @@ export default function ReventaPage() {
                       placeholder="0,00"
                     />
                     <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                      Total del pedido: {formatCurrency(pedidoTotal)}. Calculamos automáticamente si es pago completo, de más o de menos.
+                      Calculamos automaticamente si es pago completo, de mas o de menos.
                     </p>
                   </div>
+
+                  <div className="grid gap-2 rounded-md border border-primary/15 bg-white/60 p-3 text-sm text-primary-dark shadow-sm dark:border-dark-border dark:bg-dark-card">
+                    <div className="flex items-center justify-between">
+                      <span>Total del pedido</span>
+                      <span className="font-semibold">{formatCurrency(pedidoTotal)}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Saldo previo aplicado</span>
+                      <span
+                        className={`font-semibold ${
+                          saldoPrevioCliente > 0
+                            ? 'text-blue-700 dark:text-blue-200'
+                            : saldoPrevioCliente < 0
+                              ? 'text-amber-700 dark:text-amber-200'
+                              : 'text-primary-dark dark:text-white'
+                        }`}
+                      >
+                        {Math.abs(saldoPrevioCliente) < 0.01
+                          ? 'Sin saldo'
+                          : saldoPrevioCliente > 0
+                            ? `a favor ${formatCurrency(saldoPrevioCliente)}`
+                            : `deuda ${formatCurrency(Math.abs(saldoPrevioCliente))}`}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Total esperado hoy {aplicarSaldoPendiente ? '(aplicando saldo)' : ''}</span>
+                      <span className="font-semibold">{formatCurrency(totalEsperadoEntrega)}</span>
+                    </div>
+                  </div>
+
                   <div className="flex items-center gap-2">
                     <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Aplicar saldo pendiente</label>
                     <input
@@ -3439,6 +3486,11 @@ export default function ReventaPage() {
                         : pagoEntregaPreview.estado === 'a_favor'
                           ? `Dejó de más: ${formatCurrency(Math.abs(pagoEntregaPreview.diff))}`
                           : `Pagó de menos: ${formatCurrency(Math.abs(pagoEntregaPreview.diff))}`}
+                      {pagoEntregaPreview.alertDate && Math.abs(pagoEntregaPreview.diff) >= 0.01 && (
+                        <span className="block text-xs font-normal">
+                          Crearemos un aviso para el {pagoEntregaPreview.alertDate} con este saldo.
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
@@ -3449,7 +3501,7 @@ export default function ReventaPage() {
                   Cancelar
                 </button>
                 <button type="button" className="btn-primary" onClick={confirmarEntrega}>
-                  Entregar
+                  Registrar y entregar
                 </button>
               </div>
             </div>
