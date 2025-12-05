@@ -32,6 +32,23 @@ const parseDate = (dateStr: string) => {
   return new Date(year, (month ?? 1) - 1, day ?? 1);
 };
 
+const formatAlertDateDisplay = (dateString?: string | null) => {
+  if (!dateString) return '-';
+  const date = new Date(`${dateString}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return dateString;
+  const fmt = new Intl.DateTimeFormat('es-AR', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+  });
+  const parts = fmt.formatToParts(date);
+  const weekday = parts.find((p) => p.type === 'weekday')?.value ?? '';
+  const day = parts.find((p) => p.type === 'day')?.value ?? '';
+  const month = parts.find((p) => p.type === 'month')?.value ?? '';
+  const weekdayClean = weekday.endsWith('.') ? weekday : `${weekday}.`;
+  return `${weekdayClean} ${day}/${month}`;
+};
+
 const getNextMonthDates = () => {
   const today = new Date();
   const firstNext = new Date(today.getFullYear(), today.getMonth() + 1, 1);
@@ -3167,16 +3184,20 @@ export default function ReventaPage() {
                         <button
                           type="button"
                           className="btn-primary px-3 py-2 text-sm"
-                            onClick={() => {
-                              abrirEdicionAgenda(agendaFechaSeleccionada, cli.id, agendaClientesDia);
-                              setShowAgendaDayModal(false);
-                              setPagoEntregaMonto('');
-                              setPagoEntregaNota('');
-                              setConfirmEntregaOpen(true);
-                            }}
+                          onClick={async () => {
+                            if (!agendaFechaSeleccionada) return;
+                            setAgendaFechaSeleccionada(agendaFechaSeleccionada);
+                            setAgendaClienteSeleccionado(cli.id);
+                            setPedidoClienteId(cli.id);
+                            await fetchPedidoDia(cli.id, agendaFechaSeleccionada);
+                            setShowAgendaDayModal(false);
+                            setPagoEntregaMonto('');
+                            setPagoEntregaNota('');
+                            setConfirmEntregaOpen(true);
+                          }}
                           title="Entregar pedido"
                         >
-                          Entregar y cobrar
+                          Entregar
                         </button>
                         )}
                       </div>
@@ -3332,7 +3353,7 @@ export default function ReventaPage() {
                     }}
                     disabled={loadingPedido || !agendaClienteSeleccionado || pedidoEntregado}
                   >
-                    Entregar y cobrar
+                    Entregar
                   </button>
                 </div>
               </div>
@@ -3488,7 +3509,7 @@ export default function ReventaPage() {
                           : `Pagó de menos: ${formatCurrency(Math.abs(pagoEntregaPreview.diff))}`}
                       {pagoEntregaPreview.alertDate && Math.abs(pagoEntregaPreview.diff) >= 0.01 && (
                         <span className="block text-xs font-normal">
-                          Crearemos un aviso para el {pagoEntregaPreview.alertDate} con este saldo.
+                          Crearemos un aviso para el {formatAlertDateDisplay(pagoEntregaPreview.alertDate)} con este saldo.
                         </span>
                       )}
                     </div>
