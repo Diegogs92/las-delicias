@@ -10,5 +10,8 @@ const compat = new FlatCompat({
 });
 
 export default defineConfig([
+  {
+    ignores: ["**/.next/**"],
+  },
   ...compat.extends("next/core-web-vitals"),
 ]);

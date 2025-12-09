@@ -1,29 +1,44 @@
-export const VARIEDADES = [
-  'Ternera y queso',
-  'Ternera y verdura',
-  'Ternera, huevo y morrones',
-  'Jamón cocido y queso',
-  'Jamón cocido y roquefort',
-  'Jamón crudo y queso',
-  'Jamón crudo y ananá',
-  'Jamón crudo y palmitos',
-  'Pollo y verdura',
-  'Pollo, huevo y morrones',
-  'Pollo, huevo y aceitunas',
-  'Roquefort y nueces',
-  'Queso, huevo y morrones',
-  'Queso, huevo y aceitunas',
-  'Queso y roquefort',
-  'Bocaditos',
-  'Picada',
-  'Surtidos',
-  'Surtidos sin verduras',
+export const VARIEDADES_CATEGORIZADAS = [
+  {
+    label: 'Sandwiches',
+    opciones: [
+      { value: 'Ternera y queso' },
+      { value: 'Ternera y verdura' },
+      { value: 'Ternera, huevo y morrones' },
+      { value: 'Jamón cocido y queso' },
+      { value: 'Jamón cocido y roquefort' },
+      { value: 'Jamón crudo y queso' },
+      { value: 'Jamón crudo y ananá' },
+      { value: 'Jamón crudo y palmitos' },
+      { value: 'Pollo y verdura', label: 'Pollo y verduras' },
+      { value: 'Pollo, huevo y morrones' },
+      { value: 'Pollo, huevo y aceitunas' },
+      { value: 'Roquefort y nueces', veggie: true },
+      { value: 'Queso, huevo y morrones', veggie: true },
+      { value: 'Queso, huevo y aceitunas', veggie: true },
+      { value: 'Queso y roquefort', veggie: true },
+      { value: 'Surtidos' },
+      { value: 'Surtidos sin verduras' },
+    ],
+  },
+  {
+    label: 'Bocaditos',
+    opciones: [{ value: 'Bocaditos' }],
+  },
+  {
+    label: 'Picadas',
+    opciones: [{ value: 'Picada' }],
+  },
 ] as const;
+
+export type VariedadNombre = (typeof VARIEDADES_CATEGORIZADAS)[number]['opciones'][number]['value'];
+
+export const VARIEDADES: VariedadNombre[] = VARIEDADES_CATEGORIZADAS.flatMap((categoria) =>
+  categoria.opciones.map((opcion) => opcion.value)
+);
 
 export const PRECIO_VARIEDAD = 1300;
 export const PRECIO_PICADA = 17000;
-
-export type VariedadNombre = (typeof VARIEDADES)[number];
 
 export const PRECIO_VARIEDAD_MAP: Record<VariedadNombre, number> = VARIEDADES.reduce(
   (acc, variedad) => {

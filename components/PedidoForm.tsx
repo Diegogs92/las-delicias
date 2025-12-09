@@ -8,7 +8,7 @@ import { es } from 'date-fns/locale';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency, toTitleCase } from '@/lib/format';
-import { VARIEDADES, PRECIO_VARIEDAD, VariedadNombre } from '@/lib/variedades';
+import { PRECIO_VARIEDAD, VARIEDADES, VARIEDADES_CATEGORIZADAS, VariedadNombre } from '@/lib/variedades';
 import type { Cliente, MedioPago, Pedido, TipoPan, Database, Sandwich, EstadoPago, EstadoPedido } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
@@ -1341,10 +1341,28 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                       required
                     >
                       <option value="">Selecciona variedad</option>
-                      {VARIEDADES.map((variedad) => (
-                        <option key={variedad} value={variedad}>
-                          {variedad}
-                        </option>
+                      {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                        <optgroup key={categoria.label} label={categoria.label}>
+                          {categoria.opciones.map((opcion) => (
+                            <option
+                              key={opcion.value}
+                              value={opcion.value}
+                              style={
+                                opcion.veggie
+                                  ? {
+                                      backgroundImage: 'url(/veggie.svg)',
+                                      backgroundRepeat: 'no-repeat',
+                                      backgroundPosition: 'right 6px center',
+                                      backgroundSize: '14px',
+                                      paddingRight: '26px',
+                                    }
+                                  : undefined
+                              }
+                            >
+                              {opcion.label ?? opcion.value}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
                     </select>
                   </div>

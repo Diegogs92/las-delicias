@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
-import { VARIEDADES, type VariedadNombre } from '@/lib/variedades';
+import { VARIEDADES, VARIEDADES_CATEGORIZADAS, type VariedadNombre } from '@/lib/variedades';
 import {
   TIPOS_PAN,
   OPCIONES_CANTIDAD,
@@ -204,10 +204,28 @@ export default function SelectorSandwiches({
                     required
                   >
                     <option value="">Selecciona variedad</option>
-                    {VARIEDADES.map((variedad) => (
-                      <option key={variedad} value={variedad}>
-                        {variedad}
-                      </option>
+                    {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                      <optgroup key={categoria.label} label={categoria.label}>
+                        {categoria.opciones.map((opcion) => (
+                          <option
+                            key={opcion.value}
+                            value={opcion.value}
+                            style={
+                              opcion.veggie
+                                ? {
+                                    backgroundImage: 'url(/veggie.svg)',
+                                    backgroundRepeat: 'no-repeat',
+                                    backgroundPosition: 'right 6px center',
+                                    backgroundSize: '14px',
+                                    paddingRight: '26px',
+                                  }
+                                : undefined
+                            }
+                          >
+                            {opcion.label ?? opcion.value}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                 </div>
