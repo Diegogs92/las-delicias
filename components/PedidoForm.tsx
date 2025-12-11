@@ -566,8 +566,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       didTimeout = true;
       abortController.abort();
     }, 10000);
-    setCapacidadWarningShown(false);
-
     const fetchTotalSandwiches = async () => {
       if (!limiteActivo || !fechaRetiro) {
         if (!isMounted) return;
@@ -640,6 +638,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       abortController.abort();
     };
   }, [limiteActivo, fechaRetiro, pedido, showToast, capacidadWarningShown, cuentaParaLimite]);
+
+  useEffect(() => {
+    setCapacidadWarningShown(false);
+  }, [fechaRetiro]);
 
   useEffect(() => {
     void cargarPedido();
