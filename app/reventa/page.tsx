@@ -112,22 +112,6 @@ export default function ReventaPage() {
 
   const [savingPedido, setSavingPedido] = useState(false);
 
-  const totalPedidoPanel = useMemo(() => {
-    return pedidoItems.reduce((acc, item) => {
-      const prod = productos.find((p) => p.id === item.producto_id);
-      const price = prod?.precio ? Number(prod.precio) : 0;
-      return acc + price * parseCantidad(item.cantidad);
-    }, 0);
-  }, [pedidoItems, productos]);
-
-  const totalPedidoPanel = useMemo(() => {
-    return pedidoItems.reduce((acc, item) => {
-      const prod = productos.find((p) => p.id === item.producto_id);
-      const price = prod?.precio ? Number(prod.precio) : 0;
-      return acc + price * parseCantidad(item.cantidad);
-    }, 0);
-  }, [pedidoItems, productos]);
-
   const [pedidosPorCliente, setPedidosPorCliente] = useState<Record<string, number>>({});
 
   const [prearmandoMes, setPrearmandoMes] = useState(false);
@@ -225,13 +209,6 @@ export default function ReventaPage() {
       Array<{ id: string; monto: number; nota?: string | null; pedido_fecha: string; alertar_en_fecha: string }>
     >
   >({});
-  const totalPedidoPanel = useMemo(() => {
-    return pedidoItems.reduce((acc, item) => {
-      const prod = productos.find((p) => p.id === item.producto_id);
-      const price = prod?.precio ? Number(prod?.precio) : 0;
-      return acc + price * parseCantidad(item.cantidad);
-    }, 0);
-  }, [pedidoItems, productos]);
   const [loadingPagosAlertas, setLoadingPagosAlertas] = useState(false);
   const [pagosListado, setPagosListado] = useState<
     Array<{ id: string; cliente_id: string; monto: number; nota?: string | null; pedido_fecha: string; alertar_en_fecha: string; cliente?: { nombre?: string | null } }>
@@ -856,6 +833,8 @@ export default function ReventaPage() {
     }, 0);
 
   }, [pedidoItems, productos]);
+
+  const totalPedidoPanel = pedidoTotal;
 
   const saldoPrevioCliente = useMemo(
     () => pagosBalance[agendaClienteSeleccionado ?? ''] ?? 0,
@@ -1716,25 +1695,6 @@ export default function ReventaPage() {
     void fetchPedidoDia(clienteId, fecha);
 
   };
-
-  const updatePedidoItem = (index: number, field: 'producto_id' | 'cantidad', value: string | number) => {
-    setPedidoItems((prev) =>
-      prev.map((item, i) =>
-        i === index
-          ? {
-              ...item,
-              [field]: field === 'cantidad' ? (value === '' ? 0 : parseCantidad(value)) : value,
-            }
-          : item
-      )
-    );
-  };
-
-  const removePedidoItem = (index: number) => {
-    setPedidoItems((prev) => prev.filter((_, i) => i !== index));
-  };
-
-
 
   const fetchNextMonthPrearmItems = async (clienteId: string) => {
     const range = getNextMonthRange();
