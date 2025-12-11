@@ -112,6 +112,22 @@ export default function ReventaPage() {
 
   const [savingPedido, setSavingPedido] = useState(false);
 
+  const totalPedidoPanel = useMemo(() => {
+    return pedidoItems.reduce((acc, item) => {
+      const prod = productos.find((p) => p.id === item.producto_id);
+      const price = prod?.precio ? Number(prod.precio) : 0;
+      return acc + price * parseCantidad(item.cantidad);
+    }, 0);
+  }, [pedidoItems, productos]);
+
+  const totalPedidoPanel = useMemo(() => {
+    return pedidoItems.reduce((acc, item) => {
+      const prod = productos.find((p) => p.id === item.producto_id);
+      const price = prod?.precio ? Number(prod.precio) : 0;
+      return acc + price * parseCantidad(item.cantidad);
+    }, 0);
+  }, [pedidoItems, productos]);
+
   const [pedidosPorCliente, setPedidosPorCliente] = useState<Record<string, number>>({});
 
   const [prearmandoMes, setPrearmandoMes] = useState(false);
@@ -209,6 +225,13 @@ export default function ReventaPage() {
       Array<{ id: string; monto: number; nota?: string | null; pedido_fecha: string; alertar_en_fecha: string }>
     >
   >({});
+  const totalPedidoPanel = useMemo(() => {
+    return pedidoItems.reduce((acc, item) => {
+      const prod = productos.find((p) => p.id === item.producto_id);
+      const price = prod?.precio ? Number(prod?.precio) : 0;
+      return acc + price * parseCantidad(item.cantidad);
+    }, 0);
+  }, [pedidoItems, productos]);
   const [loadingPagosAlertas, setLoadingPagosAlertas] = useState(false);
   const [pagosListado, setPagosListado] = useState<
     Array<{ id: string; cliente_id: string; monto: number; nota?: string | null; pedido_fecha: string; alertar_en_fecha: string; cliente?: { nombre?: string | null } }>
@@ -1692,6 +1715,23 @@ export default function ReventaPage() {
 
     void fetchPedidoDia(clienteId, fecha);
 
+  };
+
+  const updatePedidoItem = (index: number, field: 'producto_id' | 'cantidad', value: string | number) => {
+    setPedidoItems((prev) =>
+      prev.map((item, i) =>
+        i === index
+          ? {
+              ...item,
+              [field]: field === 'cantidad' ? (value === '' ? 0 : parseCantidad(value)) : value,
+            }
+          : item
+      )
+    );
+  };
+
+  const removePedidoItem = (index: number) => {
+    setPedidoItems((prev) => prev.filter((_, i) => i !== index));
   };
 
 
@@ -3211,6 +3251,200 @@ export default function ReventaPage() {
       }
 
 
+
+      {activeTab === 'agenda' && (
+        <section className="card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Pedido del día
+              </p>
+              <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Editor rápido</h3>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setPedidoItems([]);
+                  setPedidoId(null);
+                  setPedidoEntregado(false);
+                }}
+                disabled={savingPedido || loadingPedido}
+              >
+                Limpiar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleSavePedido()}
+                disabled={savingPedido || loadingPedido || !pedidoClienteId}
+              >
+                {savingPedido ? 'Guardando...' : 'Guardar'}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-3">
+            <div className="space-y-1">
+              <label className="label-field">Fecha</label>
+              <input
+                type="date"
+                className="input-field"
+                value={pedidoFecha}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPedidoFecha(val);
+                  if (pedidoClienteId && val) {
+                    void fetchPedidoDia(pedidoClienteId, val);
+                  }
+                }}
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="label-field">Cliente</label>
+              <select
+                className="input-field"
+                value={pedidoClienteId ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPedidoClienteId(val || null);
+                  setPlantillaClienteId(val || null);
+                  if (val && pedidoFecha) {
+                    void fetchPedidoDia(val, pedidoFecha);
+                  }
+                }}
+              >
+                <option value="">Selecciona cliente</option>
+                {clientes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary flex-1"
+                onClick={cargarPlantillaEnPedido}
+                disabled={!pedidoClienteId || plantillaItems.length === 0}
+              >
+                Aplicar plantilla
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={addPedidoItemRow}
+                disabled={pedidoEntregado}
+              >
+                + Producto
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+            <table className="min-w-full text-sm">
+              <thead className="bg-primary/5 dark:bg-dark-hover">
+                <tr className="text-left text-primary-dark dark:text-white">
+                  <th className="px-4 py-2 font-semibold">Producto</th>
+                  <th className="px-4 py-2 font-semibold">Cantidad</th>
+                  <th className="px-4 py-2 font-semibold">Precio</th>
+                  <th className="px-4 py-2 font-semibold">Subtotal</th>
+                  <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pedidoItems.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary"
+                    >
+                      Sin productos cargados.
+                    </td>
+                  </tr>
+                ) : (
+                  pedidoItems.map((item, index) => {
+                    const producto = productosOrdenados.find((p) => p.id === item.producto_id);
+                    const cantidad = parseCantidad(item.cantidad);
+                    const subtotal = cantidad * (producto?.precio ?? 0);
+                    return (
+                      <tr key={index} className="border-t border-primary/10 dark:border-dark-border">
+                        <td className="px-4 py-2">
+                          <select
+                            className="input-field"
+                            value={item.producto_id}
+                            onChange={(e) => updatePedidoItem(index, 'producto_id', e.target.value)}
+                            disabled={pedidoEntregado}
+                          >
+                            {productosOrdenados.map((prod) => (
+                              <option key={prod.id} value={prod.id}>
+                                {prod.nombre}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-4 py-2">
+                          <input
+                            type="number"
+                            min={0}
+                            step={0.01}
+                            className="input-field"
+                            value={item.cantidad}
+                            onChange={(e) => updatePedidoItem(index, 'cantidad', e.target.value)}
+                            disabled={pedidoEntregado}
+                          />
+                        </td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">
+                          {formatCurrency(producto?.precio ?? 0)}
+                        </td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">
+                          {formatCurrency(subtotal)}
+                        </td>
+                        <td className="px-4 py-2 text-right">
+                          <button
+                            type="button"
+                            className="text-sm text-red-600 hover:underline disabled:opacity-50"
+                            onClick={() => removePedidoItem(index)}
+                            disabled={pedidoEntregado}
+                          >
+                            Eliminar
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-primary-dark dark:text-white">
+              Total: {formatCurrency(totalPedidoPanel)}
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setPedidoItems([])}
+                disabled={savingPedido || loadingPedido}
+              >
+                Vaciar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleSavePedido()}
+                disabled={savingPedido || loadingPedido || !pedidoClienteId}
+              >
+                {savingPedido ? 'Guardando...' : 'Guardar pedido'}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
 
       {showAgendaEditModal && agendaFechaSeleccionada &&
