@@ -193,7 +193,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const heartbeatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [successInfo, setSuccessInfo] = useState<PedidoSuccessInfo | null>(null);
   const [pendingSuccessFlag, setPendingSuccessFlag] = useState<boolean | null>(null);
-  const [capacidadWarningShown, setCapacidadWarningShown] = useState(false);
   const codigoPedidoDisplay = pedido
     ? formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)
     : null;
@@ -616,13 +615,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         if (!isMounted) return;
         console.error('Error fetching total sandwiches:', err);
         const isAbortError = err instanceof DOMException && err.name === 'AbortError';
-        if (didTimeout || isAbortError) {
-          return;
-        }
-        if (!capacidadWarningShown) {
-          showToast('No pudimos verificar la capacidad. Podés continuar, pero revisá el límite.', 'info');
-          setCapacidadWarningShown(true);
-        }
+        if (didTimeout || isAbortError) return;
+        // Silenciar fallas puntuales: dejar capacidad en 0 y continuar
+        setTotalSandwichesExistentes(0);
       } finally {
         if (!isMounted) return;
         clearTimeout(timeoutId);
@@ -637,11 +632,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       clearTimeout(timeoutId);
       abortController.abort();
     };
-  }, [limiteActivo, fechaRetiro, pedido, showToast, capacidadWarningShown, cuentaParaLimite]);
-
-  useEffect(() => {
-    setCapacidadWarningShown(false);
-  }, [fechaRetiro]);
+  }, [limiteActivo, fechaRetiro, pedido, cuentaParaLimite]);
 
   useEffect(() => {
     void cargarPedido();
