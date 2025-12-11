@@ -88,7 +88,7 @@ export default function ReventaPage() {
 
   const [loadingProductos, setLoadingProductos] = useState(true);
 
-  const [activeTab, setActiveTab] = useState<'productos' | 'clientes' | 'plantilla' | 'agenda'>('productos');
+  const [activeTab, setActiveTab] = useState<'productos' | 'clientes' | 'plantilla' | 'agenda'>('agenda');
 
   const [plantillaClienteId, setPlantillaClienteId] = useState<string | null>(null);
 
