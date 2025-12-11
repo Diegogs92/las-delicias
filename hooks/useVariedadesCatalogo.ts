@@ -25,7 +25,9 @@ const ORDEN_CATEGORIAS: VariedadCategoria[] = ['Sandwiches', 'Bocaditos', 'Picad
 
 export const useVariedadesCatalogo = () => {
   const { showToast } = useToast();
-  const [categorias, setCategorias] = useState<CategoriaVariedad[]>(VARIEDADES_CATEGORIZADAS as CategoriaVariedad[]);
+  const [categorias, setCategorias] = useState<CategoriaVariedad[]>(
+    () => [...(VARIEDADES_CATEGORIZADAS as CategoriaVariedad[])]
+  );
   const [categoriaPorVariedad, setCategoriaPorVariedad] = useState<Record<string, VariedadCategoria>>({});
   const [loading, setLoading] = useState(false);
 
