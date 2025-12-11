@@ -337,8 +337,8 @@ export default function PedidosPage() {
           empleado_toma_pedido:empleados!empleado_toma_pedido_id(id, nombre, usuario),
           empleado_entrega_pedido:empleados!empleado_entrega_pedido_id(id, nombre, usuario)
         `)
-        .order('fecha_pago_sena', { ascending: true, nullsFirst: false })
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .order('fecha_pago_sena', { ascending: true, nullsFirst: false });
 
       if (error) throw error;
 
