@@ -3324,26 +3324,11 @@ export default function ReventaPage() {
                 </p>
               )}
             </div>
-            <div className="flex items-end gap-2">
-              <button
-                type="button"
-                className="btn-secondary flex-1"
-                onClick={cargarPlantillaEnPedido}
-                disabled={!pedidoClienteId || plantillaItems.length === 0}
-              >
-                Aplicar plantilla del cliente
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={addPedidoItemRow}
-                disabled={pedidoEntregado}
-              >
-                + Producto
-              </button>
+            <div className="rounded-lg bg-primary-light/5 px-3 py-2 text-xs text-primary-dark/80 dark:bg-dark-card/60 dark:text-dark-text-secondary">
+              Este pedido ya está prearmado. Editá cantidades o reemplazá productos existentes. La carga de plantilla y el alta de nuevos ítems se manejan en Prearmados.
             </div>
             <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-              Paso 3 (opcional): cargá la plantilla del cliente · Paso 4: ajustá cantidades o sumá productos.
+              Tip: si necesitás cambiar la base del pedido, usá la sección de Prearmados del mes.
             </p>
           </div>
 
@@ -3409,10 +3394,11 @@ export default function ReventaPage() {
                         <td className="px-4 py-2 text-right">
                           <button
                             type="button"
-                            className="text-sm text-red-600 hover:underline disabled:opacity-50"
+                            className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 disabled:opacity-50 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
                             onClick={() => removePedidoItem(index)}
                             disabled={pedidoEntregado}
                           >
+                            <Trash2 className="h-4 w-4" />
                             Eliminar
                           </button>
                         </td>
