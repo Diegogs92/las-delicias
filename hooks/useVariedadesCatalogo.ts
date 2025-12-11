@@ -80,7 +80,14 @@ export const useVariedadesCatalogo = () => {
       if (error) throw error;
       if (Array.isArray(data)) {
         const { resultado, mapa } = mapear(data as VariedadRow[]);
-        setCategorias(resultado.length > 0 ? resultado : (VARIEDADES_CATEGORIZADAS as CategoriaVariedad[]));
+        setCategorias(
+          resultado.length > 0
+            ? resultado
+            : (VARIEDADES_CATEGORIZADAS as unknown as CategoriaVariedad[]).map((cat) => ({
+                label: cat.label,
+                opciones: cat.opciones.map((op) => ({ ...op })),
+              }))
+        );
         setCategoriaPorVariedad(mapa);
       }
     } catch (err) {
