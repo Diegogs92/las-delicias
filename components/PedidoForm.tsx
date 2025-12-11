@@ -194,7 +194,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [successInfo, setSuccessInfo] = useState<PedidoSuccessInfo | null>(null);
   const [pendingSuccessFlag, setPendingSuccessFlag] = useState<boolean | null>(null);
   const [capacidadWarningShown, setCapacidadWarningShown] = useState(false);
-  const [capacidadWarningShown, setCapacidadWarningShown] = useState(false);
   const codigoPedidoDisplay = pedido
     ? formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)
     : null;
