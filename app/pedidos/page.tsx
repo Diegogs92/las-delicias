@@ -42,7 +42,14 @@ import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 
 const MEDIOS_PAGO = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
 
-const ESTADO_ORDER = ['senado', 'en preparacion', 'listo para entregar', 'entregado', 'cancelado'];
+const ESTADO_ORDER = [
+  'pendiente de cocina',
+  'senado',
+  'en preparacion',
+  'listo para entregar',
+  'entregado',
+  'cancelado',
+];
 const ESTADO_LABELS: Record<string, string> = {
   senado: 'Señado',
   'en preparacion': 'En preparación',
