@@ -3384,15 +3384,27 @@ export default function ReventaPage() {
                           {formatCurrency(subtotal)}
                         </td>
                         <td className="px-4 py-2 text-right">
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 disabled:opacity-50 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
-                            onClick={() => removePedidoItem(index)}
-                            disabled={pedidoEntregado}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            Eliminar
-                          </button>
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-2 rounded-full border border-primary/60 bg-white px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary disabled:opacity-50 dark:border-white/40 dark:bg-transparent dark:text-white dark:hover:bg-white/10"
+                              onClick={() => undefined}
+                              disabled={pedidoEntregado}
+                              title="Editar fila"
+                            >
+                              <Pencil className="h-4 w-4" />
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 disabled:opacity-50 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                              onClick={() => removePedidoItem(index)}
+                              disabled={pedidoEntregado}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Eliminar
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
