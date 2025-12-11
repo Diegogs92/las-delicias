@@ -3212,9 +3212,6 @@ export default function ReventaPage() {
                 Pedido del día
               </p>
               <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Editor rápido</h3>
-              <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                Seguí los pasos y guardá o entregá sin abrir modales.
-              </p>
             </div>
             <div className="flex gap-2">
               <button
@@ -3250,23 +3247,14 @@ export default function ReventaPage() {
             >
               {pedidoEntregado ? 'Entregado' : 'Pendiente'}
             </span>
-            <span className="text-primary-dark dark:text-white">
-              Paso 1: fecha · Paso 2: cliente · Paso 3 (opcional): plantilla · Paso 4: productos
-            </span>
             <span className="text-primary-dark dark:text-white">Items: {pedidoItems.length}</span>
             <span className="text-primary-dark dark:text-white">Total: {formatCurrency(totalPedidoPanel)}</span>
-            <span className="text-primary-dark/70 dark:text-dark-text-secondary">
-              Tip: usa "Aplicar plantilla" para precargar lo que suele pedir el cliente.
-            </span>
           </div>
 
           <div className="grid gap-3 md:grid-cols-3">
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <label className="label-field">Fecha</label>
-                  <span className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">Paso 1</span>
-                </div>
+                <label className="label-field">Fecha</label>
                 <button
                   type="button"
                   className="text-xs text-primary hover:underline dark:text-white"
@@ -3295,10 +3283,7 @@ export default function ReventaPage() {
               />
             </div>
             <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <label className="label-field">Cliente</label>
-                <span className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">Paso 2</span>
-              </div>
+              <label className="label-field">Cliente</label>
               <select
                 className="input-field"
                 value={pedidoClienteId ?? ''}
@@ -3318,18 +3303,25 @@ export default function ReventaPage() {
                   </option>
                 ))}
               </select>
-              {!pedidoClienteId && (
-                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                  Elegí un cliente para habilitar su plantilla y los precios.
-                </p>
-              )}
             </div>
-            <div className="rounded-lg bg-primary-light/5 px-3 py-2 text-xs text-primary-dark/80 dark:bg-dark-card/60 dark:text-dark-text-secondary">
-              Este pedido ya está prearmado. Editá cantidades o reemplazá productos existentes. La carga de plantilla y el alta de nuevos ítems se manejan en Prearmados.
+            <div className="flex items-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary flex-1"
+                onClick={cargarPlantillaEnPedido}
+                disabled={!pedidoClienteId || plantillaItems.length === 0}
+              >
+                Aplicar plantilla del cliente
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={addPedidoItemRow}
+                disabled={pedidoEntregado}
+              >
+                + Producto
+              </button>
             </div>
-            <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-              Tip: si necesitás cambiar la base del pedido, usá la sección de Prearmados del mes.
-            </p>
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
