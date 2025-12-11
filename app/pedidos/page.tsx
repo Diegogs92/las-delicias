@@ -363,10 +363,20 @@ export default function PedidosPage() {
         })
       );
 
-      setPedidos(pedidosConDatos as Pedido[]);
+      const pedidosOrdenados = [...(pedidosConDatos as Pedido[])].sort((a, b) => {
+        const timeA = new Date(a.created_at || '').getTime();
+        const timeB = new Date(b.created_at || '').getTime();
+        if (Number.isFinite(timeA) && Number.isFinite(timeB)) {
+          return timeB - timeA;
+        }
+        if (!Number.isFinite(timeA) && !Number.isFinite(timeB)) return 0;
+        return Number.isFinite(timeB) ? 1 : -1;
+      });
+
+      setPedidos(pedidosOrdenados);
       setSelectedPedidos((prev) =>
         prev.filter((id) => {
-          const pedidoActualizado = pedidosConDatos.find((p: Pedido) => p.id === id);
+          const pedidoActualizado = pedidosOrdenados.find((p: Pedido) => p.id === id);
           if (!pedidoActualizado) return false;
           return normalizeEstado(pedidoActualizado.estado_pedido) === 'pendiente de cocina';
         })
