@@ -23,15 +23,15 @@ export type CategoriaVariedad = {
 
 const ORDEN_CATEGORIAS: VariedadCategoria[] = ['Sandwiches', 'Bocaditos', 'Picadas'];
 
+const buildBaseCategorias = (): CategoriaVariedad[] =>
+  (VARIEDADES_CATEGORIZADAS as unknown as CategoriaVariedad[]).map((cat) => ({
+    label: cat.label,
+    opciones: cat.opciones.map((op) => ({ ...op })),
+  }));
+
 export const useVariedadesCatalogo = () => {
   const { showToast } = useToast();
-  const [categorias, setCategorias] = useState<CategoriaVariedad[]>(() => {
-    const baseCategorias = VARIEDADES_CATEGORIZADAS as unknown as CategoriaVariedad[];
-    return baseCategorias.map((cat) => ({
-      label: cat.label,
-      opciones: cat.opciones.map((op) => ({ ...op })),
-    }));
-  });
+  const [categorias, setCategorias] = useState<CategoriaVariedad[]>(() => buildBaseCategorias());
   const [categoriaPorVariedad, setCategoriaPorVariedad] = useState<Record<string, VariedadCategoria>>({});
   const [loading, setLoading] = useState(false);
 
@@ -80,20 +80,13 @@ export const useVariedadesCatalogo = () => {
       if (error) throw error;
       if (Array.isArray(data)) {
         const { resultado, mapa } = mapear(data as VariedadRow[]);
-        setCategorias(
-          resultado.length > 0
-            ? resultado
-            : (VARIEDADES_CATEGORIZADAS as unknown as CategoriaVariedad[]).map((cat) => ({
-                label: cat.label,
-                opciones: cat.opciones.map((op) => ({ ...op })),
-              }))
-        );
+        setCategorias(resultado.length > 0 ? resultado : buildBaseCategorias());
         setCategoriaPorVariedad(mapa);
       }
     } catch (err) {
       console.error('Error cargando variedades:', err);
       showToast('No se pudieron cargar las variedades actualizadas.', 'error');
-      setCategorias(VARIEDADES_CATEGORIZADAS as CategoriaVariedad[]);
+      setCategorias(buildBaseCategorias());
     } finally {
       setLoading(false);
     }
