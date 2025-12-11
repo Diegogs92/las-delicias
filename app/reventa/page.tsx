@@ -3213,7 +3213,7 @@ export default function ReventaPage() {
               </p>
               <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Editor rápido</h3>
               <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                Paso a paso: elegí fecha, cliente, aplicá la plantilla o suma productos y guardá/entrega.
+                Seguí los pasos y guardá o entregá sin abrir modales.
               </p>
             </div>
             <div className="flex gap-2">
@@ -3240,7 +3240,7 @@ export default function ReventaPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/15 bg-primary-light/10 px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-card/40">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/15 bg-primary-light/10 px-3 py-2 text-xs sm:text-sm dark:border-dark-border dark:bg-dark-card/40">
             <span
               className={`rounded-full px-3 py-1 text-xs font-semibold ${
                 pedidoEntregado
@@ -3250,17 +3250,23 @@ export default function ReventaPage() {
             >
               {pedidoEntregado ? 'Entregado' : 'Pendiente'}
             </span>
+            <span className="text-primary-dark dark:text-white">
+              Paso 1: fecha · Paso 2: cliente · Paso 3 (opcional): plantilla · Paso 4: productos
+            </span>
             <span className="text-primary-dark dark:text-white">Items: {pedidoItems.length}</span>
-            <span className="text-primary-dark dark:text-white">Total estimado: {formatCurrency(totalPedidoPanel)}</span>
-            <span className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-              Usa "Aplicar plantilla" para cargar el pedido sugerido del cliente.
+            <span className="text-primary-dark dark:text-white">Total: {formatCurrency(totalPedidoPanel)}</span>
+            <span className="text-primary-dark/70 dark:text-dark-text-secondary">
+              Tip: usa "Aplicar plantilla" para precargar lo que suele pedir el cliente.
             </span>
           </div>
 
           <div className="grid gap-3 md:grid-cols-3">
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="label-field">Fecha</label>
+                <div className="flex items-center gap-2">
+                  <label className="label-field">Fecha</label>
+                  <span className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">Paso 1</span>
+                </div>
                 <button
                   type="button"
                   className="text-xs text-primary hover:underline dark:text-white"
@@ -3289,7 +3295,10 @@ export default function ReventaPage() {
               />
             </div>
             <div className="space-y-1">
-              <label className="label-field">Cliente</label>
+              <div className="flex items-center justify-between">
+                <label className="label-field">Cliente</label>
+                <span className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">Paso 2</span>
+              </div>
               <select
                 className="input-field"
                 value={pedidoClienteId ?? ''}
@@ -3309,6 +3318,11 @@ export default function ReventaPage() {
                   </option>
                 ))}
               </select>
+              {!pedidoClienteId && (
+                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                  Elegí un cliente para habilitar su plantilla y los precios.
+                </p>
+              )}
             </div>
             <div className="flex items-end gap-2">
               <button
@@ -3317,7 +3331,7 @@ export default function ReventaPage() {
                 onClick={cargarPlantillaEnPedido}
                 disabled={!pedidoClienteId || plantillaItems.length === 0}
               >
-                Aplicar plantilla
+                Aplicar plantilla del cliente
               </button>
               <button
                 type="button"
@@ -3328,6 +3342,9 @@ export default function ReventaPage() {
                 + Producto
               </button>
             </div>
+            <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+              Paso 3 (opcional): cargá la plantilla del cliente · Paso 4: ajustá cantidades o sumá productos.
+            </p>
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
