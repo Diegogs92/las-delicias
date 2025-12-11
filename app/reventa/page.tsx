@@ -3212,6 +3212,9 @@ export default function ReventaPage() {
                 Pedido del día
               </p>
               <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Editor rápido</h3>
+              <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                Paso a paso: elegí fecha, cliente, aplicá la plantilla o suma productos y guardá/entrega.
+              </p>
             </div>
             <div className="flex gap-2">
               <button
@@ -3237,9 +3240,41 @@ export default function ReventaPage() {
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/15 bg-primary-light/10 px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-card/40">
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                pedidoEntregado
+                  ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
+                  : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
+              }`}
+            >
+              {pedidoEntregado ? 'Entregado' : 'Pendiente'}
+            </span>
+            <span className="text-primary-dark dark:text-white">Items: {pedidoItems.length}</span>
+            <span className="text-primary-dark dark:text-white">Total estimado: {formatCurrency(totalPedidoPanel)}</span>
+            <span className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+              Usa "Aplicar plantilla" para cargar el pedido sugerido del cliente.
+            </span>
+          </div>
+
           <div className="grid gap-3 md:grid-cols-3">
             <div className="space-y-1">
-              <label className="label-field">Fecha</label>
+              <div className="flex items-center justify-between">
+                <label className="label-field">Fecha</label>
+                <button
+                  type="button"
+                  className="text-xs text-primary hover:underline dark:text-white"
+                  onClick={() => {
+                    const hoy = formatDate(new Date());
+                    setPedidoFecha(hoy);
+                    if (pedidoClienteId) {
+                      void fetchPedidoDia(pedidoClienteId, hoy);
+                    }
+                  }}
+                >
+                  Hoy
+                </button>
+              </div>
               <input
                 type="date"
                 className="input-field"
