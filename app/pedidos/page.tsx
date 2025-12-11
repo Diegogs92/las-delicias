@@ -514,6 +514,14 @@ export default function PedidosPage() {
       filtered = filtered.filter((pedido) => pedido.fecha_retiro <= fechaHasta);
     }
 
+    filtered.sort((a, b) => {
+      const timeA = new Date(a.created_at || '').getTime();
+      const timeB = new Date(b.created_at || '').getTime();
+      if (Number.isFinite(timeA) && Number.isFinite(timeB)) return timeB - timeA;
+      if (!Number.isFinite(timeA) && !Number.isFinite(timeB)) return 0;
+      return Number.isFinite(timeB) ? 1 : -1;
+    });
+
     setFilteredPedidos(filtered);
   }, [fechaDesde, fechaHasta, medioPagoFiltro, pedidos, searchTerm]);
 
