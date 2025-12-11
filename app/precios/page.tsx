@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency } from '@/lib/format';
+import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
 
 type VariedadPrecio = {
   variedad: string;
@@ -39,6 +40,8 @@ type EditTarget =
   | { tipo: 'variedad'; id: string; label: string; precio: number }
   | { tipo: 'reventa'; id: string; label: string; precio: number; nombre: string };
 
+type VariedadCategoria = (typeof VARIEDADES_CATEGORIZADAS)[number]['label'];
+
 const formatDateTime = (value?: string | null) => {
   if (!value) return '-';
   const date = new Date(value);
@@ -61,6 +64,9 @@ export default function PreciosPage() {
   const [nuevoNombreEditar, setNuevoNombreEditar] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [nuevoDestino, setNuevoDestino] = useState<'pedidos' | 'reventa' | 'ambos'>('pedidos');
+  const [nuevaCategoria, setNuevaCategoria] = useState<VariedadCategoria>(
+    VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
+  );
   const [search, setSearch] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<{
     label: string;
@@ -129,6 +135,11 @@ export default function PreciosPage() {
     void fetchPreciosVariedad();
     void fetchPreciosReventa();
   }, [fetchPreciosVariedad, fetchPreciosReventa]);
+
+  const variedadesSugeridas = useMemo(() => {
+    const categoria = VARIEDADES_CATEGORIZADAS.find((cat) => cat.label === nuevaCategoria);
+    return categoria?.opciones ?? [];
+  }, [nuevaCategoria]);
 
   const filtradosVariedad = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -383,23 +394,58 @@ export default function PreciosPage() {
           </div>
           <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
             <h3 className="text-sm font-semibold text-primary-dark dark:text-white">Nuevo producto</h3>
-            <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
-              <input
-                type="text"
-                value={nuevoNombre}
-                onChange={(e) => setNuevoNombre(e.target.value)}
-                className="input-field"
-                placeholder="Ingrese producto nuevo"
-              />
-              <input
-                type="number"
-                min={1}
-                value={nuevoPrecio}
-                onChange={(e) => setNuevoPrecio(e.target.value)}
-                className="input-field"
-                placeholder="Ingrese el precio"
-              />
-              <div className="md:col-span-2 grid grid-cols-[1fr_auto] items-end gap-2">
+            <div className="grid gap-3 md:grid-cols-3">
+              <div className="space-y-1">
+                <label className="label-field">Categoria</label>
+                <select
+                  className="input-field"
+                  value={nuevaCategoria}
+                  onChange={(e) => setNuevaCategoria(e.target.value as VariedadCategoria)}
+                  disabled={nuevoDestino === 'reventa'}
+                >
+                  {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                    <option key={categoria.label} value={categoria.label}>
+                      {categoria.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Producto</label>
+                <input
+                  type="text"
+                  value={nuevoNombre}
+                  onChange={(e) => setNuevoNombre(e.target.value)}
+                  className="input-field"
+                  placeholder={
+                    nuevoDestino === 'reventa'
+                      ? 'Producto de reventa'
+                      : 'Selecciona o escribe una variedad'
+                  }
+                  list={nuevoDestino === 'reventa' ? undefined : 'variedades-sugeridas'}
+                />
+                {nuevoDestino !== 'reventa' && (
+                  <datalist id="variedades-sugeridas">
+                    {variedadesSugeridas.map((opcion) => (
+                      <option key={opcion.value} value={opcion.value}>
+                        {opcion.label ?? opcion.value}
+                      </option>
+                    ))}
+                  </datalist>
+                )}
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Precio</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={nuevoPrecio}
+                  onChange={(e) => setNuevoPrecio(e.target.value)}
+                  className="input-field"
+                  placeholder="Ingrese el precio"
+                />
+              </div>
+              <div className="md:col-span-3 grid grid-cols-[1fr_auto] items-end gap-2">
                 <select
                   className="input-field"
                   value={nuevoDestino}
