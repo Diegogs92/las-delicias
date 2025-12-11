@@ -67,6 +67,10 @@ export default function PreciosPage() {
   const [nuevaCategoria, setNuevaCategoria] = useState<VariedadCategoria>(
     VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
   );
+  const [editarVariedadNombre, setEditarVariedadNombre] = useState('');
+  const [editarVariedadCategoria, setEditarVariedadCategoria] = useState<VariedadCategoria>(
+    VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
+  );
   const [search, setSearch] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<{
     label: string;
@@ -141,6 +145,15 @@ export default function PreciosPage() {
     return categoria?.opciones ?? [];
   }, [nuevaCategoria]);
 
+  const variedadesSugeridasEdicion = useMemo(() => {
+    const categoria = VARIEDADES_CATEGORIZADAS.find((cat) => cat.label === editarVariedadCategoria);
+    return categoria?.opciones ?? [];
+  }, [editarVariedadCategoria]);
+
+  const obtenerCategoriaDeVariedad = (variedad: string): VariedadCategoria =>
+    VARIEDADES_CATEGORIZADAS.find((cat) => cat.opciones.some((op) => op.value === variedad))?.label ??
+    (VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
+
   const filtradosVariedad = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return preciosVariedad;
@@ -177,17 +190,27 @@ export default function PreciosPage() {
     setEditTarget(target);
     setNuevoPrecio(String(target.precio ?? ''));
     setNuevoNombreEditar(target.tipo === 'reventa' ? target.nombre : '');
+    if (target.tipo === 'variedad') {
+      setEditarVariedadNombre(target.label);
+      setEditarVariedadCategoria(obtenerCategoriaDeVariedad(target.label));
+    }
   };
 
   const cerrarEdicion = () => {
     setEditTarget(null);
     setNuevoPrecio('');
     setNuevoNombreEditar('');
+    setEditarVariedadNombre('');
+    setEditarVariedadCategoria(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
   };
   const guardarPrecio = async () => {
     if (!editTarget) return;
     if (editTarget.tipo === 'reventa' && !nuevoNombreEditar.trim()) {
       showToast('Ingresa un nombre para el producto.', 'error');
+      return;
+    }
+    if (editTarget.tipo === 'variedad' && !editarVariedadNombre.trim()) {
+      showToast('Ingresa una variedad.', 'error');
       return;
     }
     const precioNumber = Number(nuevoPrecio);
@@ -199,9 +222,11 @@ export default function PreciosPage() {
     setSaving(true);
     try {
       if (editTarget.tipo === 'variedad') {
+        const variedadNueva = editarVariedadNombre.trim();
         const { error } = await (supabase as any)
           .from('variedad_precios')
-          .upsert({ variedad: editTarget.id, precio: Math.round(precioNumber) });
+          .update({ variedad: variedadNueva, precio: Math.round(precioNumber), activo: true })
+          .eq('variedad', editTarget.id);
         if (error) throw error;
         await fetchPreciosVariedad();
       } else {
@@ -684,10 +709,10 @@ export default function PreciosPage() {
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  {editTarget.tipo === 'variedad' ? 'Sandwiches' : 'Reventa'}
+                  {editTarget.tipo === 'variedad' ? editarVariedadCategoria : 'Reventa'}
                 </p>
                 <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
-                  {editTarget.label}
+                  {editTarget.tipo === 'variedad' ? editarVariedadNombre || editTarget.label : editTarget.label}
                 </h4>
               </div>
               <button
@@ -700,6 +725,41 @@ export default function PreciosPage() {
             </div>
 
             <div className="space-y-4">
+              {editTarget.tipo === 'variedad' && (
+                <>
+                  <div>
+                    <label className="label-field">Categoria</label>
+                    <select
+                      className="input-field"
+                      value={editarVariedadCategoria}
+                      onChange={(e) => setEditarVariedadCategoria(e.target.value as VariedadCategoria)}
+                    >
+                      {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                        <option key={categoria.label} value={categoria.label}>
+                          {categoria.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label-field">Variedad</label>
+                    <input
+                      type="text"
+                      className="input-field"
+                      value={editarVariedadNombre}
+                      onChange={(e) => setEditarVariedadNombre(e.target.value)}
+                      list="editar-variedades-sugeridas"
+                    />
+                    <datalist id="editar-variedades-sugeridas">
+                      {variedadesSugeridasEdicion.map((opcion) => (
+                        <option key={opcion.value} value={opcion.value}>
+                          {opcion.label ?? opcion.value}
+                        </option>
+                      ))}
+                    </datalist>
+                  </div>
+                </>
+              )}
               {editTarget.tipo === 'reventa' && (
                 <div>
                   <label className="label-field">Nombre del producto</label>
