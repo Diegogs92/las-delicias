@@ -193,6 +193,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const heartbeatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [successInfo, setSuccessInfo] = useState<PedidoSuccessInfo | null>(null);
   const [pendingSuccessFlag, setPendingSuccessFlag] = useState<boolean | null>(null);
+  const [capacidadWarningShown, setCapacidadWarningShown] = useState(false);
+  const [capacidadWarningShown, setCapacidadWarningShown] = useState(false);
   const codigoPedidoDisplay = pedido
     ? formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)
     : null;
@@ -565,6 +567,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       didTimeout = true;
       abortController.abort();
     }, 10000);
+    setCapacidadWarningShown(false);
 
     const fetchTotalSandwiches = async () => {
       if (!limiteActivo || !fechaRetiro) {
@@ -616,10 +619,12 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         if (!isMounted) return;
         console.error('Error fetching total sandwiches:', err);
         const isAbortError = err instanceof DOMException && err.name === 'AbortError';
-        if (didTimeout) {
-          showToast('No pudimos verificar la capacidad. Revisá la conexión y volvé a intentar.', 'info');
-        } else if (!isAbortError) {
+        if (didTimeout || isAbortError) {
+          return;
+        }
+        if (!capacidadWarningShown) {
           showToast('No pudimos verificar la capacidad. Podés continuar, pero revisá el límite.', 'info');
+          setCapacidadWarningShown(true);
         }
       } finally {
         if (!isMounted) return;
@@ -635,7 +640,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       clearTimeout(timeoutId);
       abortController.abort();
     };
-  }, [limiteActivo, fechaRetiro, pedido, showToast]);
+  }, [limiteActivo, fechaRetiro, pedido, showToast, capacidadWarningShown, cuentaParaLimite]);
 
   useEffect(() => {
     void cargarPedido();
