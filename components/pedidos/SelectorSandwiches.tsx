@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
-import { VARIEDADES, VARIEDADES_CATEGORIZADAS, type VariedadNombre } from '@/lib/variedades';
+import { VARIEDADES_CATEGORIZADAS, type VariedadNombre } from '@/lib/variedades';
 import {
   TIPOS_PAN,
   OPCIONES_CANTIDAD,
@@ -14,6 +14,7 @@ import {
 } from '@/lib/pedidos/form-constants';
 import { crearSandwichVacio } from '@/lib/pedidos/form-utils';
 import { usePrecioVariedades } from '@/hooks/usePrecioVariedades';
+import { useVariedadesCatalogo } from '@/hooks/useVariedadesCatalogo';
 
 interface SelectorSandwichesProps {
   sandwiches: SandwichInput[];
@@ -27,6 +28,7 @@ export default function SelectorSandwiches({
   disabled = false,
 }: SelectorSandwichesProps) {
   const { getPrecio: getPrecioVariedadActual } = usePrecioVariedades();
+  const { categoriasVariedad } = useVariedadesCatalogo();
   const heartbeatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAddedIdRef = useRef<string | null>(null);
 
@@ -204,7 +206,7 @@ export default function SelectorSandwiches({
                     required
                   >
                     <option value="">Selecciona variedad</option>
-                    {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                    {categoriasVariedad.map((categoria) => (
                       <optgroup key={categoria.label} label={categoria.label}>
                         {categoria.opciones.map((opcion) => (
                           <option

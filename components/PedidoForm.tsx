@@ -8,12 +8,13 @@ import { es } from 'date-fns/locale';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency, toTitleCase } from '@/lib/format';
-import { PRECIO_VARIEDAD, VARIEDADES, VARIEDADES_CATEGORIZADAS, VariedadNombre } from '@/lib/variedades';
+import { PRECIO_VARIEDAD, VariedadNombre, getCategoriaBase } from '@/lib/variedades';
 import type { Cliente, MedioPago, Pedido, TipoPan, Database, Sandwich, EstadoPago, EstadoPedido } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { usePrecioVariedades } from '@/hooks/usePrecioVariedades';
 import { useCodigoUnico } from '@/hooks/useCodigoUnico';
+import { useVariedadesCatalogo } from '@/hooks/useVariedadesCatalogo';
 import {
   RETIRO_TURNOS,
   formatHoraRetiroDisplay,
@@ -58,14 +59,7 @@ interface SandwichInput {
 const TIPOS_PAN: TipoPan[] = ['Miga blanco', 'Miga negro'];
 const TIPOS_BOCADITOS: TipoPan[] = ['Arolladito', 'Tarteleta', 'Surtido'];
 const TIPO_PAN_SIN_PAN: TipoPan = 'Sin pan';
-const VARIEDADES_SIN_TIPO_PAN: VariedadNombre[] = ['Picada'];
-const VARIEDADES_FUERA_DE_LIMITE: VariedadNombre[] = ['Bocaditos', 'Picada'];
-const VARIEDADES_CANTIDAD_LIBRE: VariedadNombre[] = [
-  'Surtidos',
-  'Surtidos sin verduras',
-  'Bocaditos',
-  'Picada',
-];
+const VARIEDADES_CANTIDAD_LIBRE_NOMBRE = new Set<VariedadNombre>(['Surtidos', 'Surtidos sin verduras']);
 const MAX_VARIEDADES = 12;
 const MEDIOS_PAGO: MedioPago[] = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
 const MIN_CANTIDAD = 8;
@@ -168,25 +162,11 @@ const ConfirmationPortal = ({ children }: { children: ReactNode }) => {
   return createPortal(children, document.body);
 };
 
-const requiereTipoPan = (variedad?: VariedadNombre | '') =>
-  variedad ? !VARIEDADES_SIN_TIPO_PAN.includes(variedad) : true;
-
-const esCantidadLibre = (variedad?: VariedadNombre | '') =>
-  variedad ? VARIEDADES_CANTIDAD_LIBRE.includes(variedad) : false;
-
-const cuentaParaLimite = (variedad?: VariedadNombre | '') =>
-  variedad ? !VARIEDADES_FUERA_DE_LIMITE.includes(variedad) : false;
-
-const obtenerOpcionesTipo = (variedad?: VariedadNombre | '') =>
-  variedad === 'Bocaditos' ? TIPOS_BOCADITOS : TIPOS_PAN;
-
-const obtenerLabelTipo = (variedad?: VariedadNombre | '') =>
-  variedad === 'Bocaditos' ? 'Tipo' : 'Tipo de pan';
-
 export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = false }: PedidoFormProps) {
   const { showToast, ToastContainer } = useToast();
   const { employeeId } = useAuth();
   const { getPrecio: getPrecioVariedadActual } = usePrecioVariedades();
+  const { categoriasVariedad, categoriaPorVariedad } = useVariedadesCatalogo();
   const { ejecutarConCodigoUnico } = useCodigoUnico();
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [selectedClienteId, setSelectedClienteId] = useState('');
@@ -217,6 +197,48 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     ? formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)
     : null;
   const successCodigoDisplay = successInfo?.codigo ? formatCodigoDisplay(successInfo.codigo) : null;
+  const obtenerCategoriaVariedad = useCallback(
+    (variedad?: VariedadNombre | '') => {
+      if (!variedad) return 'Sandwiches';
+      return categoriaPorVariedad[variedad] ?? getCategoriaBase(variedad);
+    },
+    [categoriaPorVariedad]
+  );
+  const requiereTipoPan = useCallback(
+    (variedad?: VariedadNombre | '') => {
+      const categoria = obtenerCategoriaVariedad(variedad);
+      return categoria !== 'Picadas';
+    },
+    [obtenerCategoriaVariedad]
+  );
+  const esCantidadLibre = useCallback(
+    (variedad?: VariedadNombre | '') => {
+      const categoria = obtenerCategoriaVariedad(variedad);
+      if (categoria === 'Picadas' || categoria === 'Bocaditos') return true;
+      return variedad ? VARIEDADES_CANTIDAD_LIBRE_NOMBRE.has(variedad) : false;
+    },
+    [obtenerCategoriaVariedad]
+  );
+  const cuentaParaLimite = useCallback(
+    (variedad?: VariedadNombre | '') => {
+      const categoria = obtenerCategoriaVariedad(variedad);
+      if (categoria === 'Picadas' || categoria === 'Bocaditos') return false;
+      return true;
+    },
+    [obtenerCategoriaVariedad]
+  );
+  const obtenerOpcionesTipo = useCallback(
+    (variedad?: VariedadNombre | '') => {
+      const categoria = obtenerCategoriaVariedad(variedad);
+      if (categoria === 'Bocaditos') return TIPOS_BOCADITOS;
+      return TIPOS_PAN;
+    },
+    [obtenerCategoriaVariedad]
+  );
+  const obtenerLabelTipo = useCallback(
+    (variedad?: VariedadNombre | '') => (obtenerCategoriaVariedad(variedad) === 'Bocaditos' ? 'Tipo' : 'Tipo de pan'),
+    [obtenerCategoriaVariedad]
+  );
 
   const cerrarModalExito = () => {
     setSuccessInfo(null);
@@ -237,7 +259,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       (sum, s) => sum + (cuentaParaLimite(s.variedad) ? Number(s.cantidad ?? 0) : 0),
       0
     );
-  }, [sandwiches]);
+  }, [sandwiches, cuentaParaLimite]);
 
   const totalesPorCategoria = useMemo(() => {
     return sandwiches.reduce(
@@ -485,11 +507,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       registros = sandwichesDb as Sandwich[] | null;
     }
 
-    if (registros && registros.length > 0) {
-      const mapeados: SandwichInput[] = registros.map((sandwich) => {
-        const variedad = VARIEDADES.includes(sandwich.variedad as VariedadNombre)
-          ? (sandwich.variedad as VariedadNombre)
-          : '';
+      if (registros && registros.length > 0) {
+        const mapeados: SandwichInput[] = registros.map((sandwich) => {
+          const variedad = sandwich.variedad && obtenerCategoriaVariedad(sandwich.variedad as VariedadNombre)
+            ? (sandwich.variedad as VariedadNombre)
+            : '';
         const cantidadDb = Number(sandwich.cantidad ?? 0);
         const cantidadNormalizada = Number.isFinite(cantidadDb) ? Math.round(cantidadDb) : 0;
         const opcionesTipo = obtenerOpcionesTipo(variedad);
@@ -1341,7 +1363,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                       required
                     >
                       <option value="">Selecciona variedad</option>
-                      {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                      {categoriasVariedad.map((categoria) => (
                         <optgroup key={categoria.label} label={categoria.label}>
                           {categoria.opciones.map((opcion) => (
                             <option

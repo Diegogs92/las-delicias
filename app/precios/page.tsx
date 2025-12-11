@@ -11,6 +11,7 @@ import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
 type VariedadPrecio = {
   variedad: string;
   precio: number;
+  categoria?: string | null;
   activo?: boolean;
   updated_at?: string | null;
 };
@@ -37,7 +38,7 @@ type ReventaPrecioHistorial = {
 };
 
 type EditTarget =
-  | { tipo: 'variedad'; id: string; label: string; precio: number }
+  | { tipo: 'variedad'; id: string; label: string; precio: number; categoria?: VariedadCategoria | null }
   | { tipo: 'reventa'; id: string; label: string; precio: number; nombre: string };
 
 type VariedadCategoria = (typeof VARIEDADES_CATEGORIZADAS)[number]['label'];
@@ -83,7 +84,7 @@ export default function PreciosPage() {
       const [preciosRes, historialRes] = await Promise.all([
         supabase
           .from('variedad_precios')
-          .select('variedad, precio, updated_at, activo')
+          .select('variedad, precio, updated_at, activo, categoria')
           .eq('activo', true)
           .order('variedad', { ascending: true }),
         supabase
@@ -192,7 +193,7 @@ export default function PreciosPage() {
     setNuevoNombreEditar(target.tipo === 'reventa' ? target.nombre : '');
     if (target.tipo === 'variedad') {
       setEditarVariedadNombre(target.label);
-      setEditarVariedadCategoria(obtenerCategoriaDeVariedad(target.label));
+      setEditarVariedadCategoria(target.categoria || obtenerCategoriaDeVariedad(target.label));
     }
   };
 
@@ -225,7 +226,12 @@ export default function PreciosPage() {
         const variedadNueva = editarVariedadNombre.trim();
         const { error } = await (supabase as any)
           .from('variedad_precios')
-          .update({ variedad: variedadNueva, precio: Math.round(precioNumber), activo: true })
+          .update({
+            variedad: variedadNueva,
+            precio: Math.round(precioNumber),
+            activo: true,
+            categoria: editarVariedadCategoria,
+          })
           .eq('variedad', editTarget.id);
         if (error) throw error;
         await fetchPreciosVariedad();
@@ -299,12 +305,17 @@ export default function PreciosPage() {
     }
 
     const upsertVariedad = async () => {
-      const payload = { variedad: nombre, precio: Math.round(precioNumber), activo: true };
+      const payload = {
+        variedad: nombre,
+        precio: Math.round(precioNumber),
+        activo: true,
+        categoria: nuevaCategoria,
+      };
       const { error } = await (supabase as any).from('variedad_precios').upsert(payload);
       if (error && String(error?.message || '').toLowerCase().includes('activo')) {
         const fallback = await (supabase as any)
           .from('variedad_precios')
-          .upsert({ variedad: nombre, precio: Math.round(precioNumber) });
+          .upsert({ variedad: nombre, precio: Math.round(precioNumber), categoria: nuevaCategoria });
         if (fallback.error) throw fallback.error;
       } else if (error) {
         throw error;
@@ -530,7 +541,13 @@ export default function PreciosPage() {
                         type="button"
                         className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
                         onClick={() =>
-                          abrirEdicion({ tipo: 'variedad', id: row.variedad, label: row.variedad, precio: row.precio })
+                          abrirEdicion({
+                            tipo: 'variedad',
+                            id: row.variedad,
+                            label: row.variedad,
+                            precio: row.precio,
+                            categoria: (row.categoria as VariedadCategoria | null) ?? obtenerCategoriaDeVariedad(row.variedad),
+                          })
                         }
                       >
                         <Pencil className="h-4 w-4" />
