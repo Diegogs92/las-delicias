@@ -113,6 +113,11 @@ export default function ReventaPage() {
   const [savingPedido, setSavingPedido] = useState(false);
 
   const [pedidosPorCliente, setPedidosPorCliente] = useState<Record<string, number>>({});
+  const [showEntregasModal, setShowEntregasModal] = useState(false);
+  const [entregasClienteId, setEntregasClienteId] = useState<string | null>(null);
+  const [entregasClienteNombre, setEntregasClienteNombre] = useState<string>('');
+  const [entregasCliente, setEntregasCliente] = useState<Array<{ id: string; fecha: string; total: number }>>([]);
+  const [loadingEntregas, setLoadingEntregas] = useState(false);
 
   const [prearmandoMes, setPrearmandoMes] = useState(false);
   const prearmMesLabel = useMemo(() => {
@@ -310,6 +315,7 @@ export default function ReventaPage() {
         let query = (supabase as any)
           .from('reventa_pedidos_dia')
           .select('cliente_id, count:id')
+          .eq('entregado', true)
           .group('cliente_id');
         if (filtroFechaDesde) query = query.gte('fecha_entrega', filtroFechaDesde);
         if (filtroFechaHasta) query = query.lte('fecha_entrega', filtroFechaHasta);
@@ -326,8 +332,9 @@ export default function ReventaPage() {
       // Con filtro de producto: contamos pedidos que incluyan el producto filtrado
       let query = (supabase as any)
         .from('reventa_pedido_items')
-        .select('id, pedido:reventa_pedidos_dia!inner(cliente_id, fecha_entrega)')
-        .eq('producto_id', filtroProducto);
+        .select('id, pedido:reventa_pedidos_dia!inner(cliente_id, fecha_entrega, entregado)')
+        .eq('producto_id', filtroProducto)
+        .eq('pedido.entregado', true);
       if (filtroFechaDesde) query = query.gte('pedido.fecha_entrega', filtroFechaDesde);
       if (filtroFechaHasta) query = query.lte('pedido.fecha_entrega', filtroFechaHasta);
       const { data, error } = await query;
@@ -368,6 +375,7 @@ export default function ReventaPage() {
       setLoadingPagos(false);
     }
   }, [showToast]);
+
 
   const fetchEgresos = useCallback(
     async (desde?: string, hasta?: string) => {
@@ -445,6 +453,56 @@ export default function ReventaPage() {
       }
     },
     [showToast]
+  );
+
+  const fetchEntregasCliente = useCallback(
+    async (clienteId: string, clienteNombre: string) => {
+      setLoadingEntregas(true);
+      try {
+        const { data, error } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('id, fecha_entrega, reventa_pedido_items (cantidad, reventa_productos (precio))')
+          .eq('cliente_id', clienteId)
+          .eq('entregado', true)
+          .order('fecha_entrega', { ascending: false });
+        if (error) throw error;
+        const list =
+          data?.map((row: any) => {
+            const total = (row.reventa_pedido_items ?? []).reduce((acc: number, it: any) => {
+              const price = it?.reventa_productos?.precio ? Number(it.reventa_productos.precio) : 0;
+              const qty = Number(it.cantidad ?? 0);
+              return acc + price * qty;
+            }, 0);
+            return { id: row.id, fecha: row.fecha_entrega, total };
+          }) ?? [];
+        setEntregasCliente(list);
+        setEntregasClienteId(clienteId);
+        setEntregasClienteNombre(clienteNombre);
+        setShowEntregasModal(true);
+      } catch (err) {
+        console.error('Error cargando entregas del cliente:', err);
+        showToast('No se pudieron cargar las entregas de este cliente', 'error');
+      } finally {
+        setLoadingEntregas(false);
+      }
+    },
+    [showToast]
+  );
+
+  const eliminarEntrega = useCallback(
+    async (pedidoId: string) => {
+      try {
+        const { error } = await (supabase as any).from('reventa_pedidos_dia').delete().eq('id', pedidoId);
+        if (error) throw error;
+        setEntregasCliente((prev) => prev.filter((p) => p.id !== pedidoId));
+        await Promise.all([fetchPedidosStats(), fetchRendiciones(rendicionDesde, rendicionHasta)]);
+        showToast('Entrega eliminada', 'success');
+      } catch (err) {
+        console.error('Error eliminando entrega:', err);
+        showToast('No se pudo eliminar la entrega', 'error');
+      }
+    },
+    [fetchPedidosStats, fetchRendiciones, rendicionDesde, rendicionHasta, showToast]
   );
 
   const fetchPagosAlertas = useCallback(
@@ -2351,9 +2409,10 @@ export default function ReventaPage() {
                               <thead className="bg-primary/5 text-primary-dark dark:bg-dark-hover dark:text-white">
                                 <tr>
                                   <th className="px-4 py-2 text-left font-semibold">Cliente</th>
-                                  <th className="px-4 py-2 text-left font-semibold">Prearmado proximo mes</th>
-                                  <th className="px-4 py-2 text-left font-semibold">Saldo</th>
-                                  <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                                <th className="px-4 py-2 text-left font-semibold">Prearmado proximo mes</th>
+                                <th className="px-4 py-2 text-left font-semibold">Pedidos</th>
+                                <th className="px-4 py-2 text-left font-semibold">Saldo</th>
+                                <th className="px-4 py-2 text-right font-semibold">Acciones</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -2361,14 +2420,15 @@ export default function ReventaPage() {
                                   .slice()
                                   .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
                                   .map((cliente) => {
-                                    const saldo = pagosBalance[cliente.id] ?? 0;
-                                    const hasPrearm = prearmadoNextMonth[cliente.id] ?? false;
-                                    const saldoLabel =
-                                      Math.abs(saldo) < 0.01
-                                        ? 'Sin saldo'
-                                        : saldo > 0
-                                        ? `A favor ${formatCurrency(saldo)}`
-                                        : `Deuda ${formatCurrency(Math.abs(saldo))}`;
+                                  const saldo = pagosBalance[cliente.id] ?? 0;
+                                  const hasPrearm = prearmadoNextMonth[cliente.id] ?? false;
+                                  const entregados = pedidosPorCliente[cliente.id] ?? 0;
+                                  const saldoLabel =
+                                    Math.abs(saldo) < 0.01
+                                      ? 'Sin saldo'
+                                      : saldo > 0
+                                      ? `A favor ${formatCurrency(saldo)}`
+                                      : `Deuda ${formatCurrency(Math.abs(saldo))}`;
 
                                     return (
                                       <tr
@@ -2398,6 +2458,24 @@ export default function ReventaPage() {
                                               </button>
                                             )}
                                           </div>
+                                        </td>
+                                    <td className="px-4 py-3">
+                                      <button
+                                        type="button"
+                                        className="underline decoration-dotted underline-offset-2 hover:text-primary dark:hover:text-primary-light"
+                                        onClick={() => void fetchEntregasCliente(cliente.id, cliente.nombre)}
+                                      >
+                                        {entregados} entregados
+                                      </button>
+                                    </td>
+                                        <td className="px-4 py-3">
+                                          <button
+                                            type="button"
+                                            className="underline decoration-dotted underline-offset-2 hover:text-primary dark:hover:text-primary-light"
+                                            onClick={() => void fetchEntregasCliente(cliente.id, cliente.nombre)}
+                                          >
+                                            {entregados} entregados
+                                          </button>
                                         </td>
                                         <td className="px-4 py-3">
                                           <span
@@ -2749,6 +2827,59 @@ export default function ReventaPage() {
                     </div>
                   </div>
                 </>
+              )}
+            </div>
+          </div>
+        )
+      }
+
+      {showEntregasModal &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Entregas de {entregasClienteNombre}</h3>
+                  <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Pedidos entregados. Podés eliminarlos.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowEntregasModal(false)}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {loadingEntregas ? (
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando entregas...</p>
+              ) : entregasCliente.length === 0 ? (
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin entregas registradas.</p>
+              ) : (
+                <div className="overflow-hidden rounded-xl border border-primary/15 bg-white dark:border-dark-border dark:bg-dark-card">
+                  <table className="w-full text-sm">
+                    <thead className="bg-primary/5 text-primary-dark dark:bg-dark-hover dark:text-white">
+                      <tr>
+                        <th className="px-4 py-2 text-left font-semibold">Fecha</th>
+                        <th className="px-4 py-2 text-left font-semibold">Total</th>
+                        <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entregasCliente.map((ent) => (
+                        <tr key={ent.id} className="border-t border-primary/10 text-primary-dark dark:border-dark-border dark:text-white">
+                          <td className="px-4 py-2">{ent.fecha}</td>
+                          <td className="px-4 py-2">{formatCurrency(ent.total)}</td>
+                          <td className="px-4 py-2 text-right">
+                            <button type="button" className="btn-danger" onClick={() => void eliminarEntrega(ent.id)}>
+                              Eliminar
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
