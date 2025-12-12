@@ -1691,6 +1691,8 @@ export default function ReventaPage() {
 
       await fetchPagos();
       await fetchPagosAlertas(agendaFechaSeleccionada);
+      await fetchPedidosStats();
+      setShowEntregaModal(false);
 
       if (estadoCalculado === 'completo') {
         showToast('Pago completo registrado', 'success');
@@ -2409,10 +2411,10 @@ export default function ReventaPage() {
                               <thead className="bg-primary/5 text-primary-dark dark:bg-dark-hover dark:text-white">
                                 <tr>
                                   <th className="px-4 py-2 text-left font-semibold">Cliente</th>
-                                <th className="px-4 py-2 text-left font-semibold">Prearmado proximo mes</th>
-                                <th className="px-4 py-2 text-left font-semibold">Pedidos</th>
-                                <th className="px-4 py-2 text-left font-semibold">Saldo</th>
-                                <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                                  <th className="px-4 py-2 text-left font-semibold">Prearmado proximo mes</th>
+                                  <th className="px-4 py-2 text-left font-semibold">Pedidos entregados</th>
+                                  <th className="px-4 py-2 text-left font-semibold">Saldo</th>
+                                  <th className="px-4 py-2 text-right font-semibold">Acciones</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -2425,10 +2427,10 @@ export default function ReventaPage() {
                                   const entregados = pedidosPorCliente[cliente.id] ?? 0;
                                   const saldoLabel =
                                     Math.abs(saldo) < 0.01
-                                      ? 'Sin saldo'
+                                      ? 'Al día'
                                       : saldo > 0
                                       ? `A favor ${formatCurrency(saldo)}`
-                                      : `Deuda ${formatCurrency(Math.abs(saldo))}`;
+                                      : `Debe ${formatCurrency(Math.abs(saldo))}`;
 
                                     return (
                                       <tr
@@ -2469,15 +2471,6 @@ export default function ReventaPage() {
                                       </button>
                                     </td>
                                         <td className="px-4 py-3">
-                                          <button
-                                            type="button"
-                                            className="underline decoration-dotted underline-offset-2 hover:text-primary dark:hover:text-primary-light"
-                                            onClick={() => void fetchEntregasCliente(cliente.id, cliente.nombre)}
-                                          >
-                                            {entregados} entregados
-                                          </button>
-                                        </td>
-                                        <td className="px-4 py-3">
                                           <span
                                             className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
                                               saldo > 0
@@ -2496,12 +2489,13 @@ export default function ReventaPage() {
                                             className="btn-primary"
                                             onClick={() => {
                                               setPedidoClienteId(cliente.id);
-                                              setAgendaClienteSeleccionado(cliente.id);
-                                              setPlantillaClienteId(cliente.id);
-                                              const hoy = formatDate(new Date());
-                                              setPedidoFecha(hoy);
-                                              setPedidoItems([]);
-                                              setPedidoId(null);
+                                            const hoy = formatDate(new Date());
+                                            setAgendaClienteSeleccionado(cliente.id);
+                                            setAgendaFechaSeleccionada(hoy);
+                                            setPlantillaClienteId(cliente.id);
+                                            setPedidoFecha(hoy);
+                                            setPedidoItems([]);
+                                            setPedidoId(null);
                                               setPedidoEntregado(false);
                                               void fetchPedidoDia(cliente.id, hoy);
                                               void fetchPlantilla(cliente.id);
@@ -3153,7 +3147,7 @@ export default function ReventaPage() {
                 <button type="button" className="btn-secondary" onClick={() => setConfirmEntregaOpen(false)}>
                   Cancelar
                 </button>
-                <button type="button" className="btn-primary" onClick={() => void handleConfirmarPago()}>
+                <button type="button" className="btn-primary" onClick={() => void confirmarEntrega()}>
                   Registrar pago
                 </button>
               </div>
