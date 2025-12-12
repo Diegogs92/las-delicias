@@ -72,9 +72,6 @@ export default function LoginForm() {
                 priority
               />
             </div>
-            <h1 className="text-3xl font-extrabold text-primary-dark dark:text-white mb-2">
-              Acceso
-            </h1>
             <p className="text-primary-dark/70 dark:text-dark-text">
               Ingresa tu usuario y contraseña para continuar
             </p>
@@ -157,3 +154,4 @@ export default function LoginForm() {
     </div>
   );
 }
+
