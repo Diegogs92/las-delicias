@@ -160,7 +160,6 @@ export default function ReventaPage() {
   const [showAgendaDayModal, setShowAgendaDayModal] = useState(false);
 
   const [deletePedidoTarget, setDeletePedidoTarget] = useState<{ clienteId: string; fecha: string } | null>(null);
-
   const [confirmEntregaOpen, setConfirmEntregaOpen] = useState(false);
 
   const [pedidoEntregado, setPedidoEntregado] = useState(false);
@@ -247,6 +246,7 @@ export default function ReventaPage() {
   const [loadingRendiciones, setLoadingRendiciones] = useState(false);
   const [showEntregaModal, setShowEntregaModal] = useState(false);
   const [pulseIndex, setPulseIndex] = useState<number | null>(null);
+  const puedeEditarPedido = useMemo(() => Boolean(pedidoId) && !pedidoEntregado, [pedidoId, pedidoEntregado]);
 
 
 
@@ -793,6 +793,31 @@ export default function ReventaPage() {
     } finally {
       setSavingEgreso(false);
     }
+  };
+
+  const handleConfirmarPago = async () => {
+    if (!puedeEditarPedido) {
+      showToast('Solo podes editar pedidos prearmados pendientes de entrega', 'info');
+      return;
+    }
+    const pago = Number(pagoEntregaMonto);
+    if (!Number.isFinite(pago) || pago <= 0) {
+      showToast('Ingresá el monto que paga el cliente', 'info');
+      return;
+    }
+    const guardado = await handleSavePedido(true);
+    if (!guardado) return;
+    const diff = pago - totalPedidoPanel;
+    if (Math.abs(diff) < 0.01) {
+      showToast('Pago exacto registrado', 'success');
+    } else if (diff > 0) {
+      showToast(`Dejó a favor ${formatCurrency(diff)}`, 'success');
+    } else {
+      showToast(`Pagó de menos ${formatCurrency(Math.abs(diff))}`, 'info');
+    }
+    setConfirmEntregaOpen(false);
+    setPagoEntregaMonto('');
+    setPagoEntregaNota('');
   };
 
 
@@ -1348,6 +1373,7 @@ export default function ReventaPage() {
 
 
   const addPedidoItemRow = () => {
+    if (!puedeEditarPedido) return;
     const defaultProducto = productosOrdenados[0]?.id ?? '';
     if (!defaultProducto) return;
     setPedidoItems((prev) => [{ producto_id: defaultProducto, cantidad: 1 }, ...prev]);
@@ -1368,6 +1394,7 @@ export default function ReventaPage() {
 
 
   const updatePedidoItem = (index: number, field: 'producto_id' | 'cantidad', value: string) => {
+    if (!puedeEditarPedido) return;
     setPedidoItems((prev) =>
       prev.map((item, i) =>
         i === index
@@ -1409,6 +1436,7 @@ export default function ReventaPage() {
 
 
   const removePedidoItem = (index: number) => {
+    if (!puedeEditarPedido) return;
     setPedidoItems((prev) => prev.filter((_, i) => i !== index));
   };
 
@@ -2629,6 +2657,7 @@ export default function ReventaPage() {
                     type="button"
                     className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow transition hover:brightness-95 disabled:opacity-50"
                     onClick={addPedidoItemRow}
+                    disabled={!puedeEditarPedido}
                   >
                     Agregar producto
                   </button>
@@ -2666,11 +2695,11 @@ export default function ReventaPage() {
                             }`}
                           >
                             <td className="px-4 py-2">
-                              <select
+                          <select
                                 className="input-field"
                                 value={item.producto_id}
                                 onChange={(e) => updatePedidoItem(index, 'producto_id', e.target.value)}
-                                disabled={false}
+                                disabled={!puedeEditarPedido}
                               >
                                 {productosOrdenados.map((prod) => (
                                   <option key={prod.id} value={prod.id}>
@@ -2687,7 +2716,7 @@ export default function ReventaPage() {
                                 className="input-field"
                                 value={item.cantidad}
                                 onChange={(e) => updatePedidoItem(index, 'cantidad', e.target.value)}
-                                disabled={false}
+                                disabled={!puedeEditarPedido}
                               />
                             </td>
                             <td className="px-4 py-2 text-primary-dark dark:text-white">
@@ -2702,7 +2731,7 @@ export default function ReventaPage() {
                                   type="button"
                                   className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 disabled:opacity-50 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
                                   onClick={() => removePedidoItem(index)}
-                                  disabled={false}
+                                  disabled={!puedeEditarPedido}
                                 >
                                   <Trash2 className="h-4 w-4" />
                                   Eliminar
@@ -2733,10 +2762,10 @@ export default function ReventaPage() {
                   <button
                     type="button"
                     className="btn-primary"
-                    onClick={() => void handleSavePedido()}
-                    disabled={savingPedido || loadingPedido || !pedidoClienteId}
+                    onClick={() => setConfirmEntregaOpen(true)}
+                    disabled={savingPedido || loadingPedido || !pedidoClienteId || !puedeEditarPedido}
                   >
-                    {savingPedido ? 'Guardando...' : 'Guardar pedido'}
+                    {savingPedido ? 'Guardando...' : 'Confirmar pedido'}
                   </button>
                 </div>
               </div>
@@ -2789,7 +2818,7 @@ export default function ReventaPage() {
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
             <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Confirmar entrega</h3>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Registrar pago</h3>
                 <button
                   type="button"
                   onClick={() => setConfirmEntregaOpen(false)}
@@ -2801,7 +2830,7 @@ export default function ReventaPage() {
 
               <div className="space-y-3">
                 <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                  Marcar el pedido como entregado. Registramos lo que paga el cliente (puede ser menos o mas) y dejamos una alerta para el dia siguiente si queda diferencia.
+                  El pago puede ser menor, igual o mayor al total. Registramos la diferencia.
                 </p>
 
                 <div className="space-y-3 rounded-lg border border-primary/20 bg-primary-light/5 p-3 dark:border-dark-border dark:bg-dark-hover/30">
@@ -2815,88 +2844,14 @@ export default function ReventaPage() {
                       onChange={(e) => setPagoEntregaMonto(e.target.value)}
                       placeholder="0,00"
                     />
-                    <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                      Calculamos automaticamente si es pago completo, de mas o de menos.
-                    </p>
                   </div>
 
                   <div className="grid gap-2 rounded-md border border-primary/15 bg-white/60 p-3 text-sm text-primary-dark shadow-sm dark:border-dark-border dark:bg-dark-card">
                     <div className="flex items-center justify-between">
                       <span>Total del pedido</span>
-                      <span className="font-semibold">{formatCurrency(pedidoTotal)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Saldo previo aplicado</span>
-                      <span
-                        className={`font-semibold ${
-                          saldoPrevioCliente > 0
-                            ? 'text-blue-700 dark:text-blue-200'
-                            : saldoPrevioCliente < 0
-                              ? 'text-amber-700 dark:text-amber-200'
-                              : 'text-primary-dark dark:text-white'
-                        }`}
-                      >
-                        {Math.abs(saldoPrevioCliente) < 0.01
-                          ? 'Sin saldo'
-                          : saldoPrevioCliente > 0
-                            ? `a favor ${formatCurrency(saldoPrevioCliente)}`
-                            : `deuda ${formatCurrency(Math.abs(saldoPrevioCliente))}`}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Total esperado hoy {aplicarSaldoPendiente ? '(aplicando saldo)' : ''}</span>
-                      <span className="font-semibold">{formatCurrency(totalEsperadoEntrega)}</span>
+                      <span className="font-semibold">{formatCurrency(totalPedidoPanel)}</span>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Aplicar saldo pendiente</label>
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4"
-                      checked={aplicarSaldoPendiente}
-                      onChange={(e) => setAplicarSaldoPendiente(e.target.checked)}
-                    />
-                    <span className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                      Saldo actual: {(() => {
-                        const saldo = pagosBalance[agendaClienteSeleccionado ?? ''] ?? 0;
-                        if (Math.abs(saldo) < 0.01) return 'sin saldo';
-                        return saldo > 0 ? `a favor ${formatCurrency(saldo)}` : `deuda ${formatCurrency(Math.abs(saldo))}`;
-                      })()}
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Nota (opcional)</label>
-                    <textarea
-                      className="input-field"
-                      rows={2}
-                      value={pagoEntregaNota}
-                      onChange={(e) => setPagoEntregaNota(e.target.value)}
-                      placeholder="Ej: dejó $500 extra, descontar próximo pedido"
-                    />
-                  </div>
-                  {pagoEntregaPreview && (
-                    <div
-                      className={`rounded-md px-3 py-2 text-sm font-semibold ${
-                        pagoEntregaPreview.estado === 'completo'
-                          ? 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-200'
-                          : pagoEntregaPreview.estado === 'a_favor'
-                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-200'
-                            : 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-100'
-                      }`}
-                    >
-                      {pagoEntregaPreview.estado === 'completo'
-                        ? 'Pago completo'
-                        : pagoEntregaPreview.estado === 'a_favor'
-                          ? `Dejó de más: ${formatCurrency(Math.abs(pagoEntregaPreview.diff))}`
-                          : `Pagó de menos: ${formatCurrency(Math.abs(pagoEntregaPreview.diff))}`}
-                      {pagoEntregaPreview.alertDate && Math.abs(pagoEntregaPreview.diff) >= 0.01 && (
-                        <span className="block text-xs font-normal">
-                          Crearemos un aviso para el {formatAlertDateDisplay(pagoEntregaPreview.alertDate)} con este saldo.
-                        </span>
-                      )}
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -2904,8 +2859,8 @@ export default function ReventaPage() {
                 <button type="button" className="btn-secondary" onClick={() => setConfirmEntregaOpen(false)}>
                   Cancelar
                 </button>
-                <button type="button" className="btn-primary" onClick={confirmarEntrega}>
-                  Registrar y entregar
+                <button type="button" className="btn-primary" onClick={() => void handleConfirmarPago()}>
+                  Registrar pago
                 </button>
               </div>
             </div>
