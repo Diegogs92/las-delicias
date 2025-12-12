@@ -769,9 +769,9 @@ export default function ReventaPage() {
   };
 
   const handleRegistrarEgreso = async () => {
-    const monto = Number(egresoMonto);
+    const monto = parseInt(egresoMonto, 10);
     if (!Number.isFinite(monto) || monto <= 0) {
-      showToast('Ingresá un monto válido', 'info');
+      showToast('Ingresá un monto entero válido', 'info');
       return;
     }
     if (!egresoConcepto) {
@@ -2393,19 +2393,15 @@ export default function ReventaPage() {
                                       setPlantillaClienteId(cliente.id);
                                       const hoy = formatDate(new Date());
                                       setPedidoFecha(hoy);
+                                      setPedidoItems([]);
+                                      setPedidoId(null);
+                                      setPedidoEntregado(false);
                                       void fetchPedidoDia(cliente.id, hoy);
                                       void fetchPlantilla(cliente.id);
                                       setShowEntregaModal(true);
                                     }}
                                   >
                                     Entregar pedido
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => void openPrearmModal(cliente, hasPrearm)}
-                                    className="btn-secondary"
-                                  >
-                                    {hasPrearm ? 'Editar prearmado' : 'Prearmar mes'}
                                   </button>
                                 </div>
                               </div>
@@ -2466,12 +2462,12 @@ export default function ReventaPage() {
                   <option>Otros egresos</option>
                 </select>
               </div>
-              <div className="space-y-1">
-                <label className="label-field">Monto</label>
-                <input
+                <div className="space-y-1">
+                  <label className="label-field">Monto</label>
+                  <input
                   type="number"
                   min={0}
-                  step={0.01}
+                  step={1}
                   className="input-field"
                   value={egresoMonto}
                   onChange={(e) => setEgresoMonto(e.target.value)}
@@ -2654,13 +2650,11 @@ export default function ReventaPage() {
                     type="button"
                     className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow transition hover:brightness-95 disabled:opacity-50"
                     onClick={addPedidoItemRow}
-                    disabled={pedidoEntregado}
                   >
-                    <Pencil className="h-4 w-4 opacity-80" />
                     Agregar producto
                   </button>
                 </div>
-              </div>
+            </div>
 
               <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
                 <table className="min-w-full text-sm">
@@ -2724,27 +2718,17 @@ export default function ReventaPage() {
                               {formatCurrency(subtotal)}
                             </td>
                             <td className="px-4 py-2 text-right">
-                              <div className="flex items-center justify-end gap-2">
-                                <button
-                                  type="button"
-                                  className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-white px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary disabled:opacity-50 dark:border-dark-border dark:bg-transparent dark:text-white dark:hover:bg-dark-hover"
-                                  onClick={() => undefined}
-                                  disabled={pedidoEntregado}
-                                  title="Editar fila"
-                                >
-                                  <Pencil className="h-4 w-4" />
-                                  Editar
-                                </button>
-                                <button
-                                  type="button"
-                                  className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 disabled:opacity-50 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
-                                  onClick={() => removePedidoItem(index)}
-                                  disabled={pedidoEntregado}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                  Eliminar
-                                </button>
-                              </div>
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 disabled:opacity-50 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                                onClick={() => removePedidoItem(index)}
+                                disabled={false}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                Eliminar
+                              </button>
+                            </div>
                             </td>
                           </tr>
                         );
