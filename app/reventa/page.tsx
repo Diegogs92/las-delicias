@@ -396,7 +396,13 @@ export default function ReventaPage() {
             .lte('fecha_entrega', hasta),
         ]);
         if (egresosError && (egresosError as any)?.code !== '42P01') throw egresosError;
-        if (pedidosError) throw pedidosError;
+        if (pedidosError) {
+          if ((pedidosError as any)?.code === '42P01') {
+            setRendicionDias([]);
+            return;
+          }
+          throw pedidosError;
+        }
 
         const ingresosMap: Record<string, number> = {};
         (pedidosData ?? []).forEach((pedido: any) => {
