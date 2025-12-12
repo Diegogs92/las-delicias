@@ -23,10 +23,7 @@ export default function LoginForm() {
     const overlayDark = 'rgba(0,0,0,0.62)';
     const overlay = isDark ? overlayDark : overlayLight;
     return {
-      backgroundImage: `linear-gradient(${overlay}, ${overlay}), url('/Christmas wind chimes.gif')`,
-      backgroundSize: '220px auto',
-      backgroundRepeat: 'no-repeat',
-      backgroundPosition: 'right 12px top 12px',
+      backgroundImage: `linear-gradient(${overlay}, ${overlay})`,
     } as const;
   }, [isDark]);
 
