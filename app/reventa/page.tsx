@@ -2410,6 +2410,14 @@ export default function ReventaPage() {
                                   >
                                     Entregar pedido
                                   </button>
+                                  <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    disabled={prearmandoMes}
+                                    onClick={() => void openPrearmModal(cliente, hasPrearm)}
+                                  >
+                                    Prearmar mes siguiente
+                                  </button>
                                 </div>
                               </div>
                             );
@@ -2591,6 +2599,144 @@ export default function ReventaPage() {
           </div>
       </section>
     )}
+
+      {showPrearmModal &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+                <div className="space-y-1">
+                  <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    Prearmar mes siguiente
+                  </p>
+                  <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                    {prearmClienteNombre || 'Selecciona cliente'} · {prearmMesLabel}
+                  </h3>
+                </div>
+                <div className="flex-1" />
+                <button
+                  type="button"
+                  onClick={closePrearmModal}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {!productosOrdenados.length ? (
+                <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                  No hay productos de reventa cargados. Cargá precios primero.
+                </p>
+              ) : (
+                <>
+                  <div className="mb-3 flex justify-end">
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={addPrearmItemRow}
+                      disabled={prearmandoMes}
+                    >
+                      Agregar producto
+                    </button>
+                  </div>
+                  <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                    <table className="min-w-full text-sm">
+                      <thead className="bg-primary/5 dark:bg-dark-hover">
+                        <tr className="text-left text-primary-dark dark:text-white">
+                          <th className="px-4 py-2 font-semibold">Producto</th>
+                          <th className="px-4 py-2 font-semibold">Cantidad</th>
+                          <th className="px-4 py-2 font-semibold">Precio</th>
+                          <th className="px-4 py-2 font-semibold">Subtotal</th>
+                          <th className="px-4 py-2 font-semibold text-right">Acciones</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {prearmItems.length === 0 ? (
+                          <tr>
+                            <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                              Sin productos cargados.
+                            </td>
+                          </tr>
+                        ) : (
+                          prearmItems.map((item, index) => {
+                            const producto = productosOrdenados.find((p) => p.id === item.producto_id);
+                            const subtotal =
+                              (producto ? Number(producto.precio ?? 0) : 0) *
+                              (item.cantidad === '' ? 0 : parseCantidad(item.cantidad));
+                            return (
+                              <tr key={index} className="border-t border-primary/10 dark:border-dark-border">
+                                <td className="px-4 py-2">
+                                  <select
+                                    className="input-field"
+                                    value={item.producto_id}
+                                    onChange={(e) => updatePrearmItem(index, 'producto_id', e.target.value)}
+                                  >
+                                    {productosOrdenados.map((prod) => (
+                                      <option key={prod.id} value={prod.id}>
+                                        {prod.nombre}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </td>
+                                <td className="px-4 py-2">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    step="1"
+                                    className="input-field"
+                                    value={item.cantidad}
+                                    onChange={(e) => updatePrearmItem(index, 'cantidad', e.target.value)}
+                                  />
+                                </td>
+                                <td className="px-4 py-2 text-primary-dark dark:text-white">
+                                  {formatCurrency(producto?.precio ?? 0)}
+                                </td>
+                                <td className="px-4 py-2 text-primary-dark dark:text-white">
+                                  {formatCurrency(subtotal)}
+                                </td>
+                                <td className="px-4 py-2 text-right">
+                                  <button
+                                    type="button"
+                                    className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                                    onClick={() => removePrearmItem(index)}
+                                    disabled={prearmandoMes}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                    Eliminar
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-primary-dark dark:text-white">
+                      Total estimado: {formatCurrency(prearmTotal)}
+                    </p>
+                    <div className="flex gap-2">
+                      <button type="button" className="btn-secondary" onClick={closePrearmModal} disabled={prearmandoMes}>
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        onClick={() => void handleConfirmPrearm()}
+                        disabled={prearmandoMes || !prearmClienteId}
+                      >
+                        {prearmandoMes ? 'Guardando...' : 'Guardar prearmado'}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )
+      }
 
       {showEntregaModal &&
         renderPortal(
