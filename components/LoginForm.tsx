@@ -66,14 +66,14 @@ export default function LoginForm() {
             <div className="inline-flex items-center justify-center mb-4">
               <Image
                 src={getSeasonalLogo()}
-                alt="Las Delicias Logo"
+                alt="Logo"
                 width={120}
                 height={120}
                 priority
               />
             </div>
             <h1 className="text-3xl font-extrabold text-primary-dark dark:text-white mb-2">
-              Las Delicias
+              Acceso
             </h1>
             <p className="text-primary-dark/70 dark:text-dark-text">
               Ingresa tu usuario y contraseña para continuar
