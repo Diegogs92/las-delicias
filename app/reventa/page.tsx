@@ -2652,11 +2652,12 @@ export default function ReventaPage() {
                 <div className="flex items-end gap-2">
                   <button
                     type="button"
-                    className="btn-primary"
+                    className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow transition hover:brightness-95 disabled:opacity-50"
                     onClick={addPedidoItemRow}
                     disabled={pedidoEntregado}
                   >
-                    + Producto
+                    <Pencil className="h-4 w-4 opacity-80" />
+                    Agregar producto
                   </button>
                 </div>
               </div>
@@ -2726,7 +2727,7 @@ export default function ReventaPage() {
                               <div className="flex items-center justify-end gap-2">
                                 <button
                                   type="button"
-                                  className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary disabled:opacity-50 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                                  className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-white px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary disabled:opacity-50 dark:border-dark-border dark:bg-transparent dark:text-white dark:hover:bg-dark-hover"
                                   onClick={() => undefined}
                                   disabled={pedidoEntregado}
                                   title="Editar fila"
