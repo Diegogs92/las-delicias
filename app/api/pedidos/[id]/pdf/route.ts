@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Pedido, Sandwich } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { getSeasonalLogo } from '@/lib/seasonalAssets';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -19,7 +20,7 @@ const supabaseAdmin =
 
 type PdfDoc = InstanceType<typeof PDFDocument>;
 
-const LOGO_PATH = path.join(process.cwd(), 'public', 'logo-las-delicias.svg');
+const LOGO_PATH = path.join(process.cwd(), 'public', getSeasonalLogo().replace(/^\//, ''));
 const fontRegularPath = path.join(process.cwd(), 'public', 'OpenSans-Regular.ttf');
 const fontBoldPath = path.join(process.cwd(), 'public', 'OpenSans-SemiBold.ttf');
 

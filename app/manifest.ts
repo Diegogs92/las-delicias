@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
+import { getSeasonalLogo } from "@/lib/seasonalAssets";
 
 export default function manifest(): MetadataRoute.Manifest {
+  const icon = getSeasonalLogo();
   return {
     name: "Las Delicias",
     short_name: "Las Delicias",
@@ -11,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#F5A603",
     icons: [
       {
-        src: "/logo-las-delicias.svg",
+        src: icon,
         sizes: "any",
         type: "image/svg+xml",
         purpose: "any",

@@ -26,6 +26,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
+import { getSeasonalLogo } from '@/lib/seasonalAssets';
 
 const VISTAS_SIN_CHROME = new Set(['tablet', 'tv']);
 
@@ -161,7 +162,7 @@ export default function Navigation() {
               onClick={closeMenu}
             >
               <Image
-                src="/logo-las-delicias.svg"
+                src={getSeasonalLogo()}
                 alt="Las Delicias Logo"
                 width={40}
                 height={40}

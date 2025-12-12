@@ -6,6 +6,7 @@ import { Moon, Sun, User } from 'lucide-react';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
+import { getSeasonalLogo } from '@/lib/seasonalAssets';
 
 export default function LoginForm() {
   const [username, setUsername] = useState('');
@@ -64,7 +65,7 @@ export default function LoginForm() {
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center mb-4">
               <Image
-                src="/logo-las-delicias.svg"
+                src={getSeasonalLogo()}
                 alt="Las Delicias Logo"
                 width={120}
                 height={120}

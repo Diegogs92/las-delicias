@@ -1,6 +1,9 @@
 import type { Pedido, Sandwich } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
+import { getSeasonalLogo } from '@/lib/seasonalAssets';
+
+const seasonalLogo = getSeasonalLogo();
 
 const describeSandwichForDisplay = (sandwich: Sandwich) => {
   const cantidad = Number(sandwich.cantidad ?? 0);
@@ -55,10 +58,11 @@ const buildTableRow = (label: string, value?: string | number | null) => `
     </tr>
   `;
 
-const wrapHtml = (bodyContent: string) => `
+const wrapHtml = (bodyContent: string) => {
+  return `
 <!DOCTYPE html>
 <html lang="es">
-  <head>
+<head>
     <meta charset="utf-8" />
     <title>Pedidos</title>
     <style>
@@ -222,6 +226,7 @@ const wrapHtml = (bodyContent: string) => `
   </body>
 </html>
 `;
+};
 
 const buildPedidoSection = (pedido: Pedido) => {
   const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente desconocido';
@@ -265,10 +270,10 @@ const buildPedidoSection = (pedido: Pedido) => {
         <div class="pedido-number">
           <span class="pedido-number-value">${codigoPedido}</span>
         </div>
-        <div class="pedido-logo-wrapper">
-          <img class="pedido-logo" src="/logo-las-delicias.svg" alt="Logo" />
-        </div>
-      </header>
+          <div class="pedido-logo-wrapper">
+          <img class="pedido-logo" src="${seasonalLogo}" alt="Logo" />
+          </div>
+        </header>
       <table class="pedido-table info-table">
         <tbody>
           ${orderFieldsMarkup}
