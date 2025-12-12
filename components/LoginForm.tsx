@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Moon, Sun, User } from 'lucide-react';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
-import { getSeasonalLogo } from '@/lib/seasonalAssets';
+import { getSeasonalLogo, isNavidad } from '@/lib/seasonalAssets';
 
 export default function LoginForm() {
   const [username, setUsername] = useState('');
@@ -17,6 +17,17 @@ export default function LoginForm() {
   const { login } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const router = useRouter();
+  const navidadStyle = useMemo(() => {
+    if (!isNavidad()) return undefined;
+    const overlayLight = 'rgba(255,255,255,0.82)';
+    const overlayDark = 'rgba(0,0,0,0.62)';
+    const overlay = isDark ? overlayDark : overlayLight;
+    return {
+      backgroundImage: `linear-gradient(${overlay}, ${overlay}), url('/Christmas wind chimes.gif')`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    } as const;
+  }, [isDark]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -39,7 +50,10 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-light/60 via-white to-primary/15 dark:from-dark-bg dark:via-dark-card dark:to-black px-4 py-10">
+    <div
+      className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-light/60 via-white to-primary/15 dark:from-dark-bg dark:via-dark-card dark:to-black px-4 py-10"
+      style={navidadStyle}
+    >
       <button
         type="button"
         onClick={toggleTheme}

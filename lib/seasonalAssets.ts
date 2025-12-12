@@ -1,4 +1,4 @@
-const isNavidad = () => {
+export const isNavidad = () => {
   const now = new Date();
   const month = now.getMonth() + 1; // 1-12
   const day = now.getDate();
