@@ -2586,8 +2586,200 @@ export default function ReventaPage() {
               )}
             </div>
           </div>
-        </section>
-      )}
+      </section>
+    )}
+
+      {showEntregaModal &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+                <div className="space-y-1">
+                  <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Entregar pedido</p>
+                  <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                    {pedidoClienteId ? 'Editar y entregar' : 'Selecciona cliente'}
+                  </h3>
+                </div>
+                <div className="flex-1" />
+                <button
+                  type="button"
+                  onClick={() => setShowEntregaModal(false)}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-3 mb-3">
+                <div className="space-y-1">
+                  <label className="label-field">Fecha</label>
+                  <input
+                    type="date"
+                    className="input-field"
+                    value={pedidoFecha}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPedidoFecha(val);
+                      if (pedidoClienteId && val) {
+                        void fetchPedidoDia(pedidoClienteId, val);
+                      }
+                    }}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="label-field">Cliente</label>
+                  <select
+                    className="input-field"
+                    value={pedidoClienteId ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPedidoClienteId(val || null);
+                      setPlantillaClienteId(val || null);
+                      if (val && pedidoFecha) {
+                        void fetchPedidoDia(val, pedidoFecha);
+                        void fetchPlantilla(val);
+                      }
+                    }}
+                  >
+                    <option value="">Selecciona cliente</option>
+                    {clientes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex items-end gap-2">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={addPedidoItemRow}
+                    disabled={pedidoEntregado}
+                  >
+                    + Producto
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                <table className="min-w-full text-sm">
+                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                    <tr className="text-left text-primary-dark dark:text-white">
+                      <th className="px-4 py-2 font-semibold">Producto</th>
+                      <th className="px-4 py-2 font-semibold">Cantidad</th>
+                      <th className="px-4 py-2 font-semibold">Precio</th>
+                      <th className="px-4 py-2 font-semibold">Subtotal</th>
+                      <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pedidoItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary">
+                          Sin productos cargados.
+                        </td>
+                      </tr>
+                    ) : (
+                      pedidoItems.map((item, index) => {
+                        const producto = productosOrdenados.find((p) => p.id === item.producto_id);
+                        const cantidad = parseCantidad(item.cantidad);
+                        const subtotal = cantidad * (producto?.precio ?? 0);
+                        return (
+                          <tr
+                            key={index}
+                            className={`border-t border-primary/10 dark:border-dark-border ${
+                              pulseIndex === index ? 'animate-green-pulse' : ''
+                            }`}
+                          >
+                            <td className="px-4 py-2">
+                              <select
+                                className="input-field"
+                                value={item.producto_id}
+                                onChange={(e) => updatePedidoItem(index, 'producto_id', e.target.value)}
+                                disabled={pedidoEntregado}
+                              >
+                                {productosOrdenados.map((prod) => (
+                                  <option key={prod.id} value={prod.id}>
+                                    {prod.nombre}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-4 py-2">
+                              <input
+                                type="number"
+                                min={0}
+                                step={0.01}
+                                className="input-field"
+                                value={item.cantidad}
+                                onChange={(e) => updatePedidoItem(index, 'cantidad', e.target.value)}
+                                disabled={pedidoEntregado}
+                              />
+                            </td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">
+                              {formatCurrency(producto?.precio ?? 0)}
+                            </td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">
+                              {formatCurrency(subtotal)}
+                            </td>
+                            <td className="px-4 py-2 text-right">
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary disabled:opacity-50 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                                  onClick={() => undefined}
+                                  disabled={pedidoEntregado}
+                                  title="Editar fila"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                  Editar
+                                </button>
+                                <button
+                                  type="button"
+                                  className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 disabled:opacity-50 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                                  onClick={() => removePedidoItem(index)}
+                                  disabled={pedidoEntregado}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                  Eliminar
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm font-semibold text-primary-dark dark:text-white">
+                  Total: {formatCurrency(totalPedidoPanel)}
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setPedidoItems([])}
+                    disabled={savingPedido || loadingPedido}
+                  >
+                    Vaciar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => void handleSavePedido()}
+                    disabled={savingPedido || loadingPedido || !pedidoClienteId}
+                  >
+                    {savingPedido ? 'Guardando...' : 'Guardar pedido'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      }
 
       {deletePedidoTarget &&
         renderPortal(
