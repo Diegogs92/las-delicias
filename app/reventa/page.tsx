@@ -2345,84 +2345,101 @@ export default function ReventaPage() {
                           {list.length} cliente{list.length === 1 ? '' : 's'}
                         </span>
                       </summary>
-                      <div className="grid gap-2 px-4 pb-4 md:grid-cols-2 lg:grid-cols-3">
-                        {list
-                          .slice()
-                          .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
-                          .map((cliente) => {
-                            const saldo = pagosBalance[cliente.id] ?? 0;
-                            const saldoLabel =
-                              Math.abs(saldo) < 0.01
-                                ? 'Sin saldo'
-                                : saldo > 0
-                                ? `A favor ${formatCurrency(saldo)}`
-                                : `Deuda ${formatCurrency(Math.abs(saldo))}`;
-                            const hasPrearm = prearmadoNextMonth[cliente.id] ?? false;
-                            return (
-                              <div
-                                key={cliente.id}
-                                className="rounded-xl border border-primary/15 bg-white p-3 shadow-sm dark:border-dark-border dark:bg-dark-card"
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div>
-                                    <p className="font-semibold text-primary-dark dark:text-white">{cliente.nombre}</p>
-                                    <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
-                                      <span
-                                        className={`rounded-full px-2 py-1 font-semibold ${
-                                          saldo > 0
-                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
-                                            : saldo < 0
-                                            ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200'
-                                            : 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white'
-                                        }`}
+                        <div className="px-0 pb-4">
+                          <div className="overflow-hidden rounded-xl border border-primary/15 bg-white dark:border-dark-border dark:bg-dark-card">
+                            <table className="w-full text-sm">
+                              <thead className="bg-primary/5 text-primary-dark dark:bg-dark-hover dark:text-white">
+                                <tr>
+                                  <th className="px-4 py-2 text-left font-semibold">Cliente</th>
+                                  <th className="px-4 py-2 text-left font-semibold">Prearmado proximo mes</th>
+                                  <th className="px-4 py-2 text-left font-semibold">Saldo</th>
+                                  <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {list
+                                  .slice()
+                                  .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
+                                  .map((cliente) => {
+                                    const saldo = pagosBalance[cliente.id] ?? 0;
+                                    const hasPrearm = prearmadoNextMonth[cliente.id] ?? false;
+                                    const saldoLabel =
+                                      Math.abs(saldo) < 0.01
+                                        ? 'Sin saldo'
+                                        : saldo > 0
+                                        ? `A favor ${formatCurrency(saldo)}`
+                                        : `Deuda ${formatCurrency(Math.abs(saldo))}`;
+
+                                    return (
+                                      <tr
+                                        key={cliente.id}
+                                        className="group border-t border-primary/10 text-primary-dark transition hover:bg-primary/10 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
                                       >
-                                        {saldoLabel}
-                                      </span>
-                                      <span
-                                        className={`rounded-full px-2 py-1 font-semibold ${
-                                          hasPrearm
-                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
-                                            : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
-                                        }`}
-                                      >
-                                        {hasPrearm ? 'Prearmado próximo mes' : 'Sin prearmar mes siguiente'}
-                                      </span>
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="mt-3 flex flex-wrap items-center gap-2">
-                                  <button
-                                    type="button"
-                                    className="btn-primary"
-                                    onClick={() => {
-                                      setPedidoClienteId(cliente.id);
-                                      setAgendaClienteSeleccionado(cliente.id);
-                                      setPlantillaClienteId(cliente.id);
-                                      const hoy = formatDate(new Date());
-                                      setPedidoFecha(hoy);
-                                      setPedidoItems([]);
-                                      setPedidoId(null);
-                                      setPedidoEntregado(false);
-                                      void fetchPedidoDia(cliente.id, hoy);
-                                      void fetchPlantilla(cliente.id);
-                                      setShowEntregaModal(true);
-                                    }}
-                                  >
-                                    Entregar pedido
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn-secondary"
-                                    disabled={prearmandoMes}
-                                    onClick={() => void openPrearmModal(cliente, hasPrearm)}
-                                  >
-                                    Prearmar mes siguiente
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                      </div>
+                                        <td className="px-4 py-3 font-semibold">{cliente.nombre}</td>
+                                        <td className="px-4 py-3">
+                                          <div className="flex flex-wrap items-center gap-2">
+                                            <span
+                                              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                                                hasPrearm
+                                                  ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
+                                                  : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
+                                              }`}
+                                            >
+                                              {hasPrearm ? 'Prearmado' : 'No prearmado'}
+                                            </span>
+                                            {!hasPrearm && (
+                                              <button
+                                                type="button"
+                                                className="hidden rounded-full border border-primary/40 px-3 py-1 text-xs font-semibold text-primary-dark transition group-hover:inline-flex hover:bg-primary/10 dark:border-dark-border dark:text-white"
+                                                title="Prearmar mes siguiente"
+                                                onClick={() => void openPrearmModal(cliente, false)}
+                                              >
+                                                Prearmar ahora
+                                              </button>
+                                            )}
+                                          </div>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                          <span
+                                            className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
+                                              saldo > 0
+                                                ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
+                                                : saldo < 0
+                                                ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200'
+                                                : 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white'
+                                            }`}
+                                          >
+                                            {saldoLabel}
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-3 text-right">
+                                          <button
+                                            type="button"
+                                            className="btn-primary"
+                                            onClick={() => {
+                                              setPedidoClienteId(cliente.id);
+                                              setAgendaClienteSeleccionado(cliente.id);
+                                              setPlantillaClienteId(cliente.id);
+                                              const hoy = formatDate(new Date());
+                                              setPedidoFecha(hoy);
+                                              setPedidoItems([]);
+                                              setPedidoId(null);
+                                              setPedidoEntregado(false);
+                                              void fetchPedidoDia(cliente.id, hoy);
+                                              void fetchPlantilla(cliente.id);
+                                              setShowEntregaModal(true);
+                                            }}
+                                          >
+                                            Entregar pedido
+                                          </button>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
                     </details>
                   ))
                 );
