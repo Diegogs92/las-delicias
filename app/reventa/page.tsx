@@ -88,7 +88,9 @@ export default function ReventaPage() {
 
   const [loadingProductos, setLoadingProductos] = useState(true);
 
-  const [activeTab, setActiveTab] = useState<'productos' | 'clientes' | 'plantilla' | 'agenda'>('agenda');
+  const [activeTab, setActiveTab] = useState<
+    'clientes' | 'egresos' | 'rendiciones' | 'agenda' | 'productos' | 'plantilla'
+  >('clientes');
 
   const [plantillaClienteId, setPlantillaClienteId] = useState<string | null>(null);
 
@@ -229,6 +231,23 @@ export default function ReventaPage() {
     });
     return map;
   }, [pagosListado]);
+  const [egresoFecha, setEgresoFecha] = useState<string>(() => formatDate(new Date()));
+  const [egresoConcepto, setEgresoConcepto] = useState<string>('Insumos Casa Central');
+  const [egresoMonto, setEgresoMonto] = useState<string>('');
+  const [savingEgreso, setSavingEgreso] = useState(false);
+  const [egresosListado, setEgresosListado] = useState<
+    Array<{ id: string; fecha: string; concepto: string; monto: number }>
+  >([]);
+  const [rendicionDesde, setRendicionDesde] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 7);
+    return formatDate(d);
+  });
+  const [rendicionHasta, setRendicionHasta] = useState<string>(() => formatDate(new Date()));
+  const [rendicionDias, setRendicionDias] = useState<
+    Array<{ fecha: string; ingresos: number; egresos: number; neto: number; acumulado: number }>
+  >([]);
+  const [loadingRendiciones, setLoadingRendiciones] = useState(false);
 
 
 
@@ -350,6 +369,84 @@ export default function ReventaPage() {
       setLoadingPagos(false);
     }
   }, [showToast]);
+
+  const fetchEgresos = useCallback(
+    async (desde?: string, hasta?: string) => {
+      try {
+        let query = (supabase as any).from('reventa_egresos').select('*').order('fecha', { ascending: false });
+        if (desde) query = query.gte('fecha', desde);
+        if (hasta) query = query.lte('fecha', hasta);
+        const { data, error } = await query;
+        if (error) {
+          if ((error as any)?.code === '42P01') {
+            setEgresosListado([]);
+            return;
+          }
+          throw error;
+        }
+        setEgresosListado(data ?? []);
+      } catch (err) {
+        console.error('Error cargando egresos de reventa:', err);
+        showToast('No se pudieron cargar los egresos', 'error');
+      }
+    },
+    [showToast]
+  );
+
+  const fetchRendiciones = useCallback(
+    async (desde: string, hasta: string) => {
+      setLoadingRendiciones(true);
+      try {
+        const [{ data: egresosData, error: egresosError }, { data: pedidosData, error: pedidosError }] = await Promise.all([
+          (supabase as any)
+            .from('reventa_egresos')
+            .select('id, fecha, concepto, monto')
+            .gte('fecha', desde)
+            .lte('fecha', hasta),
+          (supabase as any)
+            .from('reventa_pedidos_dia')
+            .select('fecha_entrega, reventa_pedido_items (cantidad, reventa_productos (precio))')
+            .gte('fecha_entrega', desde)
+            .lte('fecha_entrega', hasta),
+        ]);
+        if (egresosError && (egresosError as any)?.code !== '42P01') throw egresosError;
+        if (pedidosError) throw pedidosError;
+
+        const ingresosMap: Record<string, number> = {};
+        (pedidosData ?? []).forEach((pedido: any) => {
+          const fecha = pedido.fecha_entrega;
+          const items = Array.isArray(pedido.reventa_pedido_items) ? pedido.reventa_pedido_items : [];
+          const total = items.reduce((acc: number, it: any) => acc + Number(it.cantidad ?? 0) * Number(it.reventa_productos?.precio ?? 0), 0);
+          ingresosMap[fecha] = (ingresosMap[fecha] ?? 0) + total;
+        });
+
+        const egresosMap: Record<string, number> = {};
+        (egresosData ?? []).forEach((eg: any) => {
+          const fecha = eg.fecha;
+          egresosMap[fecha] = (egresosMap[fecha] ?? 0) + Number(eg.monto ?? 0);
+        });
+
+        const fechas = Array.from(new Set([...Object.keys(ingresosMap), ...Object.keys(egresosMap)])).sort((a, b) =>
+          a.localeCompare(b)
+        );
+        let acumulado = 0;
+        const rows = fechas.map((f) => {
+          const ingresos = ingresosMap[f] ?? 0;
+          const egresos = egresosMap[f] ?? 0;
+          const neto = ingresos - egresos;
+          acumulado += neto;
+          return { fecha: f, ingresos, egresos, neto, acumulado };
+        });
+        setRendicionDias(rows);
+      } catch (err) {
+        console.error('Error calculando rendiciones:', err);
+        showToast('No se pudo calcular la rendición', 'error');
+      } finally {
+        setLoadingRendiciones(false);
+      }
+    },
+    [showToast]
+  );
 
   const fetchPagosAlertas = useCallback(
     async (fecha: string) => {
@@ -584,6 +681,19 @@ export default function ReventaPage() {
   }, [activeTab, fetchPrearmadosNextMonth]);
 
   useEffect(() => {
+    if (activeTab === 'egresos') {
+      void fetchEgresos(rendicionDesde, rendicionHasta);
+    }
+  }, [activeTab, fetchEgresos, rendicionDesde, rendicionHasta]);
+
+  useEffect(() => {
+    if (activeTab === 'rendiciones') {
+      void fetchEgresos(rendicionDesde, rendicionHasta);
+      void fetchRendiciones(rendicionDesde, rendicionHasta);
+    }
+  }, [activeTab, fetchEgresos, fetchRendiciones, rendicionDesde, rendicionHasta]);
+
+  useEffect(() => {
     setAgendaMesBase((prev) => {
       const d = agendaCurrentDate ? parseDate(agendaCurrentDate) : new Date();
       return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -595,17 +705,11 @@ export default function ReventaPage() {
       void fetchPagosAlertas(agendaFechaSeleccionada);
     }
   }, [agendaFechaSeleccionada, fetchPagosAlertas]);
-
-
   useEffect(() => {
-
-    if (activeTab === 'plantilla' && plantillaClienteId) {
-
+    if (plantillaClienteId) {
       void fetchPlantilla(plantillaClienteId);
-
     }
-
-  }, [activeTab, fetchPlantilla, plantillaClienteId]);
+  }, [fetchPlantilla, plantillaClienteId]);
 
   useEffect(() => {
     void fetchPagos();
@@ -663,6 +767,33 @@ export default function ReventaPage() {
 
     }
 
+  };
+
+  const handleRegistrarEgreso = async () => {
+    const monto = Number(egresoMonto);
+    if (!Number.isFinite(monto) || monto <= 0) {
+      showToast('Ingresá un monto válido', 'info');
+      return;
+    }
+    if (!egresoConcepto) {
+      showToast('Seleccioná un concepto', 'info');
+      return;
+    }
+    setSavingEgreso(true);
+    try {
+      const payload = { fecha: egresoFecha || formatDate(new Date()), concepto: egresoConcepto, monto };
+      const { error } = await (supabase as any).from('reventa_egresos').insert(payload);
+      if (error) throw error;
+      showToast('Egreso registrado', 'success');
+      setEgresoMonto('');
+      await fetchEgresos(rendicionDesde, rendicionHasta);
+      await fetchRendiciones(rendicionDesde, rendicionHasta);
+    } catch (err) {
+      console.error('Error registrando egreso:', err);
+      showToast('No se pudo registrar el egreso', 'error');
+    } finally {
+      setSavingEgreso(false);
+    }
   };
 
 
@@ -1671,7 +1802,7 @@ export default function ReventaPage() {
 
 
   const abrirEdicionAgenda = (fecha: string, clienteId: string, clientesDia: Array<{ id: string; nombre: string; entregado?: boolean }>) => {
-    setActiveTab('agenda');
+    setActiveTab('clientes');
     setAgendaFechaSeleccionada(fecha);
     setAgendaCurrentDate(fecha);
     setAgendaClienteSeleccionado(clienteId);
@@ -2076,13 +2207,9 @@ export default function ReventaPage() {
         <div className="flex flex-wrap gap-3 pt-2">
 
           {[
-
-            { key: 'productos', label: 'Catálogo' },
-
             { key: 'clientes', label: 'Clientes' },
-
-            { key: 'agenda', label: 'Agenda' },
-
+            { key: 'egresos', label: 'Egresos' },
+            { key: 'rendiciones', label: 'Rendiciones' },
           ].map((tab) => (
 
             <button
@@ -2189,194 +2316,500 @@ export default function ReventaPage() {
 
       
       {activeTab === 'clientes' && (
-        <section className="card space-y-6">
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-end gap-6">
-              <div className="flex-1 min-w-[220px] space-y-1">
-                <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Clientes revendedores</p>
+        <section className="space-y-6">
+          <div className="card space-y-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Clientes
+                </p>
                 <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
                   {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
                 </h2>
               </div>
-              <div className="flex w-full max-w-5xl flex-col gap-3 sm:flex-row sm:items-end">
-                <input
-                  type="text"
-                  placeholder="Buscar..."
-                  className="input-field flex-1 min-w-[220px]"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
+              <div className="flex-1" />
+              <input
+                type="text"
+                placeholder="Buscar cliente..."
+                className="input-field max-w-xs"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <div className="divide-y divide-primary/10 rounded-xl border border-primary/20 bg-primary-light/5 dark:divide-dark-border dark:border-dark-border dark:bg-dark-card">
+              {(() => {
+                const grouped: Record<string, typeof clientes> = {};
+                clientesFiltrados.forEach((cli) => {
+                  const letter = (cli.nombre?.[0]?.toUpperCase() ?? '#');
+                  if (!grouped[letter]) grouped[letter] = [];
+                  grouped[letter].push(cli);
+                });
+                const entries = Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b, 'es'));
+                return entries.length === 0 ? (
+                  <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay clientes.</p>
+                ) : (
+                  entries.map(([letter, list]) => (
+                    <details key={letter} className="group" open={false}>
+                      <summary className="flex cursor-pointer items-center justify-between px-4 py-3 text-primary-dark dark:text-white">
+                        <span className="text-lg font-semibold">{letter}</span>
+                        <span className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                          {list.length} cliente{list.length === 1 ? '' : 's'}
+                        </span>
+                      </summary>
+                      <div className="grid gap-2 px-4 pb-4 md:grid-cols-2 lg:grid-cols-3">
+                        {list
+                          .slice()
+                          .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
+                          .map((cliente) => {
+                            const saldo = pagosBalance[cliente.id] ?? 0;
+                            const saldoLabel =
+                              Math.abs(saldo) < 0.01
+                                ? 'Sin saldo'
+                                : saldo > 0
+                                ? `A favor ${formatCurrency(saldo)}`
+                                : `Deuda ${formatCurrency(Math.abs(saldo))}`;
+                            const hasPrearm = prearmadoNextMonth[cliente.id] ?? false;
+                            return (
+                              <div
+                                key={cliente.id}
+                                className="rounded-xl border border-primary/15 bg-white p-3 shadow-sm dark:border-dark-border dark:bg-dark-card"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <p className="font-semibold text-primary-dark dark:text-white">{cliente.nombre}</p>
+                                    <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
+                                      <span
+                                        className={`rounded-full px-2 py-1 font-semibold ${
+                                          saldo > 0
+                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
+                                            : saldo < 0
+                                            ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200'
+                                            : 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white'
+                                        }`}
+                                      >
+                                        {saldoLabel}
+                                      </span>
+                                      <span
+                                        className={`rounded-full px-2 py-1 font-semibold ${
+                                          hasPrearm
+                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
+                                            : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
+                                        }`}
+                                      >
+                                        {hasPrearm ? 'Prearmado próximo mes' : 'Sin prearmar mes siguiente'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="mt-3 flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    className="btn-primary"
+                                    onClick={() => {
+                                      setPedidoClienteId(cliente.id);
+                                      setAgendaClienteSeleccionado(cliente.id);
+                                      setPlantillaClienteId(cliente.id);
+                                      const hoy = formatDate(new Date());
+                                      setPedidoFecha(hoy);
+                                      void fetchPedidoDia(cliente.id, hoy);
+                                      void fetchPlantilla(cliente.id);
+                                      pedidoPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                    }}
+                                  >
+                                    Entregar pedido
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void openPrearmModal(cliente, hasPrearm)}
+                                    className="btn-secondary"
+                                  >
+                                    {hasPrearm ? 'Editar prearmado' : 'Prearmar mes'}
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    </details>
+                  ))
+                );
+              })()}
+            </div>
+          </div>
+
+          <section ref={pedidoPanelRef} className="card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Pedido del día
+                </p>
+                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Editor rápido</h3>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setPedidoItems([]);
+                    setPedidoId(null);
+                    setPedidoEntregado(false);
+                  }}
+                  disabled={savingPedido || loadingPedido}
+                >
+                  Limpiar
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => void handleSavePedido()}
+                  disabled={savingPedido || loadingPedido || !pedidoClienteId}
+                >
+                  {savingPedido ? 'Guardando...' : 'Guardar'}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/15 bg-primary-light/10 px-3 py-2 text-xs sm:text-sm dark:border-dark-border dark:bg-dark-card/40">
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  pedidoEntregado
+                    ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
+                    : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
+                }`}
+              >
+                {pedidoEntregado ? 'Entregado' : 'Pendiente'}
+              </span>
+              <span className="text-primary-dark dark:text-white">Items: {pedidoItems.length}</span>
+              <span className="text-primary-dark dark:text-white">Total: {formatCurrency(totalPedidoPanel)}</span>
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-3">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label className="label-field">Fecha</label>
+                  <button
+                    type="button"
+                    className="text-xs text-primary hover:underline dark:text-white"
+                    onClick={() => {
+                      const hoy = formatDate(new Date());
+                      setPedidoFecha(hoy);
+                      if (pedidoClienteId) {
+                        void fetchPedidoDia(pedidoClienteId, hoy);
+                      }
+                    }}
+                  >
+                    Hoy
+                  </button>
+                </div>
                 <input
                   type="date"
                   className="input-field"
-                  value={filtroFechaDesde}
-                  onChange={(e) => setFiltroFechaDesde(e.target.value)}
-                  placeholder="Desde"
+                  value={pedidoFecha}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPedidoFecha(val);
+                    if (pedidoClienteId && val) {
+                      void fetchPedidoDia(pedidoClienteId, val);
+                    }
+                  }}
                 />
-                <input
-                  type="date"
-                  className="input-field"
-                  value={filtroFechaHasta}
-                  onChange={(e) => setFiltroFechaHasta(e.target.value)}
-                  placeholder="Hasta"
-                />
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Cliente</label>
                 <select
                   className="input-field"
-                  value={filtroProducto}
-                  onChange={(e) => setFiltroProducto(e.target.value)}
+                  value={pedidoClienteId ?? ''}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPedidoClienteId(val || null);
+                    setPlantillaClienteId(val || null);
+                    if (val && pedidoFecha) {
+                      void fetchPedidoDia(val, pedidoFecha);
+                      void fetchPlantilla(val);
+                    }
+                  }}
                 >
-                  <option value="">Todos los productos</option>
-                  {productosOrdenados.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre}
+                  <option value="">Selecciona cliente</option>
+                  {clientes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
                     </option>
                   ))}
                 </select>
-                {isDeveloper && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAddModal(true)}
-                    className="btn-primary w-full sm:w-auto whitespace-nowrap px-6"
-                  >
-                    Agregar
-                  </button>
-                )}
+              </div>
+              <div className="flex items-end gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary flex-1"
+                  onClick={cargarPlantillaEnPedido}
+                  disabled={!pedidoClienteId || plantillaItems.length === 0}
+                >
+                  Aplicar plantilla del cliente
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={addPedidoItemRow}
+                  disabled={pedidoEntregado}
+                >
+                  + Producto
+                </button>
               </div>
             </div>
-          </div>
-          {!isDeveloper && (
-            <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
-              Solo el administrador puede sumar nuevos clientes. El listado es visible para todo el equipo.
-            </p>
-          )}
-          <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
-            {loading ? (
-              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando clientes...</p>
-            ) : clientesFiltrados.length === 0 ? (
-              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay coincidencias.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
-                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Nombre</th>
-                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Pedidos</th>
-                      <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Saldo</th>
-                      {isDeveloper && (
-                        <th className="px-4 py-2 text-left font-semibold text-primary-dark dark:text-white">Acciones</th>
-                      )}
+
+            <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <table className="min-w-full text-sm">
+                <thead className="bg-primary/5 dark:bg-dark-hover">
+                  <tr className="text-left text-primary-dark dark:text-white">
+                    <th className="px-4 py-2 font-semibold">Producto</th>
+                    <th className="px-4 py-2 font-semibold">Cantidad</th>
+                    <th className="px-4 py-2 font-semibold">Precio</th>
+                    <th className="px-4 py-2 font-semibold">Subtotal</th>
+                    <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pedidoItems.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary">
+                        Sin productos cargados.
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {clientesFiltrados.map((cliente) => (
-                      <tr
-                        key={cliente.id}
-                        className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
-                      >
-                        <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">
-                          {editingId === cliente.id ? (
-                            <form onSubmit={saveEdit} className="flex items-center gap-2">
-                              <input
-                                autoFocus
-                                value={editingName}
-                                onChange={(e) => setEditingName(e.target.value)}
-                                className="input-field py-1 px-2 text-sm"
-                                disabled={savingEdit}
-                              />
+                  ) : (
+                    pedidoItems.map((item, index) => {
+                      const producto = productosOrdenados.find((p) => p.id === item.producto_id);
+                      const cantidad = parseCantidad(item.cantidad);
+                      const subtotal = cantidad * (producto?.precio ?? 0);
+                      return (
+                        <tr key={index} className="border-t border-primary/10 dark:border-dark-border">
+                          <td className="px-4 py-2">
+                            <select
+                              className="input-field"
+                              value={item.producto_id}
+                              onChange={(e) => updatePedidoItem(index, 'producto_id', e.target.value)}
+                              disabled={pedidoEntregado}
+                            >
+                              {productosOrdenados.map((prod) => (
+                                <option key={prod.id} value={prod.id}>
+                                  {prod.nombre}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="px-4 py-2">
+                            <input
+                              type="number"
+                              min={0}
+                              step={0.01}
+                              className="input-field"
+                              value={item.cantidad}
+                              onChange={(e) => updatePedidoItem(index, 'cantidad', e.target.value)}
+                              disabled={pedidoEntregado}
+                            />
+                          </td>
+                          <td className="px-4 py-2 text-primary-dark dark:text-white">
+                            {formatCurrency(producto?.precio ?? 0)}
+                          </td>
+                          <td className="px-4 py-2 text-primary-dark dark:text-white">
+                            {formatCurrency(subtotal)}
+                          </td>
+                          <td className="px-4 py-2 text-right">
+                            <div className="flex items-center justify-end gap-2">
                               <button
-                                type="submit"
-                                className="btn-primary px-3 py-1 text-xs"
-                                disabled={savingEdit || !editingName.trim()}
+                                type="button"
+                                className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary disabled:opacity-50 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                                onClick={() => undefined}
+                                disabled={pedidoEntregado}
+                                title="Editar fila"
                               >
-                                Guardar
+                                <Pencil className="h-4 w-4" />
+                                Editar
                               </button>
                               <button
                                 type="button"
-                                onClick={cancelEdit}
-                                className="btn-secondary px-3 py-1 text-xs"
-                                disabled={savingEdit}
+                                className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 disabled:opacity-50 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                                onClick={() => removePedidoItem(index)}
+                                disabled={pedidoEntregado}
                               >
-                                <X className="h-4 w-4" />
+                                <Trash2 className="h-4 w-4" />
+                                Eliminar
                               </button>
-                            </form>
-                          ) : (
-                            cliente.nombre
-                          )}
-                        </td>
-                        <td className="px-4 py-2 text-primary-dark dark:text-white">
-                          {pedidosPorCliente[cliente.id] ?? 0}
-                        </td>
-                        <td className="px-4 py-2 text-primary-dark dark:text-white">
-                          {(() => {
-                            const saldo = pagosBalance[cliente.id] ?? 0;
-                            if (Math.abs(saldo) < 0.01) return 'Sin saldo';
-                            if (saldo > 0) return `A favor ${formatCurrency(saldo)}`;
-                            return `Deuda ${formatCurrency(Math.abs(saldo))}`;
-                          })()}
-                        </td>
-                        {isDeveloper && (
-                          <td className="px-4 py-2 text-primary-dark dark:text-white">
-                            {editingId !== cliente.id && (
-                              <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => startEdit(cliente)}
-                                  className="rounded-md border border-primary/30 px-2 py-1 text-xs font-semibold hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
-                                >
-                                  <Pencil className="h-4 w-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setDeleteTarget(cliente)}
-                                  className="rounded-md border border-red-300 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-600/40 dark:text-red-400 dark:hover:bg-red-600/10"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
-                                {prearmadoNextMonth[cliente.id] ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => void openPrearmModal(cliente, true)}
-                                    className="group rounded-md border border-green-300 bg-green-100 px-3 py-2 text-xs font-semibold text-green-700 transition disabled:cursor-not-allowed disabled:opacity-70 dark:border-green-800 dark:bg-green-900/30 dark:text-green-200"
-                                    disabled={!canEditPrearmadoNextMonth() || prearmandoMes}
-                                    title={
-                                      !canEditPrearmadoNextMonth()
-                                        ? 'No se puede editar porque el mes ya comenzó'
-                                        : `Editar pedido del mes de ${prearmMesLabel}`
-                                    }
-                                  >
-                                    <span className="group-hover:hidden">
-                                      Pedido del mes de {prearmMesLabel} ya prearmado
-                                    </span>
-                                    <span className="hidden group-hover:inline">
-                                      Editar pedido del mes de {prearmMesLabel}
-                                    </span>
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => void openPrearmModal(cliente)}
-                                    className="group rounded-md border border-primary/30 px-3 py-2 text-xs font-semibold transition hover:bg-primary/10 dark:border-white/20 dark:hover:bg-white/10"
-                                    disabled={prearmandoMes}
-                                    title={`Prearmar mes de ${prearmMesLabel}`}
-                                  >
-                                    <span className="group-hover:hidden">
-                                      Pedido del mes de {prearmMesLabel} sin prearmar
-                                    </span>
-                                    <span className="hidden group-hover:inline">
-                                      Prearmar pedido del mes de {prearmMesLabel}
-                                    </span>
-                                  </button>
-                                )}
-                              </div>
-                            )}
+                            </div>
                           </td>
-                        )}
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-primary-dark dark:text-white">
+                Total: {formatCurrency(totalPedidoPanel)}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setPedidoItems([])}
+                  disabled={savingPedido || loadingPedido}
+                >
+                  Vaciar
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => void handleSavePedido()}
+                  disabled={savingPedido || loadingPedido || !pedidoClienteId}
+                >
+                  {savingPedido ? 'Guardando...' : 'Guardar pedido'}
+                </button>
+              </div>
+            </div>
+          </section>
+      </section>
+    )}
+
+      {activeTab === 'egresos' && (
+        <section className="space-y-6">
+          <div className="card space-y-4">
+            <div>
+              <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Egresos</p>
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Registrar egreso</h2>
+            </div>
+            <div className="grid gap-3 md:grid-cols-3">
+              <div className="space-y-1">
+                <label className="label-field">Fecha</label>
+                <input type="date" className="input-field" value={egresoFecha} onChange={(e) => setEgresoFecha(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Concepto</label>
+                <select className="input-field" value={egresoConcepto} onChange={(e) => setEgresoConcepto(e.target.value)}>
+                  <option>Insumos Casa Central</option>
+                  <option>Insumos Cantina</option>
+                  <option>Otros egresos</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Monto</label>
+                <input
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  className="input-field"
+                  value={egresoMonto}
+                  onChange={(e) => setEgresoMonto(e.target.value)}
+                  placeholder="0,00"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <button type="button" className="btn-primary" onClick={() => void handleRegistrarEgreso()} disabled={savingEgreso}>
+                {savingEgreso ? 'Guardando...' : 'Registrar egreso'}
+              </button>
+            </div>
+          </div>
+
+          <div className="card space-y-3">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="space-y-1">
+                <label className="label-field">Desde</label>
+                <input type="date" className="input-field" value={rendicionDesde} onChange={(e) => setRendicionDesde(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Hasta</label>
+                <input type="date" className="input-field" value={rendicionHasta} onChange={(e) => setRendicionHasta(e.target.value)} />
+              </div>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => void fetchEgresos(rendicionDesde, rendicionHasta)}
+              >
+                Actualizar lista
+              </button>
+            </div>
+            <div className="rounded-xl border border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
+              {egresosListado.length === 0 ? (
+                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin egresos en el rango.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                    <tr className="text-left text-primary-dark dark:text-white">
+                      <th className="px-4 py-2 font-semibold">Fecha</th>
+                      <th className="px-4 py-2 font-semibold">Concepto</th>
+                      <th className="px-4 py-2 font-semibold">Monto</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {egresosListado.map((eg) => (
+                      <tr key={eg.id} className="border-t border-primary/10 dark:border-dark-border">
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{eg.fecha}</td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{eg.concepto}</td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(eg.monto)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {activeTab === 'rendiciones' && (
+        <section className="space-y-6">
+          <div className="card space-y-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <label className="label-field">Desde</label>
+                <input type="date" className="input-field" value={rendicionDesde} onChange={(e) => setRendicionDesde(e.target.value)} />
               </div>
-            )}
+              <div className="space-y-1">
+                <label className="label-field">Hasta</label>
+                <input type="date" className="input-field" value={rendicionHasta} onChange={(e) => setRendicionHasta(e.target.value)} />
+              </div>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  void fetchRendiciones(rendicionDesde, rendicionHasta);
+                  void fetchEgresos(rendicionDesde, rendicionHasta);
+                }}
+              >
+                Recalcular
+              </button>
+            </div>
+            <div className="rounded-xl border border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
+              {loadingRendiciones ? (
+                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Calculando...</p>
+              ) : rendicionDias.length === 0 ? (
+                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin movimientos en el rango.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                    <tr className="text-left text-primary-dark dark:text-white">
+                      <th className="px-4 py-2 font-semibold">Fecha</th>
+                      <th className="px-4 py-2 font-semibold">Ingresos</th>
+                      <th className="px-4 py-2 font-semibold">Egresos</th>
+                      <th className="px-4 py-2 font-semibold">Rendición neta</th>
+                      <th className="px-4 py-2 font-semibold">Acumulado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rendicionDias.map((row) => (
+                      <tr key={row.fecha} className="border-t border-primary/10 dark:border-dark-border">
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{row.fecha}</td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.ingresos)}</td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.egresos)}</td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.neto)}</td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.acumulado)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </div>
         </section>
       )}
