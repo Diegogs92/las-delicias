@@ -130,7 +130,7 @@ export default function Home() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto">
+    <div className="max-w-screen-2xl mx-auto">
       <div className="text-center mb-8">
         <h1 className="text-5xl font-bold text-primary dark:text-dark-accent mb-4 transition-colors duration-400">
           Las Delicias

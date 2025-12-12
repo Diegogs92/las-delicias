@@ -1032,7 +1032,7 @@ const handleMarcarEntregado = useCallback(
 
   return (
     <>
-    <div className="max-w-7xl mx-auto">
+    <div className="max-w-screen-2xl mx-auto">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-8">
         <div>
           <h1 className="text-4xl font-bold text-primary-dark dark:text-dark-text">Pedidos</h1>
@@ -1344,7 +1344,7 @@ const handleMarcarEntregado = useCallback(
                                   <h3 className="text-3xl font-black text-primary-dark dark:text-primary-dark-light">
                                     {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
                                   </h3>
-                                  <span className="rounded-full bg-primary/10 px-3 py-1 text-sm sm:text-base font-semibold uppercase tracking-[0.35em] text-primary-dark dark:bg-primary/20 dark:text-white">
+                                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xl sm:text-2xl font-semibold uppercase tracking-[0.35em] text-primary-dark dark:bg-primary/20 dark:text-white">
                                     {getCodigoDisplay(pedido, 'Sin código')}
                                   </span>
                                   {pedido.observaciones && (
@@ -1813,3 +1813,4 @@ const handleMarcarEntregado = useCallback(
     </>
   );
 }
+

@@ -304,7 +304,7 @@ const startEdit = (empleado: Empleado) => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
+    <div className="max-w-screen-2xl mx-auto space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
           <Briefcase className="w-10 h-10 text-primary dark:text-dark-accent" />

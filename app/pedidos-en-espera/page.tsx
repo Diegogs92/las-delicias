@@ -185,7 +185,7 @@ export default function PedidosEnEsperaPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary-light/20 via-white to-primary-light/10 dark:from-dark-bg dark:via-dark-card dark:to-dark-bg px-4 py-6 text-primary-dark dark:text-white">
-      <div className="mx-auto w-full max-w-7xl space-y-6">
+      <div className="mx-auto w-full max-w-screen-2xl space-y-6">
         <header className="rounded-3xl bg-white/90 p-6 shadow-xl dark:bg-dark-card">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -277,7 +277,7 @@ export default function PedidosEnEsperaPage() {
                       <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
                         Pedido
                       </p>
-                      <h2 className="text-3xl font-extrabold text-primary-dark dark:text-white">
+                      <h2 className="text-6xl font-extrabold leading-none text-primary-dark dark:text-white">
                         {formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)}
                       </h2>
                       <p className="mt-1 flex items-center gap-1 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
@@ -306,27 +306,6 @@ export default function PedidosEnEsperaPage() {
                       </p>
                       <p className="text-4xl font-black leading-tight">{totalSandwiches.toLocaleString('es-AR')}</p>
                     </div>
-                  </div>
-                  <div className="mt-4 space-y-2 rounded-2xl bg-primary-light/20 p-3 dark:bg-dark-hover">
-                    {(pedido.sandwiches ?? []).map((item) => (
-                      <div
-                        key={`${pedido.id}-${item.variedad}-${item.tipo_pan}`}
-                        className="flex items-center justify-between rounded-xl bg-white/80 px-3 py-2 text-sm font-semibold text-primary-dark dark:bg-dark-card dark:text-dark-text"
-                      >
-                        <span>
-                          {item.variedad}
-                          {item.tipo_pan && item.tipo_pan !== 'Sin pan' ? ` · ${item.tipo_pan}` : ''}
-                        </span>
-                        <span className="text-primary">
-                          x{item.cantidad}
-                        </span>
-                      </div>
-                    ))}
-                    {(pedido.sandwiches?.length ?? 0) === 0 && (
-                      <p className="rounded-xl bg-white/80 px-3 py-2 text-sm text-primary-dark/70 dark:bg-dark-card dark:text-dark-text">
-                        Sin variedades cargadas
-                      </p>
-                    )}
                   </div>
                 </article>
               );
@@ -382,3 +361,4 @@ export default function PedidosEnEsperaPage() {
     </div>
   );
 }
+

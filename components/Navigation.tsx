@@ -152,8 +152,8 @@ export default function Navigation() {
 
   return (
     <nav className="sticky top-0 z-40 bg-transparent">
-      <div className="px-4 sm:px-6 py-3">
-        <div className="mx-auto w-full max-w-7xl">
+      <div className="px-3 sm:px-4 py-3">
+        <div className="mx-auto w-full max-w-screen-2xl">
         <div className="rounded-[32px] border border-white/45 bg-white/70 shadow-[0_20px_45px_rgba(23,12,4,0.15)] backdrop-blur-xl backdrop-saturate-200 transition-colors duration-300 dark:border-white/10 dark:bg-dark-card/60 dark:shadow-[0_20px_45px_rgba(0,0,0,0.55)]">
           <div className="flex min-h-16 items-center gap-4 px-5 py-3">
             <Link
@@ -164,11 +164,10 @@ export default function Navigation() {
               <Image
                 src={getSeasonalLogo()}
                 alt="Las Delicias Logo"
-                width={40}
-                height={40}
-                className="rounded-full bg-white p-1 transition-all duration-300 dark:bg-dark-bg"
+                width={100}
+                height={100}
+                className="h-[100px] w-[100px] rounded-full bg-white p-1 transition-all duration-300 dark:bg-dark-bg"
               />
-              <span className="text-lg font-semibold text-primary-dark dark:text-white md:text-xl">Las Delicias</span>
             </Link>
 
             <div className="hidden flex-1 items-center gap-4 lg:flex">
@@ -232,7 +231,7 @@ export default function Navigation() {
 
           {isMenuOpen && (
             <div className="border-t border-white/30 bg-white/70 px-4 pb-6 pt-5 text-primary-dark shadow-lg backdrop-blur dark:border-dark-border/50 dark:bg-dark-card/70 dark:text-white lg:hidden">
-              <div className="mx-auto flex w-full max-w-7xl flex-col gap-3">
+              <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-3">
                 {navLinks.map(({ href, label, icon: Icon }) => (
                   <Link
                     key={href}

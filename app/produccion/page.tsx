@@ -71,7 +71,7 @@ export default function ProduccionPage() {
   const totalSandwiches = resumenPorVariedad.reduce((sum, item) => sum + item.cantidad, 0);
 
   return (
-    <div className="max-w-7xl mx-auto">
+    <div className="max-w-screen-2xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <ChefHat className="w-8 h-8 text-primary dark:text-dark-accent" />

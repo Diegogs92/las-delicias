@@ -235,7 +235,7 @@ export default function CocinaPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary-light/30 via-white to-primary-light/10 dark:from-dark-bg dark:via-dark-card dark:to-dark-bg px-4 py-6 text-primary-dark dark:text-white">
-      <div className="mx-auto w-full max-w-7xl space-y-6">
+      <div className="mx-auto w-full max-w-screen-2xl space-y-6">
         <header className="rounded-3xl bg-white/90 p-6 shadow-xl dark:bg-dark-card">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>

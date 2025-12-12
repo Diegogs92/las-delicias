@@ -78,7 +78,7 @@ export default function Footer() {
 
   return (
     <footer className="mt-10 border-t border-primary/10 bg-primary/85 text-white dark:border-dark-border/50 dark:bg-dark-card/90">
-      <div className="container relative mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 text-sm sm:px-6 lg:px-8">
+      <div className="container relative mx-auto flex max-w-screen-2xl flex-col gap-3 px-4 py-4 text-sm sm:px-6 lg:px-8">
         <div className="relative flex items-center justify-center gap-3">
           <div className="absolute left-0">
             <button
