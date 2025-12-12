@@ -309,47 +309,21 @@ export default function ReventaPage() {
 
   const fetchPedidosStats = useCallback(async () => {
     try {
-      const hasProducto = Boolean(filtroProducto);
-
-      if (!hasProducto) {
-        let query = (supabase as any)
-          .from('reventa_pedidos_dia')
-          .select('cliente_id, count:id')
-          .eq('entregado', true)
-          .group('cliente_id');
-        if (filtroFechaDesde) query = query.gte('fecha_entrega', filtroFechaDesde);
-        if (filtroFechaHasta) query = query.lte('fecha_entrega', filtroFechaHasta);
-        const { data, error } = await query;
-        if (error) throw error;
-        const map: Record<string, number> = {};
-        (data ?? []).forEach((row: any) => {
-          map[row.cliente_id] = Number(row.count ?? 0);
-        });
-        setPedidosPorCliente(map);
-        return;
-      }
-
-      // Con filtro de producto: contamos pedidos que incluyan el producto filtrado
-      let query = (supabase as any)
-        .from('reventa_pedido_items')
-        .select('id, pedido:reventa_pedidos_dia!inner(cliente_id, fecha_entrega, entregado)')
-        .eq('producto_id', filtroProducto)
-        .eq('pedido.entregado', true);
-      if (filtroFechaDesde) query = query.gte('pedido.fecha_entrega', filtroFechaDesde);
-      if (filtroFechaHasta) query = query.lte('pedido.fecha_entrega', filtroFechaHasta);
-      const { data, error } = await query;
+      const { data, error } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select('cliente_id, count:id')
+        .eq('entregado', true)
+        .group('cliente_id');
       if (error) throw error;
       const map: Record<string, number> = {};
       (data ?? []).forEach((row: any) => {
-        const cli = row.pedido?.cliente_id;
-        if (!cli) return;
-        map[cli] = (map[cli] ?? 0) + 1;
+        map[row.cliente_id] = Number(row.count ?? 0);
       });
       setPedidosPorCliente(map);
     } catch (err) {
       console.error('Error cargando pedidos por cliente:', err);
     }
-  }, [filtroFechaDesde, filtroFechaHasta, filtroProducto]);
+  }, []);
 
   const fetchPagos = useCallback(async () => {
     setLoadingPagos(true);
@@ -402,6 +376,10 @@ export default function ReventaPage() {
 
   const fetchRendiciones = useCallback(
     async (desde: string, hasta: string) => {
+      if (!desde || !hasta) {
+        setRendicionDias([]);
+        return;
+      }
       setLoadingRendiciones(true);
       try {
         const [{ data: egresosData, error: egresosError }, { data: pedidosData, error: pedidosError }] = await Promise.all([
@@ -413,6 +391,7 @@ export default function ReventaPage() {
           (supabase as any)
             .from('reventa_pedidos_dia')
             .select('fecha_entrega, reventa_pedido_items (cantidad, reventa_productos (precio))')
+            .eq('entregado', true)
             .gte('fecha_entrega', desde)
             .lte('fecha_entrega', hasta),
         ]);
@@ -2638,22 +2617,32 @@ export default function ReventaPage() {
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1">
                 <label className="label-field">Desde</label>
-                <input type="date" className="input-field" value={rendicionDesde} onChange={(e) => setRendicionDesde(e.target.value)} />
+                <input
+                  type="date"
+                  className="input-field"
+                  value={rendicionDesde}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setRendicionDesde(val);
+                    void fetchEgresos(val, rendicionHasta);
+                    void fetchRendiciones(val, rendicionHasta);
+                  }}
+                />
               </div>
               <div className="space-y-1">
                 <label className="label-field">Hasta</label>
-                <input type="date" className="input-field" value={rendicionHasta} onChange={(e) => setRendicionHasta(e.target.value)} />
+                <input
+                  type="date"
+                  className="input-field"
+                  value={rendicionHasta}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setRendicionHasta(val);
+                    void fetchEgresos(rendicionDesde, val);
+                    void fetchRendiciones(rendicionDesde, val);
+                  }}
+                />
               </div>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => {
-                  void fetchRendiciones(rendicionDesde, rendicionHasta);
-                  void fetchEgresos(rendicionDesde, rendicionHasta);
-                }}
-              >
-                Recalcular
-              </button>
             </div>
             <div className="rounded-xl border border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
               {loadingRendiciones ? (
