@@ -446,7 +446,7 @@ export default function ReventaPage() {
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('id, fecha_entrega, reventa_pedido_items (cantidad, reventa_productos (precio))')
+          .select('id, fecha_entrega, entregado, reventa_pedido_items (cantidad, reventa_productos (precio))')
           .eq('cliente_id', clienteId)
           .eq('entregado', true)
           .order('fecha_entrega', { ascending: false });
@@ -458,12 +458,15 @@ export default function ReventaPage() {
               const qty = Number(it.cantidad ?? 0);
               return acc + price * qty;
             }, 0);
+            if (!row.entregado) return null;
             return { id: row.id, fecha: row.fecha_entrega, total };
           }) ?? [];
-        setEntregasCliente(list);
+        const filtered = list.filter(Boolean) as Array<{ id: string; fecha: string; total: number }>;
+        setEntregasCliente(filtered);
         setEntregasClienteId(clienteId);
         setEntregasClienteNombre(clienteNombre);
         setShowEntregasModal(true);
+        await fetchPedidosStats();
       } catch (err) {
         console.error('Error cargando entregas del cliente:', err);
         showToast('No se pudieron cargar las entregas de este cliente', 'error');
@@ -1679,6 +1682,7 @@ export default function ReventaPage() {
       await fetchPagos();
       await fetchPagosAlertas(agendaFechaSeleccionada);
       await fetchPedidosStats();
+      await fetchRendiciones(rendicionDesde, rendicionHasta);
       setShowEntregaModal(false);
 
       if (estadoCalculado === 'completo') {
