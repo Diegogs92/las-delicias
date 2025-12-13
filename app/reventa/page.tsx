@@ -507,7 +507,10 @@ export default function ReventaPage() {
 
   const registrarAjusteManual = useCallback(
     async () => {
-      if (!saldoClienteId) return;
+      if (!saldoClienteId || !saldoSigno) {
+        showToast('Elegí si es a favor o en contra', 'info');
+        return;
+      }
       const montoNum = Number(saldoMonto);
       const monto = saldoSigno === 'contra' ? -Math.abs(montoNum) : Math.abs(montoNum);
       if (!Number.isFinite(monto) || monto === 0) {
@@ -2929,7 +2932,20 @@ export default function ReventaPage() {
 
               <div className="space-y-3">
                 <div className="space-y-3">
-                  <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto (positivo a favor, negativo en contra)</label>
+                  <div className="flex items-center justify-between text-sm font-semibold text-primary-dark dark:text-dark-text">
+                    <span>Monto</span>
+                    {saldoSigno && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          saldoSigno === 'favor'
+                            ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-100'
+                            : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-100'
+                        }`}
+                      >
+                        {saldoSigno === 'favor' ? 'A favor' : 'En contra'}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex gap-3">
                     <button
                       type="button"
@@ -2963,14 +2979,29 @@ export default function ReventaPage() {
                     </button>
                   </div>
                   {saldoSigno && (
-                    <input
-                      type="number"
-                      step="1"
-                      className="input-field"
-                      value={saldoMonto}
-                      onChange={(e) => setSaldoMonto(e.target.value)}
-                      placeholder="0"
-                    />
+                    <div
+                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 shadow-inner ${
+                        saldoSigno === 'favor'
+                          ? 'border-green-500 bg-green-50/80 dark:border-green-600 dark:bg-green-900/30'
+                          : 'border-red-500 bg-red-50/80 dark:border-red-600 dark:bg-red-900/30'
+                      }`}
+                    >
+                      <span
+                        className={`text-lg font-semibold ${
+                          saldoSigno === 'favor' ? 'text-green-700 dark:text-green-100' : 'text-red-700 dark:text-red-100'
+                        }`}
+                      >
+                        {saldoSigno === 'favor' ? '+' : '-'}
+                      </span>
+                      <input
+                        type="number"
+                        step="1"
+                        className="flex-1 bg-transparent text-primary-dark outline-none dark:text-white"
+                        value={saldoMonto}
+                        onChange={(e) => setSaldoMonto(e.target.value)}
+                        placeholder="Ingresá el monto"
+                      />
+                    </div>
                   )}
                 </div>
                 <div className="space-y-1">
