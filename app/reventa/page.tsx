@@ -852,7 +852,7 @@ export default function ReventaPage() {
       return;
     }
     setPedidoEntregado(true);
-    const guardado = await handleSavePedido(true);
+    const guardado = await handleSavePedido(true, true);
     if (!guardado) return;
     const diff = pago - totalPedidoPanel;
     if (Math.abs(diff) < 0.01) {
@@ -1593,7 +1593,7 @@ export default function ReventaPage() {
     setConfirmEntregaOpen(false);
     setPedidoEntregado(true);
 
-    const saved = await handleSavePedido(true);
+    const saved = await handleSavePedido(true, true);
 
     if (!saved) return;
 
@@ -1772,7 +1772,7 @@ export default function ReventaPage() {
 
 
 
-  const handleSavePedido = async (silent?: boolean) => {
+  const handleSavePedido = async (silent?: boolean, marcarEntregado?: boolean) => {
 
     if (!pedidoClienteId) return;
 
@@ -1797,7 +1797,11 @@ export default function ReventaPage() {
       const { data: pedidoRow, error: upsertError } = await (supabase as any)
         .from('reventa_pedidos_dia')
         .upsert(
-          { cliente_id: pedidoClienteId, fecha_entrega: pedidoFecha, entregado: pedidoEntregado },
+          {
+            cliente_id: pedidoClienteId,
+            fecha_entrega: pedidoFecha,
+            entregado: marcarEntregado ?? pedidoEntregado,
+          },
           { onConflict: 'cliente_id,fecha_entrega' }
         )
         .select('id')
@@ -2432,17 +2436,24 @@ export default function ReventaPage() {
                                           <div className="flex flex-wrap items-center gap-2">
                                             <button
                                               type="button"
-                                              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                                              className={`group rounded-full px-3 py-1 text-xs font-semibold transition ${
                                                 hasPrearm
                                                   ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
                                                   : 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-800/60'
                                               }`}
-                                              title={hasPrearm ? 'Prearmado próximo mes' : 'Click para prearmar'}
+                                              title={hasPrearm ? `Prearmado ${prearmMesLabel}` : `Prearmar mes siguiente (${prearmMesLabel})`}
                                               onClick={() => {
                                                 if (!hasPrearm) void openPrearmModal(cliente, false);
                                               }}
                                             >
-                                              {hasPrearm ? 'Prearmado' : 'No prearmado'}
+                                              <span className={`${hasPrearm ? '' : 'group-hover:hidden'}`}>
+                                                {hasPrearm ? `${prearmMesLabel} prearmado` : 'No prearmado'}
+                                              </span>
+                                              {!hasPrearm && (
+                                                <span className="hidden group-hover:inline">
+                                                  Prearmar {prearmMesLabel}
+                                                </span>
+                                              )}
                                             </button>
                                           </div>
                                         </td>
