@@ -484,6 +484,11 @@ export default function ReventaPage() {
         const { error } = await (supabase as any).from('reventa_pedidos_dia').delete().eq('id', pedidoId);
         if (error) throw error;
         setEntregasCliente((prev) => prev.filter((p) => p.id !== pedidoId));
+        setPedidosPorCliente((prev) => {
+          if (!entregasClienteId) return prev;
+          const current = prev[entregasClienteId] ?? 0;
+          return { ...prev, [entregasClienteId]: Math.max(0, current - 1) };
+        });
         await Promise.all([fetchPedidosStats(), fetchRendiciones(rendicionDesde, rendicionHasta)]);
         showToast('Entrega eliminada', 'success');
       } catch (err) {
@@ -864,6 +869,7 @@ export default function ReventaPage() {
       showToast(`Pagó de menos ${formatCurrency(Math.abs(diff))}`, 'info');
     }
     setConfirmEntregaOpen(false);
+    setPedidosPorCliente((prev) => ({ ...prev, [pedidoClienteId!]: (prev[pedidoClienteId!] ?? 0) + 1 }));
     await Promise.all([fetchPedidosStats(), fetchRendiciones(rendicionDesde, rendicionHasta)]);
     setPagoEntregaMonto('');
     setPagoEntregaNota('');
@@ -1683,6 +1689,7 @@ export default function ReventaPage() {
 
       await fetchPagos();
       await fetchPagosAlertas(agendaFechaSeleccionada);
+      setPedidosPorCliente((prev) => ({ ...prev, [agendaClienteSeleccionado!]: (prev[agendaClienteSeleccionado!] ?? 0) + 1 }));
       await fetchPedidosStats();
       await fetchRendiciones(rendicionDesde, rendicionHasta);
       setShowEntregaModal(false);
@@ -3091,11 +3098,12 @@ export default function ReventaPage() {
                     <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto pagado ahora</label>
                     <input
                       type="number"
-                      step="0.01"
+                      step="1"
+                      min={0}
                       className="input-field"
                       value={pagoEntregaMonto}
                       onChange={(e) => setPagoEntregaMonto(e.target.value)}
-                      placeholder="0,00"
+                      placeholder="0"
                     />
                   </div>
 
