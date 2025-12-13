@@ -256,6 +256,7 @@ export default function ReventaPage() {
   const [saldoClienteNombre, setSaldoClienteNombre] = useState('');
   const [saldoMonto, setSaldoMonto] = useState<string>('');
   const [saldoNota, setSaldoNota] = useState<string>('');
+  const [saldoSigno, setSaldoSigno] = useState<'favor' | 'contra' | null>(null);
   const [pulseIndex, setPulseIndex] = useState<number | null>(null);
   const puedeEditarPedido = useMemo(() => Boolean(pedidoId) && !pedidoEntregado, [pedidoId, pedidoEntregado]);
 
@@ -507,7 +508,8 @@ export default function ReventaPage() {
   const registrarAjusteManual = useCallback(
     async () => {
       if (!saldoClienteId) return;
-      const monto = Number(saldoMonto);
+      const montoNum = Number(saldoMonto);
+      const monto = saldoSigno === 'contra' ? -Math.abs(montoNum) : Math.abs(montoNum);
       if (!Number.isFinite(monto) || monto === 0) {
         showToast('Ingresá un monto distinto de cero', 'info');
         return;
@@ -525,6 +527,7 @@ export default function ReventaPage() {
         showToast('Ajuste registrado', 'success');
         setSaldoMonto('');
         setSaldoNota('');
+        setSaldoSigno(null);
         setShowSaldoModal(false);
         await fetchPagos();
       } catch (err) {
@@ -532,7 +535,7 @@ export default function ReventaPage() {
         showToast('No se pudo registrar el ajuste', 'error');
       }
     },
-    [fetchPagos, saldoClienteId, saldoMonto, saldoNota, showToast]
+    [fetchPagos, saldoClienteId, saldoMonto, saldoNota, saldoSigno, showToast]
   );
 
   const fetchPagosAlertas = useCallback(
@@ -2925,38 +2928,50 @@ export default function ReventaPage() {
               </div>
 
               <div className="space-y-3">
-                  <div className="space-y-3">
-                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto (positivo a favor, negativo en contra)</label>
-                    <div className="flex gap-2">
+                <div className="space-y-3">
+                  <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto (positivo a favor, negativo en contra)</label>
+                  <div className="flex gap-3">
                     <button
                       type="button"
-                      className="flex-1 rounded-full border border-green-500 bg-green-50 px-3 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-100 dark:border-green-700 dark:bg-green-900/30 dark:text-green-200"
+                      className={`flex-1 rounded-full border px-3 py-2 text-sm font-semibold transition ${
+                        saldoSigno === 'favor'
+                          ? 'border-green-600 bg-green-100 text-green-800 shadow-inner dark:border-green-500 dark:bg-green-900/50 dark:text-green-100'
+                          : 'border-green-500 bg-green-50 text-green-700 hover:bg-green-100 dark:border-green-700 dark:bg-green-900/30 dark:text-green-200 dark:hover:bg-green-900/50'
+                      }`}
                       onClick={() => {
-                        const val = Math.abs(Number(saldoMonto)) || 0;
-                        setSaldoMonto(val ? String(val) : '');
+                        setSaldoSigno('favor');
+                        const val = Math.abs(Number(saldoMonto)) || '';
+                        setSaldoMonto(val === '' ? '' : String(val));
                       }}
                     >
                       + A favor
                     </button>
                     <button
                       type="button"
-                      className="flex-1 rounded-full border border-red-500 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-700 dark:bg-red-900/30 dark:text-red-200"
+                      className={`flex-1 rounded-full border px-3 py-2 text-sm font-semibold transition ${
+                        saldoSigno === 'contra'
+                          ? 'border-red-600 bg-red-100 text-red-800 shadow-inner dark:border-red-500 dark:bg-red-900/50 dark:text-red-100'
+                          : 'border-red-500 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-700 dark:bg-red-900/30 dark:text-red-200 dark:hover:bg-red-900/50'
+                      }`}
                       onClick={() => {
-                        const val = Math.abs(Number(saldoMonto)) || 0;
-                        setSaldoMonto(val ? String(val) : '');
+                        setSaldoSigno('contra');
+                        const val = Math.abs(Number(saldoMonto)) || '';
+                        setSaldoMonto(val === '' ? '' : String(val));
                       }}
                     >
                       - En contra
                     </button>
                   </div>
-                  <input
-                    type="number"
-                    step="1"
-                    className="input-field"
-                    value={saldoMonto}
-                    onChange={(e) => setSaldoMonto(e.target.value)}
-                    placeholder="0"
-                  />
+                  {saldoSigno && (
+                    <input
+                      type="number"
+                      step="1"
+                      className="input-field"
+                      value={saldoMonto}
+                      onChange={(e) => setSaldoMonto(e.target.value)}
+                      placeholder="0"
+                    />
+                  )}
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Nota</label>
