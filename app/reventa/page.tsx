@@ -1789,13 +1789,12 @@ export default function ReventaPage() {
     try {
 
       const { data: pedidoRow, error: upsertError } = await (supabase as any)
-
         .from('reventa_pedidos_dia')
-
-        .upsert({ cliente_id: pedidoClienteId, fecha_entrega: pedidoFecha }, { onConflict: 'cliente_id,fecha_entrega' })
-
+        .upsert(
+          { cliente_id: pedidoClienteId, fecha_entrega: pedidoFecha, entregado: pedidoEntregado },
+          { onConflict: 'cliente_id,fecha_entrega' }
+        )
         .select('id')
-
         .maybeSingle();
 
       if (upsertError) throw upsertError;
