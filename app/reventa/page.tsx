@@ -2927,6 +2927,28 @@ export default function ReventaPage() {
               <div className="space-y-3">
                 <div className="space-y-1">
                   <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto (positivo a favor, negativo en contra)</label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className="flex-1 rounded-full border border-green-500 bg-green-50 px-3 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-100 dark:border-green-700 dark:bg-green-900/30 dark:text-green-200"
+                      onClick={() => {
+                        const val = Math.abs(Number(saldoMonto)) || 0;
+                        setSaldoMonto(String(val || ''));
+                      }}
+                    >
+                      + A favor
+                    </button>
+                    <button
+                      type="button"
+                      className="flex-1 rounded-full border border-red-500 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-700 dark:bg-red-900/30 dark:text-red-200"
+                      onClick={() => {
+                        const val = Math.abs(Number(saldoMonto)) || 0;
+                        setSaldoMonto(val ? String(-val) : '-');
+                      }}
+                    >
+                      - En contra
+                    </button>
+                  </div>
                   <input
                     type="number"
                     step="1"
