@@ -2837,7 +2837,12 @@ export default function ReventaPage() {
                           <td className="px-4 py-2">{ent.fecha}</td>
                           <td className="px-4 py-2">{formatCurrency(ent.total)}</td>
                           <td className="px-4 py-2 text-right">
-                            <button type="button" className="btn-danger" onClick={() => void eliminarEntrega(ent.id)}>
+                            <button
+                              type="button"
+                              className="btn-danger inline-flex items-center gap-2"
+                              onClick={() => void eliminarEntrega(ent.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
                               Eliminar
                             </button>
                           </td>
