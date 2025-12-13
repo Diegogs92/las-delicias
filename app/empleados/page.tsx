@@ -62,7 +62,7 @@ type EmpleadoInsert = Database['public']['Tables'][typeof EMPLEADOS_TABLE]['Inse
 type EmpleadoUpdate = Database['public']['Tables'][typeof EMPLEADOS_TABLE]['Update'];
 
 export default function EmpleadosPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isDeveloper } = useAuth();
   const { showToast, ToastContainer } = useToast();
 
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
@@ -164,7 +164,11 @@ export default function EmpleadosPage() {
     }
   };
 
-const startEdit = (empleado: Empleado) => {
+const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
+  if (isProtectedDev) {
+    showToast('No podés editar un usuario Desarrollador.', 'info');
+    return;
+  }
   setEditingId(empleado.id);
   setEditForm({
     nombre: empleado.nombre,
@@ -214,7 +218,11 @@ const startEdit = (empleado: Empleado) => {
     }
   };
 
-  const handleDeleteEmpleado = async (empleado: Empleado) => {
+  const handleDeleteEmpleado = async (empleado: Empleado, isProtectedDev: boolean) => {
+    if (isProtectedDev) {
+      showToast('No podés eliminar un usuario Desarrollador.', 'info');
+      return;
+    }
     const confirmDelete = window.confirm(`Eliminar a "${empleado.nombre}"? Esta accion no se puede deshacer.`);
     if (!confirmDelete) {
       return;
@@ -509,15 +517,19 @@ const startEdit = (empleado: Empleado) => {
                           </div>
                           <div className="flex flex-wrap gap-2 justify-end">
                             <button
-                              onClick={() => startEdit(empleado)}
+                              onClick={() => startEdit(empleado, empleado.rol === 'developer' && !isDeveloper)}
                               className="btn-secondary flex items-center gap-2"
+                              disabled={empleado.rol === 'developer' && !isDeveloper}
+                              title={empleado.rol === 'developer' && !isDeveloper ? 'Solo un desarrollador puede editar este usuario' : undefined}
                             >
                               <Pencil className="w-4 h-4" />
                               Editar
                             </button>
                             <button
-                              onClick={() => handleDeleteEmpleado(empleado)}
-                              className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-200"
+                              onClick={() => handleDeleteEmpleado(empleado, empleado.rol === 'developer' && !isDeveloper)}
+                              className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                              disabled={empleado.rol === 'developer' && !isDeveloper}
+                              title={empleado.rol === 'developer' && !isDeveloper ? 'Solo un desarrollador puede eliminar este usuario' : undefined}
                             >
                               <Trash2 className="w-4 h-4" />
                               Eliminar
