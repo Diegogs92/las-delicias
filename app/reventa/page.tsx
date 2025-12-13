@@ -106,7 +106,7 @@ export default function ReventaPage() {
 
   const [pedidoId, setPedidoId] = useState<string | null>(null);
 
-  const [pedidoItems, setPedidoItems] = useState<Array<{ id?: string; producto_id: string; cantidad: number }>>([]);
+  const [pedidoItems, setPedidoItems] = useState<Array<{ id?: string; producto_id: string; cantidad: number | '' }>>([]);
 
   const [loadingPedido, setLoadingPedido] = useState(false);
 
