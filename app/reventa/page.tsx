@@ -251,6 +251,11 @@ export default function ReventaPage() {
   >([]);
   const [loadingRendiciones, setLoadingRendiciones] = useState(false);
   const [showEntregaModal, setShowEntregaModal] = useState(false);
+  const [showSaldoModal, setShowSaldoModal] = useState(false);
+  const [saldoClienteId, setSaldoClienteId] = useState<string | null>(null);
+  const [saldoClienteNombre, setSaldoClienteNombre] = useState('');
+  const [saldoMonto, setSaldoMonto] = useState<string>('');
+  const [saldoNota, setSaldoNota] = useState<string>('');
   const [pulseIndex, setPulseIndex] = useState<number | null>(null);
   const puedeEditarPedido = useMemo(() => Boolean(pedidoId) && !pedidoEntregado, [pedidoId, pedidoEntregado]);
 
@@ -497,6 +502,37 @@ export default function ReventaPage() {
       }
     },
     [fetchPedidosStats, fetchRendiciones, rendicionDesde, rendicionHasta, showToast]
+  );
+
+  const registrarAjusteManual = useCallback(
+    async () => {
+      if (!saldoClienteId) return;
+      const monto = Number(saldoMonto);
+      if (!Number.isFinite(monto) || monto === 0) {
+        showToast('Ingresá un monto distinto de cero', 'info');
+        return;
+      }
+      try {
+        const hoy = formatDate(new Date());
+        const { error } = await (supabase as any).from('reventa_pagos_ajustes').insert({
+          cliente_id: saldoClienteId,
+          monto,
+          nota: saldoNota?.trim() || 'Ajuste manual',
+          alertar_en_fecha: hoy,
+          pedido_fecha: hoy,
+        });
+        if (error) throw error;
+        showToast('Ajuste registrado', 'success');
+        setSaldoMonto('');
+        setSaldoNota('');
+        setShowSaldoModal(false);
+        await fetchPagos();
+      } catch (err) {
+        console.error('Error registrando ajuste manual:', err);
+        showToast('No se pudo registrar el ajuste', 'error');
+      }
+    },
+    [fetchPagos, saldoClienteId, saldoMonto, saldoNota, showToast]
   );
 
   const fetchPagosAlertas = useCallback(
@@ -1431,7 +1467,7 @@ export default function ReventaPage() {
     if (!puedeEditarPedido) return;
     const defaultProducto = productosOrdenados[0]?.id ?? '';
     if (!defaultProducto) return;
-    setPedidoItems((prev) => [{ producto_id: defaultProducto, cantidad: 1 }, ...prev]);
+    setPedidoItems((prev) => [{ producto_id: defaultProducto, cantidad: '' }, ...prev]);
     setPulseIndex(0);
     setTimeout(() => setPulseIndex(null), 900);
   };
@@ -1455,7 +1491,7 @@ export default function ReventaPage() {
         i === index
           ? {
               ...item,
-              [field]: field === 'cantidad' ? parseCantidad(value) : value,
+              [field]: field === 'cantidad' ? (value === '' ? '' : parseCantidad(value)) : value,
             }
           : item
       )
@@ -2489,26 +2525,39 @@ export default function ReventaPage() {
                                           </span>
                                         </td>
                                         <td className="px-4 py-3 text-right">
-                                          <button
-                                            type="button"
-                                            className="btn-primary"
-                                            onClick={() => {
-                                              setPedidoClienteId(cliente.id);
-                                            const hoy = formatDate(new Date());
-                                            setAgendaClienteSeleccionado(cliente.id);
-                                            setAgendaFechaSeleccionada(hoy);
-                                            setPlantillaClienteId(cliente.id);
-                                            setPedidoFecha(hoy);
-                                            setPedidoItems([]);
-                                            setPedidoId(null);
-                                              setPedidoEntregado(false);
-                                              void fetchPedidoDia(cliente.id, hoy);
-                                              void fetchPlantilla(cliente.id);
-                                              setShowEntregaModal(true);
-                                            }}
-                                          >
-                                            Entregar pedido
-                                          </button>
+                                          <div className="flex flex-wrap justify-end gap-2">
+                                            <button
+                                              type="button"
+                                              className="btn-secondary"
+                                              onClick={() => {
+                                                setSaldoClienteId(cliente.id);
+                                                setSaldoClienteNombre(cliente.nombre);
+                                                setShowSaldoModal(true);
+                                              }}
+                                            >
+                                              Ajustar saldo
+                                            </button>
+                                            <button
+                                              type="button"
+                                              className="btn-primary"
+                                              onClick={() => {
+                                                setPedidoClienteId(cliente.id);
+                                              const hoy = formatDate(new Date());
+                                              setAgendaClienteSeleccionado(cliente.id);
+                                              setAgendaFechaSeleccionada(hoy);
+                                              setPlantillaClienteId(cliente.id);
+                                              setPedidoFecha(hoy);
+                                              setPedidoItems([]);
+                                              setPedidoId(null);
+                                                setPedidoEntregado(false);
+                                                void fetchPedidoDia(cliente.id, hoy);
+                                                void fetchPlantilla(cliente.id);
+                                                setShowEntregaModal(true);
+                                              }}
+                                            >
+                                              Entregar pedido
+                                            </button>
+                                          </div>
                                         </td>
                                       </tr>
                                     );
@@ -2528,22 +2577,22 @@ export default function ReventaPage() {
       )}
 
       <style jsx global>{`
-        @keyframes kds-green-pulse {
+        @keyframes kds-primary-pulse {
           0% {
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
+            box-shadow: 0 0 0 0 rgba(214, 163, 72, 0.3);
             transform: translateZ(0) scale(0.985);
           }
           55% {
-            box-shadow: 0 20px 25px -15px rgba(16, 185, 129, 0.25);
+            box-shadow: 0 16px 22px -15px rgba(214, 163, 72, 0.25);
             transform: translateZ(0) scale(1.02);
           }
           100% {
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            box-shadow: 0 0 0 0 rgba(214, 163, 72, 0);
             transform: translateZ(0) scale(1);
           }
         }
         .animate-green-pulse {
-          animation: kds-green-pulse 1.1s cubic-bezier(0.25, 0.8, 0.25, 1);
+          animation: kds-primary-pulse 1s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
         @media (prefers-reduced-motion: reduce) {
           .animate-green-pulse {
@@ -2852,6 +2901,60 @@ export default function ReventaPage() {
                   </table>
                 </div>
               )}
+            </div>
+          </div>
+        )
+      }
+
+      {showSaldoModal &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Ajustar saldo</h3>
+                  <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">{saldoClienteNombre}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSaldoModal(false)}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto (positivo a favor, negativo en contra)</label>
+                  <input
+                    type="number"
+                    step="1"
+                    className="input-field"
+                    value={saldoMonto}
+                    onChange={(e) => setSaldoMonto(e.target.value)}
+                    placeholder="0"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Nota</label>
+                  <textarea
+                    className="input-field"
+                    value={saldoNota}
+                    onChange={(e) => setSaldoNota(e.target.value)}
+                    placeholder="Opcional"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-4 flex justify-end gap-3">
+                <button type="button" className="btn-secondary" onClick={() => setShowSaldoModal(false)}>
+                  Cancelar
+                </button>
+                <button type="button" className="btn-primary" onClick={() => void registrarAjusteManual()}>
+                  Guardar ajuste
+                </button>
+              </div>
             </div>
           </div>
         )
