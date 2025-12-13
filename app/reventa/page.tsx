@@ -848,6 +848,7 @@ export default function ReventaPage() {
       showToast('Ingresá el monto que paga el cliente', 'info');
       return;
     }
+    setPedidoEntregado(true);
     const guardado = await handleSavePedido(true);
     if (!guardado) return;
     const diff = pago - totalPedidoPanel;
@@ -1587,6 +1588,7 @@ export default function ReventaPage() {
       Math.abs(diff) < 0.01 ? 'completo' : diff > 0 ? 'a_favor' : 'falta';
 
     setConfirmEntregaOpen(false);
+    setPedidoEntregado(true);
 
     const saved = await handleSavePedido(true);
 
@@ -2424,25 +2426,20 @@ export default function ReventaPage() {
                                         <td className="px-4 py-3 font-semibold">{cliente.nombre}</td>
                                         <td className="px-4 py-3">
                                           <div className="flex flex-wrap items-center gap-2">
-                                            <span
-                                              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                                            <button
+                                              type="button"
+                                              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                                                 hasPrearm
                                                   ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
-                                                  : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
+                                                  : 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-800/60'
                                               }`}
+                                              title={hasPrearm ? 'Prearmado próximo mes' : 'Click para prearmar'}
+                                              onClick={() => {
+                                                if (!hasPrearm) void openPrearmModal(cliente, false);
+                                              }}
                                             >
                                               {hasPrearm ? 'Prearmado' : 'No prearmado'}
-                                            </span>
-                                            {!hasPrearm && (
-                                              <button
-                                                type="button"
-                                                className="hidden rounded-full border border-primary/40 px-3 py-1 text-xs font-semibold text-primary-dark transition group-hover:inline-flex hover:bg-primary/10 dark:border-dark-border dark:text-white"
-                                                title="Prearmar mes siguiente"
-                                                onClick={() => void openPrearmModal(cliente, false)}
-                                              >
-                                                Prearmar ahora
-                                              </button>
-                                            )}
+                                            </button>
                                           </div>
                                         </td>
                                     <td className="px-4 py-3">
@@ -2550,69 +2547,26 @@ export default function ReventaPage() {
                   <option>Otros egresos</option>
                 </select>
               </div>
-                <div className="space-y-1">
-                  <label className="label-field">Monto</label>
-                  <input
-                  type="number"
-                  min={0}
-                  step={1}
-                  className="input-field"
-                  value={egresoMonto}
-                  onChange={(e) => setEgresoMonto(e.target.value)}
-                  placeholder="0,00"
-                />
+                  <div className="space-y-1">
+                    <label className="label-field">Monto</label>
+                    <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    className="input-field"
+                    value={egresoMonto}
+                    onChange={(e) => setEgresoMonto(e.target.value)}
+                    placeholder="0"
+                  />
+                </div>
               </div>
-            </div>
-            <div className="flex justify-end">
-              <button type="button" className="btn-primary" onClick={() => void handleRegistrarEgreso()} disabled={savingEgreso}>
+              <div className="flex justify-end">
+                <button type="button" className="btn-primary" onClick={() => void handleRegistrarEgreso()} disabled={savingEgreso}>
                 {savingEgreso ? 'Guardando...' : 'Registrar egreso'}
               </button>
             </div>
           </div>
 
-          <div className="card space-y-3">
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="space-y-1">
-                <label className="label-field">Desde</label>
-                <input type="date" className="input-field" value={rendicionDesde} onChange={(e) => setRendicionDesde(e.target.value)} />
-              </div>
-              <div className="space-y-1">
-                <label className="label-field">Hasta</label>
-                <input type="date" className="input-field" value={rendicionHasta} onChange={(e) => setRendicionHasta(e.target.value)} />
-              </div>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => void fetchEgresos(rendicionDesde, rendicionHasta)}
-              >
-                Actualizar lista
-              </button>
-            </div>
-            <div className="rounded-xl border border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
-              {egresosListado.length === 0 ? (
-                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin egresos en el rango.</p>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="bg-primary/5 dark:bg-dark-hover">
-                    <tr className="text-left text-primary-dark dark:text-white">
-                      <th className="px-4 py-2 font-semibold">Fecha</th>
-                      <th className="px-4 py-2 font-semibold">Concepto</th>
-                      <th className="px-4 py-2 font-semibold">Monto</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {egresosListado.map((eg) => (
-                      <tr key={eg.id} className="border-t border-primary/10 dark:border-dark-border">
-                        <td className="px-4 py-2 text-primary-dark dark:text-white">{eg.fecha}</td>
-                        <td className="px-4 py-2 text-primary-dark dark:text-white">{eg.concepto}</td>
-                        <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(eg.monto)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
         </section>
       )}
 
