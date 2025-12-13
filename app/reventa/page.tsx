@@ -123,7 +123,8 @@ export default function ReventaPage() {
   const prearmMesLabel = useMemo(() => {
     const range = getNextMonthRange();
     if (!range) return 'mes siguiente';
-    return new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(range.startDate);
+    const mes = new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(range.startDate);
+    return mes.charAt(0).toUpperCase() + mes.slice(1);
   }, []);
 
   const [agenda, setAgenda] = useState<
@@ -863,6 +864,7 @@ export default function ReventaPage() {
       showToast(`Pagó de menos ${formatCurrency(Math.abs(diff))}`, 'info');
     }
     setConfirmEntregaOpen(false);
+    await Promise.all([fetchPedidosStats(), fetchRendiciones(rendicionDesde, rendicionHasta)]);
     setPagoEntregaMonto('');
     setPagoEntregaNota('');
   };
@@ -1685,13 +1687,13 @@ export default function ReventaPage() {
       await fetchRendiciones(rendicionDesde, rendicionHasta);
       setShowEntregaModal(false);
 
-      if (estadoCalculado === 'completo') {
-        showToast('Pago completo registrado', 'success');
-      } else if (estadoCalculado === 'a_favor') {
-        showToast(`Dejó de más: ${formatCurrency(Math.abs(diff))}`, 'success');
-      } else {
-        showToast(`Pagó de menos: ${formatCurrency(Math.abs(diff))}`, 'info');
-      }
+    if (estadoCalculado === 'completo') {
+      showToast('Pago completo registrado', 'success');
+    } else if (estadoCalculado === 'a_favor') {
+      showToast(`Dejó de más: ${formatCurrency(Math.abs(diff))}`, 'success');
+    } else {
+      showToast(`Pagó de menos: ${formatCurrency(Math.abs(diff))}`, 'info');
+    }
 
     } catch (err) {
 
