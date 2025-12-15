@@ -123,7 +123,7 @@ export default function ReventaPage() {
   const [showEntregasModal, setShowEntregasModal] = useState(false);
   const [entregasClienteId, setEntregasClienteId] = useState<string | null>(null);
   const [entregasClienteNombre, setEntregasClienteNombre] = useState<string>('');
-  const [entregasCliente, setEntregasCliente] = useState<Array<{ id: string; fecha: string; total: number }>>([]);
+  const [entregasCliente, setEntregasCliente] = useState<Array<{ id: string; fecha: string; total: number; diff?: number }>>([]);
   const [loadingEntregas, setLoadingEntregas] = useState(false);
 
   const [prearmandoMes, setPrearmandoMes] = useState(false);
@@ -369,8 +369,16 @@ export default function ReventaPage() {
     async (desde?: string, hasta?: string) => {
       try {
         let query = (supabase as any).from('reventa_egresos').select('*').order('fecha', { ascending: false });
-        if (desde) query = query.gte('fecha', desde);
-        if (hasta) query = query.lte('fecha', hasta);
+        const hasDesde = Boolean(desde);
+        const hasHasta = Boolean(hasta);
+        let start = desde;
+        let end = hasta;
+        if (hasDesde && hasHasta && desde && hasta && desde > hasta) {
+          start = hasta;
+          end = desde;
+        }
+        if (start) query = query.gte('fecha', start);
+        if (end) query = query.lte('fecha', end);
         const { data, error } = await query;
         if (error) {
           if ((error as any)?.code === '42P01') {
@@ -394,20 +402,21 @@ export default function ReventaPage() {
         setRendicionDias([]);
         return;
       }
+      const [start, end] = desde <= hasta ? [desde, hasta] : [hasta, desde];
       setLoadingRendiciones(true);
       try {
         const [{ data: egresosData, error: egresosError }, { data: pedidosData, error: pedidosError }] = await Promise.all([
           (supabase as any)
             .from('reventa_egresos')
             .select('id, fecha, concepto, monto')
-            .gte('fecha', desde)
-            .lte('fecha', hasta),
+            .gte('fecha', start)
+            .lte('fecha', end),
           (supabase as any)
             .from('reventa_pedidos_dia')
             .select('fecha_entrega, reventa_pedido_items (cantidad, reventa_productos (precio))')
             .eq('entregado', true)
-            .gte('fecha_entrega', desde)
-            .lte('fecha_entrega', hasta),
+            .gte('fecha_entrega', start)
+            .lte('fecha_entrega', end),
         ]);
         if (egresosError && (egresosError as any)?.code !== '42P01') throw egresosError;
         if (pedidosError) {
@@ -469,14 +478,31 @@ export default function ReventaPage() {
           data?.map((row: any) => {
             const total = (row.reventa_pedido_items ?? []).reduce((acc: number, it: any) => {
               const price = it?.reventa_productos?.precio ? Number(it.reventa_productos.precio) : 0;
-              const qty = Number(it.cantidad ?? 0);
-              return acc + price * qty;
-            }, 0);
-            if (!row.entregado) return null;
-            return { id: row.id, fecha: row.fecha_entrega, total };
-          }) ?? [];
+            const qty = Number(it.cantidad ?? 0);
+            return acc + price * qty;
+          }, 0);
+          if (!row.entregado) return null;
+          return { id: row.id, fecha: row.fecha_entrega, total };
+        }) ?? [];
         const filtered = list.filter(Boolean) as Array<{ id: string; fecha: string; total: number }>;
-        setEntregasCliente(filtered);
+
+        const fechas = filtered.map((f) => f.fecha);
+        let diffMap: Record<string, number> = {};
+        if (fechas.length > 0) {
+          const { data: pagosData, error: pagosError } = await (supabase as any)
+            .from('reventa_pagos_ajustes')
+            .select('pedido_fecha, monto')
+            .eq('cliente_id', clienteId)
+            .in('pedido_fecha', fechas);
+          if (pagosError && (pagosError as any)?.code !== '42P01') throw pagosError;
+          diffMap = (pagosData ?? []).reduce((acc: Record<string, number>, row: any) => {
+            const key = row.pedido_fecha;
+            acc[key] = (acc[key] ?? 0) + Number(row.monto ?? 0);
+            return acc;
+          }, {});
+        }
+
+        setEntregasCliente(filtered.map((f) => ({ ...f, diff: diffMap[f.fecha] ?? 0 })));
         setEntregasClienteId(clienteId);
         setEntregasClienteNombre(clienteNombre);
         setShowEntregasModal(true);
@@ -2429,6 +2455,9 @@ export default function ReventaPage() {
                 </h2>
               </div>
               <div className="flex-1" />
+              <button type="button" className="btn-primary" onClick={() => setShowAddModal(true)}>
+                Agregar cliente
+              </button>
               <input
                 type="text"
                 placeholder="Buscar cliente..."
@@ -2723,6 +2752,44 @@ export default function ReventaPage() {
       </section>
     )}
 
+      {showAddModal &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Agregar cliente</h3>
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <form className="space-y-4" onSubmit={(e) => void handleAgregar(e)}>
+                <div className="space-y-1">
+                  <label className="label-field">Nombre</label>
+                  <input
+                    className="input-field"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="Ej: ABREGU"
+                  />
+                </div>
+                <div className="flex justify-end gap-3">
+                  <button type="button" className="btn-secondary" onClick={() => setShowAddModal(false)}>
+                    Cancelar
+                  </button>
+                  <button type="submit" className="btn-primary" disabled={submitting}>
+                    {submitting ? 'Guardando...' : 'Guardar'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )
+      }
+
       {showPrearmModal &&
         renderPortal(
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
@@ -2891,6 +2958,7 @@ export default function ReventaPage() {
                       <tr>
                         <th className="px-4 py-2 text-left font-semibold">Fecha</th>
                         <th className="px-4 py-2 text-left font-semibold">Total</th>
+                        <th className="px-4 py-2 text-left font-semibold">Pago</th>
                         <th className="px-4 py-2 text-right font-semibold">Acciones</th>
                       </tr>
                     </thead>
@@ -2899,10 +2967,18 @@ export default function ReventaPage() {
                         <tr key={ent.id} className="border-t border-primary/10 text-primary-dark dark:border-dark-border dark:text-white">
                           <td className="px-4 py-2">{formatDateDisplay(ent.fecha)}</td>
                           <td className="px-4 py-2">{formatCurrency(ent.total)}</td>
+                          <td className="px-4 py-2">
+                            {(() => {
+                              const diff = ent.diff ?? 0;
+                              const abs = Math.abs(diff);
+                              if (abs < 0.01) return 'Pago exacto';
+                              return diff > 0 ? `Pagó de más ${formatCurrency(abs)}` : `Pagó de menos ${formatCurrency(abs)}`;
+                            })()}
+                          </td>
                           <td className="px-4 py-2 text-right">
                             <button
                               type="button"
-                              className="btn-danger inline-flex items-center gap-2"
+                              className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
                               onClick={() => void eliminarEntrega(ent.id)}
                             >
                               <Trash2 className="h-4 w-4" />
