@@ -27,6 +27,13 @@ const ordenarClientes = (lista: ReventaCliente[]) =>
 const formatDate = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
+const formatDateDisplay = (dateStr?: string | null) => {
+  if (!dateStr) return '-';
+  const [year, month, day] = dateStr.split('-');
+  if (!year || !month || !day) return dateStr;
+  return `${day.padStart(2, '0')}-${month.padStart(2, '0')}-${year}`;
+};
+
 const parseDate = (dateStr: string) => {
   const [year, month, day] = dateStr.split('-').map(Number);
   return new Date(year, (month ?? 1) - 1, day ?? 1);
@@ -1062,7 +1069,7 @@ export default function ReventaPage() {
 
     if (Number.isNaN(num)) return 0;
 
-    const clamped = Math.max(0, Math.min(99.99, num));
+    const clamped = Math.max(0, Math.min(999, num));
 
     return Math.round(clamped * 100) / 100;
 
@@ -2701,7 +2708,7 @@ export default function ReventaPage() {
                   <tbody>
                     {rendicionDias.map((row) => (
                       <tr key={row.fecha} className="border-t border-primary/10 dark:border-dark-border">
-                        <td className="px-4 py-2 text-primary-dark dark:text-white">{row.fecha}</td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{formatDateDisplay(row.fecha)}</td>
                         <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.ingresos)}</td>
                         <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.egresos)}</td>
                         <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.neto)}</td>
@@ -2798,6 +2805,7 @@ export default function ReventaPage() {
                                   <input
                                     type="number"
                                     min={0}
+                                    max={999}
                                     step="1"
                                     className="input-field"
                                     value={item.cantidad}
@@ -2889,7 +2897,7 @@ export default function ReventaPage() {
                     <tbody>
                       {entregasCliente.map((ent) => (
                         <tr key={ent.id} className="border-t border-primary/10 text-primary-dark dark:border-dark-border dark:text-white">
-                          <td className="px-4 py-2">{ent.fecha}</td>
+                          <td className="px-4 py-2">{formatDateDisplay(ent.fecha)}</td>
                           <td className="px-4 py-2">{formatCurrency(ent.total)}</td>
                           <td className="px-4 py-2 text-right">
                             <button
@@ -3148,6 +3156,7 @@ export default function ReventaPage() {
                               <input
                                 type="number"
                                 min={0}
+                                max={999}
                                 step={0.01}
                                 className="input-field"
                                 value={item.cantidad}
