@@ -318,13 +318,13 @@ export default function ReventaPage() {
     try {
       const { data, error } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .select('cliente_id, count:id')
-        .eq('entregado', true)
-        .group('cliente_id');
+        .select('id, cliente_id')
+        .eq('entregado', true);
       if (error) throw error;
       const map: Record<string, number> = {};
       (data ?? []).forEach((row: any) => {
-        map[row.cliente_id] = Number(row.count ?? 0);
+        if (!row.cliente_id) return;
+        map[row.cliente_id] = (map[row.cliente_id] ?? 0) + 1;
       });
       setPedidosPorCliente(map);
     } catch (err) {
@@ -3313,4 +3313,3 @@ export default function ReventaPage() {
   );
 
 }
-
