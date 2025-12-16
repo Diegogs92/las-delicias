@@ -255,7 +255,7 @@ export default function PedidosEnEsperaPage() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {displayedPedidos.map((pedido) => {
               const minutos = calcularMinutosEnEspera(pedido, now);
               const badge = getStatusBadge(minutos);
@@ -361,4 +361,3 @@ export default function PedidosEnEsperaPage() {
     </div>
   );
 }
-
