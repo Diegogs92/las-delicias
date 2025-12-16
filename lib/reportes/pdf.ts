@@ -16,7 +16,7 @@ const formatCurrency = (value: number) =>
 
 const formatNumber = (value: number) => new Intl.NumberFormat('es-AR').format(value);
 
-const formatTipo = (tipo: string) => (tipo === 'Sena' ? 'Se?as' : tipo);
+const formatTipo = (tipo: string) => (tipo === 'Sena' ? 'Señas' : tipo);
 
 const summarize = (rows: Movimiento[]) => {
   const totalIngresos = rows.reduce((sum, row) => sum + Number(row.monto ?? 0), 0);
@@ -107,8 +107,8 @@ const drawTable = (
   opts: { x: number; y: number; width: number; rows: Movimiento[]; maxRows?: number }
 ) => {
   const { x, y, width, rows, maxRows = 30 } = opts;
-  const headers = ['Tipo', 'Pedido', 'Cliente', 'Monto', 'Medio', 'Estado'];
-  const colWidths = [55, 70, 160, 75, 105, 70];
+  const headers = ['Tipo', 'Pedido', 'Cliente', 'Monto', 'Medio'];
+  const colWidths = [60, 80, 200, 80, 110];
   const lineHeight = 16;
   const rowsToRender = rows.slice(0, maxRows);
 
@@ -133,7 +133,6 @@ const drawTable = (
       row.cliente,
       formatCurrency(Number(row.monto ?? 0)),
       row.medio,
-      row.estadoPedido || row.estadoPago || '',
     ];
 
     values.forEach((value, idx) => {
@@ -145,7 +144,7 @@ const drawTable = (
   });
 
   if (rows.length > maxRows) {
-    doc.fillColor(colors.muted).fontSize(8).text(`... ${rows.length - maxRows} registros m?s`, x, cursorY + 4);
+    doc.fillColor(colors.muted).fontSize(8).text(`... ${rows.length - maxRows} registros más`, x, cursorY + 4);
   }
 
   doc.restore();
@@ -182,12 +181,12 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
       y: summaryY,
       title: 'Ingresos totales',
       value: formatCurrency(totalIngresos),
-      caption: 'Se?as + saldos cobrados',
+      caption: 'Señas + saldos cobrados',
     });
     drawSummaryCard(doc, {
       x: summaryX + 270,
       y: summaryY,
-      title: 'Se?as cobradas',
+      title: 'Señas cobradas',
       value: formatCurrency(totalSena),
       caption: `${formatNumber(rows.filter((r) => r.tipo === 'Sena').length)} movimientos`,
     });
@@ -203,7 +202,7 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
       y: summaryY + 88,
       title: 'Pedidos alcanzados',
       value: formatNumber(pedidosUnicos),
-      caption: '?nicos por c?digo',
+      caption: 'Únicos por código',
     });
 
     doc.moveDown(7);
@@ -226,7 +225,7 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
       data: medios.length ? medios.slice(0, 6) : [{ label: 'Sin datos', value: 0 }],
     });
 
-    // P?gina dedicada al detalle de movimientos
+    // Página dedicada al detalle de movimientos
     doc.addPage();
     const tableStartX = doc.page.margins.left;
     const tableStartY = doc.y;
