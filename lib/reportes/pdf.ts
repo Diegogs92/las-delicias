@@ -16,7 +16,7 @@ const formatCurrency = (value: number) =>
 
 const formatNumber = (value: number) => new Intl.NumberFormat('es-AR').format(value);
 
-const formatTipo = (tipo: string) => tipo === 'Sena' ? 'Seña' : tipo;
+const formatTipo = (tipo: string) => (tipo === 'Sena' ? 'Se?as' : tipo);
 
 const summarize = (rows: Movimiento[]) => {
   const totalIngresos = rows.reduce((sum, row) => sum + Number(row.monto ?? 0), 0);
@@ -102,16 +102,20 @@ const drawBarChart = (
   doc.restore();
 };
 
-const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; rows: Movimiento[] }) => {
-  const { x, y, width, rows } = opts;
+const drawTable = (
+  doc: PdfDoc,
+  opts: { x: number; y: number; width: number; rows: Movimiento[]; maxRows?: number }
+) => {
+  const { x, y, width, rows, maxRows = 30 } = opts;
   const headers = ['Tipo', 'Pedido', 'Cliente', 'Monto', 'Medio', 'Estado'];
-  const colWidths = [50, 70, 160, 70, 90, 70];
+  const colWidths = [55, 70, 160, 75, 105, 70];
   const lineHeight = 16;
+  const rowsToRender = rows.slice(0, maxRows);
 
   doc.save();
-  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(10).text('Detalle r\u00e1pido', x, y);
+  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Detalle de movimientos', x, y);
 
-  let cursorY = y + 16;
+  let cursorY = y + 18;
   doc.fillColor(colors.muted).font('Helvetica').fontSize(8);
   let cursorX = x;
   headers.forEach((header, idx) => {
@@ -121,7 +125,7 @@ const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; row
 
   cursorY += lineHeight;
   doc.font('Helvetica').fillColor(colors.ink).fontSize(9);
-  rows.slice(0, 20).forEach((row) => {
+  rowsToRender.forEach((row) => {
     cursorX = x;
     const values = [
       formatTipo(row.tipo),
@@ -133,74 +137,16 @@ const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; row
     ];
 
     values.forEach((value, idx) => {
-      doc.text(String(value), cursorX, cursorY, { width: colWidths[idx], ellipsis: true });
+      doc.text(String(value ?? ''), cursorX, cursorY, { width: colWidths[idx], ellipsis: true });
       cursorX += colWidths[idx];
     });
 
     cursorY += lineHeight;
   });
 
-  if (rows.length > 20) {
-    doc.fillColor(colors.muted).fontSize(8).text(`... ${rows.length - 20} registros m\u00e1s`, x, cursorY + 4);
+  if (rows.length > maxRows) {
+    doc.fillColor(colors.muted).fontSize(8).text(`... ${rows.length - maxRows} registros m?s`, x, cursorY + 4);
   }
-
-  doc.restore();
-};
-
-const drawPedidosDetalle = (doc: PdfDoc, opts: { x: number; y: number; rows: Movimiento[] }) => {
-  const { x, y, rows } = opts;
-
-  // Agrupar movimientos por pedido (mismo código)
-  const pedidosMap = new Map<string, Movimiento>();
-  rows.forEach((row) => {
-    if (!pedidosMap.has(row.pedido) && row.sandwiches && row.sandwiches.length > 0) {
-      pedidosMap.set(row.pedido, row);
-    }
-  });
-
-  const pedidosUnicos = Array.from(pedidosMap.values());
-
-  if (pedidosUnicos.length === 0) {
-    return;
-  }
-
-  doc.save();
-  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Detalle de pedidos', x, y);
-  doc.moveDown(0.5);
-
-  pedidosUnicos.forEach((pedido) => {
-    doc.fillColor(colors.accent).font('Helvetica-Bold').fontSize(10).text(pedido.pedido, { continued: true });
-    doc.fillColor(colors.muted).font('Helvetica').fontSize(9).text(` - ${pedido.cliente}`);
-    doc.moveDown(0.2);
-
-    if (pedido.sandwiches && pedido.sandwiches.length > 0) {
-      pedido.sandwiches.forEach((sandwich) => {
-        const descripcion = [
-          sandwich.variedad,
-          sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' ? `(${sandwich.tipo_pan})` : '',
-        ]
-          .filter(Boolean)
-          .join(' ');
-
-        const precioUnitario = Number(sandwich.precio_unitario ?? 0);
-        const subtotal = sandwich.cantidad * precioUnitario;
-
-        doc.fillColor(colors.ink).font('Helvetica').fontSize(9);
-        doc.text(`  ${sandwich.cantidad} × ${descripcion}`, { continued: false });
-
-        if (precioUnitario > 0) {
-          doc.fillColor(colors.muted).fontSize(8);
-          doc.text(`     ${formatCurrency(precioUnitario)} c/u = ${formatCurrency(subtotal)}`, {
-            continued: false,
-          });
-        }
-      });
-    } else {
-      doc.fillColor(colors.muted).font('Helvetica').fontSize(8).text('  Sin detalle de sandwiches');
-    }
-
-    doc.moveDown(0.5);
-  });
 
   doc.restore();
 };
@@ -218,10 +164,12 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
 
     const { totalIngresos, totalSena, totalSaldo, pedidosUnicos, medios, tipos } = summarize(rows);
 
-    // Header con logo de texto
+    // Portada y resumen
     doc.save();
     doc.fillColor(colors.accent).font('Helvetica-Bold').fontSize(24).text('Las Delicias', { align: 'left' });
-    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(18).text('Reporte diario de movimientos', { align: 'left' });
+    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(18).text('Reporte diario de movimientos', {
+      align: 'left',
+    });
     doc.moveDown(0.4);
     doc.font('Helvetica').fontSize(10).fillColor(colors.muted).text(`Generado para: ${date}`);
     doc.restore();
@@ -234,12 +182,12 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
       y: summaryY,
       title: 'Ingresos totales',
       value: formatCurrency(totalIngresos),
-      caption: 'Se\u00f1as + saldos cobrados',
+      caption: 'Se?as + saldos cobrados',
     });
     drawSummaryCard(doc, {
       x: summaryX + 270,
       y: summaryY,
-      title: 'Se\u00f1as cobradas',
+      title: 'Se?as cobradas',
       value: formatCurrency(totalSena),
       caption: `${formatNumber(rows.filter((r) => r.tipo === 'Sena').length)} movimientos`,
     });
@@ -255,7 +203,7 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
       y: summaryY + 88,
       title: 'Pedidos alcanzados',
       value: formatNumber(pedidosUnicos),
-      caption: 'Únicos por código',
+      caption: '?nicos por c?digo',
     });
 
     doc.moveDown(7);
@@ -278,11 +226,12 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
       data: medios.length ? medios.slice(0, 6) : [{ label: 'Sin datos', value: 0 }],
     });
 
-    doc.moveDown(11);
-    drawTable(doc, { x: summaryX, y: doc.y, width: 560, rows });
-
-    doc.moveDown(2);
-    drawPedidosDetalle(doc, { x: summaryX, y: doc.y, rows });
+    // P?gina dedicada al detalle de movimientos
+    doc.addPage();
+    const tableStartX = doc.page.margins.left;
+    const tableStartY = doc.y;
+    const tableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+    drawTable(doc, { x: tableStartX, y: tableStartY, width: tableWidth, rows, maxRows: 32 });
 
     doc.end();
   });
