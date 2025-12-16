@@ -9,6 +9,7 @@ const normalizeString = (value?: string | null) => {
 
 export const RETIRO_TURNOS = [
   { label: 'Mañana', value: '09:00:00' },
+  { label: 'Mediodía', value: '12:00:00' },
   { label: 'Tarde', value: '18:00:00' },
 ] as const;
 
