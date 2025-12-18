@@ -85,7 +85,7 @@ type ArqueoCounts = Record<number, number>;
 
 export default function ReventaPage() {
 
-  const { isDeveloper } = useAuth();
+  const { isDeveloper, isAdmin } = useAuth();
 
   const { showToast, ToastContainer } = useToast();
 
@@ -263,6 +263,8 @@ export default function ReventaPage() {
   const [arqueoNeto, setArqueoNeto] = useState<number>(0);
   const [loadingArqueo, setLoadingArqueo] = useState(false);
   const [savingArqueo, setSavingArqueo] = useState(false);
+  const [listadoArqueos, setListadoArqueos] = useState<Array<{ fecha: string; conteos: ArqueoCounts }>>([]);
+  const [loadingListadoArqueos, setLoadingListadoArqueos] = useState(false);
   const [loadingRendiciones, setLoadingRendiciones] = useState(false);
   const [showEntregaModal, setShowEntregaModal] = useState(false);
   const [showSaldoModal, setShowSaldoModal] = useState(false);
@@ -864,6 +866,26 @@ export default function ReventaPage() {
     []
   );
 
+  const arqueosPorMes = useMemo(() => {
+    const grouped: Record<
+      string,
+      Array<{ fecha: string; conteos: ArqueoCounts; total: number; label: string }>
+    > = {};
+    listadoArqueos.forEach((row) => {
+      if (!row.fecha) return;
+      const [y, m, d] = row.fecha.split('-');
+      const key = `${y}-${m}`;
+      const label = `${m ?? ''}/${y ?? ''}`;
+      const total = calcularTotalArqueo(row.conteos);
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push({ fecha: row.fecha, conteos: row.conteos, total, label: `${d ?? ''}/${m ?? ''}/${y ?? ''}` });
+    });
+    Object.keys(grouped).forEach((k) => {
+      grouped[k].sort((a, b) => b.fecha.localeCompare(a.fecha));
+    });
+    return grouped;
+  }, [calcularTotalArqueo, listadoArqueos]);
+
   const formatDenominacion = useCallback((denom: number) => denom.toLocaleString('es-AR'), []);
 
   const actualizarArqueoDraft = useCallback((denominacion: number, cantidad: number) => {
@@ -978,11 +1000,40 @@ export default function ReventaPage() {
     [showToast]
   );
 
+  const fetchListadoArqueos = useCallback(async () => {
+    setLoadingListadoArqueos(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_arqueos')
+        .select('fecha, conteos')
+        .order('fecha', { ascending: false })
+        .limit(200);
+      if (error) {
+        if ((error as any)?.code === '42P01') {
+          setListadoArqueos([]);
+          return;
+        }
+        throw error;
+      }
+      setListadoArqueos(
+        (data ?? []).map((row: any) => ({
+          fecha: row.fecha,
+          conteos: row.conteos ?? {},
+        }))
+      );
+    } catch (err) {
+      console.error('Error listando arqueos:', err);
+    } finally {
+      setLoadingListadoArqueos(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (activeTab === 'arqueos') {
       void fetchArqueo(arqueoFiltroFecha);
+      void fetchListadoArqueos();
     }
-  }, [activeTab, arqueoFiltroFecha, fetchArqueo]);
+  }, [activeTab, arqueoFiltroFecha, fetchArqueo, fetchListadoArqueos]);
 
 
 
@@ -2906,117 +2957,184 @@ export default function ReventaPage() {
 
       {activeTab === 'arqueos' && (
         <section className="space-y-6">
-          <div className="card space-y-4">
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="space-y-1">
-                <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Arqueo de caja</p>
-                <h3 className="text-2xl font-semibold text-primary-dark dark:text-white">Conteo diario</h3>
-              </div>
-              <div className="flex-1" />
-              <div className="space-y-1">
-                <label className="label-field">Fecha</label>
-                <input
-                  type="date"
-                  className="input-field"
-                  value={arqueoFiltroFecha}
-                  onChange={(e) => setArqueoFiltroFecha(e.target.value)}
-                  placeholder="AAAA-MM-DD"
-                />
-              </div>
+          {!isAdmin && !isDeveloper ? (
+            <div className="card text-center">
+              <h2 className="text-xl font-semibold text-primary-dark dark:text-white">Solo administradores o desarrolladores</h2>
+              <p className="text-primary-dark/70 dark:text-dark-text-secondary">No tenés permisos para gestionar arqueos.</p>
             </div>
-            <div className="rounded-xl border border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
-              {!arqueoFiltroFecha ? (
-                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Ingresá una fecha para cargar el arqueo.</p>
-              ) : loadingArqueo ? (
-                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando arqueo...</p>
-              ) : (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Fecha</p>
-                      <p className="text-lg font-semibold text-primary-dark dark:text-white">{formatDateDisplay(arqueoFiltroFecha)}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Rendicion neta</p>
-                      <p className="text-lg font-semibold text-primary-dark dark:text-white">{formatCurrency(arqueoNeto)}</p>
-                    </div>
+          ) : (
+            <>
+              <div className="card space-y-4">
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="space-y-1">
+                    <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Arqueo de caja</p>
+                    <h3 className="text-2xl font-semibold text-primary-dark dark:text-white">Conteo diario</h3>
                   </div>
-                  <div className="divide-y divide-primary/10 dark:divide-dark-border">
-                    <div className="px-4 pb-4">
-                      <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">Billetes</p>
-                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-                        {DENOMINACIONES_ARQUEO.map((denom) => (
-                          <label
-                            key={`${arqueoFiltroFecha}-${denom}`}
-                            className="flex flex-col gap-1 rounded-lg border border-primary/15 bg-white px-2 py-2 text-primary-dark shadow-sm transition hover:-translate-y-[1px] hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white"
-                          >
-                            <span className="text-xs font-semibold">${formatDenominacion(denom)}</span>
-                            <input
-                              type="number"
-                              min={0}
-                              inputMode="numeric"
-                              className="input-field h-10 px-2 text-sm"
-                              value={arqueoCounts[denom] ?? ''}
-                              onChange={(e) => {
-                                const val = parseInt(e.target.value, 10);
-                                actualizarArqueoDraft(denom, Number.isFinite(val) ? val : 0);
-                              }}
-                            />
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="px-4 py-3 md:flex md:items-center md:justify-between">
-                      <div className="space-y-1">
-                        <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Total contado</p>
-                        <p className="text-lg font-semibold text-primary-dark dark:text-white">
-                          {formatCurrency(calcularTotalArqueo(arqueoCounts))}
-                        </p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Diferencia</p>
-                        {(() => {
-                          const diff = calcularTotalArqueo(arqueoCounts) - arqueoNeto;
-                          const coincide = Math.abs(diff) < 0.01;
-                          return (
-                            <p
-                              className={`text-sm font-semibold ${
-                                coincide ? 'text-green-700 dark:text-green-300' : diff > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700 dark:text-rose-300'
-                              }`}
-                            >
-                              {coincide
-                                ? 'Coincide con la rendicion neta'
-                                : diff > 0
-                                ? `Sobra ${formatCurrency(Math.abs(diff))}`
-                                : `Falta ${formatCurrency(Math.abs(diff))}`}
-                            </p>
-                          );
-                        })()}
-                      </div>
-                      <div className="mt-3 flex flex-wrap gap-2 md:mt-0">
-                        <button
-                          type="button"
-                          className="btn-primary px-3 py-2 text-sm"
-                          onClick={() => void guardarArqueo(arqueoFiltroFecha)}
-                          disabled={savingArqueo}
-                        >
-                          {savingArqueo ? 'Guardando...' : 'Guardar arqueo'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-secondary px-3 py-2 text-sm"
-                          onClick={() => void eliminarArqueo(arqueoFiltroFecha)}
-                          disabled={savingArqueo}
-                        >
-                          Eliminar arqueo
-                        </button>
-                      </div>
-                    </div>
+                  <div className="flex-1" />
+                  <div className="space-y-1">
+                    <label className="label-field">Fecha</label>
+                    <input
+                      type="date"
+                      className="input-field"
+                      value={arqueoFiltroFecha}
+                      onChange={(e) => setArqueoFiltroFecha(e.target.value)}
+                      placeholder="AAAA-MM-DD"
+                    />
                   </div>
                 </div>
-              )}
-            </div>
-          </div>
+                <div className="rounded-xl border border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
+                  {!arqueoFiltroFecha ? (
+                    <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Ingresá una fecha para cargar el arqueo.</p>
+                  ) : loadingArqueo ? (
+                    <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando arqueo...</p>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
+                        <div>
+                          <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Fecha</p>
+                          <p className="text-lg font-semibold text-primary-dark dark:text-white">{formatDateDisplay(arqueoFiltroFecha)}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Rendicion neta</p>
+                          <p className="text-lg font-semibold text-primary-dark dark:text-white">{formatCurrency(arqueoNeto)}</p>
+                        </div>
+                      </div>
+                      <div className="divide-y divide-primary/10 dark:divide-dark-border">
+                        <div className="px-4 pb-4">
+                          <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">Billetes</p>
+                          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+                            {DENOMINACIONES_ARQUEO.map((denom) => (
+                              <label
+                                key={`${arqueoFiltroFecha}-${denom}`}
+                                className="flex flex-col gap-1 rounded-lg border border-primary/15 bg-white px-2 py-2 text-primary-dark shadow-sm transition hover:-translate-y-[1px] hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white"
+                              >
+                                <span className="text-xs font-semibold">${formatDenominacion(denom)}</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  inputMode="numeric"
+                                  className="input-field h-10 px-2 text-sm"
+                                  value={arqueoCounts[denom] ?? ''}
+                                  onChange={(e) => {
+                                    const val = parseInt(e.target.value, 10);
+                                    actualizarArqueoDraft(denom, Number.isFinite(val) ? val : 0);
+                                  }}
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="px-4 py-3 md:flex md:items-center md:justify-between">
+                          <div className="space-y-1">
+                            <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Total contado</p>
+                            <p className="text-lg font-semibold text-primary-dark dark:text-white">
+                              {formatCurrency(calcularTotalArqueo(arqueoCounts))}
+                            </p>
+                          </div>
+                          <div className="space-y-1">
+                            <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Diferencia</p>
+                            {(() => {
+                              const diff = calcularTotalArqueo(arqueoCounts) - arqueoNeto;
+                              const coincide = Math.abs(diff) < 0.01;
+                              return (
+                                <p
+                                  className={`text-sm font-semibold ${
+                                    coincide ? 'text-green-700 dark:text-green-300' : diff > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700 dark:text-rose-300'
+                                  }`}
+                                >
+                                  {coincide
+                                    ? 'Coincide con la rendicion neta'
+                                    : diff > 0
+                                    ? `Sobra ${formatCurrency(Math.abs(diff))}`
+                                    : `Falta ${formatCurrency(Math.abs(diff))}`}
+                                </p>
+                              );
+                            })()}
+                          </div>
+                          <div className="mt-3 flex flex-wrap gap-2 md:mt-0">
+                            <button
+                              type="button"
+                              className="btn-primary px-3 py-2 text-sm"
+                              onClick={() => void guardarArqueo(arqueoFiltroFecha)}
+                              disabled={savingArqueo}
+                            >
+                              {savingArqueo ? 'Guardando...' : 'Guardar arqueo'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-secondary px-3 py-2 text-sm"
+                              onClick={() => void eliminarArqueo(arqueoFiltroFecha)}
+                              disabled={savingArqueo}
+                            >
+                              Eliminar arqueo
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="card space-y-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div>
+                    <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Historial</p>
+                    <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Arqueos por mes</h3>
+                  </div>
+                  <div className="flex-1" />
+                  <button type="button" className="btn-secondary" onClick={() => void fetchListadoArqueos()} disabled={loadingListadoArqueos}>
+                    {loadingListadoArqueos ? 'Actualizando...' : 'Actualizar lista'}
+                  </button>
+                </div>
+                <div className="space-y-3">
+                  {loadingListadoArqueos ? (
+                    <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando listado...</p>
+                  ) : Object.keys(arqueosPorMes).length === 0 ? (
+                    <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Aún no hay arqueos guardados.</p>
+                  ) : (
+                    Object.entries(arqueosPorMes)
+                      .sort(([a], [b]) => b.localeCompare(a))
+                      .map(([mesKey, items]) => (
+                        <details key={mesKey} className="group rounded-xl border border-primary/15 bg-white dark:border-dark-border dark:bg-dark-card" open={false}>
+                          <summary className="flex cursor-pointer items-center justify-between px-4 py-3 text-primary-dark dark:text-white">
+                            <span className="text-lg font-semibold">
+                              {mesKey.split('-').reverse().join('/')} ({items.length})
+                            </span>
+                            <span className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Ver arqueos</span>
+                          </summary>
+                          <div className="divide-y divide-primary/10 dark:divide-dark-border">
+                            {items.map((row) => (
+                              <div
+                                key={row.fecha}
+                                className="flex flex-wrap items-center gap-3 px-4 py-3 text-primary-dark dark:text-white"
+                              >
+                                <div className="flex-1">
+                                  <p className="text-sm font-semibold">{formatDateDisplay(row.fecha)}</p>
+                                  <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                                    Total contado {formatCurrency(row.total)}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="btn-secondary px-3 py-2 text-sm"
+                                  onClick={() => {
+                                    setArqueoFiltroFecha(row.fecha);
+                                    void fetchArqueo(row.fecha);
+                                  }}
+                                >
+                                  Ver / editar
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </details>
+                      ))
+                  )}
+                </div>
+              </div>
+            </>
+          )}
         </section>
       )}
 
