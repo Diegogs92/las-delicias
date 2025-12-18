@@ -898,12 +898,18 @@ export default function ReventaPage() {
               .eq('entregado', true)
               .eq('fecha_entrega', fecha),
           ]);
-        if (arqueoError && (arqueoError as any)?.code !== '42P01') throw arqueoError;
+        if (arqueoError) {
+          if ((arqueoError as any)?.code === '42P01') {
+            setArqueoCounts({});
+          } else {
+            throw arqueoError;
+          }
+        } else {
+          const conteosDb = arqueoData && Array.isArray(arqueoData) && arqueoData[0]?.conteos ? arqueoData[0].conteos : {};
+          setArqueoCounts(conteosDb ?? {});
+        }
         if (egresosError && (egresosError as any)?.code !== '42P01') throw egresosError;
         if (pedidosError && (pedidosError as any)?.code !== '42P01') throw pedidosError;
-
-        const conteosDb = arqueoData && Array.isArray(arqueoData) && arqueoData[0]?.conteos ? arqueoData[0].conteos : {};
-        setArqueoCounts(conteosDb ?? {});
 
         const ingresos = (pedidosData ?? []).reduce((acc: number, pedido: any) => {
           const items = Array.isArray(pedido.reventa_pedido_items) ? pedido.reventa_pedido_items : [];
