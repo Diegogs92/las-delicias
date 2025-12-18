@@ -102,31 +102,40 @@ const drawBarChart = (
   doc.restore();
 };
 
-const drawTable = (
-  doc: PdfDoc,
-  opts: { x: number; y: number; width: number; rows: Movimiento[]; maxRows?: number }
-) => {
-  const { x, y, width, rows, maxRows = 30 } = opts;
+const drawTable = (doc: PdfDoc, opts: { x: number; y: number; width: number; rows: Movimiento[] }) => {
+  const { x, y, width, rows } = opts;
   const headers = ['Tipo', 'Pedido', 'Cliente', 'Monto', 'Medio'];
   const colWidths = [60, 80, 200, 80, 110];
   const lineHeight = 16;
-  const rowsToRender = rows.slice(0, maxRows);
+
+  const renderHeader = (startY: number) => {
+    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Detalle de movimientos', x, startY);
+
+    let cursorY = startY + 18;
+    doc.fillColor(colors.muted).font('Helvetica').fontSize(8);
+    let cursorX = x;
+    headers.forEach((header, idx) => {
+      doc.text(header.toUpperCase(), cursorX, cursorY, { width: colWidths[idx] });
+      cursorX += colWidths[idx];
+    });
+
+    return cursorY + lineHeight;
+  };
+
+  const bottomLimit = () => doc.page.height - doc.page.margins.bottom;
 
   doc.save();
-  doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Detalle de movimientos', x, y);
-
-  let cursorY = y + 18;
-  doc.fillColor(colors.muted).font('Helvetica').fontSize(8);
-  let cursorX = x;
-  headers.forEach((header, idx) => {
-    doc.text(header.toUpperCase(), cursorX, cursorY, { width: colWidths[idx] });
-    cursorX += colWidths[idx];
-  });
-
-  cursorY += lineHeight;
+  let cursorY = renderHeader(y);
   doc.font('Helvetica').fillColor(colors.ink).fontSize(9);
-  rowsToRender.forEach((row) => {
-    cursorX = x;
+
+  rows.forEach((row) => {
+    if (cursorY + lineHeight > bottomLimit()) {
+      doc.addPage();
+      cursorY = renderHeader(doc.page.margins.top);
+      doc.font('Helvetica').fillColor(colors.ink).fontSize(9);
+    }
+
+    let cursorX = x;
     const values = [
       formatTipo(row.tipo),
       row.pedido,
@@ -142,10 +151,6 @@ const drawTable = (
 
     cursorY += lineHeight;
   });
-
-  if (rows.length > maxRows) {
-    doc.fillColor(colors.muted).fontSize(8).text(`... ${rows.length - maxRows} registros más`, x, cursorY + 4);
-  }
 
   doc.restore();
 };
@@ -230,7 +235,7 @@ export const generateMovimientosPdf = (date: string, rows: Movimiento[]) =>
     const tableStartX = doc.page.margins.left;
     const tableStartY = doc.y;
     const tableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-    drawTable(doc, { x: tableStartX, y: tableStartY, width: tableWidth, rows, maxRows: 32 });
+    drawTable(doc, { x: tableStartX, y: tableStartY, width: tableWidth, rows });
 
     doc.end();
   });
