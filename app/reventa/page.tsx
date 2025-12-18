@@ -260,6 +260,7 @@ export default function ReventaPage() {
     Array<{ fecha: string; ingresos: number; egresos: number; neto: number; acumulado: number }>
   >([]);
   const [arqueosCaja, setArqueosCaja] = useState<ArqueoPorFecha>({});
+  const [draftArqueos, setDraftArqueos] = useState<ArqueoPorFecha>({});
   const [loadingRendiciones, setLoadingRendiciones] = useState(false);
   const [showEntregaModal, setShowEntregaModal] = useState(false);
   const [showSaldoModal, setShowSaldoModal] = useState(false);
@@ -853,6 +854,7 @@ export default function ReventaPage() {
         const parsed = JSON.parse(stored);
         if (parsed && typeof parsed === 'object') {
           setArqueosCaja(parsed as ArqueoPorFecha);
+          setDraftArqueos(parsed as ArqueoPorFecha);
         }
       }
     } catch (err) {
@@ -869,13 +871,24 @@ export default function ReventaPage() {
     }
   }, [arqueosCaja]);
 
+  const sanitizeCounts = useCallback((counts?: ArqueoCounts) => {
+    const clean: ArqueoCounts = {};
+    DENOMINACIONES_ARQUEO.forEach((denom) => {
+      const val = counts?.[denom];
+      if (Number.isFinite(val) && (val ?? 0) > 0) {
+        clean[denom] = Math.floor(Number(val));
+      }
+    });
+    return clean;
+  }, []);
+
   const calcularTotalArqueo = useCallback(
     (counts?: ArqueoCounts) => DENOMINACIONES_ARQUEO.reduce((acc, denom) => acc + denom * (counts?.[denom] ?? 0), 0),
     []
   );
 
-  const actualizarArqueo = useCallback((fecha: string, denominacion: number, cantidad: number) => {
-    setArqueosCaja((prev) => {
+  const actualizarArqueoDraft = useCallback((fecha: string, denominacion: number, cantidad: number) => {
+    setDraftArqueos((prev) => {
       const prevCounts = prev[fecha] ?? {};
       const sanitized = Number.isFinite(cantidad) && cantidad > 0 ? Math.floor(cantidad) : 0;
       const nextCounts = { ...prevCounts };
@@ -893,6 +906,51 @@ export default function ReventaPage() {
       return next;
     });
   }, []);
+
+  const guardarArqueo = useCallback(
+    (fecha: string) => {
+      const sanitized = sanitizeCounts(draftArqueos[fecha]);
+      setArqueosCaja((prev) => {
+        const next = { ...prev };
+        if (Object.keys(sanitized).length === 0) {
+          delete next[fecha];
+        } else {
+          next[fecha] = sanitized;
+        }
+        return next;
+      });
+      setDraftArqueos((prev) => {
+        const next = { ...prev };
+        if (Object.keys(sanitized).length === 0) {
+          delete next[fecha];
+        } else {
+          next[fecha] = sanitized;
+        }
+        return next;
+      });
+      showToast('Arqueo guardado', 'success');
+    },
+    [draftArqueos, sanitizeCounts, showToast]
+  );
+
+  const eliminarArqueo = useCallback(
+    (fecha: string) => {
+      setArqueosCaja((prev) => {
+        const next = { ...prev };
+        delete next[fecha];
+        return next;
+      });
+      setDraftArqueos((prev) => {
+        const next = { ...prev };
+        delete next[fecha];
+        return next;
+      });
+      showToast('Arqueo eliminado', 'info');
+    },
+    [showToast]
+  );
+
+  const formatDenominacion = useCallback((denom: number) => denom.toLocaleString('es-AR'), []);
 
 
 
@@ -2820,8 +2878,8 @@ export default function ReventaPage() {
               ) : (
                 <div className="divide-y divide-primary/10 dark:divide-dark-border">
                   {rendicionDias.map((row) => {
-                    const counts = arqueosCaja[row.fecha] ?? {};
-                    const totalContado = calcularTotalArqueo(counts);
+                    const countsDraft = draftArqueos[row.fecha] ?? {};
+                    const totalContado = calcularTotalArqueo(countsDraft);
                     const diff = totalContado - row.neto;
                     const coincide = Math.abs(diff) < 0.01;
                     return (
@@ -2850,16 +2908,16 @@ export default function ReventaPage() {
                                 key={`${row.fecha}-${denom}`}
                                 className="flex flex-col gap-1 rounded-lg border border-primary/15 bg-white px-2 py-2 text-primary-dark shadow-sm transition hover:-translate-y-[1px] hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white"
                               >
-                                <span className="text-xs font-semibold">${denom}</span>
+                                <span className="text-xs font-semibold">${formatDenominacion(denom)}</span>
                                 <input
                                   type="number"
                                   min={0}
                                   inputMode="numeric"
                                   className="input-field h-10 px-2 text-sm"
-                                  value={counts[denom] ?? ''}
+                                  value={countsDraft[denom] ?? ''}
                                   onChange={(e) => {
                                     const val = parseInt(e.target.value, 10);
-                                    actualizarArqueo(row.fecha, denom, Number.isFinite(val) ? val : 0);
+                                    actualizarArqueoDraft(row.fecha, denom, Number.isFinite(val) ? val : 0);
                                   }}
                                 />
                               </label>
@@ -2884,6 +2942,22 @@ export default function ReventaPage() {
                               ? `Sobra ${formatCurrency(Math.abs(diff))}`
                               : `Falta ${formatCurrency(Math.abs(diff))}`}
                           </p>
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            <button
+                              type="button"
+                              className="btn-primary px-3 py-2 text-sm"
+                              onClick={() => guardarArqueo(row.fecha)}
+                            >
+                              Guardar arqueo
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-secondary px-3 py-2 text-sm"
+                              onClick={() => eliminarArqueo(row.fecha)}
+                            >
+                              Eliminar arqueo
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
