@@ -80,6 +80,9 @@ const getNextMonthRange = () => {
   };
 };
 
+const DENOMINACIONES_ARQUEO = [100, 200, 500, 1000, 2000, 5000, 10000, 20000] as const;
+type ArqueoCounts = Record<number, number>;
+type ArqueoPorFecha = Record<string, ArqueoCounts>;
 
 export default function ReventaPage() {
 
@@ -256,6 +259,7 @@ export default function ReventaPage() {
   const [rendicionDias, setRendicionDias] = useState<
     Array<{ fecha: string; ingresos: number; egresos: number; neto: number; acumulado: number }>
   >([]);
+  const [arqueosCaja, setArqueosCaja] = useState<ArqueoPorFecha>({});
   const [loadingRendiciones, setLoadingRendiciones] = useState(false);
   const [showEntregaModal, setShowEntregaModal] = useState(false);
   const [showSaldoModal, setShowSaldoModal] = useState(false);
@@ -840,6 +844,55 @@ export default function ReventaPage() {
   useEffect(() => {
     void fetchPagos();
   }, [fetchPagos]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const stored = window.localStorage.getItem('reventa_arqueos');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && typeof parsed === 'object') {
+          setArqueosCaja(parsed as ArqueoPorFecha);
+        }
+      }
+    } catch (err) {
+      console.error('Error leyendo el arqueo guardado:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem('reventa_arqueos', JSON.stringify(arqueosCaja));
+    } catch (err) {
+      console.error('No se pudo guardar el arqueo local:', err);
+    }
+  }, [arqueosCaja]);
+
+  const calcularTotalArqueo = useCallback(
+    (counts?: ArqueoCounts) => DENOMINACIONES_ARQUEO.reduce((acc, denom) => acc + denom * (counts?.[denom] ?? 0), 0),
+    []
+  );
+
+  const actualizarArqueo = useCallback((fecha: string, denominacion: number, cantidad: number) => {
+    setArqueosCaja((prev) => {
+      const prevCounts = prev[fecha] ?? {};
+      const sanitized = Number.isFinite(cantidad) && cantidad > 0 ? Math.floor(cantidad) : 0;
+      const nextCounts = { ...prevCounts };
+      if (sanitized > 0) {
+        nextCounts[denominacion] = sanitized;
+      } else {
+        delete nextCounts[denominacion];
+      }
+      const next = { ...prev, [fecha]: nextCounts };
+      if (Object.keys(nextCounts).length === 0) {
+        const clone = { ...prev };
+        delete clone[fecha];
+        return clone;
+      }
+      return next;
+    });
+  }, []);
 
 
 
@@ -2746,6 +2799,96 @@ export default function ReventaPage() {
                     ))}
                   </tbody>
                 </table>
+              )}
+            </div>
+          </div>
+          <div className="card space-y-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <div>
+                <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Arqueo de caja</p>
+                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Control diario de billetes</h3>
+              </div>
+              <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                Los conteos se guardan localmente en este navegador.
+              </p>
+            </div>
+            <div className="rounded-xl border border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
+              {rendicionDias.length === 0 ? (
+                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                  Calcula una rendicion en el rango seleccionado para cargar el arqueo.
+                </p>
+              ) : (
+                <div className="divide-y divide-primary/10 dark:divide-dark-border">
+                  {rendicionDias.map((row) => {
+                    const counts = arqueosCaja[row.fecha] ?? {};
+                    const totalContado = calcularTotalArqueo(counts);
+                    const diff = totalContado - row.neto;
+                    const coincide = Math.abs(diff) < 0.01;
+                    return (
+                      <div
+                        key={`arqueo-${row.fecha}`}
+                        className="space-y-3 px-4 py-4 md:flex md:items-start md:gap-4 md:space-y-0"
+                      >
+                        <div className="md:w-52">
+                          <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                            Fecha
+                          </p>
+                          <p className="text-lg font-semibold text-primary-dark dark:text-white">
+                            {formatDateDisplay(row.fecha)}
+                          </p>
+                          <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                            Rendicion neta {formatCurrency(row.neto)}
+                          </p>
+                        </div>
+                        <div className="flex-1 space-y-2">
+                          <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                            Billetes
+                          </p>
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+                            {DENOMINACIONES_ARQUEO.map((denom) => (
+                              <label
+                                key={`${row.fecha}-${denom}`}
+                                className="flex flex-col gap-1 rounded-lg border border-primary/15 bg-white px-2 py-2 text-primary-dark shadow-sm transition hover:-translate-y-[1px] hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white"
+                              >
+                                <span className="text-xs font-semibold">${denom}</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  inputMode="numeric"
+                                  className="input-field h-10 px-2 text-sm"
+                                  value={counts[denom] ?? ''}
+                                  onChange={(e) => {
+                                    const val = parseInt(e.target.value, 10);
+                                    actualizarArqueo(row.fecha, denom, Number.isFinite(val) ? val : 0);
+                                  }}
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="mt-3 space-y-1 md:mt-0 md:w-60">
+                          <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                            Resultado
+                          </p>
+                          <p className="text-sm font-semibold text-primary-dark dark:text-white">
+                            Total contado: {formatCurrency(totalContado)}
+                          </p>
+                          <p
+                            className={`text-sm font-semibold ${
+                              coincide ? 'text-green-700 dark:text-green-300' : 'text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
+                            {coincide
+                              ? 'Coincide con la rendicion neta'
+                              : diff > 0
+                              ? `Sobra ${formatCurrency(Math.abs(diff))}`
+                              : `Falta ${formatCurrency(Math.abs(diff))}`}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
