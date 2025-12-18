@@ -2842,9 +2842,6 @@ export default function ReventaPage() {
                 <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Arqueo de caja</p>
                 <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Control diario de billetes</h3>
               </div>
-              <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                Los conteos se guardan localmente en este navegador.
-              </p>
               <div className="flex-1" />
               <div className="space-y-1">
                 <label className="label-field">Fecha manual</label>
