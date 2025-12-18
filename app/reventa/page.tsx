@@ -82,7 +82,6 @@ const getNextMonthRange = () => {
 
 const DENOMINACIONES_ARQUEO = [100, 200, 500, 1000, 2000, 5000, 10000, 20000] as const;
 type ArqueoCounts = Record<number, number>;
-type ArqueoPorFecha = Record<string, ArqueoCounts>;
 
 export default function ReventaPage() {
 
@@ -98,7 +97,7 @@ export default function ReventaPage() {
 
   const [loadingProductos, setLoadingProductos] = useState(true);
 
-  const [activeTab, setActiveTab] = useState<'clientes' | 'egresos' | 'rendiciones' | 'productos' | 'agenda'>('clientes');
+  const [activeTab, setActiveTab] = useState<'clientes' | 'egresos' | 'rendiciones' | 'productos' | 'agenda' | 'arqueos'>('clientes');
 
   const [plantillaClienteId, setPlantillaClienteId] = useState<string | null>(null);
 
@@ -259,9 +258,11 @@ export default function ReventaPage() {
   const [rendicionDias, setRendicionDias] = useState<
     Array<{ fecha: string; ingresos: number; egresos: number; neto: number; acumulado: number }>
   >([]);
-  const [arqueosCaja, setArqueosCaja] = useState<ArqueoPorFecha>({});
-  const [draftArqueos, setDraftArqueos] = useState<ArqueoPorFecha>({});
   const [arqueoFiltroFecha, setArqueoFiltroFecha] = useState<string>('');
+  const [arqueoCounts, setArqueoCounts] = useState<ArqueoCounts>({});
+  const [arqueoNeto, setArqueoNeto] = useState<number>(0);
+  const [loadingArqueo, setLoadingArqueo] = useState(false);
+  const [savingArqueo, setSavingArqueo] = useState(false);
   const [loadingRendiciones, setLoadingRendiciones] = useState(false);
   const [showEntregaModal, setShowEntregaModal] = useState(false);
   const [showSaldoModal, setShowSaldoModal] = useState(false);
@@ -847,31 +848,6 @@ export default function ReventaPage() {
     void fetchPagos();
   }, [fetchPagos]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const stored = window.localStorage.getItem('reventa_arqueos');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed && typeof parsed === 'object') {
-          setArqueosCaja(parsed as ArqueoPorFecha);
-          setDraftArqueos(parsed as ArqueoPorFecha);
-        }
-      }
-    } catch (err) {
-      console.error('Error leyendo el arqueo guardado:', err);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem('reventa_arqueos', JSON.stringify(arqueosCaja));
-    } catch (err) {
-      console.error('No se pudo guardar el arqueo local:', err);
-    }
-  }, [arqueosCaja]);
-
   const sanitizeCounts = useCallback((counts?: ArqueoCounts) => {
     const clean: ArqueoCounts = {};
     DENOMINACIONES_ARQUEO.forEach((denom) => {
@@ -888,85 +864,118 @@ export default function ReventaPage() {
     []
   );
 
-  const actualizarArqueoDraft = useCallback((fecha: string, denominacion: number, cantidad: number) => {
-    setDraftArqueos((prev) => {
-      const prevCounts = prev[fecha] ?? {};
+  const formatDenominacion = useCallback((denom: number) => denom.toLocaleString('es-AR'), []);
+
+  const actualizarArqueoDraft = useCallback((denominacion: number, cantidad: number) => {
+    setArqueoCounts((prev) => {
       const sanitized = Number.isFinite(cantidad) && cantidad > 0 ? Math.floor(cantidad) : 0;
-      const nextCounts = { ...prevCounts };
+      const nextCounts = { ...prev };
       if (sanitized > 0) {
         nextCounts[denominacion] = sanitized;
       } else {
         delete nextCounts[denominacion];
       }
-      const next = { ...prev, [fecha]: nextCounts };
-      if (Object.keys(nextCounts).length === 0) {
-        const clone = { ...prev };
-        delete clone[fecha];
-        return clone;
-      }
-      return next;
+      return nextCounts;
     });
   }, []);
 
-  const guardarArqueo = useCallback(
-    (fecha: string) => {
-      const sanitized = sanitizeCounts(draftArqueos[fecha]);
-      setArqueosCaja((prev) => {
-        const next = { ...prev };
-        if (Object.keys(sanitized).length === 0) {
-          delete next[fecha];
-        } else {
-          next[fecha] = sanitized;
-        }
-        return next;
-      });
-      setDraftArqueos((prev) => {
-        const next = { ...prev };
-        if (Object.keys(sanitized).length === 0) {
-          delete next[fecha];
-        } else {
-          next[fecha] = sanitized;
-        }
-        return next;
-      });
-      showToast('Arqueo guardado', 'success');
-    },
-    [draftArqueos, sanitizeCounts, showToast]
-  );
+  const fetchArqueo = useCallback(
+    async (fecha: string) => {
+      if (!fecha) {
+        setArqueoCounts({});
+        setArqueoNeto(0);
+        return;
+      }
+      setLoadingArqueo(true);
+      try {
+        const [{ data: arqueoData, error: arqueoError }, { data: egresosData, error: egresosError }, { data: pedidosData, error: pedidosError }] =
+          await Promise.all([
+            (supabase as any).from('reventa_arqueos').select('conteos').eq('fecha', fecha).limit(1),
+            (supabase as any).from('reventa_egresos').select('monto').eq('fecha', fecha),
+            (supabase as any)
+              .from('reventa_pedidos_dia')
+              .select('reventa_pedido_items (cantidad, reventa_productos (precio))')
+              .eq('entregado', true)
+              .eq('fecha_entrega', fecha),
+          ]);
+        if (arqueoError && (arqueoError as any)?.code !== '42P01') throw arqueoError;
+        if (egresosError && (egresosError as any)?.code !== '42P01') throw egresosError;
+        if (pedidosError && (pedidosError as any)?.code !== '42P01') throw pedidosError;
 
-  const eliminarArqueo = useCallback(
-    (fecha: string) => {
-      setArqueosCaja((prev) => {
-        const next = { ...prev };
-        delete next[fecha];
-        return next;
-      });
-      setDraftArqueos((prev) => {
-        const next = { ...prev };
-        delete next[fecha];
-        return next;
-      });
-      showToast('Arqueo eliminado', 'info');
+        const conteosDb = arqueoData && Array.isArray(arqueoData) && arqueoData[0]?.conteos ? arqueoData[0].conteos : {};
+        setArqueoCounts(conteosDb ?? {});
+
+        const ingresos = (pedidosData ?? []).reduce((acc: number, pedido: any) => {
+          const items = Array.isArray(pedido.reventa_pedido_items) ? pedido.reventa_pedido_items : [];
+          return acc + items.reduce((sum: number, it: any) => sum + Number(it.cantidad ?? 0) * Number(it.reventa_productos?.precio ?? 0), 0);
+        }, 0);
+        const egresos = (egresosData ?? []).reduce((acc: number, eg: any) => acc + Number(eg.monto ?? 0), 0);
+        setArqueoNeto(ingresos - egresos);
+      } catch (err) {
+        console.error('Error cargando arqueo:', err);
+        showToast('No se pudo cargar el arqueo', 'error');
+      } finally {
+        setLoadingArqueo(false);
+      }
     },
     [showToast]
   );
 
-  const formatDenominacion = useCallback((denom: number) => denom.toLocaleString('es-AR'), []);
+  const guardarArqueo = useCallback(
+    async (fecha: string) => {
+      if (!fecha) {
+        showToast('Ingresá una fecha primero', 'info');
+        return;
+      }
+      const sanitized = sanitizeCounts(arqueoCounts);
+      setSavingArqueo(true);
+      try {
+        if (Object.keys(sanitized).length === 0) {
+          const { error } = await (supabase as any).from('reventa_arqueos').delete().eq('fecha', fecha);
+          if (error && (error as any)?.code !== '42P01') throw error;
+          setArqueoCounts({});
+          showToast('Arqueo eliminado', 'info');
+          return;
+        }
+        const payload = { fecha, conteos: sanitized };
+        const { error } = await (supabase as any).from('reventa_arqueos').upsert(payload, { onConflict: 'fecha' });
+        if (error) throw error;
+        setArqueoCounts(sanitized);
+        showToast('Arqueo guardado', 'success');
+      } catch (err) {
+        console.error('Error guardando arqueo:', err);
+        showToast('No se pudo guardar el arqueo', 'error');
+      } finally {
+        setSavingArqueo(false);
+      }
+    },
+    [arqueoCounts, sanitizeCounts, showToast]
+  );
 
-  const arqueoDias = useMemo(() => {
-    if (!arqueoFiltroFecha) return [];
-    const match = rendicionDias.find((row) => row.fecha === arqueoFiltroFecha);
-    if (match) return [match];
-    return [
-      {
-        fecha: arqueoFiltroFecha,
-        ingresos: 0,
-        egresos: 0,
-        neto: 0,
-        acumulado: 0,
-      },
-    ];
-  }, [arqueoFiltroFecha, rendicionDias]);
+  const eliminarArqueo = useCallback(
+    async (fecha: string) => {
+      if (!fecha) return;
+      setSavingArqueo(true);
+      try {
+        const { error } = await (supabase as any).from('reventa_arqueos').delete().eq('fecha', fecha);
+        if (error && (error as any)?.code !== '42P01') throw error;
+        setArqueoCounts({});
+        showToast('Arqueo eliminado', 'info');
+      } catch (err) {
+        console.error('Error eliminando arqueo:', err);
+        showToast('No se pudo eliminar el arqueo', 'error');
+      } finally {
+        setSavingArqueo(false);
+      }
+    },
+    [showToast]
+  );
+
+  useEffect(() => {
+    if (activeTab === 'arqueos') {
+      void fetchArqueo(arqueoFiltroFecha);
+    }
+  }, [activeTab, arqueoFiltroFecha, fetchArqueo]);
 
 
 
@@ -2464,6 +2473,7 @@ export default function ReventaPage() {
             { key: 'clientes', label: 'Clientes' },
             { key: 'egresos', label: 'Egresos' },
             { key: 'rendiciones', label: 'Rendiciones' },
+            { key: 'arqueos', label: 'Arqueo de caja' },
           ].map((tab) => (
 
             <button
@@ -2846,120 +2856,6 @@ export default function ReventaPage() {
               </div>
             </div>
           </div>
-          <div className="card space-y-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <div>
-                <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Arqueo de caja</p>
-                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Control diario de billetes</h3>
-              </div>
-              <div className="flex-1" />
-              <div className="space-y-1">
-                <label className="label-field">Fecha manual</label>
-                <input
-                  type="date"
-                  className="input-field"
-                  value={arqueoFiltroFecha}
-                  onChange={(e) => setArqueoFiltroFecha(e.target.value)}
-                  placeholder="AAAA-MM-DD"
-                />
-              </div>
-            </div>
-            <div className="rounded-xl border border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
-              {arqueoDias.length === 0 ? (
-                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                  Ingresá una fecha para cargar el arqueo.
-                </p>
-              ) : (
-                <div className="divide-y divide-primary/10 dark:divide-dark-border">
-                  {arqueoDias.map((row) => {
-                    const countsDraft = draftArqueos[row.fecha] ?? {};
-                    const totalContado = calcularTotalArqueo(countsDraft);
-                    const diff = totalContado - row.neto;
-                    const coincide = Math.abs(diff) < 0.01;
-                    return (
-                      <div
-                        key={`arqueo-${row.fecha}`}
-                        className="space-y-3 px-4 py-4 md:flex md:items-start md:gap-4 md:space-y-0"
-                      >
-                        <div className="md:w-52">
-                          <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                            Fecha
-                          </p>
-                          <p className="text-lg font-semibold text-primary-dark dark:text-white">
-                            {formatDateDisplay(row.fecha)}
-                          </p>
-                          <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                            Rendicion neta {formatCurrency(row.neto)}
-                          </p>
-                        </div>
-                        <div className="flex-1 space-y-2">
-                          <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
-                            Billetes
-                          </p>
-                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-                            {DENOMINACIONES_ARQUEO.map((denom) => (
-                              <label
-                                key={`${row.fecha}-${denom}`}
-                                className="flex flex-col gap-1 rounded-lg border border-primary/15 bg-white px-2 py-2 text-primary-dark shadow-sm transition hover:-translate-y-[1px] hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white"
-                              >
-                                <span className="text-xs font-semibold">${formatDenominacion(denom)}</span>
-                                <input
-                                  type="number"
-                                  min={0}
-                                  inputMode="numeric"
-                                  className="input-field h-10 px-2 text-sm"
-                                  value={countsDraft[denom] ?? ''}
-                                  onChange={(e) => {
-                                    const val = parseInt(e.target.value, 10);
-                                    actualizarArqueoDraft(row.fecha, denom, Number.isFinite(val) ? val : 0);
-                                  }}
-                                />
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                        <div className="mt-3 space-y-1 md:mt-0 md:w-60">
-                          <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                            Resultado
-                          </p>
-                          <p className="text-sm font-semibold text-primary-dark dark:text-white">
-                            Total contado: {formatCurrency(totalContado)}
-                          </p>
-                          <p
-                            className={`text-sm font-semibold ${
-                              coincide ? 'text-green-700 dark:text-green-300' : 'text-amber-700 dark:text-amber-300'
-                            }`}
-                          >
-                            {coincide
-                              ? 'Coincide con la rendicion neta'
-                              : diff > 0
-                              ? `Sobra ${formatCurrency(Math.abs(diff))}`
-                              : `Falta ${formatCurrency(Math.abs(diff))}`}
-                          </p>
-                          <div className="flex flex-wrap gap-2 pt-1">
-                            <button
-                              type="button"
-                              className="btn-primary px-3 py-2 text-sm"
-                              onClick={() => guardarArqueo(row.fecha)}
-                            >
-                              Guardar arqueo
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secondary px-3 py-2 text-sm"
-                              onClick={() => eliminarArqueo(row.fecha)}
-                            >
-                              Eliminar arqueo
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
           <div className="card space-y-3">
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1">
@@ -2995,6 +2891,122 @@ export default function ReventaPage() {
                     ))}
                   </tbody>
                 </table>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {activeTab === 'arqueos' && (
+        <section className="space-y-6">
+          <div className="card space-y-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Arqueo de caja</p>
+                <h3 className="text-2xl font-semibold text-primary-dark dark:text-white">Conteo diario</h3>
+              </div>
+              <div className="flex-1" />
+              <div className="space-y-1">
+                <label className="label-field">Fecha</label>
+                <input
+                  type="date"
+                  className="input-field"
+                  value={arqueoFiltroFecha}
+                  onChange={(e) => setArqueoFiltroFecha(e.target.value)}
+                  placeholder="AAAA-MM-DD"
+                />
+              </div>
+            </div>
+            <div className="rounded-xl border border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
+              {!arqueoFiltroFecha ? (
+                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Ingresá una fecha para cargar el arqueo.</p>
+              ) : loadingArqueo ? (
+                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando arqueo...</p>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Fecha</p>
+                      <p className="text-lg font-semibold text-primary-dark dark:text-white">{formatDateDisplay(arqueoFiltroFecha)}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Rendicion neta</p>
+                      <p className="text-lg font-semibold text-primary-dark dark:text-white">{formatCurrency(arqueoNeto)}</p>
+                    </div>
+                  </div>
+                  <div className="divide-y divide-primary/10 dark:divide-dark-border">
+                    <div className="px-4 pb-4">
+                      <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">Billetes</p>
+                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+                        {DENOMINACIONES_ARQUEO.map((denom) => (
+                          <label
+                            key={`${arqueoFiltroFecha}-${denom}`}
+                            className="flex flex-col gap-1 rounded-lg border border-primary/15 bg-white px-2 py-2 text-primary-dark shadow-sm transition hover:-translate-y-[1px] hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white"
+                          >
+                            <span className="text-xs font-semibold">${formatDenominacion(denom)}</span>
+                            <input
+                              type="number"
+                              min={0}
+                              inputMode="numeric"
+                              className="input-field h-10 px-2 text-sm"
+                              value={arqueoCounts[denom] ?? ''}
+                              onChange={(e) => {
+                                const val = parseInt(e.target.value, 10);
+                                actualizarArqueoDraft(denom, Number.isFinite(val) ? val : 0);
+                              }}
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="px-4 py-3 md:flex md:items-center md:justify-between">
+                      <div className="space-y-1">
+                        <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Total contado</p>
+                        <p className="text-lg font-semibold text-primary-dark dark:text-white">
+                          {formatCurrency(calcularTotalArqueo(arqueoCounts))}
+                        </p>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Diferencia</p>
+                        {(() => {
+                          const diff = calcularTotalArqueo(arqueoCounts) - arqueoNeto;
+                          const coincide = Math.abs(diff) < 0.01;
+                          return (
+                            <p
+                              className={`text-sm font-semibold ${
+                                coincide ? 'text-green-700 dark:text-green-300' : diff > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700 dark:text-rose-300'
+                              }`}
+                            >
+                              {coincide
+                                ? 'Coincide con la rendicion neta'
+                                : diff > 0
+                                ? `Sobra ${formatCurrency(Math.abs(diff))}`
+                                : `Falta ${formatCurrency(Math.abs(diff))}`}
+                            </p>
+                          );
+                        })()}
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2 md:mt-0">
+                        <button
+                          type="button"
+                          className="btn-primary px-3 py-2 text-sm"
+                          onClick={() => void guardarArqueo(arqueoFiltroFecha)}
+                          disabled={savingArqueo}
+                        >
+                          {savingArqueo ? 'Guardando...' : 'Guardar arqueo'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary px-3 py-2 text-sm"
+                          onClick={() => void eliminarArqueo(arqueoFiltroFecha)}
+                          disabled={savingArqueo}
+                        >
+                          Eliminar arqueo
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
           </div>
