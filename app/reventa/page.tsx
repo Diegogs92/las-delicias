@@ -919,7 +919,8 @@ export default function ReventaPage() {
         setArqueoNeto(ingresos - egresos);
       } catch (err) {
         console.error('Error cargando arqueo:', err);
-        showToast('No se pudo cargar el arqueo', 'error');
+        setArqueoCounts({});
+        setArqueoNeto(0);
       } finally {
         setLoadingArqueo(false);
       }
