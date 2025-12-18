@@ -955,7 +955,17 @@ export default function ReventaPage() {
 
   const arqueoDias = useMemo(() => {
     if (!arqueoFiltroFecha) return [];
-    return rendicionDias.filter((row) => row.fecha === arqueoFiltroFecha);
+    const match = rendicionDias.find((row) => row.fecha === arqueoFiltroFecha);
+    if (match) return [match];
+    return [
+      {
+        fecha: arqueoFiltroFecha,
+        ingresos: 0,
+        egresos: 0,
+        neto: 0,
+        acumulado: 0,
+      },
+    ];
   }, [arqueoFiltroFecha, rendicionDias]);
 
 
@@ -2857,9 +2867,7 @@ export default function ReventaPage() {
             <div className="rounded-xl border border-primary/20 bg-primary-light/5 dark:border-dark-border dark:bg-dark-card">
               {arqueoDias.length === 0 ? (
                 <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                  {rendicionDias.length === 0
-                    ? 'Calcula una rendicion en el rango seleccionado para cargar el arqueo.'
-                    : 'No hay rendicion para la fecha indicada.'}
+                  Ingresá una fecha para cargar el arqueo.
                 </p>
               ) : (
                 <div className="divide-y divide-primary/10 dark:divide-dark-border">
