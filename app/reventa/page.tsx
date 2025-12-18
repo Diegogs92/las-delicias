@@ -866,6 +866,15 @@ export default function ReventaPage() {
     []
   );
 
+  const formatMes = useCallback((key: string) => {
+    const [year, month] = key.split('-').map((v) => Number(v));
+    if (!year || !month) return key;
+    const date = new Date(year, month - 1, 1);
+    return new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' })
+      .format(date)
+      .replace(/^\w/, (c) => c.toUpperCase());
+  }, []);
+
   const arqueosPorMes = useMemo(() => {
     const grouped: Record<
       string,
@@ -3082,10 +3091,6 @@ export default function ReventaPage() {
                     <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Historial</p>
                     <h3 className="text-xl font-semibold text-primary-dark dark:text-white">Arqueos por mes</h3>
                   </div>
-                  <div className="flex-1" />
-                  <button type="button" className="btn-secondary" onClick={() => void fetchListadoArqueos()} disabled={loadingListadoArqueos}>
-                    {loadingListadoArqueos ? 'Actualizando...' : 'Actualizar lista'}
-                  </button>
                 </div>
                 <div className="space-y-3">
                   {loadingListadoArqueos ? (
@@ -3099,7 +3104,7 @@ export default function ReventaPage() {
                         <details key={mesKey} className="group rounded-xl border border-primary/15 bg-white dark:border-dark-border dark:bg-dark-card" open={false}>
                           <summary className="flex cursor-pointer items-center justify-between px-4 py-3 text-primary-dark dark:text-white">
                             <span className="text-lg font-semibold">
-                              {mesKey.split('-').reverse().join('/')} ({items.length})
+                              {formatMes(mesKey)} ({items.length})
                             </span>
                             <span className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Ver arqueos</span>
                           </summary>
