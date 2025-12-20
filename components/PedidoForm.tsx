@@ -1777,7 +1777,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
           {saldoCubiertoPorSena ? (
             <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-              El pedido ya esta pagado totalmente con la sena.
+              El pedido ya esta pagado totalmente con la seña.
             </p>
           ) : (
             saldoRestantePagado && (
