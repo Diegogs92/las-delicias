@@ -16,7 +16,8 @@ export default function ReportesMovimientosPage() {
   const [statusEntregas, setStatusEntregas] = useState<string | null>(null);
   const [errorEntregas, setErrorEntregas] = useState<string | null>(null);
 
-  const disabled = useMemo(() => !date || isWorking || isWorkingEntregas, [date, isWorking, isWorkingEntregas]);
+  const disableMovimientos = useMemo(() => !date || isWorking, [date, isWorking]);
+  const disableEntregas = useMemo(() => !date || isWorkingEntregas, [date, isWorkingEntregas]);
 
   const triggerPdfDownload = async () => {
     if (!date) return;
@@ -127,7 +128,7 @@ export default function ReportesMovimientosPage() {
             Reporte de movimientos del dia
           </p>
           <button
-            disabled={disabled}
+            disabled={disableMovimientos}
             onClick={() => triggerPdfDownload()}
             className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-white shadow-lg transition-all hover:bg-primary-dark hover:shadow-xl disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
           >
@@ -151,7 +152,7 @@ export default function ReportesMovimientosPage() {
             Reporte de entregas del dia
           </p>
           <button
-            disabled={disabled}
+            disabled={disableEntregas}
             onClick={() => triggerEntregasDownload()}
             className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-white shadow-lg transition-all hover:bg-primary-dark hover:shadow-xl disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
           >

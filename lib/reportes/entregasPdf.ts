@@ -12,6 +12,8 @@ const colors = {
 };
 
 const formatNumber = (value: number) => new Intl.NumberFormat('es-AR').format(value);
+const formatCurrency = (value: number) =>
+  new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
 
 const formatTurno = (value: string | null) => {
   if (!value) return '-';
@@ -47,11 +49,11 @@ const drawSummaryCard = (
   doc.restore();
 };
 
-const drawTableSection = (doc: PdfDoc, opts: { title: string; rows: PedidoEntrega[] }) => {
-  const { title, rows } = opts;
+const drawTableSection = (doc: PdfDoc, opts: { title: string; rows: PedidoEntrega[]; showSaldo: boolean }) => {
+  const { title, rows, showSaldo } = opts;
   const startX = doc.page.margins.left;
   const tableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  const headers = ['Pedido', 'Cliente', 'Turno', 'Estado pago'];
+  const headers = ['Pedido', 'Cliente', 'Turno', showSaldo ? 'Saldo restante' : 'Estado pago'];
   const colWidths = [80, tableWidth - 80 - 90 - 120, 90, 120];
   const lineHeight = 16;
 
@@ -88,7 +90,13 @@ const drawTableSection = (doc: PdfDoc, opts: { title: string; rows: PedidoEntreg
     }
 
     let cursorX = startX;
-    const values = [row.codigo, row.cliente, formatTurno(row.horaRetiro), row.estadoPago || '-'];
+    const saldoRestante = Math.max(Number(row.total ?? 0) - Number(row.sena ?? 0), 0);
+    const values = [
+      row.codigo,
+      row.cliente,
+      formatTurno(row.horaRetiro),
+      showSaldo ? formatCurrency(saldoRestante) : row.estadoPago || '-',
+    ];
     values.forEach((value, idx) => {
       doc.text(String(value ?? ''), cursorX, cursorY, { width: colWidths[idx], ellipsis: true });
       cursorX += colWidths[idx];
@@ -150,10 +158,12 @@ export const generateEntregasPdf = (report: EntregasReport) =>
     drawTableSection(doc, {
       title: `Pedidos con seña (${formatNumber(report.pedidosSenados.length)})`,
       rows: report.pedidosSenados,
+      showSaldo: true,
     });
     drawTableSection(doc, {
       title: `Pedidos pagados completamente (${formatNumber(report.pedidosPagados.length)})`,
       rows: report.pedidosPagados,
+      showSaldo: false,
     });
 
     doc.end();
