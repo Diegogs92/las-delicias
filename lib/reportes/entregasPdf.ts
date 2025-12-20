@@ -49,12 +49,12 @@ const drawSummaryCard = (
   doc.restore();
 };
 
-const drawTableSection = (doc: PdfDoc, opts: { title: string; rows: PedidoEntrega[]; showSaldo: boolean }) => {
-  const { title, rows, showSaldo } = opts;
+const drawTableSection = (doc: PdfDoc, opts: { title: string; rows: PedidoEntrega[] }) => {
+  const { title, rows } = opts;
   const startX = doc.page.margins.left;
   const tableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  const headers = ['Pedido', 'Cliente', 'Turno', showSaldo ? 'Saldo restante' : 'Estado pago'];
-  const colWidths = [80, tableWidth - 80 - 90 - 120, 90, 120];
+  const headers = ['Pedido', 'Cliente', 'Turno', 'Estado pago', 'Saldo restante'];
+  const colWidths = [80, tableWidth - 80 - 90 - 120 - 110, 90, 120, 110];
   const lineHeight = 16;
 
   const renderHeader = (startY: number) => {
@@ -91,11 +91,13 @@ const drawTableSection = (doc: PdfDoc, opts: { title: string; rows: PedidoEntreg
 
     let cursorX = startX;
     const saldoRestante = Math.max(Number(row.total ?? 0) - Number(row.sena ?? 0), 0);
+    const muestraSaldo = !row.saldoRestantePagado && row.estadoPago !== 'Pagado totalmente';
     const values = [
       row.codigo,
       row.cliente,
       formatTurno(row.horaRetiro),
-      showSaldo ? formatCurrency(saldoRestante) : row.estadoPago || '-',
+      row.estadoPago || '-',
+      muestraSaldo ? formatCurrency(saldoRestante) : '-',
     ];
     values.forEach((value, idx) => {
       doc.text(String(value ?? ''), cursorX, cursorY, { width: colWidths[idx], ellipsis: true });
@@ -158,12 +160,10 @@ export const generateEntregasPdf = (report: EntregasReport) =>
     drawTableSection(doc, {
       title: `Pedidos con seña (${formatNumber(report.pedidosSenados.length)})`,
       rows: report.pedidosSenados,
-      showSaldo: true,
     });
     drawTableSection(doc, {
       title: `Pedidos pagados completamente (${formatNumber(report.pedidosPagados.length)})`,
       rows: report.pedidosPagados,
-      showSaldo: false,
     });
 
     doc.end();
