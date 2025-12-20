@@ -12,8 +12,11 @@ export default function ReportesMovimientosPage() {
   const [isWorking, setIsWorking] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isWorkingEntregas, setIsWorkingEntregas] = useState(false);
+  const [statusEntregas, setStatusEntregas] = useState<string | null>(null);
+  const [errorEntregas, setErrorEntregas] = useState<string | null>(null);
 
-  const disabled = useMemo(() => !date || isWorking, [date, isWorking]);
+  const disabled = useMemo(() => !date || isWorking || isWorkingEntregas, [date, isWorking, isWorkingEntregas]);
 
   const triggerPdfDownload = async () => {
     if (!date) return;
@@ -43,12 +46,45 @@ export default function ReportesMovimientosPage() {
       link.remove();
       window.URL.revokeObjectURL(url);
 
-      setStatus('✓ Reporte descargado exitosamente');
+      setStatus('Reporte descargado exitosamente');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error al generar el reporte.';
       setError(message);
     } finally {
       setIsWorking(false);
+    }
+  };
+
+  const triggerEntregasDownload = async () => {
+    if (!date) return;
+    setIsWorkingEntregas(true);
+    setErrorEntregas(null);
+    setStatusEntregas(null);
+
+    try {
+      const params = new URLSearchParams({ date });
+      const response = await fetch(`/api/reportes/entregas/pdf?${params.toString()}`);
+      if (!response.ok) {
+        const details = await response.text();
+        throw new Error(details || 'No se pudo descargar el reporte.');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `reporte-entregas-${date}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      setStatusEntregas('Reporte descargado exitosamente');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error al generar el reporte.';
+      setErrorEntregas(message);
+    } finally {
+      setIsWorkingEntregas(false);
     }
   };
 
@@ -72,7 +108,7 @@ export default function ReportesMovimientosPage() {
         </p>
       </div>
 
-      <div className="card space-y-6">
+      <div className="card space-y-8">
         <div className="space-y-4">
           <label className="flex flex-col">
             <span className="text-sm font-semibold text-primary-dark dark:text-white mb-2">Selecciona la fecha</span>
@@ -84,7 +120,12 @@ export default function ReportesMovimientosPage() {
               className="rounded-xl border border-primary/20 bg-white px-4 py-3 text-primary-dark shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none dark:border-dark-border dark:bg-dark-bg dark:text-white transition-all"
             />
           </label>
+        </div>
 
+        <div className="space-y-3">
+          <p className="text-sm font-semibold text-primary-dark dark:text-white">
+            Reporte de movimientos del dia
+          </p>
           <button
             disabled={disabled}
             onClick={() => triggerPdfDownload()}
@@ -93,18 +134,41 @@ export default function ReportesMovimientosPage() {
             <FileText className="w-5 h-5" />
             {isWorking ? 'Generando reporte...' : 'Descargar reporte PDF'}
           </button>
+          {status && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-900/30 dark:text-emerald-200">
+              {status}
+            </div>
+          )}
+          {error && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-900/30 dark:text-rose-200">
+              {error}
+            </div>
+          )}
         </div>
 
-        {status && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-900/30 dark:text-emerald-200">
-            {status}
-          </div>
-        )}
-        {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-900/30 dark:text-rose-200">
-            {error}
-          </div>
-        )}
+        <div className="space-y-3">
+          <p className="text-sm font-semibold text-primary-dark dark:text-white">
+            Reporte de entregas del dia
+          </p>
+          <button
+            disabled={disabled}
+            onClick={() => triggerEntregasDownload()}
+            className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-white shadow-lg transition-all hover:bg-primary-dark hover:shadow-xl disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
+          >
+            <FileText className="w-5 h-5" />
+            {isWorkingEntregas ? 'Generando reporte...' : 'Descargar reporte PDF'}
+          </button>
+          {statusEntregas && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-900/30 dark:text-emerald-200">
+              {statusEntregas}
+            </div>
+          )}
+          {errorEntregas && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-900/30 dark:text-rose-200">
+              {errorEntregas}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
