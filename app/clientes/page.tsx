@@ -201,10 +201,10 @@ export default function ClientesPage() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.from({ length: 6 }).map((_, index) => (
-            <div key={`cliente-skeleton-${index}`} className="card animate-pulse">
-              <div className="mb-3 h-5 w-40 rounded bg-gray-200 dark:bg-gray-700" />
-              <div className="mb-2 h-4 w-28 rounded bg-gray-200 dark:bg-gray-700" />
-              <div className="h-3 w-36 rounded bg-gray-200 dark:bg-gray-700" />
+            <div key={`cliente-skeleton-${index}`} className="card p-4 animate-pulse">
+              <div className="mb-2 h-4 w-36 rounded bg-gray-200 dark:bg-gray-700" />
+              <div className="mb-2 h-3 w-24 rounded bg-gray-200 dark:bg-gray-700" />
+              <div className="h-3 w-32 rounded bg-gray-200 dark:bg-gray-700" />
             </div>
           ))}
         </div>
@@ -217,11 +217,11 @@ export default function ClientesPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredClientes.map((cliente) => (
-            <div key={cliente.id} className="card hover:shadow-xl transition-all duration-300 animate-fade-in">
+            <div key={cliente.id} className="card p-4 hover:shadow-lg transition-all duration-300 animate-fade-in">
               {editingId === cliente.id && editForm ? (
                 // Edit Mode
-                <div className="space-y-4">
-                  <h3 className="text-xl font-bold text-primary-dark dark:text-dark-text mb-4">
+                <div className="space-y-3">
+                  <h3 className="text-lg font-bold text-primary-dark dark:text-dark-text mb-3">
                     Editar Cliente
                   </h3>
 
@@ -252,17 +252,17 @@ export default function ClientesPage() {
                     />
                   </div>
 
-                  <div className="flex gap-2 pt-4">
+                  <div className="flex gap-2 pt-3">
                     <button
                       onClick={handleSaveEdit}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 transition-all duration-300 hover:scale-105"
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 transition-all duration-300 hover:scale-105"
                     >
                       <Save className="w-4 h-4" />
                       Guardar
                     </button>
                     <button
                       onClick={handleCancelEdit}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-700 transition-all duration-300 hover:scale-105"
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-gray-500 text-white rounded-lg hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-700 transition-all duration-300 hover:scale-105"
                     >
                       <X className="w-4 h-4" />
                       Cancelar
@@ -271,7 +271,7 @@ export default function ClientesPage() {
                   {isAdmin && (
                     <button
                       onClick={() => setDeleteTarget(cliente)}
-                      className="mt-4 flex items-center justify-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
+                      className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
                     >
                       <Trash2 className="w-4 h-4" />
                       Eliminar cliente
@@ -281,8 +281,8 @@ export default function ClientesPage() {
               ) : (
                 // View Mode
                 <>
-                  <div className="flex justify-between items-start mb-4">
-                    <h3 className="text-xl font-bold text-primary-dark dark:text-dark-text">
+                  <div className="flex justify-between items-start mb-3">
+                    <h3 className="text-lg font-bold text-primary-dark dark:text-dark-text">
                       {cliente.apellido_nombre}
                     </h3>
                     <button
@@ -290,11 +290,11 @@ export default function ClientesPage() {
                       className="text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-110"
                       title="Editar cliente"
                     >
-                      <Edit className="w-5 h-5" />
+                      <Edit className="w-4 h-4" />
                     </button>
                   </div>
 
-                  <div className="space-y-2 text-primary-dark dark:text-dark-text-secondary mb-4">
+                  <div className="space-y-1 text-primary-dark dark:text-dark-text-secondary mb-3">
                     <div className="flex items-center justify-between">
                       <div>
                         <span className="font-semibold">Teléfono:</span> {cliente.telefono}
@@ -306,26 +306,26 @@ export default function ClientesPage() {
                         className="text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-110"
                         title="Abrir WhatsApp"
                       >
-                        <Phone className="w-5 h-5" />
+                        <Phone className="w-4 h-4" />
                       </a>
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-primary-darker dark:border-dark-border">
+                  <div className="pt-3 border-t border-primary-darker dark:border-dark-border">
                     <div className="flex justify-between items-center text-sm text-primary-dark dark:text-dark-text-secondary">
                       <span>Pedidos realizados:</span>
-                      <span className="font-bold text-lg text-primary dark:text-dark-accent">
+                      <span className="font-bold text-base text-primary dark:text-dark-accent">
                         {pedidosCounts[cliente.id] || 0}
                       </span>
                     </div>
-                    <div className="text-sm text-primary-dark dark:text-dark-text-secondary mt-2">
+                    <div className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
                       <span>Registrado: {formatDate(cliente.created_at)}</span>
                     </div>
                   </div>
                   {isAdmin && (
                     <button
                       onClick={() => setDeleteTarget(cliente)}
-                      className="mt-4 flex items-center justify-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
+                      className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
                     >
                       <Trash2 className="w-4 h-4" />
                       Eliminar cliente
