@@ -119,9 +119,22 @@ export default function ProduccionPage() {
 
       {/* Tabla de variedades */}
       {loading ? (
-        <div className="card text-center py-12">
-          <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-primary" />
-          <p className="text-primary-dark dark:text-dark-text-secondary">Cargando datos de producción...</p>
+        <div className="card">
+          <div className="mb-4 h-7 w-56 rounded bg-gray-200 dark:bg-gray-700 animate-pulse" />
+          <div className="space-y-2">
+            {Array.from({ length: 8 }).map((_, index) => (
+              <div
+                key={`skeleton-row-${index}`}
+                className="grid grid-cols-5 gap-4 rounded border border-primary/10 bg-white/60 p-3 animate-pulse dark:border-dark-border dark:bg-dark-card/60"
+              >
+                <div className="h-3 rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-3 rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-3 rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-3 rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-3 rounded bg-gray-200 dark:bg-gray-700" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : resumenPorVariedad.length === 0 ? (
         <div className="card text-center py-12">

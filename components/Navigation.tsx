@@ -120,14 +120,26 @@ export default function Navigation() {
     '/cocina': counts.cocina,
   };
 
+  const renderBadge = (value: number | null) => {
+    const isVisible = typeof value === 'number';
+    const text = isVisible ? (value > 99 ? '99+' : value.toString()) : '00';
+
+    return (
+      <span
+        className={`inline-flex h-5 w-9 items-center justify-center rounded-full bg-primary/15 px-2 text-[11px] font-bold tabular-nums text-primary transition-opacity dark:bg-white/20 dark:text-white ${
+          isVisible ? 'opacity-100' : 'opacity-0'
+        }`}
+        aria-hidden={!isVisible}
+      >
+        {text}
+      </span>
+    );
+  };
+
   const renderLabel = (label: string, badgeValue: number | null, variant: 'desktop' | 'mobile') => (
     <span className={`flex items-center gap-1 ${variant === 'mobile' ? 'text-base' : 'text-sm'}`}>
       <span>{label}</span>
-      {typeof badgeValue === 'number' && (
-        <span className="inline-flex h-5 min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 text-[11px] font-bold text-primary dark:bg-white/20 dark:text-white">
-          {badgeValue > 99 ? '99+' : badgeValue}
-        </span>
-      )}
+      {renderBadge(badgeValue)}
     </span>
   );
 

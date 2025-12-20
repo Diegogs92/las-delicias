@@ -242,6 +242,7 @@ export default function PedidosPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [medioPagoFiltro, setMedioPagoFiltro] = useState('');
+  const [estadoPagoFiltro, setEstadoPagoFiltro] = useState('');
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -293,6 +294,7 @@ export default function PedidosPage() {
   const handleResetFilterFields = useCallback(() => {
     clearDateFilters();
     setMedioPagoFiltro('');
+    setEstadoPagoFiltro('');
   }, [clearDateFilters]);
 
   const handleClearToolbarFilters = useCallback(() => {
@@ -319,12 +321,6 @@ export default function PedidosPage() {
         label: 'Semana',
         action: applyWeekFilter,
         className: 'bg-purple-50 text-purple-700 dark:bg-purple-900/20 dark:text-purple-200',
-      },
-      {
-        key: 'limpiar',
-        label: 'Limpiar',
-        action: clearDateFilters,
-        className: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
       },
     ],
     [applyTodayFilter, applyTomorrowFilter, applyWeekFilter, clearDateFilters]
@@ -514,6 +510,14 @@ export default function PedidosPage() {
       );
     }
 
+    if (estadoPagoFiltro) {
+      filtered = filtered.filter((pedido) => pedido.estado_pago === estadoPagoFiltro);
+    }
+
+    if (estadoPagoFiltro) {
+      filtered = filtered.filter((pedido) => pedido.estado_pago === estadoPagoFiltro);
+    }
+
     if (fechaDesde) {
       filtered = filtered.filter((pedido) => pedido.fecha_retiro >= fechaDesde);
     }
@@ -530,7 +534,7 @@ export default function PedidosPage() {
     });
 
     setFilteredPedidos(filtered);
-  }, [fechaDesde, fechaHasta, medioPagoFiltro, pedidos, searchTerm]);
+  }, [fechaDesde, fechaHasta, medioPagoFiltro, estadoPagoFiltro, pedidos, searchTerm]);
 
   useEffect(() => {
     applyFilters();
@@ -696,6 +700,16 @@ export default function PedidosPage() {
       });
     }
 
+    if (estadoPagoFiltro) {
+      filters.push({
+        key: 'estado_pago',
+        label: 'Estado de pago',
+        value: estadoPagoFiltro === 'Señado' ? 'Señados' : 'Pagados completamente',
+        icon: CheckCircle,
+        onClear: () => setEstadoPagoFiltro(''),
+      });
+    }
+
     if (fechaDesde || fechaHasta) {
       const desde = fechaDesde ? formatFechaFiltro(fechaDesde) : 'Cualquiera';
       const hasta = fechaHasta ? formatFechaFiltro(fechaHasta) : 'Cualquiera';
@@ -711,7 +725,7 @@ export default function PedidosPage() {
     }
 
     return filters;
-  }, [searchTerm, medioPagoFiltro, fechaDesde, fechaHasta, clearDateFilters]);
+  }, [searchTerm, medioPagoFiltro, estadoPagoFiltro, fechaDesde, fechaHasta, clearDateFilters]);
 
   const appliedFiltersCount = appliedFilters.length;
 
@@ -1215,10 +1229,8 @@ const handleMarcarEntregado = useCallback(
       </div>
 
       {loading ? (
-        <div className="text-center py-12">
-          <p className="text-xl text-primary-dark dark:text-primary-dark-light">
-            Cargando pedidos...
-          </p>
+        <div className="space-y-4">
+          <SkeletonLoader type="list" />
         </div>
       ) : pedidosVisibles === 0 ? (
         <div className="card text-center py-12">
@@ -1732,6 +1744,18 @@ const handleMarcarEntregado = useCallback(
                       {medio}
                     </option>
                   ))}
+                </select>
+              </div>
+              <div>
+                <label className="label-field">Estado de pago</label>
+                <select
+                  value={estadoPagoFiltro}
+                  onChange={(e) => setEstadoPagoFiltro(e.target.value)}
+                  className="input-field"
+                >
+                  <option value="">Todos</option>
+                  <option value="Señado">Señados</option>
+                  <option value="Pagado totalmente">Pagados completamente</option>
                 </select>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

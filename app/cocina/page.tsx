@@ -317,8 +317,18 @@ export default function CocinaPage() {
           </div>
 
           {loading ? (
-            <div className="rounded-3xl bg-white/80 p-10 text-center text-primary-dark/70 shadow-lg dark:bg-dark-card">
-              Actualizando pedidos...
+            <div className="grid auto-rows-fr gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {Array.from({ length: 10 }).map((_, index) => (
+                <div
+                  key={`pedido-skeleton-${index}`}
+                  className="aspect-square rounded-2xl border border-primary/10 bg-white/80 p-5 shadow-sm animate-pulse dark:border-dark-border dark:bg-dark-card/70"
+                >
+                  <div className="flex h-full flex-col items-center justify-center gap-3">
+                    <div className="h-3 w-16 rounded bg-gray-200 dark:bg-gray-700" />
+                    <div className="h-16 w-24 rounded bg-gray-200 dark:bg-gray-700" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : enPreparacion.length === 0 ? (
             <div className="rounded-3xl bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">

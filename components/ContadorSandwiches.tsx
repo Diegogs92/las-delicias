@@ -80,7 +80,14 @@ export default function ContadorSandwiches() {
         </div>
         
         {loading ? (
-          <p className="text-primary-dark dark:text-dark-text-secondary">Cargando...</p>
+          <div className="space-y-3 animate-pulse">
+            <div className="flex items-center justify-between gap-4">
+              <div className="h-4 w-40 rounded bg-gray-200 dark:bg-gray-700" />
+              <div className="h-8 w-36 rounded bg-gray-300 dark:bg-gray-600" />
+            </div>
+            <div className="h-8 w-full rounded-full bg-gray-200 dark:bg-gray-700" />
+            <div className="mx-auto h-4 w-64 rounded bg-gray-200 dark:bg-gray-700" />
+          </div>
         ) : (
           <div>
             <div className="flex justify-between items-center mb-2">

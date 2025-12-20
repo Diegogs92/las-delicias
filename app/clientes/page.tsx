@@ -199,8 +199,14 @@ export default function ClientesPage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-12">
-          <p className="text-xl text-primary-dark dark:text-dark-text-secondary">Cargando clientes...</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div key={`cliente-skeleton-${index}`} className="card animate-pulse">
+              <div className="mb-3 h-5 w-40 rounded bg-gray-200 dark:bg-gray-700" />
+              <div className="mb-2 h-4 w-28 rounded bg-gray-200 dark:bg-gray-700" />
+              <div className="h-3 w-36 rounded bg-gray-200 dark:bg-gray-700" />
+            </div>
+          ))}
         </div>
       ) : filteredClientes.length === 0 ? (
         <div className="card text-center py-12">
