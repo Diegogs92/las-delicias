@@ -104,14 +104,8 @@ export const fetchPedidosEntrega = async (date: string) => {
 export const generateEntregasReport = async (date: string): Promise<EntregasReport> => {
   const targetDate = normalizeDate(date);
   const pedidos = await fetchPedidosEntrega(targetDate);
-  const pedidosPagados = pedidos.filter((pedido) => {
-    const saldoRestante = Math.max(Number(pedido.total ?? 0) - Number(pedido.sena ?? 0), 0);
-    return saldoRestante === 0;
-  });
-  const pedidosSenados = pedidos.filter((pedido) => {
-    const saldoRestante = Math.max(Number(pedido.total ?? 0) - Number(pedido.sena ?? 0), 0);
-    return saldoRestante > 0;
-  });
+  const pedidosPagados = pedidos.filter((pedido) => pedido.estadoPago === 'Pagado totalmente');
+  const pedidosSenados = pedidos.filter((pedido) => pedido.estadoPago === 'Señado');
 
   return {
     date: targetDate,

@@ -53,7 +53,7 @@ const drawTableSection = (doc: PdfDoc, opts: { title: string; rows: PedidoEntreg
   const { title, rows } = opts;
   const startX = doc.page.margins.left;
   const tableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  const headers = ['Pedido', 'Cliente', 'Turno', 'Estado pago', 'Saldo restante'];
+  const headers = ['Pedido', 'Cliente', 'Turno', 'Estado pago', 'Saldo'];
   const colWidths = [80, tableWidth - 80 - 90 - 120 - 110, 90, 120, 110];
   const lineHeight = 16;
 
@@ -91,7 +91,7 @@ const drawTableSection = (doc: PdfDoc, opts: { title: string; rows: PedidoEntreg
 
     let cursorX = startX;
     const saldoRestante = Math.max(Number(row.total ?? 0) - Number(row.sena ?? 0), 0);
-    const muestraSaldo = !row.saldoRestantePagado && row.estadoPago !== 'Pagado totalmente';
+    const muestraSaldo = row.estadoPago === 'Señado';
     const values = [
       row.codigo,
       row.cliente,
