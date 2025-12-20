@@ -107,8 +107,9 @@ export const generateEntregasReport = async (date: string): Promise<EntregasRepo
   const pedidosPagados = pedidos.filter(
     (pedido) => pedido.saldoRestantePagado || pedido.estadoPago === 'Pagado totalmente'
   );
-  const pagadosIds = new Set(pedidosPagados.map((pedido) => pedido.id));
-  const pedidosSenados = pedidos.filter((pedido) => pedido.sena > 0 && !pagadosIds.has(pedido.id));
+  const pedidosSenados = pedidos.filter(
+    (pedido) => pedido.estadoPago === 'Se\u00f1ado' && !pedido.saldoRestantePagado
+  );
 
   return {
     date: targetDate,
