@@ -386,6 +386,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     () => Math.max(totalRedondeado - montoSena, 0),
     [totalRedondeado, montoSena]
   );
+  const saldoCubiertoPorSena = saldoCalculado === 0;
   const clienteSeleccionado = useMemo(
     () => clientes.find((cliente) => cliente.id === selectedClienteId) ?? null,
     [clientes, selectedClienteId]
@@ -652,6 +653,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       setFechaPagoSaldo(new Date().toISOString().slice(0, 10));
     }
   }, [paymentOnly]);
+
+  useEffect(() => {
+    if (!paymentOnly && saldoCubiertoPorSena) {
+      setSaldoRestantePagado(true);
+      setFechaPagoSaldo(fechaPagoSena || new Date().toISOString().slice(0, 10));
+      setMedioPagoSaldo(medioPagoSena);
+    }
+  }, [saldoCubiertoPorSena, paymentOnly, fechaPagoSena, medioPagoSena]);
 
   useEffect(() => {
     setMontoSena((prev) => {
@@ -996,9 +1005,17 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       const sena = Math.min(Math.max(montoSenaNormalizado, 0), total);
 
       // En modo solo pago forzar marcado de saldo y completar valores faltantes
-      const saldoRestantePagadoFinal = paymentOnly ? true : saldoRestantePagado;
-      const fechaPagoSaldoFinal = paymentOnly ? fechaPagoSaldo || new Date().toISOString().slice(0, 10) : fechaPagoSaldo;
-      const medioPagoSaldoFinal = paymentOnly ? medioPagoSaldo || medioPagoSena || 'Transferencia' : medioPagoSaldo;
+        const saldoRestantePagadoFinal = paymentOnly || saldoCubiertoPorSena ? true : saldoRestantePagado;
+        const fechaPagoSaldoFinal = paymentOnly
+          ? fechaPagoSaldo || new Date().toISOString().slice(0, 10)
+          : saldoCubiertoPorSena
+          ? fechaPagoSena || new Date().toISOString().slice(0, 10)
+          : fechaPagoSaldo;
+        const medioPagoSaldoFinal = paymentOnly
+          ? medioPagoSaldo || medioPagoSena || 'Transferencia'
+          : saldoCubiertoPorSena
+          ? medioPagoSena
+          : medioPagoSaldo;
 
       // Determinar estado_pago y estado_pedido
       let estadoPago: EstadoPago = saldoRestantePagadoFinal ? 'Pagado totalmente' : 'Señado';
@@ -1741,51 +1758,59 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       </div>
 
       <div className="card space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-            Pago de saldo restante
-          </h2>
-          <label className="flex items-center gap-2 text-primary-dark dark:text-dark-text font-semibold">
-            <input
-              type="checkbox"
-              checked={saldoRestantePagado}
-              onChange={(event) => setSaldoRestantePagado(event.target.checked)}
-              className="h-5 w-5 text-primary border-primary-darker rounded focus:ring-primary"
-            />
-            Saldo pagado
-          </label>
-        </div>
-
-        {saldoRestantePagado && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="label-field">Fecha de pago</label>
-              <input
-                type="date"
-                value={fechaPagoSaldo}
-                onChange={(event) => setFechaPagoSaldo(event.target.value)}
-                className="input-field"
-                required
-              />
-            </div>
-            <div>
-              <label className="label-field">Medio de pago</label>
-              <select
-                value={medioPagoSaldo}
-                onChange={(event) => setMedioPagoSaldo(event.target.value as MedioPago)}
-                className="input-field"
-                required
-              >
-                {MEDIOS_PAGO.map((medio) => (
-                  <option key={medio} value={medio}>
-                    {medio}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+              Pago de saldo restante
+            </h2>
+            {!saldoCubiertoPorSena && (
+              <label className="flex items-center gap-2 text-primary-dark dark:text-dark-text font-semibold">
+                <input
+                  type="checkbox"
+                  checked={saldoRestantePagado}
+                  onChange={(event) => setSaldoRestantePagado(event.target.checked)}
+                  className="h-5 w-5 text-primary border-primary-darker rounded focus:ring-primary"
+                />
+                Saldo pagado
+              </label>
+            )}
           </div>
-        )}
-      </div>
+
+          {saldoCubiertoPorSena ? (
+            <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+              El pedido ya esta pagado totalmente con la sena.
+            </p>
+          ) : (
+            saldoRestantePagado && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="label-field">Fecha de pago</label>
+                  <input
+                    type="date"
+                    value={fechaPagoSaldo}
+                    onChange={(event) => setFechaPagoSaldo(event.target.value)}
+                    className="input-field"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="label-field">Medio de pago</label>
+                  <select
+                    value={medioPagoSaldo}
+                    onChange={(event) => setMedioPagoSaldo(event.target.value as MedioPago)}
+                    className="input-field"
+                    required
+                  >
+                    {MEDIOS_PAGO.map((medio) => (
+                      <option key={medio} value={medio}>
+                        {medio}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )
+          )}
+        </div>
       </>
       )}
 
