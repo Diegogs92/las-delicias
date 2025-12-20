@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit/js/pdfkit.standalone.js';
 import type { EntregasReport, PedidoEntrega } from './entregas';
+import { normalizeHoraRetiro } from '@/lib/pedidos/turnos';
 
 type PdfDoc = InstanceType<typeof PDFDocument>;
 
@@ -12,7 +13,21 @@ const colors = {
 
 const formatNumber = (value: number) => new Intl.NumberFormat('es-AR').format(value);
 
-const formatHora = (value: string | null) => value ?? '-';
+const formatTurno = (value: string | null) => {
+  if (!value) return '-';
+  const normalized = normalizeHoraRetiro(value);
+  const upper = normalized.toUpperCase();
+
+  if (upper.startsWith('09:00')) return 'MAÑANA';
+  if (upper.startsWith('12:00')) return 'MEDIODIA';
+  if (upper.startsWith('18:00')) return 'TARDE';
+
+  if (upper.includes('MANANA') || upper.includes('MAÑANA')) return 'MAÑANA';
+  if (upper.includes('MEDIO')) return 'MEDIODIA';
+  if (upper.includes('TARDE')) return 'TARDE';
+
+  return upper;
+};
 
 const drawSummaryCard = (
   doc: PdfDoc,
@@ -36,8 +51,8 @@ const drawTableSection = (doc: PdfDoc, opts: { title: string; rows: PedidoEntreg
   const { title, rows } = opts;
   const startX = doc.page.margins.left;
   const tableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  const headers = ['Pedido', 'Cliente', 'Hora', 'Estado pago'];
-  const colWidths = [80, tableWidth - 80 - 70 - 120, 70, 120];
+  const headers = ['Pedido', 'Cliente', 'Turno', 'Estado pago'];
+  const colWidths = [80, tableWidth - 80 - 90 - 120, 90, 120];
   const lineHeight = 16;
 
   const renderHeader = (startY: number) => {
@@ -73,7 +88,7 @@ const drawTableSection = (doc: PdfDoc, opts: { title: string; rows: PedidoEntreg
     }
 
     let cursorX = startX;
-    const values = [row.codigo, row.cliente, formatHora(row.horaRetiro), row.estadoPago || '-'];
+    const values = [row.codigo, row.cliente, formatTurno(row.horaRetiro), row.estadoPago || '-'];
     values.forEach((value, idx) => {
       doc.text(String(value ?? ''), cursorX, cursorY, { width: colWidths[idx], ellipsis: true });
       cursorX += colWidths[idx];
