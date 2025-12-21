@@ -300,20 +300,19 @@ export default function SelectorSandwiches({
                 </div>
 
                 {/* Precio unitario */}
-                <div>
-                  <label className="label-field">Precio unitario</label>
-                  <input
-                    type="number"
-                    value={sandwich.precio_unitario}
-                    readOnly
-                    disabled
-                    className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
-                    aria-readonly
-                  />
-                  <p className="mt-1 text-xs text-primary-dark dark:text-dark-text-secondary">
-                    Valor fijo: {formatCurrency(getPrecioVariedadActual(sandwich.variedad))}
-                  </p>
-                </div>
+                {sandwich.variedad && (
+                  <div>
+                    <label className="label-field">Precio unitario</label>
+                    <input
+                      type="number"
+                      value={sandwich.precio_unitario}
+                      readOnly
+                      disabled
+                      className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
+                      aria-readonly
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Subtotal y botón eliminar */}

@@ -1497,20 +1497,19 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                     )}
                   </div>
 
-                  <div>
-                    <label className="label-field">Precio unitario</label>
-                    <input
-                      type="number"
-                      value={precioUnitarioMostrar}
-                      readOnly
-                      disabled
-                      className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
-                      aria-readonly
-                    />
-                    <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
-                      Valor fijo: {formatCurrency(precioUnitarioMostrar)}
-                    </p>
-                  </div>
+                  {sandwich.variedad && (
+                    <div>
+                      <label className="label-field">Precio unitario</label>
+                      <input
+                        type="number"
+                        value={precioUnitarioMostrar}
+                        readOnly
+                        disabled
+                        className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
+                        aria-readonly
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
