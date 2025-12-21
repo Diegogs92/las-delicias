@@ -14,20 +14,16 @@ interface ResumenPedidos {
   pedidosTotales: number;
   entregados: number;
   pendientes: number;
-  enEspera: number;
   totalSandwiches: number;
-  saldosPagados: number;
-  saldosPendientes: number;
+  totalIngresos: number;
 }
 
 const resumenInicial: ResumenPedidos = {
   pedidosTotales: 0,
   entregados: 0,
   pendientes: 0,
-  enEspera: 0,
   totalSandwiches: 0,
-  saldosPagados: 0,
-  saldosPendientes: 0,
+  totalIngresos: 0,
 };
 
 const CAPACIDAD_BASE = FECHAS_CAPACIDAD_DESTACADAS.reduce(
@@ -46,28 +42,23 @@ function calcularResumen(pedidos: any[]): ResumenPedidos {
   const pedidosTotales = pedidos.length;
   const entregados = pedidos.filter((p: any) => p.estado_pedido === 'Entregado').length;
   const pendientes = pedidosTotales - entregados;
-  const enEspera = pedidos.filter((p: any) => p.en_espera === true && p.estado_pedido !== 'Entregado').length;
   const totalSandwiches = pedidos.reduce((sum: number, p: any) => {
     const sandwiches = Array.isArray(p.sandwiches) ? p.sandwiches : [];
     return sum + sandwiches.reduce((s: number, sandwich: any) => s + Number(sandwich.cantidad ?? 0), 0);
   }, 0);
-  const saldosPagados = pedidos.reduce(
-    (sum: number, p: any) => sum + (p.saldo_restante_pagado ? p.precio_total - p.sena : 0),
-    0
-  );
-  const saldosPendientes = pedidos.reduce(
-    (sum: number, p: any) => sum + (!p.saldo_restante_pagado ? p.precio_total - p.sena : 0),
-    0
-  );
+  const totalIngresos = pedidos.reduce((sum: number, p: any) => {
+    const total = Number(p.precio_total ?? 0);
+    const sena = Number(p.sena ?? 0);
+    const saldoPagado = p.saldo_restante_pagado ? Math.max(0, total - sena) : 0;
+    return sum + Math.max(0, sena) + saldoPagado;
+  }, 0);
 
   return {
     pedidosTotales,
     entregados,
     pendientes,
-    enEspera,
     totalSandwiches,
-    saldosPagados,
-    saldosPendientes,
+    totalIngresos,
   };
 }
 
@@ -86,7 +77,11 @@ export default function Home() {
   }, []);
 
   const fetchResumenes = async () => {
-    const hoy = new Date().toISOString().split('T')[0];
+    const hoy = new Date();
+    const inicioDia = new Date(hoy);
+    inicioDia.setHours(0, 0, 0, 0);
+    const finDia = new Date(inicioDia);
+    finDia.setDate(finDia.getDate() + 1);
 
     setLoadingDia(true);
     setLoadingHistorico(true);
@@ -95,11 +90,12 @@ export default function Home() {
       const [pedidosDiaResponse, pedidosHistoricosResponse] = await Promise.all([
         supabase
           .from('pedidos')
-          .select('id, estado_pedido, en_espera, saldo_restante_pagado, precio_total, sena, fecha_retiro, sandwiches(cantidad)')
-          .eq('fecha_retiro', hoy),
+          .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, sandwiches(cantidad)')
+          .gte('created_at', inicioDia.toISOString())
+          .lt('created_at', finDia.toISOString()),
         supabase
           .from('pedidos')
-          .select('id, estado_pedido, en_espera, saldo_restante_pagado, precio_total, sena, fecha_retiro, sandwiches(cantidad)'),
+          .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, fecha_retiro, sandwiches(cantidad)'),
       ]);
 
       if (!pedidosDiaResponse.error && pedidosDiaResponse.data) {
@@ -211,16 +207,24 @@ export default function Home() {
           <h2 className="text-2xl font-bold text-primary-dark dark:text-white">Resumen del día</h2>
         </div>
         {loadingDia ? (
-          <div className="grid grid-cols-2 md:grid-cols-7 gap-4">
-            {[...Array(7)].map((_, i) => (
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            {[...Array(5)].map((_, i) => (
               <SkeletonLoader key={i} type="metric" />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-7 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Pedidos Totales</p>
+              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Pedidos del día</p>
               <p className="text-3xl font-bold text-primary dark:text-dark-accent">{resumenDia.pedidosTotales}</p>
+            </div>
+            <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
+              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Total Sandwiches</p>
+              <p className="text-3xl font-bold text-blue-600 dark:text-blue-400">{resumenDia.totalSandwiches}</p>
+            </div>
+            <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
+              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Ingresos del día</p>
+              <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(resumenDia.totalIngresos)}</p>
             </div>
             <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
               <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Entregados</p>
@@ -228,23 +232,7 @@ export default function Home() {
             </div>
             <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
               <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Pendientes</p>
-              <p className="text-3xl font-bold text-yellow-600 dark:text-yellow-400">{resumenDia.pendientes}</p>
-            </div>
-            <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">En Espera</p>
-              <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">{resumenDia.enEspera}</p>
-            </div>
-            <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Total Sandwiches</p>
-              <p className="text-3xl font-bold text-blue-600 dark:text-blue-400">{resumenDia.totalSandwiches}</p>
-            </div>
-            <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Saldos Pagados</p>
-              <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(resumenDia.saldosPagados)}</p>
-            </div>
-            <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Saldos Pendientes</p>
-              <p className="text-2xl font-bold text-red-600 dark:text-red-400">{formatCurrency(resumenDia.saldosPendientes)}</p>
+              <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">{resumenDia.pendientes}</p>
             </div>
           </div>
         )}
@@ -270,20 +258,20 @@ export default function Home() {
                 <p className="text-3xl font-bold text-primary dark:text-dark-accent">{resumenHistorico.pedidosTotales}</p>
               </div>
               <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
+                <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Sandwiches Totales</p>
+                <p className="text-3xl font-bold text-blue-600 dark:text-blue-400">{resumenHistorico.totalSandwiches}</p>
+              </div>
+              <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
+                <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Ingresos Totales</p>
+                <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(resumenHistorico.totalIngresos)}</p>
+              </div>
+              <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
                 <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Entregados</p>
                 <p className="text-3xl font-bold text-green-600 dark:text-green-400">{resumenHistorico.entregados}</p>
               </div>
               <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
                 <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Pendientes</p>
-                <p className="text-3xl font-bold text-yellow-600 dark:text-yellow-400">{resumenHistorico.pendientes}</p>
-              </div>
-              <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-                <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Saldos Pagados</p>
-                <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(resumenHistorico.saldosPagados)}</p>
-              </div>
-              <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-                <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Saldos Pendientes</p>
-                <p className="text-2xl font-bold text-red-600 dark:text-red-400">{formatCurrency(resumenHistorico.saldosPendientes)}</p>
+                <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">{resumenHistorico.pendientes}</p>
               </div>
             </div>
           )}
