@@ -26,15 +26,15 @@ body {
 
 @layer components {
   .btn-primary {
-    @apply bg-primary hover:bg-primary-dark text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 ease-in-out hover:shadow-lg hover:scale-[1.02];
+    @apply bg-primary hover:bg-primary-dark text-white font-semibold py-2 px-4 rounded-lg transition-all duration-400 ease-out hover:shadow-primary-lg hover:scale-[1.02];
   }
 
   .btn-secondary {
-    @apply bg-primary-darker hover:bg-primary-dark text-primary-dark hover:text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 ease-in-out dark:bg-dark-card dark:text-dark-text dark:hover:bg-dark-hover dark:border dark:border-dark-border hover:shadow-lg hover:scale-[1.02];
+    @apply bg-primary-darker hover:bg-primary-dark text-primary-dark hover:text-white font-semibold py-2 px-4 rounded-lg transition-all duration-400 ease-out dark:bg-dark-card dark:text-dark-text dark:hover:bg-dark-hover dark:border dark:border-dark-border hover:shadow-lg hover:scale-[1.02];
   }
 
   .card {
-    @apply bg-white border border-primary-darker rounded-lg shadow-md p-6 dark:bg-dark-card dark:border-dark-border transition-all duration-300 ease-in-out;
+    @apply bg-white border border-primary-darker rounded-lg shadow-md p-6 md:p-8 dark:bg-dark-card dark:border-dark-border transition-all duration-300 ease-in-out;
     transition: background-color 0.6s ease, border-color 0.6s ease, box-shadow 0.6s ease;
   }
 
@@ -48,6 +48,23 @@ body {
 
   .container-custom {
     @apply container mx-auto px-4 py-8;
+  }
+
+  /* Sistema de sombras mejorado */
+  .shadow-primary {
+    box-shadow: 0 10px 25px -5px rgba(245, 166, 3, 0.15);
+  }
+
+  .shadow-primary-lg {
+    box-shadow: 0 20px 45px -10px rgba(245, 166, 3, 0.20);
+  }
+
+  .dark .shadow-primary {
+    box-shadow: 0 10px 25px -5px rgba(245, 166, 3, 0.25);
+  }
+
+  .dark .shadow-primary-lg {
+    box-shadow: 0 20px 45px -10px rgba(245, 166, 3, 0.30);
   }
 }
 

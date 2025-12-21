@@ -1,7 +1,7 @@
 "use client";
 
 import type { Pedido } from "@/types/database";
-import { Edit, Trash2, Phone, CheckCircle, ClipboardCheck, Send } from "lucide-react";
+import { Edit, Trash2, Phone, CheckCircle, ClipboardCheck, Send, Clock, ChefHat, Bell, XCircle } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
 import { buildPedidoWhatsAppMessage, normalizeEstado } from "@/lib/pedidos/utils";
 import { formatHoraRetiroDisplay } from "@/lib/pedidos/turnos";
@@ -83,6 +83,20 @@ export default function PedidoList({
         const estadoListo = estadoActualNormalizado === "listo para entregar";
         const estadoEntregado = estadoActualNormalizado === "entregado";
         const estadoPendiente = estadoActualNormalizado === "pendiente de cocina";
+        const estadoCancelado = estadoActualNormalizado === "cancelado";
+        const estadoSenado = estadoActualNormalizado === "señado";
+
+        // Función para obtener el icono según el estado
+        const getEstadoIcon = () => {
+          if (estadoSenado) return Clock;
+          if (estadoEnPreparacion) return ChefHat;
+          if (estadoListo) return Bell;
+          if (estadoEntregado) return CheckCircle;
+          if (estadoCancelado) return XCircle;
+          return Clock;
+        };
+
+        const EstadoIcon = getEstadoIcon();
 
         const dynamicAction =
           typeof onMarkReady === "function" || typeof onMarkEntregado === "function"
@@ -137,7 +151,7 @@ export default function PedidoList({
 
         return (
           <div key={pedido.id} className="card hover:shadow-xl transition-shadow">
-            <div className="flex justify-between items-start mb-4 gap-3">
+            <div className="flex justify-between items-start mb-6 gap-3">
               <div className="flex items-start gap-3">
                 {puedeSeleccionar && (
                   <input
@@ -164,18 +178,21 @@ export default function PedidoList({
                       </span>
                     )}
                     <span
-                      className={`text-xs font-semibold uppercase tracking-wide px-2 py-1 rounded-full ${
+                      className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide px-3 py-1.5 rounded-full transition-all ${
                         estadoEntregado
-                          ? "bg-green-100 text-green-700"
-                          : estadoPendiente
-                          ? "bg-yellow-100 text-yellow-700"
+                          ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
+                          : estadoCancelado
+                          ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
+                          : estadoPendiente || estadoSenado
+                          ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300"
                           : estadoEnPreparacion
-                          ? "bg-blue-100 text-blue-700"
+                          ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 animate-pulse"
                           : estadoListo
-                          ? "bg-purple-100 text-purple-700"
-                          : "bg-gray-100 text-gray-700"
+                          ? "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 shadow-lg shadow-purple-200/50 dark:shadow-purple-900/30"
+                          : "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-300"
                       }`}
                     >
+                      <EstadoIcon className="w-3.5 h-3.5" />
                       {pedido.estado_pedido}
                     </span>
                     <span
@@ -221,7 +238,7 @@ export default function PedidoList({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
               <div>
                 <h4 className="font-semibold text-primary-dark dark:text-dark-text mb-2">Detalles del retiro</h4>
                 <p className="text-sm text-primary-dark dark:text-dark-text-secondary">
@@ -252,7 +269,7 @@ export default function PedidoList({
             </div>
 
             {sandwiches.length > 0 && (
-              <div className="mt-4">
+              <div className="mt-6">
                 <h4 className="font-semibold text-primary-dark dark:text-dark-text mb-2">Sandwiches</h4>
                 <ul className="space-y-3">
                   {sandwiches.map((sandwich, index) => {
@@ -286,7 +303,7 @@ export default function PedidoList({
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2 justify-end pt-4 border-t border-primary-darker dark:border-dark-border">
+            <div className="flex flex-wrap gap-3 justify-end pt-6 border-t border-primary-darker dark:border-dark-border">
               {dynamicAction && (
                 <button
                   type="button"
