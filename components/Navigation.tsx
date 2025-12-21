@@ -92,16 +92,19 @@ export default function Navigation() {
           <div className="flex min-h-16 items-center gap-4 px-5 py-3">
             <Link
               href="/"
-              className="flex items-center gap-2 md:gap-3 transition-transform duration-300 hover:scale-105"
+              className="group flex items-center gap-2 md:gap-3"
               onClick={closeMenu}
             >
-              <Image
-                src={getSeasonalLogo()}
-                alt="Las Delicias Logo"
-                width={100}
-                height={100}
-                className="h-[100px] w-[100px] rounded-full bg-white p-1 transition-all duration-300 dark:bg-dark-bg"
-              />
+              <div className="relative">
+                <Image
+                  src={getSeasonalLogo()}
+                  alt="Las Delicias Logo"
+                  width={100}
+                  height={100}
+                  className="h-[100px] w-[100px] rounded-full bg-white p-1 transition-all duration-300 dark:bg-dark-bg group-hover:shadow-primary-lg group-hover:scale-105 group-active:scale-95"
+                />
+                <div className="absolute inset-0 rounded-full bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+              </div>
             </Link>
 
             <div className="hidden flex-1 items-center gap-4 lg:flex">
