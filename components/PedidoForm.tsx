@@ -382,6 +382,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   );
 
   const totalRedondeado = useMemo(() => Math.max(Math.round(precioTotal), 0), [precioTotal]);
+  const puedeRegistrarSaldo = paymentOnly || montoSena > 0;
   const saldoCalculado = useMemo(
     () => Math.max(totalRedondeado - montoSena, 0),
     [totalRedondeado, montoSena]
@@ -656,6 +657,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   useEffect(() => {
     if (paymentOnly) return;
+    if (montoSena <= 0) {
+      setSaldoRestantePagado(false);
+      setFechaPagoSaldo('');
+      return;
+    }
     if (saldoCubiertoPorSena && totalRedondeado > 0) {
       setSaldoRestantePagado(true);
       setFechaPagoSaldo(fechaPagoSena || new Date().toISOString().slice(0, 10));
@@ -1772,12 +1778,12 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         )}
       </div>
 
-      <div className="card space-y-4">
+        <div className="card space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
               Pago de saldo restante
             </h2>
-            {!saldoCubiertoPorSena && (
+            {puedeRegistrarSaldo && !saldoCubiertoPorSena && (
               <label className="flex items-center gap-2 text-primary-dark dark:text-dark-text font-semibold">
                 <input
                   type="checkbox"
@@ -1790,7 +1796,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             )}
           </div>
 
-          {saldoCubiertoPorSena ? (
+          {!puedeRegistrarSaldo ? (
+            <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+              Registrá una seña mayor a 0 para habilitar el pago del saldo restante.
+            </p>
+          ) : saldoCubiertoPorSena ? (
             <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
               El pedido ya esta pagado totalmente con la seña.
             </p>

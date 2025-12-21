@@ -19,6 +19,7 @@ import {
   Repeat,
   BadgeDollarSign,
   Download,
+  BookOpen,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
@@ -36,6 +37,22 @@ export default function Navigation() {
   const roleLabel =
     role === 'admin' ? 'Administrador' : role === 'user' ? 'Empleado' : role === 'developer' ? 'Desarrollador' : null;
   const displayName = userName || roleLabel;
+  const manualPath =
+    role === 'admin'
+      ? '/manuales/manual-administrador.pdf'
+      : role === 'developer'
+        ? '/manuales/manual-desarrollador.pdf'
+        : role === 'user'
+          ? '/manuales/manual-empleado.pdf'
+          : '/manuales/manual-general.pdf';
+  const manualLabel =
+    role === 'admin'
+      ? 'Manual Administrador'
+      : role === 'developer'
+        ? 'Manual Desarrollador'
+        : role === 'user'
+          ? 'Manual Empleado'
+          : 'Manual General';
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   const hideChrome = vistaActual ? VISTAS_SIN_CHROME.has(vistaActual) : false;
@@ -121,6 +138,16 @@ export default function Navigation() {
                     Salir
                   </button>
                 )}
+                <a
+                  href={manualPath}
+                  className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
+                  title={manualLabel}
+                  aria-label={manualLabel}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <BookOpen className="h-4 w-4" />
+                </a>
                 <button
                   onClick={toggleTheme}
                   className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
@@ -180,6 +207,16 @@ export default function Navigation() {
                         <LogOut className="h-4 w-4" />
                         Cerrar sesion
                       </button>
+                      <a
+                        href={manualPath}
+                        className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
+                        title={manualLabel}
+                        aria-label={manualLabel}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <BookOpen className="h-4 w-4" />
+                      </a>
                       <button
                         onClick={toggleTheme}
                         className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
