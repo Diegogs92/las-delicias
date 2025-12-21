@@ -110,7 +110,7 @@ export default function Navigation() {
                   <Link
                     key={href}
                     href={href}
-                    className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap ${
+                    className={`relative flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap ${
                       isActive(href)
                         ? 'bg-primary/15 text-primary shadow-sm dark:bg-primary/20 dark:text-white'
                         : 'text-primary-dark/70 hover:bg-white hover:text-primary-dark dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white'
@@ -118,6 +118,9 @@ export default function Navigation() {
                   >
                     <Icon className="h-4 w-4 flex-shrink-0" />
                     {renderLabel(label, 'desktop')}
+                    {isActive(href) && (
+                      <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 w-3/4 bg-primary dark:bg-dark-accent rounded-full animate-fade-in" />
+                    )}
                   </Link>
                 ))}
               </div>

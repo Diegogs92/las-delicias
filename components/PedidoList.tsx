@@ -49,6 +49,23 @@ export default function PedidoList({
   markingReadyId = null,
   markingEntregadoId = null,
 }: PedidoListProps) {
+  // Estado vacío
+  if (pedidos.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+        <div className="rounded-full bg-primary/5 dark:bg-primary/10 p-8 mb-6 animate-fade-in">
+          <Package className="w-24 h-24 text-primary/30 dark:text-primary/40" />
+        </div>
+        <h3 className="text-2xl font-semibold text-primary-dark/70 dark:text-dark-text mb-3">
+          No hay pedidos aquí
+        </h3>
+        <p className="text-primary-dark/50 dark:text-dark-text-secondary max-w-md mb-8">
+          Cuando se registren pedidos, aparecerán en esta sección para que puedas gestionarlos fácilmente.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {pedidos.map((pedido) => {
@@ -214,7 +231,7 @@ export default function PedidoList({
                 {pedido.cliente?.telefono && (
                   <a
                     href={`tel:${pedido.cliente.telefono}`}
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm bg-primary-light text-primary-dark rounded-lg hover:bg-primary focus:bg-primary focus:text-white transition-colors"
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm bg-primary-light text-primary-dark rounded-lg hover:bg-primary hover:text-white hover:shadow-md hover:scale-105 active:scale-95 transition-all duration-200"
                   >
                     <Phone className="w-4 h-4" />
                     Llamar
@@ -229,7 +246,7 @@ export default function PedidoList({
                         : baseUrl;
                       window.open(url, "_blank");
                     }}
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 hover:shadow-lg hover:scale-105 active:scale-95 transition-all duration-200"
                   >
                     <Send className="w-4 h-4" />
                     WhatsApp
@@ -309,7 +326,7 @@ export default function PedidoList({
                   type="button"
                   onClick={dynamicAction.action}
                   disabled={dynamicAction.disabled}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${dynamicAction.className}`}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 hover:shadow-lg hover:scale-105 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:shadow-none ${dynamicAction.className}`}
                 >
                   <dynamicAction.icon className="w-4 h-4" />
                   {dynamicAction.label}
@@ -317,7 +334,7 @@ export default function PedidoList({
               )}
               <button
                 onClick={() => onEdit(pedido)}
-                className="flex items-center justify-center p-2 h-9 w-9 bg-primary text-white rounded-full hover:bg-primary-dark transition-colors"
+                className="flex items-center justify-center p-2 h-9 w-9 bg-primary text-white rounded-full hover:bg-primary-dark hover:shadow-primary-lg hover:scale-110 active:scale-95 transition-all duration-200"
                 aria-label="Editar pedido"
                 title="Editar pedido"
               >
@@ -326,7 +343,7 @@ export default function PedidoList({
               {canDelete && (
                 <button
                   onClick={() => onDelete(pedido.id)}
-                  className="flex items-center justify-center p-2 h-9 w-9 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                  className="flex items-center justify-center p-2 h-9 w-9 bg-red-500 text-white rounded-full hover:bg-red-600 hover:shadow-lg hover:scale-110 active:scale-95 transition-all duration-200"
                   aria-label="Eliminar pedido"
                   title="Eliminar pedido"
                 >
