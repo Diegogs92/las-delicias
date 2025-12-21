@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Outfit } from "next/font/google";
 import "./globals.css";
 import Navigation from "@/components/Navigation";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -7,6 +8,13 @@ import Footer from "@/components/Footer";
 import ListosFloatingCard from "@/components/ListosFloatingCard";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { getSeasonalLogo } from "@/lib/seasonalAssets";
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700", "800"],
+  variable: "--font-outfit",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Las Delicias - Gestion de Pedidos",
@@ -26,7 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body>
+      <body className={outfit.className}>
         <AuthProvider>
           <AuthGuard>
             <div className="min-h-screen bg-gradient-to-br from-primary-light/40 via-white to-primary-light/10 dark:from-dark-bg dark:via-black dark:to-dark-card transition-colors">
