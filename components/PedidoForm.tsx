@@ -655,12 +655,18 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   }, [paymentOnly]);
 
   useEffect(() => {
-    if (!paymentOnly && saldoCubiertoPorSena) {
+    if (paymentOnly) return;
+    if (saldoCubiertoPorSena && totalRedondeado > 0) {
       setSaldoRestantePagado(true);
       setFechaPagoSaldo(fechaPagoSena || new Date().toISOString().slice(0, 10));
       setMedioPagoSaldo(medioPagoSena);
+      return;
     }
-  }, [saldoCubiertoPorSena, paymentOnly, fechaPagoSena, medioPagoSena]);
+    if (!pedido) {
+      setSaldoRestantePagado(false);
+      setFechaPagoSaldo('');
+    }
+  }, [saldoCubiertoPorSena, paymentOnly, fechaPagoSena, medioPagoSena, totalRedondeado, pedido]);
 
   useEffect(() => {
     setMontoSena((prev) => {
