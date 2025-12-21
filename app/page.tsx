@@ -93,8 +93,13 @@ export default function Home() {
 
     try {
       const [pedidosDiaResponse, pedidosHistoricosResponse] = await Promise.all([
-        supabase.from('pedidos').select('*, sandwiches(*)').eq('fecha_retiro', hoy),
-        supabase.from('pedidos').select('*, sandwiches(*)'),
+        supabase
+          .from('pedidos')
+          .select('id, estado_pedido, en_espera, saldo_restante_pagado, precio_total, sena, fecha_retiro, sandwiches(cantidad)')
+          .eq('fecha_retiro', hoy),
+        supabase
+          .from('pedidos')
+          .select('id, estado_pedido, en_espera, saldo_restante_pagado, precio_total, sena, fecha_retiro, sandwiches(cantidad)'),
       ]);
 
       if (!pedidosDiaResponse.error && pedidosDiaResponse.data) {

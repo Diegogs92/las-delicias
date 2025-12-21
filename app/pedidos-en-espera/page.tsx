@@ -70,7 +70,7 @@ export default function PedidosEnEsperaPage() {
     try {
       const { data, error } = await supabase
         .from('pedidos')
-        .select('*, cliente:clientes(apellido_nombre), sandwiches(*)')
+        .select('id, codigo, estado_pedido, en_espera, updated_at, created_at, fecha_pago_sena, fecha_retiro, hora_retiro, cliente:clientes(apellido_nombre), sandwiches(cantidad)')
         .eq('en_espera', true)
         .neq('estado_pedido', 'Entregado')
         .order('updated_at', { ascending: true });
@@ -119,7 +119,7 @@ export default function PedidosEnEsperaPage() {
     const clockInterval = setInterval(() => setNow(new Date()), 30_000);
     const refreshInterval = setInterval(() => {
       void fetchPedidos();
-    }, 4000);
+    }, 10000);
     return () => {
       clearInterval(clockInterval);
       clearInterval(refreshInterval);

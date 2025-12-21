@@ -337,6 +337,8 @@ export default function PedidosPage() {
         .from('pedidos')
         .select(`
           *,
+          cliente:clientes(id, apellido_nombre, telefono),
+          sandwiches(id, cantidad, variedad, tipo_pan),
           empleado_toma_pedido:empleados!empleado_toma_pedido_id(id, nombre, usuario),
           empleado_entrega_pedido:empleados!empleado_entrega_pedido_id(id, nombre, usuario)
         `)
@@ -345,28 +347,7 @@ export default function PedidosPage() {
 
       if (error) throw error;
 
-      const pedidosConDatos = await Promise.all(
-        (pedidosData || []).map(async (pedido: any) => {
-          const { data: clienteData } = await supabase
-            .from('clientes')
-            .select('*')
-            .eq('id', pedido.cliente_id)
-            .single();
-
-          const { data: sandwichesData } = await supabase
-            .from('sandwiches')
-            .select('*')
-            .eq('pedido_id', pedido.id);
-
-          return {
-            ...pedido,
-            cliente: clienteData,
-            sandwiches: sandwichesData || [],
-          };
-        })
-      );
-
-      const pedidosOrdenados = [...(pedidosConDatos as Pedido[])].sort((a, b) => {
+      const pedidosOrdenados = [...((pedidosData || []) as Pedido[])].sort((a, b) => {
         const timeA = new Date(a.created_at || '').getTime();
         const timeB = new Date(b.created_at || '').getTime();
         if (Number.isFinite(timeA) && Number.isFinite(timeB)) {

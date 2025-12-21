@@ -53,7 +53,7 @@ export default function CocinaPage() {
       }
       const { data, error } = await supabase
         .from('pedidos')
-        .select('*, cliente:clientes(apellido_nombre), sandwiches(*)')
+        .select('id, codigo, estado_pedido, en_espera, created_at, cliente:clientes(apellido_nombre), sandwiches(id, cantidad, variedad, tipo_pan)')
         .in('estado_pedido', ['En preparación', 'Listo para entregar'])
         .order('created_at', { ascending: true });
 
@@ -96,7 +96,7 @@ export default function CocinaPage() {
     void fetchPedidos();
     const fallback = setInterval(() => {
       void fetchPedidos({ silent: true });
-    }, 8000);
+    }, 12000);
     return () => clearInterval(fallback);
   }, [fetchPedidos]);
 

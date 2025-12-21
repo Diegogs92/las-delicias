@@ -288,7 +288,7 @@ export default function ReventaPage() {
 
         .from('reventa_clientes')
 
-        .select('*')
+        .select('id, nombre')
 
         .order('nombre');
 
@@ -317,7 +317,7 @@ export default function ReventaPage() {
     try {
       const { data, error } = await (supabase as any)
         .from('reventa_productos')
-        .select('*')
+        .select('id, nombre, precio, activo')
         .eq('activo', true)
         .order('nombre');
       if (error) throw error;
@@ -377,7 +377,7 @@ export default function ReventaPage() {
   const fetchEgresos = useCallback(
     async (desde?: string, hasta?: string) => {
       try {
-        let query = (supabase as any).from('reventa_egresos').select('*').order('fecha', { ascending: false });
+        let query = (supabase as any).from('reventa_egresos').select('id, fecha, concepto, monto').order('fecha', { ascending: false });
         const hasDesde = Boolean(desde);
         const hasHasta = Boolean(hasta);
         let start = desde;
@@ -773,9 +773,6 @@ export default function ReventaPage() {
     void Promise.all([fetchClientes(), fetchProductos(), fetchPedidosStats(), fetchPagos()]);
   }, [fetchClientes, fetchProductos, fetchPedidosStats, fetchPagos]);
 
-  useEffect(() => {
-    void fetchPedidosStats();
-  }, [fetchPedidosStats]);
 
   useEffect(() => {
     const channel = supabase
@@ -846,9 +843,6 @@ export default function ReventaPage() {
     }
   }, [fetchPlantilla, plantillaClienteId]);
 
-  useEffect(() => {
-    void fetchPagos();
-  }, [fetchPagos]);
 
   const sanitizeCounts = useCallback((counts?: ArqueoCounts) => {
     const clean: ArqueoCounts = {};
@@ -1072,7 +1066,7 @@ export default function ReventaPage() {
 
         .insert({ nombre })
 
-        .select('*');
+        .select('id, nombre');
 
       if (error || !data || !Array.isArray(data) || data.length === 0) throw error ?? new Error('No se pudo agregar');
 
