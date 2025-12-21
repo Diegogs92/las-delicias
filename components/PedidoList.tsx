@@ -1,7 +1,7 @@
 "use client";
 
 import type { Pedido } from "@/types/database";
-import { Edit, Trash2, Phone, CheckCircle, ClipboardCheck, Send, Clock, ChefHat, Bell, XCircle } from "lucide-react";
+import { Edit, Trash2, Phone, CheckCircle, ClipboardCheck, Send, Clock, ChefHat, Bell, XCircle, Package } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
 import { buildPedidoWhatsAppMessage, normalizeEstado } from "@/lib/pedidos/utils";
 import { formatHoraRetiroDisplay } from "@/lib/pedidos/turnos";
