@@ -217,12 +217,14 @@ export default function Home() {
                     Capacidad: {capacidad.toLocaleString('es-AR')} sandwiches
                   </p>
                 </div>
-                <div className={`mt-3 h-2.5 rounded-full ${colors.progressBg} relative overflow-hidden`}>
-                  <div
-                    className={`h-2.5 rounded-full ${colors.bg} transition-all duration-500 ease-out`}
-                    style={{ width: `${porcentaje}%` }}
-                  />
-                  <span className="absolute right-2 top-0 text-[10px] font-bold text-primary-dark/50 dark:text-dark-text-secondary">
+                <div className="mt-3 flex items-center gap-3">
+                  <div className={`h-3.5 flex-1 rounded-full ${colors.progressBg} relative overflow-hidden`}>
+                    <div
+                      className={`h-3.5 rounded-full ${colors.bg} transition-all duration-500 ease-out`}
+                      style={{ width: `${porcentaje}%` }}
+                    />
+                  </div>
+                  <span className="min-w-[38px] text-right text-xs font-bold text-primary-dark/60 dark:text-dark-text-secondary">
                     {porcentaje}%
                   </span>
                 </div>
