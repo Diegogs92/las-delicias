@@ -113,14 +113,14 @@ export default function ResumenCaja() {
           {[...Array(5)].map((_, index) => (
             <div
               key={index}
-              className="rounded-lg border bg-white p-4 text-center shadow-inner dark:border-dark-border dark:bg-dark-bg"
+                className="rounded-lg border bg-white p-3 text-center shadow-inner dark:border-dark-border dark:bg-dark-bg sm:p-4"
             >
               <div className="mx-auto mb-2 h-5 w-5 rounded-full bg-gray-200 animate-pulse dark:bg-gray-700" />
               <div className="mb-2 h-3 rounded bg-gray-200 animate-pulse dark:bg-gray-700" />
               <div className="mx-auto h-5 w-20 rounded bg-gray-300 animate-pulse dark:bg-gray-600" />
             </div>
           ))}
-          <div className="rounded-lg border-2 border-green-700 bg-gradient-to-br from-green-600 to-emerald-600 p-4 text-center">
+          <div className="rounded-lg border-2 border-green-700 bg-gradient-to-br from-green-600 to-emerald-600 p-3 text-center sm:p-4">
             <div className="mb-2 h-3 rounded bg-white/50 animate-pulse" />
             <div className="mx-auto h-6 w-24 rounded bg-white/80 animate-pulse" />
           </div>
@@ -133,63 +133,63 @@ export default function ResumenCaja() {
     <div className="card mb-8 bg-gradient-to-r from-green-50 to-emerald-100 dark:from-green-900/20 dark:to-emerald-800/20">
       <div className="flex items-center mb-4">
         <DollarSign className="w-8 h-8 text-green-600 dark:text-green-400 mr-3" />
-        <h2 className="text-2xl font-bold text-primary-dark dark:text-white">Resumen de Caja del Día</h2>
+        <h2 className="text-xl font-bold text-primary-dark dark:text-white sm:text-2xl">Resumen de Caja del Día</h2>
       </div>
       
       <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-        <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
+        <div className="bg-white dark:bg-dark-bg rounded-lg p-3 text-center sm:p-4 border dark:border-dark-border">
           <div className="flex items-center justify-center mb-2">
             <Banknote className="w-5 h-5 text-green-600 dark:text-green-400" />
           </div>
           <p className="text-xs text-primary-dark dark:text-dark-text-secondary mb-1">Efectivo</p>
-          <p className="text-lg font-bold text-green-600 dark:text-green-400">
+          <p className="text-base font-bold sm:text-lg text-green-600 dark:text-green-400">
             {formatCurrency(resumen.efectivo)}
           </p>
         </div>
 
-        <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
+        <div className="bg-white dark:bg-dark-bg rounded-lg p-3 text-center sm:p-4 border dark:border-dark-border">
           <div className="flex items-center justify-center mb-2">
             <CreditCard className="w-5 h-5 text-blue-600 dark:text-blue-400" />
           </div>
           <p className="text-xs text-primary-dark dark:text-dark-text-secondary mb-1">Débito</p>
-          <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
+          <p className="text-base font-bold sm:text-lg text-blue-600 dark:text-blue-400">
             {formatCurrency(resumen.tarjetaDebito)}
           </p>
         </div>
 
-        <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
+        <div className="bg-white dark:bg-dark-bg rounded-lg p-3 text-center sm:p-4 border dark:border-dark-border">
           <div className="flex items-center justify-center mb-2">
             <CreditCard className="w-5 h-5 text-purple-600 dark:text-purple-400" />
           </div>
           <p className="text-xs text-primary-dark dark:text-dark-text-secondary mb-1">Crédito</p>
-          <p className="text-lg font-bold text-purple-600 dark:text-purple-400">
+          <p className="text-base font-bold sm:text-lg text-purple-600 dark:text-purple-400">
             {formatCurrency(resumen.tarjetaCredito)}
           </p>
         </div>
 
-        <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
+        <div className="bg-white dark:bg-dark-bg rounded-lg p-3 text-center sm:p-4 border dark:border-dark-border">
           <div className="flex items-center justify-center mb-2">
             <Smartphone className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
           </div>
           <p className="text-xs text-primary-dark dark:text-dark-text-secondary mb-1">Transferencia</p>
-          <p className="text-lg font-bold text-indigo-600 dark:text-indigo-400">
+          <p className="text-base font-bold sm:text-lg text-indigo-600 dark:text-indigo-400">
             {formatCurrency(resumen.transferencia)}
           </p>
         </div>
 
-        <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
+        <div className="bg-white dark:bg-dark-bg rounded-lg p-3 text-center sm:p-4 border dark:border-dark-border">
           <div className="flex items-center justify-center mb-2">
             <Smartphone className="w-5 h-5 text-pink-600 dark:text-pink-400" />
           </div>
           <p className="text-xs text-primary-dark dark:text-dark-text-secondary mb-1">QR</p>
-          <p className="text-lg font-bold text-pink-600 dark:text-pink-400">
+          <p className="text-base font-bold sm:text-lg text-pink-600 dark:text-pink-400">
             {formatCurrency(resumen.qr)}
           </p>
         </div>
 
-        <div className="bg-gradient-to-br from-green-600 to-emerald-600 dark:from-green-700 dark:to-emerald-700 rounded-lg p-4 text-center border-2 border-green-700">
+        <div className="bg-gradient-to-br from-green-600 to-emerald-600 dark:from-green-700 dark:to-emerald-700 rounded-lg p-3 text-center sm:p-4 border-2 border-green-700">
           <p className="text-xs text-white mb-1 font-semibold">TOTAL</p>
-          <p className="text-2xl font-bold text-white">
+          <p className="text-xl font-bold text-white sm:text-2xl">
             {formatCurrency(resumen.total)}
           </p>
         </div>

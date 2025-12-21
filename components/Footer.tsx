@@ -79,22 +79,24 @@ export default function Footer() {
   return (
     <footer className="mt-10 border-t border-primary/10 bg-primary/85 text-white dark:border-dark-border/50 dark:bg-dark-card/90">
       <div className="container relative mx-auto flex max-w-screen-2xl flex-col gap-3 px-4 py-4 text-sm sm:px-6 lg:px-8">
-        <div className="relative flex items-center justify-center gap-3">
-          <div className="absolute left-0">
+        <div className="grid gap-3 text-center sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+          <div className="flex justify-center sm:justify-start">
             <button
               onClick={openCommentForm}
-              className="rounded-full border border-white/30 px-4 py-2 text-xs font-semibold text-white transition-colors hover:border-white hover:bg-white/10"
+              className="w-full max-w-xs rounded-full border border-white/30 px-4 py-2 text-xs font-semibold text-white transition-colors hover:border-white hover:bg-white/10 sm:w-auto"
             >
               Deja tu comentario
             </button>
           </div>
 
-          <div className="flex items-center gap-2 text-sm text-white">
+          <div className="flex items-center justify-center gap-2 text-sm text-white">
             <span>Creado con</span>
             <Heart className="h-4 w-4 text-red-400" />
             <span>por</span>
             <span className="font-semibold text-white">DGS Solutions</span>
           </div>
+
+          <div className="hidden sm:block" />
         </div>
 
         <div className="text-center text-xs text-white/80">
