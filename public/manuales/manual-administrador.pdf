@@ -3,30 +3,94 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 7 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 51 >>
+<< /Length 2453 >>
 stream
-BT /F1 24 Tf 72 720 Td (Manual Administrador) Tj ET
+BT /F1 20 Tf 72 720 Td (Manual Administrador) Tj ET
+BT /F1 12 Tf 72 704 Td () Tj ET
+BT /F1 12 Tf 72 688 Td (Objetivo: administrar pedidos, clientes, precios, reportes y usuarios.) Tj ET
+BT /F1 12 Tf 72 672 Td () Tj ET
+BT /F1 12 Tf 72 656 Td (1\\) Inicio de sesion) Tj ET
+BT /F1 12 Tf 72 640 Td (- Ingresar con usuario administrador.) Tj ET
+BT /F1 12 Tf 72 624 Td (- Verificar rol y nombre en la barra superior.) Tj ET
+BT /F1 12 Tf 72 608 Td ([Captura: barra superior con rol y botones de salida/tema/manual]) Tj ET
+BT /F1 12 Tf 72 592 Td () Tj ET
+BT /F1 12 Tf 72 576 Td (2\\) Flujo completo de pedido) Tj ET
+BT /F1 12 Tf 72 560 Td (Paso 1: Nuevo pedido) Tj ET
+BT /F1 12 Tf 72 544 Td (- Abrir Nuevo pedido.) Tj ET
+BT /F1 12 Tf 72 528 Td (- Seleccionar cliente o crear uno nuevo.) Tj ET
+BT /F1 12 Tf 72 512 Td (- Cargar variedades y cantidades.) Tj ET
+BT /F1 12 Tf 72 496 Td (- Registrar se?a mayor a 0 \\(obligatoria\\).) Tj ET
+BT /F1 12 Tf 72 480 Td (- Elegir fecha y turno de retiro.) Tj ET
+BT /F1 12 Tf 72 464 Td (Paso 2: Confirmar) Tj ET
+BT /F1 12 Tf 72 448 Td (- Revisar resumen y confirmar.) Tj ET
+BT /F1 12 Tf 72 432 Td (Paso 3: Cocina) Tj ET
+BT /F1 12 Tf 72 416 Td (- Cambiar estado a En preparacion y luego Listo para entregar.) Tj ET
+BT /F1 12 Tf 72 400 Td (Paso 4: Entrega) Tj ET
+BT /F1 12 Tf 72 384 Td (- Marcar como Entregado y registrar pago de saldo si corresponde.) Tj ET
+BT /F1 12 Tf 72 368 Td ([Captura: flujo de estados en pedidos y cocina]) Tj ET
+BT /F1 12 Tf 72 352 Td () Tj ET
+BT /F1 12 Tf 72 336 Td (3\\) Pagos) Tj ET
+BT /F1 12 Tf 72 320 Td (- La se?a no puede superar el total.) Tj ET
+BT /F1 12 Tf 72 304 Td (- El saldo se registra solo si ya hubo se?a.) Tj ET
+BT /F1 12 Tf 72 288 Td (- Si se?a = total, el pedido queda Pagado totalmente.) Tj ET
+BT /F1 12 Tf 72 272 Td ([Captura: seccion Pago de se?a / Pago de saldo restante]) Tj ET
+BT /F1 12 Tf 72 256 Td () Tj ET
+BT /F1 12 Tf 72 240 Td (4\\) Clientes) Tj ET
+BT /F1 12 Tf 72 224 Td (- Buscar por apellido/telefono.) Tj ET
+BT /F1 12 Tf 72 208 Td (- Corregir datos y evitar duplicados.) Tj ET
+BT /F1 12 Tf 72 192 Td (- Ver historial si aplica.) Tj ET
+BT /F1 12 Tf 72 176 Td ([Captura: listado de clientes]) Tj ET
+BT /F1 12 Tf 72 160 Td () Tj ET
+BT /F1 12 Tf 72 144 Td (5\\) Precios) Tj ET
+BT /F1 12 Tf 72 128 Td (- Ajustar precios por variedad.) Tj ET
+BT /F1 12 Tf 72 112 Td (- Verificar impacto antes de guardar.) Tj ET
+BT /F1 12 Tf 72 96 Td ([Captura: gestion de precios]) Tj ET
 endstream
 endobj
 5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>
+endobj
+6 0 obj
+<< /Length 839 >>
+stream
+BT /F1 20 Tf 72 720 Td () Tj ET
+BT /F1 12 Tf 72 704 Td (6\\) Reportes) Tj ET
+BT /F1 12 Tf 72 688 Td (- Filtrar por fecha y medio de pago.) Tj ET
+BT /F1 12 Tf 72 672 Td (- Revisar tendencias y totales.) Tj ET
+BT /F1 12 Tf 72 656 Td ([Captura: reportes con filtros]) Tj ET
+BT /F1 12 Tf 72 640 Td () Tj ET
+BT /F1 12 Tf 72 624 Td (7\\) Usuarios) Tj ET
+BT /F1 12 Tf 72 608 Td (- Crear y desactivar usuarios.) Tj ET
+BT /F1 12 Tf 72 592 Td (- Asignar roles correctos.) Tj ET
+BT /F1 12 Tf 72 576 Td ([Captura: gestion de usuarios]) Tj ET
+BT /F1 12 Tf 72 560 Td () Tj ET
+BT /F1 12 Tf 72 544 Td (Buenas practicas) Tj ET
+BT /F1 12 Tf 72 528 Td (- Confirmar se?a y fecha antes de cerrar.) Tj ET
+BT /F1 12 Tf 72 512 Td (- Usar observaciones para pedidos especiales.) Tj ET
+BT /F1 12 Tf 72 496 Td (- Revisar pedidos en espera varias veces al dia.) Tj ET
+endstream
+endobj
+7 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 xref
-0 6
+0 8
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000115 00000 n 
-0000000241 00000 n 
-0000000342 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000002752 00000 n 
+0000002878 00000 n 
+0000003768 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 8 /Root 1 0 R >>
 startxref
-412
+3838
 %%EOF

@@ -9,9 +9,29 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 45 >>
+<< /Length 1085 >>
 stream
-BT /F1 24 Tf 72 720 Td (Manual General) Tj ET
+BT /F1 20 Tf 72 720 Td (Manual General) Tj ET
+BT /F1 12 Tf 72 704 Td () Tj ET
+BT /F1 12 Tf 72 688 Td (Guia rapida del sistema de pedidos.) Tj ET
+BT /F1 12 Tf 72 672 Td () Tj ET
+BT /F1 12 Tf 72 656 Td (Navegacion) Tj ET
+BT /F1 12 Tf 72 640 Td (- Menu superior con accesos directos.) Tj ET
+BT /F1 12 Tf 72 624 Td (- Boton de manual abre el PDF del rol.) Tj ET
+BT /F1 12 Tf 72 608 Td ([Captura: menu superior]) Tj ET
+BT /F1 12 Tf 72 592 Td () Tj ET
+BT /F1 12 Tf 72 576 Td (Flujo basico) Tj ET
+BT /F1 12 Tf 72 560 Td (- Crear pedido con se?a.) Tj ET
+BT /F1 12 Tf 72 544 Td (- Pasar a cocina y actualizar estado.) Tj ET
+BT /F1 12 Tf 72 528 Td (- Entregar y registrar saldo si corresponde.) Tj ET
+BT /F1 12 Tf 72 512 Td ([Captura: flujo de pedido]) Tj ET
+BT /F1 12 Tf 72 496 Td () Tj ET
+BT /F1 12 Tf 72 480 Td (Pagos) Tj ET
+BT /F1 12 Tf 72 464 Td (- Se?a obligatoria.) Tj ET
+BT /F1 12 Tf 72 448 Td (- Saldo solo si ya hay se?a.) Tj ET
+BT /F1 12 Tf 72 432 Td () Tj ET
+BT /F1 12 Tf 72 416 Td (Soporte) Tj ET
+BT /F1 12 Tf 72 400 Td (- Reportar problemas al administrador o desarrollador.) Tj ET
 endstream
 endobj
 5 0 obj
@@ -24,9 +44,9 @@ xref
 0000000058 00000 n 
 0000000115 00000 n 
 0000000241 00000 n 
-0000000336 00000 n 
+0000001378 00000 n 
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-406
+1448
 %%EOF

@@ -3,30 +3,86 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 7 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 46 >>
+<< /Length 2370 >>
 stream
-BT /F1 24 Tf 72 720 Td (Manual Empleado) Tj ET
+BT /F1 20 Tf 72 720 Td (Manual Empleado) Tj ET
+BT /F1 12 Tf 72 704 Td () Tj ET
+BT /F1 12 Tf 72 688 Td (Objetivo: tomar pedidos correctos y mantener estados al dia.) Tj ET
+BT /F1 12 Tf 72 672 Td () Tj ET
+BT /F1 12 Tf 72 656 Td (1\\) Nuevo pedido \\(paso a paso\\)) Tj ET
+BT /F1 12 Tf 72 640 Td (Paso 1: Cliente) Tj ET
+BT /F1 12 Tf 72 624 Td (- Buscar cliente existente.) Tj ET
+BT /F1 12 Tf 72 608 Td (- Si no existe, crear nuevo con nombre y telefono.) Tj ET
+BT /F1 12 Tf 72 592 Td ([Captura: selector y alta de cliente]) Tj ET
+BT /F1 12 Tf 72 576 Td (Paso 2: Variedades) Tj ET
+BT /F1 12 Tf 72 560 Td (- Agregar variedades y cantidades.) Tj ET
+BT /F1 12 Tf 72 544 Td (- Seleccionar tipo de pan cuando corresponda.) Tj ET
+BT /F1 12 Tf 72 528 Td ([Captura: selector de sandwiches]) Tj ET
+BT /F1 12 Tf 72 512 Td (Paso 3: Pago de se?a) Tj ET
+BT /F1 12 Tf 72 496 Td (- Registrar se?a mayor a 0 \\(obligatoria\\).) Tj ET
+BT /F1 12 Tf 72 480 Td (- Elegir medio de pago.) Tj ET
+BT /F1 12 Tf 72 464 Td ([Captura: seccion Pago de se?a]) Tj ET
+BT /F1 12 Tf 72 448 Td (Paso 4: Retiro) Tj ET
+BT /F1 12 Tf 72 432 Td (- Elegir fecha permitida y turno.) Tj ET
+BT /F1 12 Tf 72 416 Td (- Completar observaciones si aplica.) Tj ET
+BT /F1 12 Tf 72 400 Td ([Captura: seccion Retiro]) Tj ET
+BT /F1 12 Tf 72 384 Td (Paso 5: Confirmacion) Tj ET
+BT /F1 12 Tf 72 368 Td (- Revisar resumen y confirmar.) Tj ET
+BT /F1 12 Tf 72 352 Td ([Captura: pantalla de confirmacion]) Tj ET
+BT /F1 12 Tf 72 336 Td () Tj ET
+BT /F1 12 Tf 72 320 Td (2\\) Pago de saldo) Tj ET
+BT /F1 12 Tf 72 304 Td (- Solo se habilita si ya hubo se?a.) Tj ET
+BT /F1 12 Tf 72 288 Td (- Registrar fecha y medio de pago.) Tj ET
+BT /F1 12 Tf 72 272 Td (- Si se?a = total, queda Pagado totalmente.) Tj ET
+BT /F1 12 Tf 72 256 Td ([Captura: seccion Pago de saldo restante]) Tj ET
+BT /F1 12 Tf 72 240 Td () Tj ET
+BT /F1 12 Tf 72 224 Td (3\\) Estados de pedido) Tj ET
+BT /F1 12 Tf 72 208 Td (- Pendiente de cocina: recien creado.) Tj ET
+BT /F1 12 Tf 72 192 Td (- En preparacion: en cocina.) Tj ET
+BT /F1 12 Tf 72 176 Td (- Listo para entregar: terminado.) Tj ET
+BT /F1 12 Tf 72 160 Td (- Entregado: retirado.) Tj ET
+BT /F1 12 Tf 72 144 Td ([Captura: cambios de estado en pedidos]) Tj ET
+BT /F1 12 Tf 72 128 Td () Tj ET
+BT /F1 12 Tf 72 112 Td (4\\) Pedidos en espera) Tj ET
+BT /F1 12 Tf 72 96 Td (- Usar cuando el cliente llego antes.) Tj ET
 endstream
 endobj
 5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>
+endobj
+6 0 obj
+<< /Length 434 >>
+stream
+BT /F1 20 Tf 72 720 Td (- El color indica el tiempo en espera.) Tj ET
+BT /F1 12 Tf 72 704 Td ([Captura: pantalla pedidos en espera]) Tj ET
+BT /F1 12 Tf 72 688 Td () Tj ET
+BT /F1 12 Tf 72 672 Td (Buenas practicas) Tj ET
+BT /F1 12 Tf 72 656 Td (- Confirmar telefono antes de guardar.) Tj ET
+BT /F1 12 Tf 72 640 Td (- Revisar horario de retiro.) Tj ET
+BT /F1 12 Tf 72 624 Td (- No cerrar la pantalla hasta ver el mensaje de exito.) Tj ET
+endstream
+endobj
+7 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 xref
-0 6
+0 8
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000115 00000 n 
-0000000241 00000 n 
-0000000337 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000002669 00000 n 
+0000002795 00000 n 
+0000003280 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 8 /Root 1 0 R >>
 startxref
-407
+3350
 %%EOF

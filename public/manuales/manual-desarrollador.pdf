@@ -9,9 +9,39 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 51 >>
+<< /Length 1767 >>
 stream
-BT /F1 24 Tf 72 720 Td (Manual Desarrollador) Tj ET
+BT /F1 20 Tf 72 720 Td (Manual Desarrollador) Tj ET
+BT /F1 12 Tf 72 704 Td () Tj ET
+BT /F1 12 Tf 72 688 Td (Objetivo: mantener el sistema y desplegar cambios.) Tj ET
+BT /F1 12 Tf 72 672 Td () Tj ET
+BT /F1 12 Tf 72 656 Td (1\\) Setup) Tj ET
+BT /F1 12 Tf 72 640 Td (- npm install) Tj ET
+BT /F1 12 Tf 72 624 Td (- Configurar .env.local con credenciales Supabase.) Tj ET
+BT /F1 12 Tf 72 608 Td (- npm run dev para levantar el entorno.) Tj ET
+BT /F1 12 Tf 72 592 Td ([Captura: consola y app en localhost]) Tj ET
+BT /F1 12 Tf 72 576 Td () Tj ET
+BT /F1 12 Tf 72 560 Td (2\\) Base de datos) Tj ET
+BT /F1 12 Tf 72 544 Td (- Crear migraciones en supabase/migrations.) Tj ET
+BT /F1 12 Tf 72 528 Td (- Aplicar con supabase db push.) Tj ET
+BT /F1 12 Tf 72 512 Td (- Evitar cambios manuales en prod sin migracion.) Tj ET
+BT /F1 12 Tf 72 496 Td ([Captura: comando supabase db push]) Tj ET
+BT /F1 12 Tf 72 480 Td () Tj ET
+BT /F1 12 Tf 72 464 Td (3\\) Frontend) Tj ET
+BT /F1 12 Tf 72 448 Td (- Next.js en app/ y components/.) Tj ET
+BT /F1 12 Tf 72 432 Td (- Mantener selects optimizados y evitar N+1.) Tj ET
+BT /F1 12 Tf 72 416 Td (- Usar realtime donde aplique y reducir polling.) Tj ET
+BT /F1 12 Tf 72 400 Td ([Captura: ejemplo de select optimizado]) Tj ET
+BT /F1 12 Tf 72 384 Td () Tj ET
+BT /F1 12 Tf 72 368 Td (4\\) Deploy) Tj ET
+BT /F1 12 Tf 72 352 Td (- git commit + git push.) Tj ET
+BT /F1 12 Tf 72 336 Td (- Vercel deploy prod.) Tj ET
+BT /F1 12 Tf 72 320 Td (- Verificar Speed Insights luego del deploy.) Tj ET
+BT /F1 12 Tf 72 304 Td ([Captura: panel de Vercel]) Tj ET
+BT /F1 12 Tf 72 288 Td () Tj ET
+BT /F1 12 Tf 72 272 Td (5\\) Observabilidad) Tj ET
+BT /F1 12 Tf 72 256 Td (- Revisar LCP/INP/CLS.) Tj ET
+BT /F1 12 Tf 72 240 Td (- Atacar cuellos de botella por pagina.) Tj ET
 endstream
 endobj
 5 0 obj
@@ -24,9 +54,9 @@ xref
 0000000058 00000 n 
 0000000115 00000 n 
 0000000241 00000 n 
-0000000342 00000 n 
+0000002060 00000 n 
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-412
+2130
 %%EOF
