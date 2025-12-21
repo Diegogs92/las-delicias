@@ -262,9 +262,9 @@ export default function Home() {
                 <p className="text-3xl font-bold text-blue-600 dark:text-blue-400">{resumenHistorico.totalSandwiches}</p>
               </div>
               <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
-                <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Ingresos Totales</p>
-                <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(resumenHistorico.totalIngresos)}</p>
-              </div>
+              <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Cobrado total</p>
+              <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(resumenHistorico.totalIngresos)}</p>
+            </div>
               <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border transition-all duration-300 hover:shadow-lg hover:scale-105">
                 <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Entregados</p>
                 <p className="text-3xl font-bold text-green-600 dark:text-green-400">{resumenHistorico.entregados}</p>

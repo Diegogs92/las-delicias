@@ -635,7 +635,7 @@ export default function PedidosPage() {
   }, [pedidosSegunEstado, ordenamiento]);
 
   const totales = useMemo(() => {
-    const total = filteredPedidos.reduce((sum, p) => sum + Number(p.precio_total ?? 0), 0);
+    const valorTotalPedidos = filteredPedidos.reduce((sum, p) => sum + Number(p.precio_total ?? 0), 0);
     const senas = filteredPedidos.reduce((sum, p) => sum + Number(p.sena ?? 0), 0);
     const saldosPagados = filteredPedidos.reduce(
       (sum, p) =>
@@ -647,6 +647,7 @@ export default function PedidosPage() {
         sum + (!p.saldo_restante_pagado ? Number(p.precio_total ?? 0) - Number(p.sena ?? 0) : 0),
       0
     );
+    const cobradoTotal = senas + saldosPagados;
     const totalSandwiches = filteredPedidos.reduce(
       (sum, p) =>
         sum +
@@ -654,7 +655,7 @@ export default function PedidosPage() {
       0
     );
 
-    return { total, senas, saldosPagados, saldosPendientes, totalSandwiches };
+    return { valorTotalPedidos, senas, saldosPagados, saldosPendientes, cobradoTotal, totalSandwiches };
   }, [filteredPedidos]);
 
   const appliedFilters = useMemo<AppliedFilterChip[]>(() => {
@@ -1186,25 +1187,31 @@ const handleMarcarEntregado = useCallback(
             <p className="text-3xl font-bold text-primary">{totales.totalSandwiches}</p>
             <p className="text-primary-dark text-sm mt-1">Sandwiches</p>
           </div>
-          <div className="text-center">
-            <p className="text-3xl font-bold text-primary">{formatCurrency(totales.total)}</p>
-            <p className="text-primary-dark text-sm mt-1">Total</p>
+          <div className="text-center" title="Suma de precio_total de todos los pedidos">
+            <p className="text-3xl font-bold text-primary">{formatCurrency(totales.valorTotalPedidos)}</p>
+            <p className="text-primary-dark text-sm mt-1">Valor total de pedidos</p>
           </div>
-          <div className="text-center">
+          <div className="text-center" title="Señas + saldos pagados">
+            <p className="text-3xl font-bold text-emerald-600">
+              {formatCurrency(totales.cobradoTotal)}
+            </p>
+            <p className="text-primary-dark text-sm mt-1">Cobrado total</p>
+          </div>
+          <div className="text-center" title="Total de señas recibidas">
             <p className="text-3xl font-bold text-primary">{formatCurrency(totales.senas)}</p>
             <p className="text-primary-dark text-sm mt-1">Señas</p>
           </div>
-          <div className="text-center">
+          <div className="text-center" title="Saldo cobrado (total - seña) en pedidos con saldo pagado">
             <p className="text-3xl font-bold text-green-600">
               {formatCurrency(totales.saldosPagados)}
             </p>
-            <p className="text-primary-dark text-sm mt-1">Saldos Pagados</p>
+            <p className="text-primary-dark text-sm mt-1">Saldos pagados</p>
           </div>
-          <div className="text-center">
+          <div className="text-center" title="Saldo pendiente (total - seña) en pedidos sin saldo pagado">
             <p className="text-3xl font-bold text-red-600">
               {formatCurrency(totales.saldosPendientes)}
             </p>
-            <p className="text-primary-dark text-sm mt-1">Saldos Pendientes</p>
+            <p className="text-primary-dark text-sm mt-1">Saldos pendientes</p>
           </div>
         </div>
       </div>
