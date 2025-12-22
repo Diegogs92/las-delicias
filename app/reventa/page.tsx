@@ -651,11 +651,13 @@ export default function ReventaPage() {
         if (fechas.length > 0) {
           const { data: pagosData, error: pagosError } = await (supabase as any)
             .from('reventa_pagos_ajustes')
-            .select('pedido_fecha, monto')
+            .select('pedido_fecha, monto, nota')
             .eq('cliente_id', clienteId)
             .in('pedido_fecha', fechas);
           if (pagosError && (pagosError as any)?.code !== '42P01') throw pagosError;
           diffMap = (pagosData ?? []).reduce((acc: Record<string, number>, row: any) => {
+            const nota = String(row.nota ?? '').toLowerCase();
+            if (nota.includes('saldo previo')) return acc;
             const key = row.pedido_fecha;
             acc[key] = (acc[key] ?? 0) + Number(row.monto ?? 0);
             return acc;
@@ -2255,6 +2257,7 @@ export default function ReventaPage() {
         await fetchPedidoDia(clienteId, fecha);
       }
 
+      await fetchPagos();
       showToast('Entrega revertida', 'success');
     } catch (err) {
       console.error('Error revirtiendo entrega del dia:', err);
@@ -3126,19 +3129,14 @@ export default function ReventaPage() {
               <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Cadetes</p>
               <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Rendimiento por día</h2>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="space-y-1">
-                <label className="label-field">Fecha</label>
-                <input
-                  type="date"
-                  className="input-field"
-                  value={cadeteFecha}
-                  onChange={(e) => setCadeteFecha(e.target.value)}
-                />
-              </div>
-              <button type="button" className="btn-primary" onClick={() => openCadeteModal()}>
-                Agregar cadete
-              </button>
+            <div className="space-y-1">
+              <label className="label-field">Fecha</label>
+              <input
+                type="date"
+                className="input-field"
+                value={cadeteFecha}
+                onChange={(e) => setCadeteFecha(e.target.value)}
+              />
             </div>
           </div>
 
@@ -3245,13 +3243,18 @@ export default function ReventaPage() {
                 <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Administrar</p>
                 <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Cadetes</h3>
               </div>
-              <input
-                type="text"
-                placeholder="Buscar cadete..."
-                className="input-field max-w-xs"
-                value={cadeteSearch}
-                onChange={(e) => setCadeteSearch(e.target.value)}
-              />
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  type="text"
+                  placeholder="Buscar cadete..."
+                  className="input-field max-w-xs"
+                  value={cadeteSearch}
+                  onChange={(e) => setCadeteSearch(e.target.value)}
+                />
+                <button type="button" className="btn-primary" onClick={() => openCadeteModal()}>
+                  Agregar cadete
+                </button>
+              </div>
             </div>
             <div className="divide-y divide-primary/10 rounded-xl border border-primary/20 bg-primary-light/5 dark:divide-dark-border dark:border-dark-border dark:bg-dark-card">
               {loadingCadetes ? (
@@ -3918,7 +3921,7 @@ export default function ReventaPage() {
                               const diff = ent.diff ?? 0;
                               const abs = Math.abs(diff);
                               if (abs < 0.01) return 'Pago exacto';
-                              return diff > 0 ? `Pagó de más ${formatCurrency(abs)}` : `Pagó de menos ${formatCurrency(abs)}`;
+                              return diff > 0 ? `Pago de mas ${formatCurrency(abs)}` : `Pago de menos ${formatCurrency(abs)}`;
                             })()}
                           </td>
                           <td className="px-4 py-2 text-right">
