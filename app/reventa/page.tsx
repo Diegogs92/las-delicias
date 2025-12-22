@@ -702,10 +702,10 @@ export default function ReventaPage() {
           return { ...prev, [entregasClienteId]: Math.max(0, current - 1) };
         });
         await Promise.all([fetchPagos(), fetchPedidosStats(), fetchRendiciones(rendicionDesde, rendicionHasta)]);
-        showToast('Entrega revertida', 'success');
+        showToast('Entrega eliminada', 'success');
       } catch (err) {
-        console.error('Error revirtiendo entrega:', err);
-        showToast('No se pudo revertir la entrega', 'error');
+        console.error('Error eliminando entrega:', err);
+        showToast('No se pudo eliminar la entrega', 'error');
       }
     },
     [entregasClienteId, fetchPagos, fetchPedidosStats, fetchRendiciones, rendicionDesde, rendicionHasta, showToast]
@@ -2258,10 +2258,10 @@ export default function ReventaPage() {
       }
 
       await fetchPagos();
-      showToast('Entrega revertida', 'success');
+      showToast('Entrega eliminada', 'success');
     } catch (err) {
-      console.error('Error revirtiendo entrega del dia:', err);
-      showToast('No se pudo revertir la entrega', 'error');
+      console.error('Error eliminando entrega del dia:', err);
+      showToast('No se pudo eliminar la entrega', 'error');
     }
   };
 
