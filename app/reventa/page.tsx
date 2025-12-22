@@ -1931,6 +1931,22 @@ export default function ReventaPage() {
     setShowPrearmModal(true);
   };
 
+  const handleEliminarPrearmado = async (cliente: ReventaCliente) => {
+    const canEdit = canEditPrearmadoNextMonth();
+    if (!canEdit) {
+      showToast('No se puede eliminar un mes que ya comenzo', 'info');
+      return;
+    }
+    try {
+      await clearNextMonthPedidos(cliente.id);
+      setPrearmadoNextMonth((prev) => ({ ...prev, [cliente.id]: false }));
+      showToast(`Prearmado de ${prearmMesLabel} eliminado para ${cliente.nombre}`, 'success');
+    } catch (err) {
+      console.error('Error eliminando prearmado del mes siguiente:', err);
+      showToast('No se pudo eliminar el prearmado', 'error');
+    }
+  };
+
   const closePrearmModal = () => {
     setShowPrearmModal(false);
     setEditandoPrearmado(false);
@@ -2869,6 +2885,36 @@ export default function ReventaPage() {
                                                 </span>
                                               )}
                                             </button>
+                                            {hasPrearm && (
+                                              <>
+                                                <button
+                                                  type="button"
+                                                  className="btn-secondary px-3 py-1 text-xs"
+                                                  onClick={() => void openPrearmModal(cliente, true)}
+                                                  disabled={!canEditPrearmadoNextMonth()}
+                                                  title={
+                                                    canEditPrearmadoNextMonth()
+                                                      ? `Editar prearmado ${prearmMesLabel}`
+                                                      : 'No se puede editar un mes que ya comenzo'
+                                                  }
+                                                >
+                                                  Editar
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  className="btn-danger px-3 py-1 text-xs"
+                                                  onClick={() => void handleEliminarPrearmado(cliente)}
+                                                  disabled={!canEditPrearmadoNextMonth()}
+                                                  title={
+                                                    canEditPrearmadoNextMonth()
+                                                      ? `Eliminar prearmado ${prearmMesLabel}`
+                                                      : 'No se puede eliminar un mes que ya comenzo'
+                                                  }
+                                                >
+                                                  Eliminar
+                                                </button>
+                                              </>
+                                            )}
                                           </div>
                                         </td>
                                     <td className="px-4 py-3">
