@@ -57,11 +57,11 @@ CREATE INDEX IF NOT EXISTS idx_reventa_egresos_cadete ON public.reventa_egresos(
 ALTER TABLE public.reventa_egresos
   DROP CONSTRAINT IF EXISTS reventa_egresos_concepto_check;
 
-ALTER TABLE public.reventa_egresos
-  ADD CONSTRAINT reventa_egresos_concepto_check
-  CHECK (concepto IN ('Insumos Casa Central', 'Insumos Reventa', 'Otros egresos'));
-
 -- Normalizar concepto de egresos
 UPDATE public.reventa_egresos
 SET concepto = 'Insumos Reventa'
 WHERE concepto = 'Insumos Cantina';
+
+ALTER TABLE public.reventa_egresos
+  ADD CONSTRAINT reventa_egresos_concepto_check
+  CHECK (concepto IN ('Insumos Casa Central', 'Insumos Reventa', 'Otros egresos'));

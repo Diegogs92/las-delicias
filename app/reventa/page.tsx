@@ -285,7 +285,7 @@ export default function ReventaPage() {
   const [saldoSigno, setSaldoSigno] = useState<'favor' | 'contra' | null>(null);
   const [saldoFecha, setSaldoFecha] = useState<string>(() => formatDate(new Date()));
   const [pulseIndex, setPulseIndex] = useState<number | null>(null);
-  const puedeEditarPedido = useMemo(() => Boolean(pedidoId) && !pedidoEntregado, [pedidoId, pedidoEntregado]);
+  const puedeEditarPedido = useMemo(() => !pedidoEntregado, [pedidoEntregado]);
 
 
 
