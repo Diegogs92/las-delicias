@@ -556,24 +556,32 @@ export default function ReventaPage() {
   );
 
   const eliminarEntrega = useCallback(
-    async (pedidoId: string) => {
+    async (pedidoId: string, pedidoFecha: string) => {
       try {
         const { error } = await (supabase as any).from('reventa_pedidos_dia').delete().eq('id', pedidoId);
         if (error) throw error;
+        if (entregasClienteId) {
+          const { error: ajustesError } = await (supabase as any)
+            .from('reventa_pagos_ajustes')
+            .delete()
+            .eq('cliente_id', entregasClienteId)
+            .eq('pedido_fecha', pedidoFecha);
+          if (ajustesError && (ajustesError as any)?.code !== '42P01') throw ajustesError;
+        }
         setEntregasCliente((prev) => prev.filter((p) => p.id !== pedidoId));
         setPedidosPorCliente((prev) => {
           if (!entregasClienteId) return prev;
           const current = prev[entregasClienteId] ?? 0;
           return { ...prev, [entregasClienteId]: Math.max(0, current - 1) };
         });
-        await Promise.all([fetchPedidosStats(), fetchRendiciones(rendicionDesde, rendicionHasta)]);
+        await Promise.all([fetchPagos(), fetchPedidosStats(), fetchRendiciones(rendicionDesde, rendicionHasta)]);
         showToast('Entrega eliminada', 'success');
       } catch (err) {
         console.error('Error eliminando entrega:', err);
         showToast('No se pudo eliminar la entrega', 'error');
       }
     },
-    [fetchPedidosStats, fetchRendiciones, rendicionDesde, rendicionHasta, showToast]
+    [entregasClienteId, fetchPagos, fetchPedidosStats, fetchRendiciones, rendicionDesde, rendicionHasta, showToast]
   );
 
   const registrarAjusteManual = useCallback(
@@ -3395,7 +3403,7 @@ export default function ReventaPage() {
                             <button
                               type="button"
                               className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
-                              onClick={() => void eliminarEntrega(ent.id)}
+                              onClick={() => void eliminarEntrega(ent.id, ent.fecha)}
                             >
                               <Trash2 className="h-4 w-4" />
                               Eliminar
