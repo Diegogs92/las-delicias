@@ -584,8 +584,11 @@ export default function ReventaPage() {
   const eliminarEntrega = useCallback(
     async (pedidoId: string, pedidoFecha: string) => {
       try {
-        const { error } = await (supabase as any).from('reventa_pedidos_dia').delete().eq('id', pedidoId);
-        if (error) throw error;
+        const { error: updateError } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .update({ entregado: false })
+          .eq('id', pedidoId);
+        if (updateError) throw updateError;
         if (entregasClienteId) {
           const { error: ajustesError } = await (supabase as any)
             .from('reventa_pagos_ajustes')
@@ -601,10 +604,10 @@ export default function ReventaPage() {
           return { ...prev, [entregasClienteId]: Math.max(0, current - 1) };
         });
         await Promise.all([fetchPagos(), fetchPedidosStats(), fetchRendiciones(rendicionDesde, rendicionHasta)]);
-        showToast('Entrega eliminada', 'success');
+        showToast('Entrega revertida', 'success');
       } catch (err) {
-        console.error('Error eliminando entrega:', err);
-        showToast('No se pudo eliminar la entrega', 'error');
+        console.error('Error revirtiendo entrega:', err);
+        showToast('No se pudo revertir la entrega', 'error');
       }
     },
     [entregasClienteId, fetchPagos, fetchPedidosStats, fetchRendiciones, rendicionDesde, rendicionHasta, showToast]
