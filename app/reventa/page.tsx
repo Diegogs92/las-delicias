@@ -432,7 +432,7 @@ export default function ReventaPage() {
             .lte('fecha_entrega', end),
           (supabase as any)
             .from('reventa_pagos_ajustes')
-            .select('pedido_fecha, monto')
+            .select('pedido_fecha, monto, nota')
             .gte('pedido_fecha', start)
             .lte('pedido_fecha', end),
         ]);
@@ -461,13 +461,21 @@ export default function ReventaPage() {
         });
 
         const ajustesMap: Record<string, number> = {};
+        const pendientesMap: Record<string, number> = {};
         (ajustesData ?? []).forEach((aj: any) => {
           const fecha = aj.pedido_fecha;
-          ajustesMap[fecha] = (ajustesMap[fecha] ?? 0) + Number(aj.monto ?? 0);
+          const monto = Number(aj.monto ?? 0);
+          ajustesMap[fecha] = (ajustesMap[fecha] ?? 0) + monto;
+
+          const nota = String(aj.nota ?? '').toLowerCase();
+          const esAplicacionSaldo = nota.includes('saldo previo');
+          if (!esAplicacionSaldo && monto < 0) {
+            pendientesMap[fecha] = (pendientesMap[fecha] ?? 0) + Math.abs(monto);
+          }
         });
 
         const fechas = Array.from(
-          new Set([...Object.keys(ingresosMap), ...Object.keys(egresosMap), ...Object.keys(ajustesMap)])
+          new Set([...Object.keys(ingresosMap), ...Object.keys(egresosMap), ...Object.keys(ajustesMap), ...Object.keys(pendientesMap)])
         ).sort((a, b) => a.localeCompare(b));
         let acumulado = 0;
         const rows = fechas.map((f) => {
@@ -475,7 +483,7 @@ export default function ReventaPage() {
           const ajustes = ajustesMap[f] ?? 0;
           const ingresosCobradosRaw = ingresosBrutos + ajustes;
           const ingresos = Math.max(0, ingresosCobradosRaw);
-          const pendientes = Math.max(0, ingresosBrutos - ingresosCobradosRaw);
+          const pendientes = pendientesMap[f] ?? 0;
           const egresos = egresosMap[f] ?? 0;
           const neto = ingresos - egresos;
           acumulado += neto;
