@@ -3028,22 +3028,11 @@ export default function ReventaPage() {
                                       </button>
                                     </td>
                                         <td className="px-4 py-3">
-                                          <div className="group relative inline-flex items-center">
-                                            <span
-                                              className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
-                                                saldo > 0
-                                                  ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
-                                                  : saldo < 0
-                                                  ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200'
-                                                  : 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white'
-                                              }`}
-                                            >
-                                              {saldoLabel}
-                                            </span>
-                                            {saldoRounded !== 0 && (
+                                          <div className="relative inline-flex items-center">
+                                            {saldoRounded !== 0 ? (
                                               <button
                                                 type="button"
-                                                className="absolute left-0 top-1/2 hidden -translate-y-1/2 whitespace-nowrap rounded-full border border-primary/30 bg-white px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm transition group-hover:inline-flex dark:border-dark-border dark:bg-dark-card dark:text-white"
+                                                className="group relative inline-flex items-center"
                                                 onClick={() => {
                                                   setSaldoClienteId(cliente.id);
                                                   setSaldoClienteNombre(cliente.nombre);
@@ -3051,8 +3040,23 @@ export default function ReventaPage() {
                                                   setShowSaldoModal(true);
                                                 }}
                                               >
-                                                Ajustar saldo
+                                                <span
+                                                  className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold transition-opacity group-hover:opacity-0 ${
+                                                    saldo > 0
+                                                      ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
+                                                      : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200'
+                                                  }`}
+                                                >
+                                                  {saldoLabel}
+                                                </span>
+                                                <span className="absolute left-0 top-1/2 hidden -translate-y-1/2 whitespace-nowrap rounded-full border border-primary/30 bg-white px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm transition group-hover:inline-flex dark:border-dark-border dark:bg-dark-card dark:text-white">
+                                                  Ajustar saldo
+                                                </span>
                                               </button>
+                                            ) : (
+                                              <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-dark dark:bg-dark-hover dark:text-white">
+                                                {saldoLabel}
+                                              </span>
                                             )}
                                           </div>
                                         </td>
@@ -3127,7 +3131,7 @@ export default function ReventaPage() {
           <div className="card flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Cadetes</p>
-              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Rendimiento por día</h2>
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen diario</h2>
             </div>
             <div className="space-y-1">
               <label className="label-field">Fecha</label>
@@ -3177,7 +3181,7 @@ export default function ReventaPage() {
                                 <div className="space-y-1">
                                   {entregas.map((entrega, idx) => (
                                     <div key={`${cadete.id}-entrega-${idx}`} className="text-sm">
-                                      {entrega.cliente}: {formatCurrency(entrega.totalPagado)}
+                                      {entrega.cliente}: +{formatCurrency(entrega.totalPagado)}
                                     </div>
                                   ))}
                                 </div>
@@ -3196,7 +3200,7 @@ export default function ReventaPage() {
                           const monto = egresos?.insumosCasaCentral ?? 0;
                           return (
                             <td key={cadete.id} className="px-4 py-3 text-primary-dark dark:text-white">
-                              {monto ? formatCurrency(monto) : '-'}
+                              {monto ? `-${formatCurrency(monto)}` : '-'}
                             </td>
                           );
                         })}
@@ -3211,7 +3215,7 @@ export default function ReventaPage() {
                           const monto = egresos?.insumosReventa ?? 0;
                           return (
                             <td key={cadete.id} className="px-4 py-3 text-primary-dark dark:text-white">
-                              {monto ? formatCurrency(monto) : '-'}
+                              {monto ? `-${formatCurrency(monto)}` : '-'}
                             </td>
                           );
                         })}
@@ -3226,7 +3230,7 @@ export default function ReventaPage() {
                           const monto = egresos?.otrosEgresos ?? 0;
                           return (
                             <td key={cadete.id} className="px-4 py-3 text-primary-dark dark:text-white">
-                              {monto ? formatCurrency(monto) : '-'}
+                              {monto ? `-${formatCurrency(monto)}` : '-'}
                             </td>
                           );
                         })}
