@@ -3433,7 +3433,7 @@ export default function ReventaPage() {
               <div className="space-y-3">
                 <div className="space-y-3">
                   <div className="space-y-1">
-                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Fecha del pedido</label>
+                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Fecha del ajuste</label>
                     <input
                       type="date"
                       className="input-field"
