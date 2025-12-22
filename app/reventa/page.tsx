@@ -2113,40 +2113,37 @@ export default function ReventaPage() {
 
 
   const eliminarPedidoDia = async (clienteId: string, fecha: string) => {
-
     try {
-
-      const { error } = await (supabase as any)
-
+      const { error: updateError } = await (supabase as any)
         .from('reventa_pedidos_dia')
-
-        .delete()
-
+        .update({ entregado: false })
         .eq('cliente_id', clienteId)
-
         .eq('fecha_entrega', fecha);
+      if (updateError) throw updateError;
 
-      if (error) throw error;
+      const { error: ajustesError } = await (supabase as any)
+        .from('reventa_pagos_ajustes')
+        .delete()
+        .eq('cliente_id', clienteId)
+        .eq('pedido_fecha', fecha);
+      if (ajustesError && (ajustesError as any)?.code !== '42P01') throw ajustesError;
 
-      setAgenda((prev) => prev.filter((item) => !(item.cliente_id === clienteId && item.fecha === fecha)));
+      setAgenda((prev) =>
+        prev.map((item) =>
+          item.cliente_id === clienteId && item.fecha === fecha ? { ...item, entregado: false } : item
+        )
+      );
 
       if (agendaFechaSeleccionada === fecha && agendaClienteSeleccionado === clienteId) {
-        setShowAgendaDayModal(false);
-        setAgendaClienteSeleccionado(null);
-        setAgendaFechaSeleccionada(null);
-        setPedidoItems([]);
+        setPedidoEntregado(false);
+        await fetchPedidoDia(clienteId, fecha);
       }
 
-      showToast('Pedido eliminado', 'success');
-
+      showToast('Entrega revertida', 'success');
     } catch (err) {
-
-    console.error('Error eliminando pedido del día:', err);
-
-      showToast('No se pudo eliminar el pedido', 'error');
-
+      console.error('Error revirtiendo entrega del dia:', err);
+      showToast('No se pudo revertir la entrega', 'error');
     }
-
   };
 
 
