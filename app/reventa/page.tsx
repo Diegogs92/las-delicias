@@ -1091,8 +1091,12 @@ export default function ReventaPage() {
       }
       setLoadingArqueo(true);
       try {
-        const [{ data: arqueoData, error: arqueoError }, { data: egresosData, error: egresosError }, { data: pedidosData, error: pedidosError }] =
-          await Promise.all([
+        const [
+          { data: arqueoData, error: arqueoError },
+          { data: egresosData, error: egresosError },
+          { data: pedidosData, error: pedidosError },
+          { data: ajustesData, error: ajustesError },
+        ] = await Promise.all([
             (supabase as any).from('reventa_arqueos').select('conteos').eq('fecha', fecha).limit(1),
             (supabase as any).from('reventa_egresos').select('monto').eq('fecha', fecha),
             (supabase as any)
@@ -1100,6 +1104,10 @@ export default function ReventaPage() {
               .select('reventa_pedido_items (cantidad, reventa_productos (precio))')
               .eq('entregado', true)
               .eq('fecha_entrega', fecha),
+            (supabase as any)
+              .from('reventa_pagos_ajustes')
+              .select('monto')
+              .eq('pedido_fecha', fecha),
           ]);
         if (arqueoError) {
           if ((arqueoError as any)?.code === '42P01') {
@@ -1113,11 +1121,14 @@ export default function ReventaPage() {
         }
         if (egresosError && (egresosError as any)?.code !== '42P01') throw egresosError;
         if (pedidosError && (pedidosError as any)?.code !== '42P01') throw pedidosError;
+        if (ajustesError && (ajustesError as any)?.code !== '42P01') throw ajustesError;
 
-        const ingresos = (pedidosData ?? []).reduce((acc: number, pedido: any) => {
+        const ingresosBrutos = (pedidosData ?? []).reduce((acc: number, pedido: any) => {
           const items = Array.isArray(pedido.reventa_pedido_items) ? pedido.reventa_pedido_items : [];
           return acc + items.reduce((sum: number, it: any) => sum + Number(it.cantidad ?? 0) * Number(it.reventa_productos?.precio ?? 0), 0);
         }, 0);
+        const ajustes = (ajustesData ?? []).reduce((acc: number, row: any) => acc + Number(row.monto ?? 0), 0);
+        const ingresos = Math.max(0, ingresosBrutos + ajustes);
         const egresos = (egresosData ?? []).reduce((acc: number, eg: any) => acc + Number(eg.monto ?? 0), 0);
         setArqueoNeto(ingresos - egresos);
       } catch (err) {
@@ -2984,7 +2995,7 @@ export default function ReventaPage() {
                                   .slice()
                                   .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
                                   .map((cliente) => {
-                                  const saldoRaw = pagosBalance[cliente.id] ?? 0;
+                                  const saldoRaw = entregados > 0 ? (pagosBalance[cliente.id] ?? 0) : 0;
                                   const saldoRounded = Math.round(saldoRaw);
                                   const saldo = saldoRounded === 0 ? 0 : saldoRaw;
                                   const hasPrearm = prearmadoNextMonth[cliente.id] ?? false;
