@@ -355,8 +355,7 @@ export default function ReventaPage() {
       const { data, error } = await (supabase as any)
         .from('reventa_pagos_ajustes')
         .select('id, cliente_id, monto, nota, pedido_fecha, alertar_en_fecha, cliente:reventa_clientes(nombre)')
-        .order('created_at', { ascending: false })
-        .limit(50);
+        .order('created_at', { ascending: false });
       if (error) {
     // Si la tabla aún no existe (migration no aplicada), no mostrar toast.
         if ((error as any)?.code === '42P01') {
@@ -2737,12 +2736,13 @@ export default function ReventaPage() {
                                   .slice()
                                   .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
                                   .map((cliente) => {
-                                  const saldo = pagosBalance[cliente.id] ?? 0;
+                                  const saldoRaw = pagosBalance[cliente.id] ?? 0;
+                                  const saldo = Math.abs(saldoRaw) < 0.01 ? 0 : saldoRaw;
                                   const hasPrearm = prearmadoNextMonth[cliente.id] ?? false;
                                   const entregados = pedidosPorCliente[cliente.id] ?? 0;
                                   const saldoLabel =
-                                    Math.abs(saldo) < 0.01
-                                      ? 'Al día'
+                                    saldo === 0
+                                      ? 'Al dia'
                                       : saldo > 0
                                       ? `A favor ${formatCurrency(saldo)}`
                                       : `Debe ${formatCurrency(Math.abs(saldo))}`;
@@ -3516,7 +3516,7 @@ export default function ReventaPage() {
                         className="flex-1 bg-transparent text-primary-dark outline-none dark:text-white"
                         value={saldoMonto}
                         onChange={(e) => setSaldoMonto(e.target.value)}
-                        placeholder="Ingresá el monto"
+                        placeholder="Ingresa el monto"
                       />
                     </div>
                   )}
