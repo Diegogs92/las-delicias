@@ -256,7 +256,7 @@ export default function ReventaPage() {
   });
   const [rendicionHasta, setRendicionHasta] = useState<string>(() => formatDate(new Date()));
   const [rendicionDias, setRendicionDias] = useState<
-    Array<{ fecha: string; ingresos: number; egresos: number; neto: number; acumulado: number }>
+    Array<{ fecha: string; ingresos: number; pendientes: number; egresos: number; neto: number; acumulado: number }>
   >([]);
   const [arqueoFiltroFecha, setArqueoFiltroFecha] = useState<string>('');
   const [arqueoCounts, setArqueoCounts] = useState<ArqueoCounts>({});
@@ -414,7 +414,11 @@ export default function ReventaPage() {
       const [start, end] = desde <= hasta ? [desde, hasta] : [hasta, desde];
       setLoadingRendiciones(true);
       try {
-        const [{ data: egresosData, error: egresosError }, { data: pedidosData, error: pedidosError }] = await Promise.all([
+        const [
+          { data: egresosData, error: egresosError },
+          { data: pedidosData, error: pedidosError },
+          { data: ajustesData, error: ajustesError },
+        ] = await Promise.all([
           (supabase as any)
             .from('reventa_egresos')
             .select('id, fecha, concepto, monto')
@@ -426,6 +430,11 @@ export default function ReventaPage() {
             .eq('entregado', true)
             .gte('fecha_entrega', start)
             .lte('fecha_entrega', end),
+          (supabase as any)
+            .from('reventa_pagos_ajustes')
+            .select('pedido_fecha, monto')
+            .gte('pedido_fecha', start)
+            .lte('pedido_fecha', end),
         ]);
         if (egresosError && (egresosError as any)?.code !== '42P01') throw egresosError;
         if (pedidosError) {
@@ -435,6 +444,7 @@ export default function ReventaPage() {
           }
           throw pedidosError;
         }
+        if (ajustesError && (ajustesError as any)?.code !== '42P01') throw ajustesError;
 
         const ingresosMap: Record<string, number> = {};
         (pedidosData ?? []).forEach((pedido: any) => {
@@ -450,16 +460,26 @@ export default function ReventaPage() {
           egresosMap[fecha] = (egresosMap[fecha] ?? 0) + Number(eg.monto ?? 0);
         });
 
-        const fechas = Array.from(new Set([...Object.keys(ingresosMap), ...Object.keys(egresosMap)])).sort((a, b) =>
-          a.localeCompare(b)
-        );
+        const ajustesMap: Record<string, number> = {};
+        (ajustesData ?? []).forEach((aj: any) => {
+          const fecha = aj.pedido_fecha;
+          ajustesMap[fecha] = (ajustesMap[fecha] ?? 0) + Number(aj.monto ?? 0);
+        });
+
+        const fechas = Array.from(
+          new Set([...Object.keys(ingresosMap), ...Object.keys(egresosMap), ...Object.keys(ajustesMap)])
+        ).sort((a, b) => a.localeCompare(b));
         let acumulado = 0;
         const rows = fechas.map((f) => {
-          const ingresos = ingresosMap[f] ?? 0;
+          const ingresosBrutos = ingresosMap[f] ?? 0;
+          const ajustes = ajustesMap[f] ?? 0;
+          const ingresosCobradosRaw = ingresosBrutos + ajustes;
+          const ingresos = Math.max(0, ingresosCobradosRaw);
+          const pendientes = Math.max(0, ingresosBrutos - ingresosCobradosRaw);
           const egresos = egresosMap[f] ?? 0;
           const neto = ingresos - egresos;
           acumulado += neto;
-          return { fecha: f, ingresos, egresos, neto, acumulado };
+          return { fecha: f, ingresos, pendientes, egresos, neto, acumulado };
         });
         setRendicionDias(rows);
       } catch (err) {
@@ -2934,7 +2954,8 @@ export default function ReventaPage() {
                   <thead className="bg-primary/5 dark:bg-dark-hover">
                     <tr className="text-left text-primary-dark dark:text-white">
                       <th className="px-4 py-2 font-semibold">Fecha</th>
-                      <th className="px-4 py-2 font-semibold">Ingresos</th>
+                      <th className="px-4 py-2 font-semibold">Ingresos cobrados</th>
+                      <th className="px-4 py-2 font-semibold">Saldo pendiente</th>
                       <th className="px-4 py-2 font-semibold">Egresos</th>
                       <th className="px-4 py-2 font-semibold">Rendición neta</th>
                       <th className="px-4 py-2 font-semibold">Acumulado</th>
@@ -2945,6 +2966,7 @@ export default function ReventaPage() {
                       <tr key={row.fecha} className="border-t border-primary/10 dark:border-dark-border">
                         <td className="px-4 py-2 text-primary-dark dark:text-white">{formatDateDisplay(row.fecha)}</td>
                         <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.ingresos)}</td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.pendientes)}</td>
                         <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.egresos)}</td>
                         <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.neto)}</td>
                         <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.acumulado)}</td>
