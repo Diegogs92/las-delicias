@@ -1839,11 +1839,7 @@ export default function ReventaPage() {
 
 
   const addPrearmItemRow = () => {
-
-    const defaultProducto = productosOrdenados[0]?.id ?? '';
-
-    setPrearmItems((prev) => [...prev, { producto_id: defaultProducto, cantidad: '' }]);
-
+    setPrearmItems((prev) => [...prev, { producto_id: '', cantidad: '' }]);
   };
 
 
@@ -1917,8 +1913,7 @@ export default function ReventaPage() {
     }
 
     if (!items || items.length === 0) {
-      const defaultProducto = productosOrdenados[0]?.id ?? '';
-      setPrearmItems(defaultProducto ? [{ producto_id: defaultProducto, cantidad: 1 }] : []);
+      setPrearmItems(productosOrdenados.length ? [{ producto_id: '', cantidad: '' }] : []);
     } else {
       setPrearmItems(
         items.map((it: any) => ({
@@ -3594,6 +3589,7 @@ export default function ReventaPage() {
                                     value={item.producto_id}
                                     onChange={(e) => updatePrearmItem(index, 'producto_id', e.target.value)}
                                   >
+                                    <option value="">Selecciona producto</option>
                                     {productosOrdenados.map((prod) => (
                                       <option key={prod.id} value={prod.id}>
                                         {prod.nombre}
