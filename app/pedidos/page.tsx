@@ -1347,6 +1347,11 @@ const handleMarcarEntregado = useCallback(
                                   <span className="rounded-full bg-primary/10 px-3 py-1 text-xl sm:text-2xl font-semibold uppercase tracking-[0.35em] text-primary-dark dark:bg-primary/20 dark:text-white">
                                     {getCodigoDisplay(pedido, 'Sin código')}
                                   </span>
+                                  {pedido.cliente?.telefono && (
+                                    <span className="rounded-full bg-primary/5 px-3 py-1 text-sm font-semibold text-primary-dark dark:bg-primary/10 dark:text-white">
+                                      {pedido.cliente.telefono}
+                                    </span>
+                                  )}
                                   {pedido.observaciones && (
                                     <span className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300">
                                       <FileText className="h-3.5 w-3.5" />
