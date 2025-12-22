@@ -94,6 +94,7 @@ export default function ReventaPage() {
 
   const [loading, setLoading] = useState(true);
   const [loadingCadetes, setLoadingCadetes] = useState(false);
+  const [loadingCadeteOps, setLoadingCadeteOps] = useState(false);
 
   const [productos, setProductos] = useState<ReventaProducto[]>([]);
 
@@ -201,6 +202,7 @@ export default function ReventaPage() {
 
   const [search, setSearch] = useState('');
   const [cadeteSearch, setCadeteSearch] = useState('');
+  const [cadeteFecha, setCadeteFecha] = useState<string>(() => formatDate(new Date()));
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [showCadeteModal, setShowCadeteModal] = useState(false);
@@ -277,6 +279,13 @@ export default function ReventaPage() {
   const [loadingRendiciones, setLoadingRendiciones] = useState(false);
   const [showEntregaModal, setShowEntregaModal] = useState(false);
   const [entregaCadeteId, setEntregaCadeteId] = useState<string>('');
+  const [cadeteOps, setCadeteOps] = useState<{
+    entregas: Record<string, Array<{ cliente: string; totalPagado: number }>>;
+    egresos: Record<
+      string,
+      { insumosCasaCentral: number; insumosReventa: number; otrosEgresos: number }
+    >;
+  }>({ entregas: {}, egresos: {} });
   const [showSaldoModal, setShowSaldoModal] = useState(false);
   const [saldoClienteId, setSaldoClienteId] = useState<string | null>(null);
   const [saldoClienteNombre, setSaldoClienteNombre] = useState('');
@@ -337,6 +346,91 @@ export default function ReventaPage() {
       setLoadingCadetes(false);
     }
   }, [showToast]);
+
+  const fetchCadeteOps = useCallback(
+    async (fecha: string) => {
+      if (!fecha) return;
+      setLoadingCadeteOps(true);
+      try {
+        const [entregasRes, egresosRes] = await Promise.all([
+          (supabase as any)
+            .from('reventa_pedidos_dia')
+            .select('cliente_id, cadete_id, fecha_entrega, cliente:reventa_clientes(nombre), reventa_pedido_items (cantidad, reventa_productos (precio))')
+            .eq('entregado', true)
+            .eq('fecha_entrega', fecha),
+          (supabase as any)
+            .from('reventa_egresos')
+            .select('cadete_id, concepto, monto')
+            .eq('fecha', fecha),
+        ]);
+
+        if (entregasRes.error) throw entregasRes.error;
+        if (egresosRes.error && (egresosRes.error as any)?.code !== '42P01') throw egresosRes.error;
+
+        const entregas = entregasRes.data ?? [];
+        const clienteIds = Array.from(
+          new Set(entregas.map((row: any) => row.cliente_id).filter(Boolean))
+        );
+        const ajustesMap: Record<string, number> = {};
+        if (clienteIds.length > 0) {
+          const { data: ajustesData, error: ajustesError } = await (supabase as any)
+            .from('reventa_pagos_ajustes')
+            .select('cliente_id, monto')
+            .eq('pedido_fecha', fecha)
+            .in('cliente_id', clienteIds);
+          if (ajustesError && (ajustesError as any)?.code !== '42P01') throw ajustesError;
+          (ajustesData ?? []).forEach((row: any) => {
+            const key = row.cliente_id;
+            ajustesMap[key] = (ajustesMap[key] ?? 0) + Number(row.monto ?? 0);
+          });
+        }
+
+        const entregasMap: Record<string, Array<{ cliente: string; totalPagado: number }>> = {};
+        entregas.forEach((row: any) => {
+          const cadeteId = row.cadete_id ?? 'sin_cadete';
+          const items = Array.isArray(row.reventa_pedido_items) ? row.reventa_pedido_items : [];
+          const total = items.reduce(
+            (acc: number, it: any) => acc + Number(it.cantidad ?? 0) * Number(it.reventa_productos?.precio ?? 0),
+            0
+          );
+          const ajustes = ajustesMap[row.cliente_id] ?? 0;
+          const totalPagado = total + ajustes;
+          if (!entregasMap[cadeteId]) entregasMap[cadeteId] = [];
+          entregasMap[cadeteId].push({
+            cliente: row.cliente?.nombre ?? 'Cliente',
+            totalPagado,
+          });
+        });
+
+        const egresosMap: Record<
+          string,
+          { insumosCasaCentral: number; insumosReventa: number; otrosEgresos: number }
+        > = {};
+        (egresosRes.data ?? []).forEach((row: any) => {
+          const cadeteId = row.cadete_id ?? 'sin_cadete';
+          if (!egresosMap[cadeteId]) {
+            egresosMap[cadeteId] = { insumosCasaCentral: 0, insumosReventa: 0, otrosEgresos: 0 };
+          }
+          const monto = Number(row.monto ?? 0);
+          if (row.concepto === 'Insumos Casa Central') {
+            egresosMap[cadeteId].insumosCasaCentral += monto;
+          } else if (row.concepto === 'Insumos Reventa') {
+            egresosMap[cadeteId].insumosReventa += monto;
+          } else {
+            egresosMap[cadeteId].otrosEgresos += monto;
+          }
+        });
+
+        setCadeteOps({ entregas: entregasMap, egresos: egresosMap });
+      } catch (err) {
+        console.error('Error cargando operaciones de cadetes:', err);
+        showToast('No se pudieron cargar las operaciones de cadetes', 'error');
+      } finally {
+        setLoadingCadeteOps(false);
+      }
+    },
+    [showToast]
+  );
 
 
 
@@ -1104,6 +1198,12 @@ export default function ReventaPage() {
       void fetchListadoArqueos();
     }
   }, [activeTab, arqueoFiltroFecha, fetchArqueo, fetchListadoArqueos]);
+
+  useEffect(() => {
+    if (activeTab === 'cadetes') {
+      void fetchCadeteOps(cadeteFecha);
+    }
+  }, [activeTab, cadeteFecha, fetchCadeteOps]);
 
 
 
@@ -2925,32 +3025,36 @@ export default function ReventaPage() {
                                       </button>
                                     </td>
                                         <td className="px-4 py-3">
-                                          <span
-                                            className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
-                                              saldo > 0
-                                                ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
-                                                : saldo < 0
-                                                ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200'
-                                                : 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white'
-                                            }`}
-                                          >
-                                            {saldoLabel}
-                                          </span>
+                                          <div className="group relative inline-flex items-center">
+                                            <span
+                                              className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
+                                                saldo > 0
+                                                  ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200'
+                                                  : saldo < 0
+                                                  ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200'
+                                                  : 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white'
+                                              }`}
+                                            >
+                                              {saldoLabel}
+                                            </span>
+                                            {saldoRounded !== 0 && (
+                                              <button
+                                                type="button"
+                                                className="absolute left-0 top-1/2 hidden -translate-y-1/2 whitespace-nowrap rounded-full border border-primary/30 bg-white px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm transition group-hover:inline-flex dark:border-dark-border dark:bg-dark-card dark:text-white"
+                                                onClick={() => {
+                                                  setSaldoClienteId(cliente.id);
+                                                  setSaldoClienteNombre(cliente.nombre);
+                                                  setSaldoFecha(formatDate(new Date()));
+                                                  setShowSaldoModal(true);
+                                                }}
+                                              >
+                                                Ajustar saldo
+                                              </button>
+                                            )}
+                                          </div>
                                         </td>
                                         <td className="px-4 py-3 text-right">
                                           <div className="flex flex-wrap justify-end gap-2">
-                                            <button
-                                              type="button"
-                                              className="btn-secondary"
-                                              onClick={() => {
-                                                setSaldoClienteId(cliente.id);
-                                                setSaldoClienteNombre(cliente.nombre);
-                                                setSaldoFecha(formatDate(new Date()));
-                                                setShowSaldoModal(true);
-                                              }}
-                                            >
-                                              Ajustar saldo
-                                            </button>
                                             <button
                                               type="button"
                                               className="btn-primary"
@@ -3020,15 +3124,127 @@ export default function ReventaPage() {
           <div className="card flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Cadetes</p>
-              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Gestión de cadetes</h2>
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Rendimiento por día</h2>
             </div>
-            <button type="button" className="btn-primary" onClick={() => openCadeteModal()}>
-              Agregar cadete
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="space-y-1">
+                <label className="label-field">Fecha</label>
+                <input
+                  type="date"
+                  className="input-field"
+                  value={cadeteFecha}
+                  onChange={(e) => setCadeteFecha(e.target.value)}
+                />
+              </div>
+              <button type="button" className="btn-primary" onClick={() => openCadeteModal()}>
+                Agregar cadete
+              </button>
+            </div>
+          </div>
+
+          <div className="card space-y-4">
+            {loadingCadeteOps ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando operaciones...</p>
+            ) : cadetes.length === 0 ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay cadetes.</p>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-primary/20 bg-white dark:border-dark-border dark:bg-dark-card">
+                <table className="min-w-full text-sm">
+                  <thead className="bg-primary/5 text-primary-dark dark:bg-dark-hover dark:text-white">
+                    <tr>
+                      <th className="px-4 py-2 text-left font-semibold">Operación</th>
+                      {cadetes
+                        .slice()
+                        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
+                        .map((cadete) => (
+                          <th key={cadete.id} className="px-4 py-2 text-left font-semibold">
+                            {cadete.nombre}
+                          </th>
+                        ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-t border-primary/10">
+                      <td className="px-4 py-3 font-semibold text-primary-dark dark:text-white">Clientes</td>
+                      {cadetes
+                        .slice()
+                        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
+                        .map((cadete) => {
+                          const entregas = cadeteOps.entregas[cadete.id] ?? [];
+                          return (
+                            <td key={cadete.id} className="px-4 py-3 text-primary-dark dark:text-white">
+                              {entregas.length === 0 ? (
+                                <span className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">-</span>
+                              ) : (
+                                <div className="space-y-1">
+                                  {entregas.map((entrega, idx) => (
+                                    <div key={`${cadete.id}-entrega-${idx}`} className="text-sm">
+                                      {entrega.cliente}: {formatCurrency(entrega.totalPagado)}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                          );
+                        })}
+                    </tr>
+                    <tr className="border-t border-primary/10">
+                      <td className="px-4 py-3 font-semibold text-primary-dark dark:text-white">Insumos Casa Central</td>
+                      {cadetes
+                        .slice()
+                        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
+                        .map((cadete) => {
+                          const egresos = cadeteOps.egresos[cadete.id];
+                          const monto = egresos?.insumosCasaCentral ?? 0;
+                          return (
+                            <td key={cadete.id} className="px-4 py-3 text-primary-dark dark:text-white">
+                              {monto ? formatCurrency(monto) : '-'}
+                            </td>
+                          );
+                        })}
+                    </tr>
+                    <tr className="border-t border-primary/10">
+                      <td className="px-4 py-3 font-semibold text-primary-dark dark:text-white">Insumos cantina</td>
+                      {cadetes
+                        .slice()
+                        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
+                        .map((cadete) => {
+                          const egresos = cadeteOps.egresos[cadete.id];
+                          const monto = egresos?.insumosReventa ?? 0;
+                          return (
+                            <td key={cadete.id} className="px-4 py-3 text-primary-dark dark:text-white">
+                              {monto ? formatCurrency(monto) : '-'}
+                            </td>
+                          );
+                        })}
+                    </tr>
+                    <tr className="border-t border-primary/10">
+                      <td className="px-4 py-3 font-semibold text-primary-dark dark:text-white">Otros egresos</td>
+                      {cadetes
+                        .slice()
+                        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
+                        .map((cadete) => {
+                          const egresos = cadeteOps.egresos[cadete.id];
+                          const monto = egresos?.otrosEgresos ?? 0;
+                          return (
+                            <td key={cadete.id} className="px-4 py-3 text-primary-dark dark:text-white">
+                              {monto ? formatCurrency(monto) : '-'}
+                            </td>
+                          );
+                        })}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           <div className="card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">Administrar</p>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Cadetes</h3>
+              </div>
               <input
                 type="text"
                 placeholder="Buscar cadete..."
@@ -3037,7 +3253,6 @@ export default function ReventaPage() {
                 onChange={(e) => setCadeteSearch(e.target.value)}
               />
             </div>
-
             <div className="divide-y divide-primary/10 rounded-xl border border-primary/20 bg-primary-light/5 dark:divide-dark-border dark:border-dark-border dark:bg-dark-card">
               {loadingCadetes ? (
                 <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando cadetes...</p>
