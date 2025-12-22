@@ -489,8 +489,10 @@ export default function ReventaPage() {
 
         const ajustesMap: Record<string, number> = {};
         const pendientesMap: Record<string, number> = {};
+        const fechasEntrega = new Set(Object.keys(ingresosMap));
         (ajustesData ?? []).forEach((aj: any) => {
           const fecha = aj.pedido_fecha;
+          if (!fechasEntrega.has(fecha)) return;
           const monto = Number(aj.monto ?? 0);
           ajustesMap[fecha] = (ajustesMap[fecha] ?? 0) + monto;
 
