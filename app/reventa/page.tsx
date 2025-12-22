@@ -2902,7 +2902,7 @@ export default function ReventaPage() {
                                                 </button>
                                                 <button
                                                   type="button"
-                                                  className="btn-danger px-3 py-1 text-xs"
+                                                  className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1 text-xs font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 disabled:opacity-50 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
                                                   onClick={() => void handleEliminarPrearmado(cliente)}
                                                   disabled={!canEditPrearmadoNextMonth()}
                                                   title={
@@ -2911,6 +2911,7 @@ export default function ReventaPage() {
                                                       : 'No se puede eliminar un mes que ya comenzo'
                                                   }
                                                 >
+                                                  <Trash2 className="h-3.5 w-3.5" />
                                                   Eliminar
                                                 </button>
                                               </>
@@ -3065,7 +3066,12 @@ export default function ReventaPage() {
                               <button type="button" className="btn-secondary" onClick={() => openCadeteModal(cadete)}>
                                 Editar
                               </button>
-                              <button type="button" className="btn-danger" onClick={() => setDeleteCadeteTarget(cadete)}>
+                              <button
+                                type="button"
+                                className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1 text-xs font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                                onClick={() => setDeleteCadeteTarget(cadete)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
                                 Eliminar
                               </button>
                             </div>
