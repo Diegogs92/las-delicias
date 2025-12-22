@@ -2995,11 +2995,11 @@ export default function ReventaPage() {
                                   .slice()
                                   .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
                                   .map((cliente) => {
+                                  const entregados = pedidosPorCliente[cliente.id] ?? 0;
                                   const saldoRaw = entregados > 0 ? (pagosBalance[cliente.id] ?? 0) : 0;
                                   const saldoRounded = Math.round(saldoRaw);
                                   const saldo = saldoRounded === 0 ? 0 : saldoRaw;
                                   const hasPrearm = prearmadoNextMonth[cliente.id] ?? false;
-                                  const entregados = pedidosPorCliente[cliente.id] ?? 0;
                                   const saldoLabel =
                                     saldoRounded === 0
                                       ? 'Al dia'
