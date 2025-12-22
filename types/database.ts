@@ -54,6 +54,13 @@ export interface ReventaCliente {
   updated_at: string;
 }
 
+export interface ReventaCadete {
+  id: string;
+  nombre: string;
+  created_at: string;
+  updated_at: string;
+}
+
 // Tabla reventa_productos (catálogo para revendedores)
 export interface ReventaProducto {
   id: string;
@@ -85,6 +92,7 @@ export interface ReventaPedidoDia {
   cliente_id: string;
   fecha_entrega: string; // date
   entregado?: boolean;
+  cadete_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -180,6 +188,11 @@ export interface Database {
         Row: ReventaCliente;
         Insert: Omit<ReventaCliente, 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Omit<ReventaCliente, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      reventa_cadetes: {
+        Row: ReventaCadete;
+        Insert: Omit<ReventaCadete, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<ReventaCadete, 'id' | 'created_at' | 'updated_at'>>;
       };
       reventa_productos: {
         Row: ReventaProducto;

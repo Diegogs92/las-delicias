@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/useToast';
 
 import { formatCurrency } from '@/lib/format';
 
-import type { ReventaCliente, ReventaProducto } from '@/types/database';
+import type { ReventaCadete, ReventaCliente, ReventaProducto } from '@/types/database';
 
 
 
@@ -90,14 +90,16 @@ export default function ReventaPage() {
   const { showToast, ToastContainer } = useToast();
 
   const [clientes, setClientes] = useState<ReventaCliente[]>([]);
+  const [cadetes, setCadetes] = useState<ReventaCadete[]>([]);
 
   const [loading, setLoading] = useState(true);
+  const [loadingCadetes, setLoadingCadetes] = useState(false);
 
   const [productos, setProductos] = useState<ReventaProducto[]>([]);
 
   const [loadingProductos, setLoadingProductos] = useState(true);
 
-  const [activeTab, setActiveTab] = useState<'clientes' | 'egresos' | 'rendiciones' | 'productos' | 'agenda' | 'arqueos'>('clientes');
+  const [activeTab, setActiveTab] = useState<'clientes' | 'cadetes' | 'egresos' | 'rendiciones' | 'productos' | 'agenda' | 'arqueos'>('clientes');
 
   const [plantillaClienteId, setPlantillaClienteId] = useState<string | null>(null);
 
@@ -198,16 +200,22 @@ export default function ReventaPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [search, setSearch] = useState('');
+  const [cadeteSearch, setCadeteSearch] = useState('');
 
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showCadeteModal, setShowCadeteModal] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingCadeteId, setEditingCadeteId] = useState<string | null>(null);
 
   const [editingName, setEditingName] = useState('');
+  const [cadeteNombre, setCadeteNombre] = useState('');
 
   const [savingEdit, setSavingEdit] = useState(false);
+  const [savingCadete, setSavingCadete] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<ReventaCliente | null>(null);
+  const [deleteCadeteTarget, setDeleteCadeteTarget] = useState<ReventaCadete | null>(null);
 
   const [prearmadoNextMonth, setPrearmadoNextMonth] = useState<Record<string, boolean>>({});
   const [editandoPrearmado, setEditandoPrearmado] = useState(false);
@@ -245,6 +253,7 @@ export default function ReventaPage() {
   const [egresoFecha, setEgresoFecha] = useState<string>(() => formatDate(new Date()));
   const [egresoConcepto, setEgresoConcepto] = useState<string>('Insumos Casa Central');
   const [egresoMonto, setEgresoMonto] = useState<string>('');
+  const [egresoCadeteId, setEgresoCadeteId] = useState<string>('');
   const [savingEgreso, setSavingEgreso] = useState(false);
   const [egresosListado, setEgresosListado] = useState<
     Array<{ id: string; fecha: string; concepto: string; monto: number }>
@@ -267,6 +276,7 @@ export default function ReventaPage() {
   const [loadingListadoArqueos, setLoadingListadoArqueos] = useState(false);
   const [loadingRendiciones, setLoadingRendiciones] = useState(false);
   const [showEntregaModal, setShowEntregaModal] = useState(false);
+  const [entregaCadeteId, setEntregaCadeteId] = useState<string>('');
   const [showSaldoModal, setShowSaldoModal] = useState(false);
   const [saldoClienteId, setSaldoClienteId] = useState<string | null>(null);
   const [saldoClienteNombre, setSaldoClienteNombre] = useState('');
@@ -309,6 +319,23 @@ export default function ReventaPage() {
 
     }
 
+  }, [showToast]);
+
+  const fetchCadetes = useCallback(async () => {
+    setLoadingCadetes(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_cadetes')
+        .select('id, nombre')
+        .order('nombre');
+      if (error) throw error;
+      setCadetes(data ?? []);
+    } catch (err) {
+      console.error('Error cargando cadetes de reventa:', err);
+      showToast('No se pudo cargar los cadetes', 'error');
+    } finally {
+      setLoadingCadetes(false);
+    }
   }, [showToast]);
 
 
@@ -805,8 +832,8 @@ export default function ReventaPage() {
 
 
   useEffect(() => {
-    void Promise.all([fetchClientes(), fetchProductos(), fetchPedidosStats(), fetchPagos()]);
-  }, [fetchClientes, fetchProductos, fetchPedidosStats, fetchPagos]);
+    void Promise.all([fetchClientes(), fetchCadetes(), fetchProductos(), fetchPedidosStats(), fetchPagos()]);
+  }, [fetchClientes, fetchCadetes, fetchProductos, fetchPedidosStats, fetchPagos]);
 
 
   useEffect(() => {
@@ -1127,6 +1154,63 @@ export default function ReventaPage() {
 
   };
 
+  const openCadeteModal = (cadete?: ReventaCadete) => {
+    setEditingCadeteId(cadete?.id ?? null);
+    setCadeteNombre(cadete?.nombre ?? '');
+    setShowCadeteModal(true);
+  };
+
+  const handleGuardarCadete = async () => {
+    const nombre = cadeteNombre.trim();
+    if (!nombre) {
+      showToast('Ingresá un nombre', 'info');
+      return;
+    }
+    setSavingCadete(true);
+    try {
+      if (editingCadeteId) {
+        const { error } = await (supabase as any)
+          .from('reventa_cadetes')
+          .update({ nombre })
+          .eq('id', editingCadeteId);
+        if (error) throw error;
+        setCadetes((prev) => prev.map((c) => (c.id === editingCadeteId ? { ...c, nombre } : c)));
+        showToast('Cadete actualizado', 'success');
+      } else {
+        const { data, error } = await (supabase as any)
+          .from('reventa_cadetes')
+          .insert({ nombre })
+          .select('id, nombre')
+          .maybeSingle();
+        if (error || !data) throw error ?? new Error('No se pudo agregar');
+        setCadetes((prev) => [...prev, data].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })));
+        showToast(`Cadete ${nombre} agregado`, 'success');
+      }
+      setCadeteNombre('');
+      setEditingCadeteId(null);
+      setShowCadeteModal(false);
+    } catch (err) {
+      console.error('Error guardando cadete:', err);
+      showToast('No se pudo guardar el cadete', 'error');
+    } finally {
+      setSavingCadete(false);
+    }
+  };
+
+  const handleEliminarCadete = async (cadeteId: string) => {
+    try {
+      const { error } = await (supabase as any).from('reventa_cadetes').delete().eq('id', cadeteId);
+      if (error) throw error;
+      setCadetes((prev) => prev.filter((c) => c.id !== cadeteId));
+      showToast('Cadete eliminado', 'success');
+    } catch (err) {
+      console.error('Error eliminando cadete:', err);
+      showToast('No se pudo eliminar el cadete', 'error');
+    } finally {
+      setDeleteCadeteTarget(null);
+    }
+  };
+
   const handleRegistrarEgreso = async () => {
     const monto = parseInt(egresoMonto, 10);
     if (!Number.isFinite(monto) || monto <= 0) {
@@ -1139,11 +1223,17 @@ export default function ReventaPage() {
     }
     setSavingEgreso(true);
     try {
-      const payload = { fecha: egresoFecha || formatDate(new Date()), concepto: egresoConcepto, monto };
+      const payload = {
+        fecha: egresoFecha || formatDate(new Date()),
+        concepto: egresoConcepto,
+        monto,
+        cadete_id: egresoCadeteId || null,
+      };
       const { error } = await (supabase as any).from('reventa_egresos').insert(payload);
       if (error) throw error;
       showToast('Egreso registrado', 'success');
       setEgresoMonto('');
+      setEgresoCadeteId('');
       await fetchEgresos(rendicionDesde, rendicionHasta);
       await fetchRendiciones(rendicionDesde, rendicionHasta);
     } catch (err) {
@@ -1951,7 +2041,7 @@ export default function ReventaPage() {
 
         .from('reventa_pedidos_dia')
 
-        .update({ entregado: true })
+        .update({ entregado: true, cadete_id: entregaCadeteId || null })
 
         .eq('cliente_id', agendaClienteSeleccionado)
 
@@ -1991,6 +2081,7 @@ export default function ReventaPage() {
       setPagoEntregaMonto('');
       setPagoEntregaNota('');
       setAplicarSaldoPendiente(true);
+      setEntregaCadeteId('');
 
       setPedidoEntregado(true);
 
@@ -2567,6 +2658,7 @@ export default function ReventaPage() {
 
           {[
             { key: 'clientes', label: 'Clientes' },
+            { key: 'cadetes', label: 'Cadetes' },
             { key: 'egresos', label: 'Egresos' },
             { key: 'rendiciones', label: 'Rendiciones' },
             { key: 'arqueos', label: 'Arqueo de caja' },
@@ -2828,6 +2920,7 @@ export default function ReventaPage() {
                                               setPedidoItems([]);
                                               setPedidoId(null);
                                                 setPedidoEntregado(false);
+                                                setEntregaCadeteId('');
                                                 void fetchPedidoDia(cliente.id, hoy);
                                                 void fetchPlantilla(cliente.id);
                                                 setShowEntregaModal(true);
@@ -2878,6 +2971,69 @@ export default function ReventaPage() {
           }
         }
       `}</style>
+      {activeTab === 'cadetes' && (
+        <section className="space-y-6">
+          <div className="card flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Cadetes</p>
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Gestión de cadetes</h2>
+            </div>
+            <button type="button" className="btn-primary" onClick={() => openCadeteModal()}>
+              Agregar cadete
+            </button>
+          </div>
+
+          <div className="card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <input
+                type="text"
+                placeholder="Buscar cadete..."
+                className="input-field max-w-xs"
+                value={cadeteSearch}
+                onChange={(e) => setCadeteSearch(e.target.value)}
+              />
+            </div>
+
+            <div className="divide-y divide-primary/10 rounded-xl border border-primary/20 bg-primary-light/5 dark:divide-dark-border dark:border-dark-border dark:bg-dark-card">
+              {loadingCadetes ? (
+                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando cadetes...</p>
+              ) : cadetes.length === 0 ? (
+                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay cadetes.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="bg-primary/5 text-primary-dark dark:bg-dark-hover dark:text-white">
+                    <tr>
+                      <th className="px-4 py-2 text-left font-semibold">Cadete</th>
+                      <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cadetes
+                      .filter((cadete) => cadete.nombre.toLowerCase().includes(cadeteSearch.trim().toLowerCase()))
+                      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
+                      .map((cadete) => (
+                        <tr key={cadete.id} className="border-t border-primary/10 text-primary-dark dark:border-dark-border dark:text-white">
+                          <td className="px-4 py-3 font-semibold">{cadete.nombre}</td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex justify-end gap-2">
+                              <button type="button" className="btn-secondary" onClick={() => openCadeteModal(cadete)}>
+                                Editar
+                              </button>
+                              <button type="button" className="btn-danger" onClick={() => setDeleteCadeteTarget(cadete)}>
+                                Eliminar
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
       {activeTab === 'egresos' && (
         <section className="space-y-6">
           <div className="card space-y-4">
@@ -2885,7 +3041,7 @@ export default function ReventaPage() {
               <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">Egresos</p>
               <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Registrar egreso</h2>
             </div>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 md:grid-cols-4">
               <div className="space-y-1">
                 <label className="label-field">Fecha</label>
                 <input type="date" className="input-field" value={egresoFecha} onChange={(e) => setEgresoFecha(e.target.value)} />
@@ -2894,8 +3050,22 @@ export default function ReventaPage() {
                 <label className="label-field">Concepto</label>
                 <select className="input-field" value={egresoConcepto} onChange={(e) => setEgresoConcepto(e.target.value)}>
                   <option>Insumos Casa Central</option>
-                  <option>Insumos Cantina</option>
+                  <option>Insumos Reventa</option>
                   <option>Otros egresos</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Cadete</label>
+                <select className="input-field" value={egresoCadeteId} onChange={(e) => setEgresoCadeteId(e.target.value)}>
+                  <option value="">Sin cadete</option>
+                  {cadetes
+                    .slice()
+                    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
+                    .map((cadete) => (
+                      <option key={cadete.id} value={cadete.id}>
+                        {cadete.nombre}
+                      </option>
+                    ))}
                 </select>
               </div>
                   <div className="space-y-1">
@@ -3210,6 +3380,92 @@ export default function ReventaPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )
+      }
+
+      {showCadeteModal &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                  {editingCadeteId ? 'Editar cadete' : 'Agregar cadete'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCadeteModal(false);
+                    setEditingCadeteId(null);
+                    setCadeteNombre('');
+                  }}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <label className="label-field">Nombre</label>
+                  <input
+                    className="input-field"
+                    value={cadeteNombre}
+                    onChange={(e) => setCadeteNombre(e.target.value)}
+                    placeholder="Ej: Juan Perez"
+                  />
+                </div>
+                <div className="flex justify-end gap-3">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => {
+                      setShowCadeteModal(false);
+                      setEditingCadeteId(null);
+                      setCadeteNombre('');
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                  <button type="button" className="btn-primary" onClick={() => void handleGuardarCadete()} disabled={savingCadete}>
+                    {savingCadete ? 'Guardando...' : 'Guardar'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      }
+
+      {deleteCadeteTarget &&
+        renderPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-lg p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Eliminar cadete</h3>
+                <button
+                  type="button"
+                  onClick={() => setDeleteCadeteTarget(null)}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                ¿Eliminar al cadete {deleteCadeteTarget.nombre}? Esta acción no se puede deshacer.
+              </p>
+              <div className="flex justify-end gap-3">
+                <button type="button" className="btn-secondary" onClick={() => setDeleteCadeteTarget(null)}>
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="btn-danger"
+                  onClick={() => void handleEliminarCadete(deleteCadeteTarget.id)}
+                >
+                  Eliminar
+                </button>
+              </div>
             </div>
           </div>
         )
@@ -3789,6 +4045,20 @@ export default function ReventaPage() {
                 </p>
 
                 <div className="space-y-3 rounded-lg border border-primary/20 bg-primary-light/5 p-3 dark:border-dark-border dark:bg-dark-hover/30">
+                  <div className="space-y-1">
+                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Cadete</label>
+                    <select className="input-field" value={entregaCadeteId} onChange={(e) => setEntregaCadeteId(e.target.value)}>
+                      <option value="">Sin cadete</option>
+                      {cadetes
+                        .slice()
+                        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
+                        .map((cadete) => (
+                          <option key={cadete.id} value={cadete.id}>
+                            {cadete.nombre}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
                   <div className="space-y-1">
                     <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Monto pagado ahora</label>
                     <input
