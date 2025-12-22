@@ -2737,15 +2737,16 @@ export default function ReventaPage() {
                                   .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
                                   .map((cliente) => {
                                   const saldoRaw = pagosBalance[cliente.id] ?? 0;
-                                  const saldo = Math.abs(saldoRaw) < 0.01 ? 0 : saldoRaw;
+                                  const saldoRounded = Math.round(saldoRaw);
+                                  const saldo = saldoRounded === 0 ? 0 : saldoRaw;
                                   const hasPrearm = prearmadoNextMonth[cliente.id] ?? false;
                                   const entregados = pedidosPorCliente[cliente.id] ?? 0;
                                   const saldoLabel =
-                                    saldo === 0
+                                    saldoRounded === 0
                                       ? 'Al dia'
-                                      : saldo > 0
-                                      ? `A favor ${formatCurrency(saldo)}`
-                                      : `Debe ${formatCurrency(Math.abs(saldo))}`;
+                                      : saldoRounded > 0
+                                      ? `A favor ${formatCurrency(saldoRaw)}`
+                                      : `Debe ${formatCurrency(Math.abs(saldoRaw))}`;
 
                                     return (
                                       <tr
