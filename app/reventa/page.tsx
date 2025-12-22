@@ -273,6 +273,7 @@ export default function ReventaPage() {
   const [saldoMonto, setSaldoMonto] = useState<string>('');
   const [saldoNota, setSaldoNota] = useState<string>('');
   const [saldoSigno, setSaldoSigno] = useState<'favor' | 'contra' | null>(null);
+  const [saldoFecha, setSaldoFecha] = useState<string>(() => formatDate(new Date()));
   const [pulseIndex, setPulseIndex] = useState<number | null>(null);
   const puedeEditarPedido = useMemo(() => Boolean(pedidoId) && !pedidoEntregado, [pedidoId, pedidoEntregado]);
 
@@ -588,13 +589,12 @@ export default function ReventaPage() {
         return;
       }
       try {
-        const hoy = formatDate(new Date());
         const { error } = await (supabase as any).from('reventa_pagos_ajustes').insert({
           cliente_id: saldoClienteId,
           monto,
           nota: saldoNota?.trim() || 'Ajuste manual',
-          alertar_en_fecha: hoy,
-          pedido_fecha: hoy,
+          alertar_en_fecha: saldoFecha,
+          pedido_fecha: saldoFecha,
         });
         if (error) throw error;
         showToast('Ajuste registrado', 'success');
@@ -608,7 +608,7 @@ export default function ReventaPage() {
         showToast('No se pudo registrar el ajuste', 'error');
       }
     },
-    [fetchPagos, saldoClienteId, saldoMonto, saldoNota, saldoSigno, showToast]
+    [fetchPagos, saldoClienteId, saldoFecha, saldoMonto, saldoNota, saldoSigno, showToast]
   );
 
   const fetchPagosAlertas = useCallback(
@@ -2800,6 +2800,7 @@ export default function ReventaPage() {
                                               onClick={() => {
                                                 setSaldoClienteId(cliente.id);
                                                 setSaldoClienteNombre(cliente.nombre);
+                                                setSaldoFecha(formatDate(new Date()));
                                                 setShowSaldoModal(true);
                                               }}
                                             >
@@ -3431,6 +3432,15 @@ export default function ReventaPage() {
 
               <div className="space-y-3">
                 <div className="space-y-3">
+                  <div className="space-y-1">
+                    <label className="text-sm font-semibold text-primary-dark dark:text-dark-text">Fecha del pedido</label>
+                    <input
+                      type="date"
+                      className="input-field"
+                      value={saldoFecha}
+                      onChange={(e) => setSaldoFecha(e.target.value)}
+                    />
+                  </div>
                   <div className="flex items-center justify-between text-sm font-semibold text-primary-dark dark:text-dark-text">
                     <span>Monto</span>
                     {saldoSigno && (
