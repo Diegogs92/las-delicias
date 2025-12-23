@@ -435,34 +435,6 @@ export default function PedidosPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [editingPedido]);
 
-  // Notificación de pedidos próximos (2 horas)
-  useEffect(() => {
-    if (pedidos.length === 0) return;
-
-    const ahora = new Date();
-    const dosHorasDespues = new Date(ahora.getTime() + 2 * 60 * 60 * 1000);
-
-    const pedidosProximos = pedidos.filter((pedido) => {
-      const estadoNorm = normalizeEstado(pedido.estado_pedido);
-      // Solo verificar pedidos en preparación o listos (no entregados ni cancelados)
-      if (estadoNorm === 'entregado' || estadoNorm === 'cancelado') return false;
-      if (!pedido.fecha_retiro) return false;
-
-      const horaNormalizada = normalizeHoraRetiro(pedido.hora_retiro) || '00:00';
-      const fechaHoraRetiro = new Date(`${pedido.fecha_retiro}T${horaNormalizada}`);
-
-      // Verificar si está entre ahora y las próximas 2 horas
-      return fechaHoraRetiro >= ahora && fechaHoraRetiro <= dosHorasDespues;
-    });
-
-    if (pedidosProximos.length > 0) {
-      const mensaje = pedidosProximos.length === 1
-        ? `Hay 1 pedido con retiro en las próximas 2 horas`
-        : `Hay ${pedidosProximos.length} pedidos con retiro en las próximas 2 horas`;
-      
-      showToast(mensaje, 'info');
-    }
-  }, [pedidos, showToast]);
 
   const applyFilters = useCallback(() => {
     let filtered = [...pedidos];
