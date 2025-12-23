@@ -363,7 +363,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const horariosDisponibles = useMemo(() => generarHorariosPermitidos(), []);
   const fechaRetiroMinima = useMemo(() => {
-    const fechaMinimaPorSena = sumarDias(fechaPagoSena, 1);
+    const fechaMinimaPorSena = sumarDias(fechaPagoSena, 0);
     const base =
       fechaMinimaPorSena && fechaMinimaPorSena > FECHA_RETIRO_MINIMA_ABSOLUTA
         ? fechaMinimaPorSena
@@ -647,7 +647,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   }, [cargarPedido]);
 
   useEffect(() => {
-    if (fechaRetiro && fechaPagoSena && fechaRetiro <= fechaPagoSena) {
+    if (fechaRetiro && fechaPagoSena && fechaRetiro < fechaPagoSena) {
       setFechaRetiro('');
       setHoraRetiro('');
     }
@@ -878,8 +878,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       return false;
     }
 
-    if (fechaRetiro && fechaPagoSena && fechaRetiro <= fechaPagoSena) {
-      showToast('La fecha de retiro debe ser posterior a la fecha de pago de la seña.', 'error');
+    if (fechaRetiro && fechaPagoSena && fechaRetiro < fechaPagoSena) {
+      showToast('La fecha de retiro debe ser igual o posterior a la fecha de pago de la seña.', 'error');
       return false;
     }
 
@@ -1250,7 +1250,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       } else if (errorMessage.includes('empleado_toma_pedido_id')) {
         mensaje = 'Error: No se pudo identificar al empleado. Volvé a iniciar sesión.';
       } else if (errorMessage.includes('fecha_retiro')) {
-        mensaje = 'Error: La fecha de retiro debe ser posterior a la fecha de pago de la seña.';
+        mensaje = 'Error: La fecha de retiro debe ser igual o posterior a la fecha de pago de la seña.';
       } else if (errorMessage.includes('sandwiches_cantidad_check')) {
         mensaje = 'Error: La cantidad de unidades debe ser al menos 1. Verifica las cantidades ingresadas.';
       } else if (errorMessage.includes('foreign key')) {
