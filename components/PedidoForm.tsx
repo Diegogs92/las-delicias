@@ -341,18 +341,18 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const limiteSuperado = useMemo(() => {
     if (!limiteActivo || !limiteActual) return false;
-    return totalSandwichesExistentes > limiteActual;
-  }, [limiteActivo, limiteActual, totalSandwichesExistentes]);
+    return totalSandwichesExistentes + totalSandwichesNuevos > limiteActual;
+  }, [limiteActivo, limiteActual, totalSandwichesExistentes, totalSandwichesNuevos]);
 
   const cupoInfo = useMemo(() => {
     if (!limiteActivo || !limiteActual) {
       return { total: 0, restante: 0, porcentaje: 0 };
     }
-    const total = totalSandwichesExistentes;
+    const total = totalSandwichesExistentes + totalSandwichesNuevos;
     const restante = Math.max(0, limiteActual - total);
     const porcentaje = limiteActual === 0 ? 0 : (total / limiteActual) * 100;
     return { total, restante, porcentaje };
-  }, [limiteActivo, limiteActual, totalSandwichesExistentes]);
+  }, [limiteActivo, limiteActual, totalSandwichesExistentes, totalSandwichesNuevos]);
 
 
   const horariosDisponibles = useMemo(() => generarHorariosPermitidos(), []);
@@ -1860,7 +1860,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               ⚠️ No se puede confirmar este pedido. El límite para el {fechaRetiro ? formatFechaCortaEs(fechaRetiro) : 'día seleccionado'} es de {limiteActual?.toLocaleString('es-AR')} sándwiches.
               <br />
               <span className="text-xs">
-                Actualmente: {totalSandwichesExistentes.toLocaleString('es-AR')}
+                Actualmente: {totalSandwichesExistentes.toLocaleString('es-AR')} + Este pedido: {totalSandwichesNuevos.toLocaleString('es-AR')} = {cupoInfo.total.toLocaleString('es-AR')}
               </span>
             </p>
           ) : cupoInfo.porcentaje >= 90 ? (
