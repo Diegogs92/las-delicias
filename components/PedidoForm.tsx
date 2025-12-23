@@ -116,6 +116,12 @@ const formatDateToISO = (date: Date) => {
   return `${year}-${month}-${day}`;
 };
 
+const getLocalISODate = () => {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+};
+
 const crearSandwichVacio = (resolverPrecio?: (variedad?: VariedadNombre | '') => number): SandwichInput => ({
   id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
   variedad: '',
@@ -175,7 +181,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [nuevoClienteTelefono, setNuevoClienteTelefono] = useState('');
   const [sandwiches, setSandwiches] = useState<SandwichInput[]>([crearSandwichVacio(getPrecioVariedadActual)]);
   const [lastAddedSandwichId, setLastAddedSandwichId] = useState<string | null>(null);
-  const [fechaPagoSena, setFechaPagoSena] = useState(() => new Date().toISOString().slice(0, 10));
+  const [fechaPagoSena, setFechaPagoSena] = useState(() => getLocalISODate());
   const [medioPagoSena, setMedioPagoSena] = useState<MedioPago>('Transferencia');
   const [montoSena, setMontoSena] = useState(0);
   const [senaManual, setSenaManual] = useState(false);
@@ -484,7 +490,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     }
 
     setSelectedClienteId(pedido.cliente_id ?? '');
-    setFechaPagoSena(pedido.fecha_pago_sena ?? new Date().toISOString().slice(0, 10));
+    setFechaPagoSena(pedido.fecha_pago_sena ?? getLocalISODate());
     setMedioPagoSena(pedido.medio_pago_sena ?? 'Transferencia');
     const senaExistente = Number.isFinite(Number(pedido.sena))
       ? Math.max(Math.round(Number(pedido.sena)), 0)
@@ -651,7 +657,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   useEffect(() => {
     if (paymentOnly) {
       setSaldoRestantePagado(true);
-      setFechaPagoSaldo(new Date().toISOString().slice(0, 10));
+      setFechaPagoSaldo(getLocalISODate());
     }
   }, [paymentOnly]);
 
@@ -664,7 +670,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     }
     if (saldoCubiertoPorSena && totalRedondeado > 0) {
       setSaldoRestantePagado(true);
-      setFechaPagoSaldo(fechaPagoSena || new Date().toISOString().slice(0, 10));
+      setFechaPagoSaldo(fechaPagoSena || getLocalISODate());
       setMedioPagoSaldo(medioPagoSena);
       return;
     }
@@ -1028,9 +1034,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       // En modo solo pago forzar marcado de saldo y completar valores faltantes
         const saldoRestantePagadoFinal = paymentOnly || saldoCubiertoPorSena ? true : saldoRestantePagado;
         const fechaPagoSaldoFinal = paymentOnly
-          ? fechaPagoSaldo || new Date().toISOString().slice(0, 10)
+          ? fechaPagoSaldo || getLocalISODate()
           : saldoCubiertoPorSena
-          ? fechaPagoSena || new Date().toISOString().slice(0, 10)
+          ? fechaPagoSena || getLocalISODate()
           : fechaPagoSaldo;
         const medioPagoSaldoFinal = paymentOnly
           ? medioPagoSaldo || medioPagoSena || 'Transferencia'
