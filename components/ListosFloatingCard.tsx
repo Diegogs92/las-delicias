@@ -77,7 +77,7 @@ export default function ListosFloatingCard() {
   }, [refreshListos]);
 
   const listosSenados = useMemo(
-    () => listos.filter((pedido) => pedido.estado_pago === 'Se?ado'),
+    () => listos.filter((pedido) => pedido.estado_pago === 'Señado'),
     [listos]
   );
   const listosPagados = useMemo(
@@ -125,7 +125,7 @@ export default function ListosFloatingCard() {
                 isSenado ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'
               }`}
             >
-              Listos - {isSenado ? 'Se?ados' : 'Pagados'}
+              Listos - {isSenado ? 'Señados' : 'Pagados'}
             </p>
             <button
               type="button"
@@ -213,7 +213,7 @@ export default function ListosFloatingCard() {
               <span className="text-2xl font-black leading-none text-white">
                 {listosSenados.length === 0 ? 'Sin' : listosSenados.length}
               </span>
-              <span className="text-[8px] font-bold uppercase leading-none tracking-wider text-white/90">Se?a</span>
+              <span className="text-[8px] font-bold uppercase leading-none tracking-wider text-white/90">Seña</span>
             </div>
           </button>
           <button
