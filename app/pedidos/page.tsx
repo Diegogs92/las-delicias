@@ -250,6 +250,7 @@ export default function PedidosPage() {
   const [imprimiendoComandas, setImprimiendoComandas] = useState(false);
   const [editingPedido, setEditingPedido] = useState<Pedido | null>(null);
   const [pedidoEntregadoEnProgreso, setPedidoEntregadoEnProgreso] = useState<string | null>(null);
+  const [pedidoReversionEnProgreso, setPedidoReversionEnProgreso] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletingPedidoId, setDeletingPedidoId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -259,7 +260,7 @@ export default function PedidosPage() {
   const [pedidoParaPagar, setPedidoParaPagar] = useState<Pedido | null>(null);
   const [ordenamiento, setOrdenamiento] = useState<'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido' | 'sena'>('reciente');
   const { showToast, ToastContainer } = useToast();
-  const { isAdmin, employeeId, userName } = useAuth();
+  const { isAdmin, isDeveloper, employeeId, userName } = useAuth();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const setDateRange = useCallback((desde: string, hasta: string) => {
@@ -734,6 +735,48 @@ const handleMarcarEntregado = useCallback(
       }
     },
     [fetchPedidos, showToast, employeeId, userName]
+  );
+
+  const handleRevertirEntrega = useCallback(
+    async (pedido: Pedido) => {
+      if (!isAdmin && !isDeveloper) {
+        showToast('Solo administradores o desarrolladores pueden revertir entregas.', 'error');
+        return;
+      }
+
+      const estadoActual = normalizeEstado(pedido.estado_pedido);
+      if (estadoActual !== 'entregado') {
+        showToast('Este pedido no esta marcado como entregado.', 'info');
+        return;
+      }
+
+      const codigoPedido = getCodigoDisplay(pedido, 'Sin codigo');
+      const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
+      if (!confirm(`Revertir la entrega del pedido ${codigoPedido} (${nombreCliente})?`)) return;
+
+      try {
+        setPedidoReversionEnProgreso(pedido.id);
+        const { error } = await (supabase as any)
+          .from('pedidos')
+          .update({
+            estado_pedido: 'Listo para entregar',
+            empleado_entrega_pedido_id: null,
+            en_espera: false,
+          })
+          .eq('id', pedido.id);
+
+        if (error) throw error;
+
+        showToast(`Entrega revertida para el pedido ${codigoPedido}.`, 'success');
+        await fetchPedidos();
+      } catch (err) {
+        console.error('Error revirtiendo entrega:', err);
+        showToast('No pudimos revertir la entrega.', 'error');
+      } finally {
+        setPedidoReversionEnProgreso(null);
+      }
+    },
+    [fetchPedidos, isAdmin, isDeveloper, showToast]
   );
 
   const handleToggleEspera = useCallback(
@@ -1231,7 +1274,9 @@ const handleMarcarEntregado = useCallback(
                   const estaSeleccionable = estaPendienteCocina;
                   // Solo puede estar en espera si está pagado totalmente y NO está entregado ni cancelado
                   const puedeEstarEnEspera = estaPagadoTotalmente && !estaEntregado && !estaCancelado;
-                                    const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
+                  const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
+                  const reversionEnProgreso = pedidoReversionEnProgreso === pedido.id;
+                  const puedeRevertirEntrega = (isAdmin || isDeveloper) && estaEntregado;
                   const dynamicAction = (() => {
                     if (estaListo) {
                       const enProgreso = entregadoEnProgreso;
@@ -1528,6 +1573,19 @@ const handleMarcarEntregado = useCallback(
                             >
                               <dynamicAction.icon className="h-4 w-4" />
                               {dynamicAction.label}
+                            </button>
+                          )}
+                          {puedeRevertirEntrega && (
+                            <button
+                              type="button"
+                              onClick={() => handleRevertirEntrega(pedido)}
+                              disabled={reversionEnProgreso}
+                              className={`inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700 ${
+                                reversionEnProgreso ? 'cursor-not-allowed opacity-60' : ''
+                              }`}
+                            >
+                              <ArrowUpDown className="h-4 w-4" />
+                              {reversionEnProgreso ? 'Revirtiendo...' : 'Revertir entrega'}
                             </button>
                           )}
                           {!estaPendienteCocina && (
