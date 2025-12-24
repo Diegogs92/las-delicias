@@ -10,7 +10,7 @@ import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 const fetchListos = async () => {
   const { data, error } = await supabase
     .from('pedidos')
-    .select('id, codigo, cliente:clientes(apellido_nombre), hora_retiro, fecha_retiro, sandwiches(*), created_at')
+    .select('id, codigo, estado_pago, cliente:clientes(apellido_nombre), hora_retiro, fecha_retiro, sandwiches(*), created_at')
     .eq('estado_pedido', 'Listo para entregar')
     .order('created_at', { ascending: false });
 
@@ -25,7 +25,7 @@ const fetchListos = async () => {
 export default function ListosFloatingCard() {
   const pathname = usePathname();
   const [listos, setListos] = useState<Pedido[]>([]);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState<'senado' | 'pagado' | null>(null);
   const mountedRef = useRef(false);
 
   const refreshListos = useCallback(async () => {
@@ -76,19 +76,26 @@ export default function ListosFloatingCard() {
     };
   }, [refreshListos]);
 
-  const totalSandwiches = useMemo(
-    () =>
-      listos.reduce(
-        (total, pedido) =>
-          total + (pedido.sandwiches ?? []).reduce((sum, item) => sum + (Number(item.cantidad) || 0), 0),
-        0
-      ),
+  const listosSenados = useMemo(
+    () => listos.filter((pedido) => pedido.estado_pago === 'Se?ado'),
+    [listos]
+  );
+  const listosPagados = useMemo(
+    () => listos.filter((pedido) => pedido.estado_pago === 'Pagado totalmente'),
     [listos]
   );
 
-  // No mostrar en las páginas de cocina
+  const totalSandwiches = useCallback((pedidos: Pedido[]) => {
+    return pedidos.reduce(
+      (total, pedido) =>
+        total + (pedido.sandwiches ?? []).reduce((sum, item) => sum + (Number(item.cantidad) || 0), 0),
+      0
+    );
+  }, []);
+
+  // No mostrar en las paginas de cocina
   const shouldHide = pathname === '/cocina' || pathname === '/pedidos-en-espera';
-  
+
   if (shouldHide) {
     return null;
   }
@@ -97,46 +104,98 @@ export default function ListosFloatingCard() {
     return null;
   }
 
+  const currentList =
+    expanded === 'senado' ? listosSenados : expanded === 'pagado' ? listosPagados : [];
+  const currentTotal = totalSandwiches(currentList);
+  const isSenado = expanded === 'senado';
+
   return (
     <div className="pointer-events-none fixed left-6 top-1/2 z-40 -translate-y-1/2">
       {expanded ? (
         <div
-          className="pointer-events-auto w-72 rounded-3xl border border-emerald-200 bg-emerald-50/95 px-4 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 dark:border-emerald-900/40 dark:bg-emerald-900/30"
+          className={`pointer-events-auto w-72 rounded-3xl border px-4 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 ${
+            isSenado
+              ? 'border-amber-200 bg-amber-50/95 dark:border-amber-900/40 dark:bg-amber-900/30'
+              : 'border-emerald-200 bg-emerald-50/95 dark:border-emerald-900/40 dark:bg-emerald-900/30'
+          }`}
         >
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.35em] text-emerald-700 dark:text-emerald-300">
-              Listos para entregar
+            <p
+              className={`text-[10px] font-semibold uppercase tracking-[0.35em] ${
+                isSenado ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'
+              }`}
+            >
+              Listos - {isSenado ? 'Se?ados' : 'Pagados'}
             </p>
             <button
               type="button"
-              onClick={() => setExpanded(false)}
-              className="rounded-full bg-emerald-600/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.3em] text-emerald-700 transition hover:bg-emerald-600/20 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30"
+              onClick={() => setExpanded(null)}
+              className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.3em] transition ${
+                isSenado
+                  ? 'bg-amber-600/10 text-amber-700 hover:bg-amber-600/20 dark:bg-amber-500/20 dark:text-amber-300 dark:hover:bg-amber-500/30'
+                  : 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30'
+              }`}
             >
-              ✕
+              ?o
             </button>
           </div>
           <div className="mt-2 flex items-start gap-3">
-            <p className="text-3xl font-black text-emerald-700 dark:text-emerald-300">{listos.length}</p>
-            <div className="flex flex-col justify-start text-xs text-emerald-700/80 dark:text-emerald-300/80">
-              <span className="font-bold uppercase">{listos.length === 1 ? 'PEDIDO' : 'PEDIDOS'}</span>
-              <span className="font-semibold">{totalSandwiches.toLocaleString('es-AR')} unidades</span>
+            <p
+              className={`text-3xl font-black ${
+                isSenado ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'
+              }`}
+            >
+              {currentList.length}
+            </p>
+            <div
+              className={`flex flex-col justify-start text-xs ${
+                isSenado ? 'text-amber-700/80 dark:text-amber-300/80' : 'text-emerald-700/80 dark:text-emerald-300/80'
+              }`}
+            >
+              <span className="font-bold uppercase">
+                {currentList.length === 1 ? 'PEDIDO' : 'PEDIDOS'}
+              </span>
+              <span className="font-semibold">{currentTotal.toLocaleString('es-AR')} unidades</span>
             </div>
           </div>
           <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
-            {listos.map((pedido) => {
+            {currentList.map((pedido) => {
               const cantidadTotal = (pedido.sandwiches ?? []).reduce(
                 (sum, item) => sum + (Number(item.cantidad) || 0),
                 0
               );
 
               return (
-                <div key={pedido.id} className="flex flex-col gap-1 rounded-xl border border-emerald-200 bg-white/60 px-3 py-2 dark:border-emerald-800/40 dark:bg-emerald-900/20">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-emerald-600 dark:text-emerald-400">
+                <div
+                  key={pedido.id}
+                  className={`flex flex-col gap-1 rounded-xl border bg-white/60 px-3 py-2 ${
+                    isSenado
+                      ? 'border-amber-200 dark:border-amber-800/40 dark:bg-amber-900/20'
+                      : 'border-emerald-200 dark:border-emerald-800/40 dark:bg-emerald-900/20'
+                  }`}
+                >
+                  <p
+                    className={`text-[10px] font-semibold uppercase tracking-[0.3em] ${
+                      isSenado ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
+                    }`}
+                  >
                     Pedido {formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4))}
                   </p>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-emerald-900 dark:text-emerald-200">{pedido.cliente?.apellido_nombre ?? 'Cliente'}</span>
-                    <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{cantidadTotal} unid.</span>
+                    <span
+                      className={`text-sm font-bold ${
+                        isSenado ? 'text-amber-900 dark:text-amber-200' : 'text-emerald-900 dark:text-emerald-200'
+                      }`}
+                    >
+                      {pedido.cliente?.apellido_nombre ?? 'Cliente'}
+                    </span>
+                    <span
+                      className={`text-xs font-semibold ${
+                        isSenado ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'
+                      }`}
+                    >
+                      {cantidadTotal} unid.
+                    </span>
                   </div>
                 </div>
               );
@@ -144,16 +203,32 @@ export default function ListosFloatingCard() {
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          className="pointer-events-auto group flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-300 bg-emerald-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-emerald-600 dark:bg-emerald-600"
-        >
-          <div className="flex flex-col items-center justify-center">
-            <span className="text-2xl font-black leading-none text-white">{listos.length}</span>
-            <span className="text-[8px] font-bold uppercase leading-none tracking-wider text-white/90">Listos</span>
-          </div>
-        </button>
+        <div className="pointer-events-auto flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => setExpanded('senado')}
+            className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-amber-600 dark:bg-amber-600"
+          >
+            <div className="flex flex-col items-center justify-center">
+              <span className="text-2xl font-black leading-none text-white">
+                {listosSenados.length === 0 ? 'Sin' : listosSenados.length}
+              </span>
+              <span className="text-[8px] font-bold uppercase leading-none tracking-wider text-white/90">Se?a</span>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpanded('pagado')}
+            className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-300 bg-emerald-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-emerald-600 dark:bg-emerald-600"
+          >
+            <div className="flex flex-col items-center justify-center">
+              <span className="text-2xl font-black leading-none text-white">
+                {listosPagados.length === 0 ? 'Sin' : listosPagados.length}
+              </span>
+              <span className="text-[8px] font-bold uppercase leading-none tracking-wider text-white/90">Pagado</span>
+            </div>
+          </button>
+        </div>
       )}
     </div>
   );
