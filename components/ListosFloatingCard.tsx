@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
@@ -130,13 +131,14 @@ export default function ListosFloatingCard() {
             <button
               type="button"
               onClick={() => setExpanded(null)}
+              aria-label="Cerrar"
               className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.3em] transition ${
                 isSenado
                   ? 'bg-amber-600/10 text-amber-700 hover:bg-amber-600/20 dark:bg-amber-500/20 dark:text-amber-300 dark:hover:bg-amber-500/30'
                   : 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30'
               }`}
             >
-              ?o
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
           <div className="mt-2 flex items-start gap-3">
@@ -213,7 +215,7 @@ export default function ListosFloatingCard() {
               <span className="text-2xl font-black leading-none text-white">
                 {listosSenados.length === 0 ? 'Sin' : listosSenados.length}
               </span>
-              <span className="text-[8px] font-bold uppercase leading-none tracking-wider text-white/90">Seña</span>
+              <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y señados</span>
             </div>
           </button>
           <button
@@ -225,7 +227,7 @@ export default function ListosFloatingCard() {
               <span className="text-2xl font-black leading-none text-white">
                 {listosPagados.length === 0 ? 'Sin' : listosPagados.length}
               </span>
-              <span className="text-[8px] font-bold uppercase leading-none tracking-wider text-white/90">Pagado</span>
+              <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y pagados</span>
             </div>
           </button>
         </div>
