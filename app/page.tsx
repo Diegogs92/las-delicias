@@ -82,6 +82,7 @@ export default function Home() {
     inicioDia.setHours(0, 0, 0, 0);
     const finDia = new Date(inicioDia);
     finDia.setDate(finDia.getDate() + 1);
+    const hoyStr = inicioDia.toISOString().split('T')[0];
 
     setLoadingDia(true);
     setLoadingHistorico(true);
@@ -91,8 +92,7 @@ export default function Home() {
         supabase
           .from('pedidos')
           .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, sandwiches(cantidad)')
-          .gte('created_at', inicioDia.toISOString())
-          .lt('created_at', finDia.toISOString()),
+          .eq('fecha_retiro', hoyStr),
         supabase
           .from('pedidos')
           .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, fecha_retiro, sandwiches(cantidad)'),
