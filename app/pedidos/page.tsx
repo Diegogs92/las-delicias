@@ -258,6 +258,8 @@ export default function PedidosPage() {
   const [paymentOnlyMode, setPaymentOnlyMode] = useState(false);
   const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
   const [pedidoParaPagar, setPedidoParaPagar] = useState<Pedido | null>(null);
+  const [showRevertConfirm, setShowRevertConfirm] = useState(false);
+  const [pedidoParaRevertir, setPedidoParaRevertir] = useState<Pedido | null>(null);
   const [ordenamiento, setOrdenamiento] = useState<'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido' | 'sena'>('reciente');
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, isDeveloper, employeeId, userName } = useAuth();
@@ -750,34 +752,40 @@ const handleMarcarEntregado = useCallback(
         return;
       }
 
-      const codigoPedido = getCodigoDisplay(pedido, 'Sin codigo');
-      const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
-      if (!confirm(`Revertir la entrega del pedido ${codigoPedido} (${nombreCliente})?`)) return;
-
-      try {
-        setPedidoReversionEnProgreso(pedido.id);
-        const { error } = await (supabase as any)
-          .from('pedidos')
-          .update({
-            estado_pedido: 'Listo para entregar',
-            empleado_entrega_pedido_id: null,
-            en_espera: false,
-          })
-          .eq('id', pedido.id);
-
-        if (error) throw error;
-
-        showToast(`Entrega revertida para el pedido ${codigoPedido}.`, 'success');
-        await fetchPedidos();
-      } catch (err) {
-        console.error('Error revirtiendo entrega:', err);
-        showToast('No pudimos revertir la entrega.', 'error');
-      } finally {
-        setPedidoReversionEnProgreso(null);
-      }
+      setPedidoParaRevertir(pedido);
+      setShowRevertConfirm(true);
     },
-    [fetchPedidos, isAdmin, isDeveloper, showToast]
+    [isAdmin, isDeveloper, showToast]
   );
+
+  const confirmRevertirEntrega = useCallback(async () => {
+    if (!pedidoParaRevertir) return;
+
+    try {
+      setPedidoReversionEnProgreso(pedidoParaRevertir.id);
+      const { error } = await (supabase as any)
+        .from('pedidos')
+        .update({
+          estado_pedido: 'Listo para entregar',
+          empleado_entrega_pedido_id: null,
+          en_espera: false,
+        })
+        .eq('id', pedidoParaRevertir.id);
+
+      if (error) throw error;
+
+      const codigoPedido = getCodigoDisplay(pedidoParaRevertir, 'Sin codigo');
+      showToast(`Entrega revertida para el pedido ${codigoPedido}.`, 'success');
+      await fetchPedidos();
+    } catch (err) {
+      console.error('Error revirtiendo entrega:', err);
+      showToast('No pudimos revertir la entrega.', 'error');
+    } finally {
+      setPedidoReversionEnProgreso(null);
+      setShowRevertConfirm(false);
+      setPedidoParaRevertir(null);
+    }
+  }, [fetchPedidos, pedidoParaRevertir, showToast]);
 
   const handleToggleEspera = useCallback(
     async (pedido: Pedido) => {
@@ -1720,6 +1728,44 @@ const handleMarcarEntregado = useCallback(
                   className="rounded-lg bg-red-500 px-4 py-2 text-white transition-colors hover:bg-red-600"
                 >
                   Eliminar
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {showRevertConfirm && pedidoParaRevertir && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
+            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
+              <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">
+                Revertir entrega
+              </h3>
+              <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                Estas por revertir la entrega del pedido{' '}
+                <span className="font-semibold">
+                  {getCodigoDisplay(pedidoParaRevertir, 'Sin codigo')}
+                </span>
+                . El estado volvera a "Listo para entregar".
+              </p>
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowRevertConfirm(false);
+                    setPedidoParaRevertir(null);
+                  }}
+                  className="btn-secondary"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmRevertirEntrega}
+                  className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-colors hover:bg-amber-700"
+                >
+                  Revertir
                 </button>
               </div>
             </div>
