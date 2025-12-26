@@ -505,6 +505,36 @@ export function ClientesTab({
     }
   };
 
+  const handleRevertirEntrega = async () => {
+    if (!entregaSeleccionada || !entregaPedidoId) return;
+
+    if (!confirm(`Revertir entrega de "${entregaSeleccionada.clienteNombre}"?`)) return;
+
+    try {
+      const { error: updateError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .update({ entregado: false, cadete_id: null })
+        .eq('id', entregaPedidoId);
+
+      if (updateError) throw updateError;
+
+      const { error: deleteError } = await (supabase as any)
+        .from('reventa_pagos_ajustes')
+        .delete()
+        .eq('cliente_id', entregaSeleccionada.clienteId)
+        .eq('pedido_fecha', entregaFecha);
+
+      if (deleteError) throw deleteError;
+
+      showToast('Entrega revertida.', 'success');
+      setEntregaPedidoEntregado(false);
+      await cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha);
+    } catch (err) {
+      console.error('Error revirtiendo entrega:', err);
+      showToast('No se pudo revertir la entrega', 'error');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Sección de gestión de clientes */}
@@ -703,6 +733,7 @@ export function ClientesTab({
           onAddItem={addEntregaItem}
           onRemoveItem={removeEntregaItem}
           onUpdateItem={updateEntregaItem}
+          onRevertirEntrega={handleRevertirEntrega}
           onConfirmar={handleConfirmarEntrega}
         />
       )}

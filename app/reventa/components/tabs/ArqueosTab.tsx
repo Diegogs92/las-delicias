@@ -23,6 +23,7 @@ interface Arqueo {
 
 export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
+  const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
   const [counts, setCounts] = useState<ArqueoCounts>({
     100: 0,
     200: 0,
@@ -36,11 +37,41 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const [arqueoGuardado, setArqueoGuardado] = useState<Arqueo | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [totalRendiciones, setTotalRendiciones] = useState(0);
 
   // Cargar arqueo del día
   const cargarArqueo = useCallback(async () => {
+    if (!isValidDateString(fecha)) {
+      setArqueoGuardado(null);
+      setCounts({
+        100: 0,
+        200: 0,
+        500: 0,
+        1000: 0,
+        2000: 0,
+        5000: 0,
+        10000: 0,
+        20000: 0,
+      });
+      setTotalRendiciones(0);
+      return;
+    }
+
     setLoading(true);
     try {
+      const { data: rendicionesData, error: rendicionesError } = await (supabase as any)
+        .from('reventa_rendiciones_cadetes')
+        .select('monto_rendido')
+        .eq('fecha', fecha);
+
+      if (rendicionesError) throw rendicionesError;
+
+      const totalRendido = (rendicionesData ?? []).reduce(
+        (acc: number, row: any) => acc + Number(row.monto_rendido ?? 0),
+        0
+      );
+      setTotalRendiciones(totalRendido);
+
       const { data, error } = await (supabase as any)
         .from('reventa_arqueos')
         .select('*')
@@ -71,7 +102,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
     } finally {
       setLoading(false);
     }
-  }, [fecha, showToast]);
+  }, [fecha, showToast, isValidDateString]);
 
   useEffect(() => {
     void cargarArqueo();
@@ -203,6 +234,16 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                   </span>
                   <span className="text-2xl font-bold text-primary dark:text-primary-light">
                     {formatCurrency(total)}
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center justify-between text-sm text-primary-dark/70 dark:text-dark-text/70">
+                  <span>Rendiciones del dia</span>
+                  <span>{formatCurrency(totalRendiciones)}</span>
+                </div>
+                <div className="mt-1 flex items-center justify-between text-sm">
+                  <span className="text-primary-dark/70 dark:text-dark-text/70">Diferencia vs rendicion</span>
+                  <span className={`font-semibold ${total - totalRendiciones >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                    {formatCurrency(total - totalRendiciones)}
                   </span>
                 </div>
               </div>

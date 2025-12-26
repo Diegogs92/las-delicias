@@ -24,6 +24,7 @@ interface EntregaQuickModalProps {
   onAddItem: () => void;
   onRemoveItem: (index: number) => void;
   onUpdateItem: (index: number, field: 'producto_id' | 'cantidad', value: string) => void;
+  onRevertirEntrega?: () => void;
   onConfirmar: (params: {
     montoPagado: number;
     cadeteId: string;
@@ -50,6 +51,7 @@ export function EntregaQuickModal({
   onAddItem,
   onRemoveItem,
   onUpdateItem,
+  onRevertirEntrega,
   onConfirmar,
 }: EntregaQuickModalProps) {
   const [montoPagado, setMontoPagado] = useState('');
@@ -149,9 +151,14 @@ export function EntregaQuickModal({
               No hay pedido para esa fecha.
             </p>
           ) : pedidoEntregado ? (
-            <p className="text-sm text-amber-700 dark:text-amber-300">
-              El pedido ya fue entregado. Revertí la entrega para volver a cargarlo.
-            </p>
+            <div className="space-y-2 text-sm text-amber-700 dark:text-amber-300">
+              <p>El pedido ya fue entregado. Reverti la entrega para volver a cargarlo.</p>
+              {onRevertirEntrega && (
+                <button type="button" className="btn-secondary text-xs" onClick={onRevertirEntrega}>
+                  Revertir entrega
+                </button>
+              )}
+            </div>
           ) : (
             <div className="space-y-2">
               <div className="flex justify-end">
@@ -238,7 +245,7 @@ export function EntregaQuickModal({
           {/* Desglose de montos */}
           <div className="space-y-2 rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
             <div className="flex items-center justify-between">
-              <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del día:</span>
+              <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del diaía:</span>
               <span className="font-semibold text-primary-dark dark:text-dark-text">
                 {formatCurrency(totalPedido)}
               </span>
@@ -312,7 +319,7 @@ export function EntregaQuickModal({
                     ✅ EXCEDENTE: {formatCurrency(pagoPreview.diferencia)}
                   </div>
                   <div className="mt-1 text-xs">
-                    Se acreditará como saldo a favor para la próxima entrega
+                    Se acreditaraá como saldo a favor para la próxima entrega
                   </div>
                 </>
               )}
@@ -322,7 +329,7 @@ export function EntregaQuickModal({
                     ⚠️ FALTA: {formatCurrency(Math.abs(pagoPreview.diferencia))}
                   </div>
                   <div className="mt-1 text-xs">
-                    Se registrará como deuda para la próxima entrega
+                    Se registraraá como deuda para la próxima entrega
                   </div>
                 </>
               )}

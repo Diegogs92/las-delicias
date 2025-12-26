@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { formatDate } from '../../lib/dates';
 import { formatCurrency } from '@/lib/format';
 import { CadeteCard } from '../cadetes/CadeteCard';
+import { CadeteDetalleModal } from '../cadetes/CadeteDetalleModal';
 import { RendicionModal } from '../cadetes/RendicionModal';
 import { useRendicionesCadetes } from '../../hooks/useRendicionesCadetes';
 import type { ReventaCadete } from '@/types/database';
@@ -23,6 +24,7 @@ interface CadetesTabProps {
 
 interface OperacionesCadete {
   entregas: Array<{ clienteNombre: string; monto: number }>;
+  egresosDetalle: Array<{ concepto: string; monto: number }>;
   egresos: {
     insumosCasaCentral: number;
     insumosReventa: number;
@@ -34,7 +36,7 @@ interface OperacionesCadete {
 export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
   const { cadetes, loading, crearCadete, actualizarCadete, eliminarCadete } = cadetesHook;
 
-  const { refetch, getRendicion, yaRendio, registrarRendicion } = useRendicionesCadetes();
+  const { refetch, getRendicion, yaRendio, registrarRendicion, eliminarRendicion } = useRendicionesCadetes();
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
   // Estado
@@ -44,6 +46,10 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const [operaciones, setOperaciones] = useState<Record<string, OperacionesCadete>>({});
   const [loadingOps, setLoadingOps] = useState(false);
+  const [detalleCadete, setDetalleCadete] = useState<{
+    cadeteId: string;
+    cadeteNombre: string;
+  } | null>(null);
 
   // Modal de rendición
   const [rendicionModalOpen, setRendicionModalOpen] = useState(false);
@@ -101,6 +107,10 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
           });
 
         const egresosCadete = (egresos ?? []).filter((e: any) => e.cadete_id === cadete.id);
+        const egresosDetalle = egresosCadete.map((e: any) => ({
+          concepto: e.concepto,
+          monto: Number(e.monto),
+        }));
         const egresosAgrupados = {
           insumosCasaCentral: egresosCadete
             .filter((e: any) => e.concepto === 'Insumos Casa Central')
@@ -121,6 +131,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
 
         ops[cadete.id] = {
           entregas: entregasCadete,
+          egresosDetalle,
           egresos: egresosAgrupados,
           totalRendir: totalEntregas - totalEgresos,
         };
@@ -338,6 +349,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
             {cadetes.map((cadete) => {
               const ops = operaciones[cadete.id] ?? {
                 entregas: [],
+                egresosDetalle: [],
                 egresos: { insumosCasaCentral: 0, insumosReventa: 0, otrosEgresos: 0 },
                 totalRendir: 0,
               };
@@ -354,16 +366,38 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                   yaRendio={cadeteYaRendio}
                   rendidoAt={rendicion?.rendido_at}
                   onMarcarRendido={() => handleMarcarRendido(cadete.id, cadete.nombre, ops.totalRendir)}
-                  onVerDetalle={() => {
-                    // TODO: Implementar modal de detalle
-                    showToast('Detalle de cadete - Por implementar', 'info');
-                  }}
+                  onVerDetalle={() => setDetalleCadete({ cadeteId: cadete.id, cadeteNombre: cadete.nombre })}
                 />
               );
             })}
           </div>
         )}
       </div>
+
+      {detalleCadete && (
+        <CadeteDetalleModal
+          isOpen={Boolean(detalleCadete)}
+          onClose={() => setDetalleCadete(null)}
+          cadeteNombre={detalleCadete.cadeteNombre}
+          fecha={fecha}
+          entregas={operaciones[detalleCadete.cadeteId]?.entregas ?? []}
+          egresos={operaciones[detalleCadete.cadeteId]?.egresosDetalle ?? []}
+          totalARendir={operaciones[detalleCadete.cadeteId]?.totalRendir ?? 0}
+          rendicionId={getRendicion(detalleCadete.cadeteId, fecha)?.id}
+          onRevertirRendicion={async (id) => {
+            const ok = confirm('Revertir rendicion del cadete?');
+            if (!ok) return;
+            const result = await eliminarRendicion(id);
+            if (result.success) {
+              showToast('Rendicion revertida', 'success');
+              await cargarOperaciones();
+              setDetalleCadete(null);
+            } else {
+              showToast(result.error ?? 'Error al revertir rendicion', 'error');
+            }
+          }}
+        />
+      )}
 
       {/* Modal de rendición */}
       {cadeteRendicion && (
