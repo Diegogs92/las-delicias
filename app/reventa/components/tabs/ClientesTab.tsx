@@ -42,7 +42,7 @@ interface PedidoDia {
   entregado: boolean;
   items: Array<{
     cantidad: number;
-    reventa_productos: { precio: number };
+    reventa_productos: { nombre: string; precio: number };
   }>;
 }
 
@@ -83,6 +83,7 @@ export function ClientesTab({
   } | null>(null);
   const [entregaFecha, setEntregaFecha] = useState(() => formatDate(new Date()));
   const [entregaPedidoId, setEntregaPedidoId] = useState<string | null>(null);
+  const [entregaPedidoEntregado, setEntregaPedidoEntregado] = useState(false);
   const [entregaItems, setEntregaItems] = useState<Array<{ producto_id: string; cantidad: number | ''; precio: number }>>([]);
   const [entregaLoadingPedido, setEntregaLoadingPedido] = useState(false);
   const [entregaPedidoEncontrado, setEntregaPedidoEncontrado] = useState(false);
@@ -113,7 +114,7 @@ export function ClientesTab({
     try {
       const { data, error } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .select('id, cliente_id, fecha_entrega, entregado, items:reventa_pedido_items(cantidad, reventa_productos(precio))')
+        .select('id, cliente_id, fecha_entrega, entregado, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
         .eq('fecha_entrega', fechaEntregas);
 
       if (error) throw error;
@@ -186,6 +187,7 @@ export function ClientesTab({
       if (!isValidDateString(fecha)) {
         setEntregaPedidoId(null);
         setEntregaPedidoEncontrado(false);
+        setEntregaPedidoEntregado(false);
         setEntregaItems([]);
         setEntregaLoadingPedido(false);
         return;
@@ -195,7 +197,7 @@ export function ClientesTab({
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('id, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
+          .select('id, entregado, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
           .eq('cliente_id', clienteId)
           .eq('fecha_entrega', fecha)
           .maybeSingle();
@@ -205,6 +207,7 @@ export function ClientesTab({
         if (!data?.id) {
           setEntregaPedidoId(null);
           setEntregaPedidoEncontrado(false);
+          setEntregaPedidoEntregado(false);
           setEntregaItems([]);
           return;
         }
@@ -217,12 +220,14 @@ export function ClientesTab({
 
         setEntregaPedidoId(data.id);
         setEntregaPedidoEncontrado(true);
+        setEntregaPedidoEntregado(Boolean(data.entregado));
         setEntregaItems(items);
       } catch (err) {
         console.error('Error cargando pedido para entrega:', err);
         showToast('No se pudo cargar el pedido.', 'error');
         setEntregaPedidoId(null);
         setEntregaPedidoEncontrado(false);
+        setEntregaPedidoEntregado(false);
         setEntregaItems([]);
       } finally {
         setEntregaLoadingPedido(false);
@@ -508,6 +513,10 @@ export function ClientesTab({
     items: Array<{ producto_id: string; cantidad: number }>;
   }) => {
     if (!entregaSeleccionada || !entregaPedidoId) return;
+    if (entregaPedidoEntregado) {
+      showToast('El pedido ya fue entregado. Revertí la entrega para cargarlo de nuevo.', 'info');
+      return;
+    }
 
     try {
       const { error: deleteItemsError } = await (supabase as any)
@@ -763,10 +772,6 @@ export function ClientesTab({
             pedidos={pedidosConTotal}
             clientes={clientes}
             saldosMap={saldosMap}
-            onVerEditar={(pedidoId, clienteId) => {
-              // TODO: Implementar modal de edición de pedido
-              showToast('Edición de pedido - Por implementar', 'info');
-            }}
             onEntregar={handleAbrirEntrega}
             onDesbloquearCliente={handleDesbloquearCliente}
           />
@@ -782,6 +787,7 @@ export function ClientesTab({
             setEntregaSeleccionada(null);
             setEntregaPedidoId(null);
             setEntregaPedidoEncontrado(false);
+            setEntregaPedidoEntregado(false);
             setEntregaItems([]);
           }}
           clienteNombre={entregaSeleccionada.clienteNombre}
@@ -794,6 +800,7 @@ export function ClientesTab({
           productos={productosOrdenados}
           loadingPedido={entregaLoadingPedido}
           pedidoEncontrado={entregaPedidoEncontrado}
+          pedidoEntregado={entregaPedidoEntregado}
           onAddItem={addEntregaItem}
           onRemoveItem={removeEntregaItem}
           onUpdateItem={updateEntregaItem}

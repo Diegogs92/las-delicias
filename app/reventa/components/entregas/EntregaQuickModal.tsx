@@ -20,6 +20,7 @@ interface EntregaQuickModalProps {
   productos: Array<{ id: string; nombre: string; precio: number }>;
   loadingPedido: boolean;
   pedidoEncontrado: boolean;
+  pedidoEntregado: boolean;
   onAddItem: () => void;
   onRemoveItem: (index: number) => void;
   onUpdateItem: (index: number, field: 'producto_id' | 'cantidad', value: string) => void;
@@ -45,6 +46,7 @@ export function EntregaQuickModal({
   productos,
   loadingPedido,
   pedidoEncontrado,
+  pedidoEntregado,
   onAddItem,
   onRemoveItem,
   onUpdateItem,
@@ -79,7 +81,7 @@ export function EntregaQuickModal({
       return;
     }
 
-    if (!pedidoEncontrado) {
+    if (!pedidoEncontrado || pedidoEntregado) {
       return;
     }
 
@@ -146,10 +148,14 @@ export function EntregaQuickModal({
             <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
               No hay pedido para esa fecha.
             </p>
+          ) : pedidoEntregado ? (
+            <p className="text-sm text-amber-700 dark:text-amber-300">
+              El pedido ya fue entregado. Revertí la entrega para volver a cargarlo.
+            </p>
           ) : (
             <div className="space-y-2">
               <div className="flex justify-end">
-                <button type="button" className="btn-secondary text-xs" onClick={onAddItem}>
+                <button type="button" className="btn-secondary text-xs" onClick={onAddItem} disabled={pedidoEntregado}>
                   Agregar producto
                 </button>
               </div>
@@ -183,6 +189,7 @@ export function EntregaQuickModal({
                                 className="input-field"
                                 value={item.producto_id}
                                 onChange={(e) => onUpdateItem(index, 'producto_id', e.target.value)}
+                                disabled={pedidoEntregado}
                               >
                                 <option value="">Selecciona producto</option>
                                 {productos.map((prod) => (
@@ -200,6 +207,7 @@ export function EntregaQuickModal({
                                 className="input-field"
                                 value={item.cantidad}
                                 onChange={(e) => onUpdateItem(index, 'cantidad', e.target.value)}
+                                disabled={pedidoEntregado}
                               />
                             </td>
                             <td className="px-3 py-2 text-primary-dark dark:text-white">
@@ -209,7 +217,12 @@ export function EntregaQuickModal({
                               {formatCurrency(subtotal)}
                             </td>
                             <td className="px-3 py-2 text-right">
-                              <button type="button" className="btn-secondary text-xs" onClick={() => onRemoveItem(index)}>
+                              <button
+                                type="button"
+                                className="btn-secondary text-xs"
+                                onClick={() => onRemoveItem(index)}
+                                disabled={pedidoEntregado}
+                              >
                                 Quitar
                               </button>
                             </td>
@@ -358,7 +371,7 @@ export function EntregaQuickModal({
               type="button"
               className="btn-primary"
               onClick={() => void handleConfirmar()}
-              disabled={!pagoPreview || submitting || !pedidoEncontrado || loadingPedido}
+              disabled={!pagoPreview || submitting || !pedidoEncontrado || loadingPedido || pedidoEntregado}
             >
               {submitting ? 'Registrando...' : 'Confirmar entrega'}
             </button>
