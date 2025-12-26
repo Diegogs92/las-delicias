@@ -1,16 +1,18 @@
 'use client';
 
+import { AlertTriangle, ArrowUpCircle, Ban, CheckCircle2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 
 interface EntregaListItemProps {
   clienteNombre: string;
   totalPedido: number;
   saldoPrevio: number;
-  items: Array<{ nombre: string; cantidad: number }>;
+  items: Array<{ nombre: string; cantidad: number; precio: number }>;
   bloqueado: boolean;
   bloqueadoRazon?: string | null;
   entregado: boolean;
   onEntregar: () => void;
+  onRevertir?: () => void;
   onDesbloquear?: () => void;
 }
 
@@ -23,6 +25,7 @@ export function EntregaListItem({
   bloqueadoRazon,
   entregado,
   onEntregar,
+  onRevertir,
   onDesbloquear,
 }: EntregaListItemProps) {
   const totalEsperado = totalPedido - saldoPrevio;
@@ -42,29 +45,26 @@ export function EntregaListItem({
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
-          {/* Nombre y estado */}
           <div className="mb-2 flex items-center gap-2">
-            {bloqueado && <span className="text-lg">⛔</span>}
-            {entregado && <span className="text-lg">✅</span>}
+            {bloqueado && <Ban className="h-4 w-4 text-red-600 dark:text-red-400" />}
+            {entregado && <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />}
             {!entregado && !bloqueado && estadoSaldo === 'deuda' && (
-              <span className="text-lg">⚠️</span>
+              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
             )}
             {!entregado && !bloqueado && estadoSaldo === 'a_favor' && (
-              <span className="text-lg">💚</span>
+              <ArrowUpCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
             )}
             <h4 className="font-semibold text-primary-dark dark:text-dark-text">
               {clienteNombre}
             </h4>
           </div>
 
-          {/* Bloqueado */}
           {bloqueado && (
             <div className="mb-2 text-sm text-red-700 dark:text-red-400">
-              <strong>BLOQUEADO:</strong> {bloqueadoRazon || 'Sin razón especificada'}
+              <strong>BLOQUEADO:</strong> {bloqueadoRazon || 'Sin razon especificada'}
             </div>
           )}
 
-          {/* Desglose de montos */}
           {!bloqueado && (
             <div className="space-y-1 text-sm">
               {items.length > 0 && (
@@ -76,7 +76,9 @@ export function EntregaListItem({
                     {items.map((item, index) => (
                       <div key={`${item.nombre}-${index}`} className="flex items-center justify-between">
                         <span>{item.nombre}</span>
-                        <span className="font-semibold">x{item.cantidad}</span>
+                        <span className="font-semibold">
+                          {formatCurrency(item.precio)} x{item.cantidad}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -110,14 +112,12 @@ export function EntregaListItem({
               {estadoSaldo === 'al_dia' && (
                 <div className="flex items-center justify-between">
                   <span className="text-primary-dark/70 dark:text-dark-text/70">Estado:</span>
-                  <span className="font-medium text-primary dark:text-primary-light">Al día</span>
+                  <span className="font-medium text-primary dark:text-primary-light">Al dia</span>
                 </div>
               )}
 
               <div className="flex items-center justify-between border-t border-primary/20 pt-1 dark:border-dark-border">
-                <span className="font-semibold text-primary-dark dark:text-dark-text">
-                  Total:
-                </span>
+                <span className="font-semibold text-primary-dark dark:text-dark-text">Total:</span>
                 <span className="text-base font-bold text-primary dark:text-primary-light">
                   {formatCurrency(totalEsperado)}
                 </span>
@@ -126,17 +126,25 @@ export function EntregaListItem({
           )}
         </div>
 
-        {/* Acciones */}
         <div className="flex flex-col gap-2">
           {!bloqueado && (
             <>
-              {!entregado && (
+              {!entregado ? (
                 <button
                   type="button"
                   onClick={onEntregar}
                   className="whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
                 >
-                  Entregar ✓
+                  Entregar
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onRevertir}
+                  className="group whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                >
+                  <span className="group-hover:hidden">Entregado</span>
+                  <span className="hidden group-hover:inline">Revertir entrega</span>
                 </button>
               )}
             </>

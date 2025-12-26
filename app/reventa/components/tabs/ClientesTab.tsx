@@ -4,9 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Pencil, Trash2, Plus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
-import { formatDate, formatDateDisplay, getNextMonthDates, getNextMonthLabel } from '../../lib/dates';
-import { calcularTotalPedido } from '../../lib/calculations';
-import { EntregasDiaPanel } from '../entregas/EntregasDiaPanel';
+import { formatDate, getNextMonthDates, getNextMonthLabel } from '../../lib/dates';
 import { EntregaQuickModal } from '../entregas/EntregaQuickModal';
 import type { ReventaCliente, ReventaCadete } from '@/types/database';
 
@@ -35,17 +33,6 @@ interface ClientesTabProps {
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
-interface PedidoDia {
-  id: string;
-  cliente_id: string;
-  fecha_entrega: string;
-  entregado: boolean;
-  items: Array<{
-    cantidad: number;
-    reventa_productos: { nombre: string; precio: number };
-  }>;
-}
-
 export function ClientesTab({
   clientesHook,
   saldosHook,
@@ -63,9 +50,6 @@ export function ClientesTab({
   const [searchClientes, setSearchClientes] = useState('');
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [editandoNombre, setEditandoNombre] = useState('');
-  const [fechaEntregas, setFechaEntregas] = useState(() => formatDate(new Date()));
-  const [pedidosDia, setPedidosDia] = useState<PedidoDia[]>([]);
-  const [loadingPedidos, setLoadingPedidos] = useState(false);
   const [prearmModalOpen, setPrearmModalOpen] = useState(false);
   const [prearmCliente, setPrearmCliente] = useState<ReventaCliente | null>(null);
   const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | '' }>>([]);
@@ -108,28 +92,6 @@ export function ClientesTab({
     [prearmItems, productosOrdenados]
   );
 
-  // Cargar pedidos del día
-  const cargarPedidosDia = useCallback(async () => {
-    setLoadingPedidos(true);
-    try {
-      const { data, error } = await (supabase as any)
-        .from('reventa_pedidos_dia')
-        .select('id, cliente_id, fecha_entrega, entregado, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
-        .eq('fecha_entrega', fechaEntregas);
-
-      if (error) throw error;
-      setPedidosDia(data ?? []);
-    } catch (err) {
-      console.error('Error cargando pedidos:', err);
-      showToast('Error al cargar pedidos del día', 'error');
-    } finally {
-      setLoadingPedidos(false);
-    }
-  }, [fechaEntregas, showToast]);
-
-  useEffect(() => {
-    void cargarPedidosDia();
-  }, [cargarPedidosDia]);
 
   useEffect(() => {
     const fetchPrearmado = async () => {
@@ -161,16 +123,6 @@ export function ClientesTab({
     void fetchPrearmado();
   }, [clientes, showToast]);
 
-  // Calcular total de cada pedido
-  const pedidosConTotal = useMemo(() => {
-    return pedidosDia.map((pedido) => ({
-      ...pedido,
-      totalPedido: pedido.items.reduce(
-        (acc, item) => acc + item.cantidad * item.reventa_productos.precio,
-        0
-      ),
-    }));
-  }, [pedidosDia]);
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
   const entregaTotalPedido = useMemo(
@@ -476,34 +428,7 @@ export function ClientesTab({
     }
   };
 
-  const handleAbrirEntrega = (pedidoId: string, clienteId: string) => {
-    const pedido = pedidosConTotal.find((p) => p.id === pedidoId);
-    const cliente = clientes.find((c) => c.id === clienteId);
-    if (!pedido || !cliente) return;
 
-    const saldoPrevio = saldosMap[clienteId] ?? 0;
-
-    setEntregaSeleccionada({
-      clienteId,
-      clienteNombre: cliente.nombre,
-      saldoPrevio,
-    });
-    setEntregaFecha(pedido.fecha_entrega);
-    setEntregaModalOpen(true);
-  };
-
-  const handleAbrirEntregaCliente = (clienteId: string) => {
-    const cliente = clientes.find((c) => c.id === clienteId);
-    if (!cliente) return;
-    const saldoPrevio = saldosMap[clienteId] ?? 0;
-    setEntregaSeleccionada({
-      clienteId,
-      clienteNombre: cliente.nombre,
-      saldoPrevio,
-    });
-    setEntregaFecha(formatDate(new Date()));
-    setEntregaModalOpen(true);
-  };
 
   const handleConfirmarEntrega = async (params: {
     montoPagado: number;
@@ -737,44 +662,6 @@ export function ClientesTab({
               );
             })}
           </div>
-        )}
-      </div>
-
-      {/* Panel de entregas del día */}
-      <div className="card space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Entregas
-            </p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              Pedidos del día
-            </h2>
-          </div>
-          <div className="space-y-1">
-            <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
-            <input
-              type="date"
-              className="input-field"
-              value={fechaEntregas}
-              onChange={(e) => setFechaEntregas(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {loadingPedidos ? (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            Cargando pedidos...
-          </p>
-        ) : (
-          <EntregasDiaPanel
-            fecha={fechaEntregas}
-            pedidos={pedidosConTotal}
-            clientes={clientes}
-            saldosMap={saldosMap}
-            onEntregar={handleAbrirEntrega}
-            onDesbloquearCliente={handleDesbloquearCliente}
-          />
         )}
       </div>
 

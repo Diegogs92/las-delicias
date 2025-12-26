@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { Search } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { EntregaListItem } from './EntregaListItem';
 import { formatDateDisplay } from '../../lib/dates';
 import type { ReventaCliente } from '@/types/database';
@@ -13,7 +13,7 @@ interface PedidoDia {
   totalPedido: number;
   items: Array<{
     cantidad: number;
-    reventa_productos: { nombre: string };
+    reventa_productos: { nombre: string; precio: number };
   }>;
 }
 
@@ -23,6 +23,7 @@ interface EntregasDiaPanelProps {
   clientes: ReventaCliente[];
   saldosMap: Record<string, number>;
   onEntregar: (pedidoId: string, clienteId: string) => void;
+  onRevertir: (pedidoId: string, clienteId: string) => void;
   onDesbloquearCliente: (clienteId: string) => void;
 }
 
@@ -34,17 +35,16 @@ export function EntregasDiaPanel({
   clientes,
   saldosMap,
   onEntregar,
+  onRevertir,
   onDesbloquearCliente,
 }: EntregasDiaPanelProps) {
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState<FiltroEstado>('pendientes');
   const [mostrarCompletados, setMostrarCompletados] = useState(false);
 
-  // Filtrar y ordenar pedidos
   const pedidosFiltrados = useMemo(() => {
     let resultado = pedidos;
 
-    // Filtro por estado
     if (filtro === 'pendientes') {
       resultado = resultado.filter((p) => !p.entregado);
     } else if (filtro === 'completados') {
@@ -61,7 +61,6 @@ export function EntregasDiaPanel({
       });
     }
 
-    // Búsqueda por nombre
     if (busqueda.trim()) {
       const termino = busqueda.toLowerCase();
       resultado = resultado.filter((p) => {
@@ -70,7 +69,6 @@ export function EntregasDiaPanel({
       });
     }
 
-    // Ordenar: bloqueados primero, luego por nombre
     resultado.sort((a, b) => {
       const clienteA = clientes.find((c) => c.id === a.cliente_id);
       const clienteB = clientes.find((c) => c.id === b.cliente_id);
@@ -98,18 +96,16 @@ export function EntregasDiaPanel({
 
   return (
     <div className="rounded-lg border border-primary/20 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-      {/* Header */}
       <div className="mb-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-bold text-primary-dark dark:text-dark-text">
-            Entregas del Día - {formatDateDisplay(fecha)}
+            Entregas del dia - {formatDateDisplay(fecha)}
           </h2>
           <div className="text-sm text-primary-dark/70 dark:text-dark-text/70">
             {totalPendientes} pendientes / {totalCompletados} completadas
           </div>
         </div>
 
-        {/* Búsqueda */}
         <div className="relative mb-3">
           <Search
             size={18}
@@ -124,7 +120,6 @@ export function EntregasDiaPanel({
           />
         </div>
 
-        {/* Filtros */}
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -186,9 +181,7 @@ export function EntregasDiaPanel({
         </div>
       </div>
 
-      {/* Lista de pedidos */}
       <div className="space-y-3">
-        {/* Pendientes */}
         {pendientes.length > 0 && (
           <div>
             <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-primary-dark/60 dark:text-dark-text/60">
@@ -201,29 +194,29 @@ export function EntregasDiaPanel({
 
                 const saldoPrevio = saldosMap[pedido.cliente_id] ?? 0;
 
-                  return (
-                    <EntregaListItem
-                      key={pedido.id}
-                      clienteNombre={cliente.nombre}
-                      totalPedido={pedido.totalPedido}
-                      saldoPrevio={saldoPrevio}
-                      items={(pedido.items ?? []).map((item) => ({
-                        nombre: item.reventa_productos?.nombre ?? 'Producto',
-                        cantidad: item.cantidad,
-                      }))}
-                      bloqueado={cliente.bloqueado}
-                      bloqueadoRazon={cliente.bloqueado_razon}
-                      entregado={false}
-                      onEntregar={() => onEntregar(pedido.id, pedido.cliente_id)}
-                      onDesbloquear={() => onDesbloquearCliente(pedido.cliente_id)}
-                    />
-                  );
+                return (
+                  <EntregaListItem
+                    key={pedido.id}
+                    clienteNombre={cliente.nombre}
+                    totalPedido={pedido.totalPedido}
+                    saldoPrevio={saldoPrevio}
+                    items={(pedido.items ?? []).map((item) => ({
+                      nombre: item.reventa_productos?.nombre ?? 'Producto',
+                      cantidad: item.cantidad,
+                      precio: Number(item.reventa_productos?.precio ?? 0),
+                    }))}
+                    bloqueado={cliente.bloqueado}
+                    bloqueadoRazon={cliente.bloqueado_razon}
+                    entregado={false}
+                    onEntregar={() => onEntregar(pedido.id, pedido.cliente_id)}
+                    onDesbloquear={() => onDesbloquearCliente(pedido.cliente_id)}
+                  />
+                );
               })}
             </div>
           </div>
         )}
 
-        {/* Completados */}
         {completados.length > 0 && (
           <div>
             <button
@@ -232,7 +225,11 @@ export function EntregasDiaPanel({
               className="mb-2 flex w-full items-center justify-between text-sm font-semibold uppercase tracking-wide text-primary-dark/60 hover:text-primary-dark dark:text-dark-text/60 dark:hover:text-dark-text"
             >
               <span>Completadas ({completados.length})</span>
-              <span>{mostrarCompletados ? '▴' : '▾'}</span>
+              {mostrarCompletados ? (
+                <ChevronUp className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
             </button>
             {mostrarCompletados && (
               <div className="space-y-2">
@@ -251,11 +248,13 @@ export function EntregasDiaPanel({
                       items={(pedido.items ?? []).map((item) => ({
                         nombre: item.reventa_productos?.nombre ?? 'Producto',
                         cantidad: item.cantidad,
+                        precio: Number(item.reventa_productos?.precio ?? 0),
                       }))}
                       bloqueado={cliente.bloqueado}
                       bloqueadoRazon={cliente.bloqueado_razon}
                       entregado={true}
                       onEntregar={() => {}}
+                      onRevertir={() => onRevertir(pedido.id, pedido.cliente_id)}
                     />
                   );
                 })}
@@ -264,7 +263,6 @@ export function EntregasDiaPanel({
           </div>
         )}
 
-        {/* Vacío */}
         {pedidosFiltrados.length === 0 && (
           <div className="py-8 text-center text-primary-dark/50 dark:text-dark-text/50">
             No hay entregas {filtro !== 'todos' && `(${filtro})`}
