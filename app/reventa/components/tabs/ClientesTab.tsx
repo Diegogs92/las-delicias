@@ -170,6 +170,7 @@ export function ClientesTab({
       ),
     }));
   }, [pedidosDia]);
+  const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
   const entregaTotalPedido = useMemo(
     () =>
@@ -182,6 +183,14 @@ export function ClientesTab({
 
   const cargarPedidoEntrega = useCallback(
     async (clienteId: string, fecha: string) => {
+      if (!isValidDateString(fecha)) {
+        setEntregaPedidoId(null);
+        setEntregaPedidoEncontrado(false);
+        setEntregaItems([]);
+        setEntregaLoadingPedido(false);
+        return;
+      }
+
       setEntregaLoadingPedido(true);
       try {
         const { data, error } = await (supabase as any)
@@ -219,7 +228,7 @@ export function ClientesTab({
         setEntregaLoadingPedido(false);
       }
     },
-    [showToast]
+    [isValidDateString, showToast]
   );
 
   useEffect(() => {

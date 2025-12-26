@@ -35,6 +35,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
   const { cadetes, loading, crearCadete, actualizarCadete, eliminarCadete } = cadetesHook;
 
   const { refetch, getRendicion, yaRendio, registrarRendicion } = useRendicionesCadetes();
+  const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
   // Estado
   const [nuevoNombre, setNuevoNombre] = useState('');
@@ -56,6 +57,10 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
   const cargarOperaciones = useCallback(async () => {
     setLoadingOps(true);
     try {
+      if (!isValidDateString(fecha)) {
+        return;
+      }
+
       // Cargar entregas
       const { data: entregas, error: entregasErr } = await (supabase as any)
         .from('reventa_pedidos_dia')
@@ -128,7 +133,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
     } finally {
       setLoadingOps(false);
     }
-  }, [fecha, cadetes, refetch, showToast]);
+  }, [fecha, cadetes, refetch, showToast, isValidDateString]);
 
   useEffect(() => {
     void cargarOperaciones();
