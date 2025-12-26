@@ -60,6 +60,7 @@ export function ClientesTab({
 
   // Estado
   const [nuevoNombre, setNuevoNombre] = useState('');
+  const [searchClientes, setSearchClientes] = useState('');
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [editandoNombre, setEditandoNombre] = useState('');
   const [fechaEntregas, setFechaEntregas] = useState(() => formatDate(new Date()));
@@ -88,6 +89,11 @@ export function ClientesTab({
     () => productosActivos.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     [productosActivos]
   );
+  const clientesFiltrados = useMemo(() => {
+    const term = searchClientes.trim().toLowerCase();
+    if (!term) return clientes;
+    return clientes.filter((cliente) => cliente.nombre.toLowerCase().includes(term));
+  }, [clientes, searchClientes]);
   const prearmTotal = useMemo(
     () =>
       prearmItems.reduce((acc, item) => {
@@ -383,6 +389,15 @@ export function ClientesTab({
     setEntregaModalOpen(true);
   };
 
+  const handleAbrirEntregaCliente = (clienteId: string) => {
+    const pedido = pedidosConTotal.find((p) => p.cliente_id === clienteId);
+    if (!pedido) {
+      showToast('No hay pedido para hoy.', 'info');
+      return;
+    }
+    handleAbrirEntrega(pedido.id, clienteId);
+  };
+
   const handleConfirmarEntrega = async (params: {
     montoPagado: number;
     cadeteId: string;
@@ -438,6 +453,13 @@ export function ClientesTab({
           <div className="flex gap-2">
             <input
               type="text"
+              placeholder="Buscar cliente"
+              className="input-field"
+              value={searchClientes}
+              onChange={(e) => setSearchClientes(e.target.value)}
+            />
+            <input
+              type="text"
               placeholder="Nombre del nuevo cliente"
               className="input-field"
               value={nuevoNombre}
@@ -459,7 +481,7 @@ export function ClientesTab({
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
         ) : (
           <div className="space-y-2">
-            {clientes.map((cliente) => {
+            {clientesFiltrados.map((cliente) => {
               const saldo = saldosMap[cliente.id] ?? 0;
               const esEdicion = editandoId === cliente.id;
 
@@ -549,25 +571,34 @@ export function ClientesTab({
                         </button>
                       )}
 
-                      <button
-                        type="button"
-                        className={`group rounded-full px-3 py-1 text-xs font-semibold transition ${
-                          prearmadoMap[cliente.id]
-                            ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-200'
-                            : 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100'
-                        }`}
-                        onClick={() => void openPrearmModal(cliente)}
-                        disabled={prearmadoLoading}
-                      >
-                        {prearmadoMap[cliente.id] ? (
-                          <>
-                            <span className="group-hover:hidden">Mes de {prearmMesLabel} prearmado</span>
-                            <span className="hidden group-hover:inline">Editar mes prearmado</span>
-                          </>
-                        ) : (
-                          'Prearmar mes siguiente'
-                        )}
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          className={`group rounded-full px-3 py-1 text-xs font-semibold transition ${
+                            prearmadoMap[cliente.id]
+                              ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-200'
+                              : 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100'
+                          }`}
+                          onClick={() => void openPrearmModal(cliente)}
+                          disabled={prearmadoLoading}
+                        >
+                          {prearmadoMap[cliente.id] ? (
+                            <>
+                              <span className="group-hover:hidden">Mes de {prearmMesLabel} prearmado</span>
+                              <span className="hidden group-hover:inline">Editar mes prearmado</span>
+                            </>
+                          ) : (
+                            `Prearmar ${prearmMesLabel} siguiente`
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary text-xs"
+                          onClick={() => handleAbrirEntregaCliente(cliente.id)}
+                        >
+                          Entregar pedido
+                        </button>
+                      </div>
                     </>
                   )}
                 </div>
