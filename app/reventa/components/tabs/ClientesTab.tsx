@@ -428,6 +428,19 @@ export function ClientesTab({
     }
   };
 
+  const handleAbrirEntregaCliente = (clienteId: string) => {
+    const cliente = clientes.find((c) => c.id === clienteId);
+    if (!cliente) return;
+    const saldoPrevio = saldosMap[clienteId] ?? 0;
+    setEntregaSeleccionada({
+      clienteId,
+      clienteNombre: cliente.nombre,
+      saldoPrevio,
+    });
+    setEntregaFecha(formatDate(new Date()));
+    setEntregaModalOpen(true);
+  };
+
 
 
   const handleConfirmarEntrega = async (params: {
@@ -484,7 +497,6 @@ export function ClientesTab({
       });
 
       showToast('Entrega registrada exitosamente', 'success');
-      await cargarPedidosDia();
       setEntregaModalOpen(false);
       setEntregaSeleccionada(null);
     } catch (err) {
