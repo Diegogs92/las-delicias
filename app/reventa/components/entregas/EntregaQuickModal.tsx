@@ -1,0 +1,372 @@
+'use client';
+
+import { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
+import { formatCurrency } from '@/lib/format';
+import type { ReventaCadete } from '@/types/database';
+import { calcularDiferenciaPago } from '../../lib/calculations';
+
+interface EntregaQuickModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  clienteNombre: string;
+  totalPedido: number;
+  saldoPrevio: number;
+  cadetes: ReventaCadete[];
+  fecha: string;
+  onFechaChange: (value: string) => void;
+  items: Array<{ producto_id: string; cantidad: number | ''; precio: number }>;
+  productos: Array<{ id: string; nombre: string; precio: number }>;
+  loadingPedido: boolean;
+  pedidoEncontrado: boolean;
+  onAddItem: () => void;
+  onRemoveItem: (index: number) => void;
+  onUpdateItem: (index: number, field: 'producto_id' | 'cantidad', value: string) => void;
+  onConfirmar: (params: {
+    montoPagado: number;
+    cadeteId: string;
+    nota: string;
+    fecha: string;
+    items: Array<{ producto_id: string; cantidad: number }>;
+  }) => Promise<void>;
+}
+
+export function EntregaQuickModal({
+  isOpen,
+  onClose,
+  clienteNombre,
+  totalPedido,
+  saldoPrevio,
+  cadetes,
+  fecha,
+  onFechaChange,
+  items,
+  productos,
+  loadingPedido,
+  pedidoEncontrado,
+  onAddItem,
+  onRemoveItem,
+  onUpdateItem,
+  onConfirmar,
+}: EntregaQuickModalProps) {
+  const [montoPagado, setMontoPagado] = useState('');
+  const [cadeteId, setCadeteId] = useState('');
+  const [nota, setNota] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  // Total esperado (siempre incluye saldo previo automáticamente)
+  const totalEsperado = totalPedido - saldoPrevio;
+
+  // Preview del estado de pago
+  const pagoPreview = useMemo(() => {
+    const monto = Number(montoPagado);
+    if (!Number.isFinite(monto) || monto <= 0) {
+      return null;
+    }
+
+    return calcularDiferenciaPago(monto, totalEsperado);
+  }, [montoPagado, totalEsperado]);
+
+  const handleConfirmar = async () => {
+    const monto = Number(montoPagado);
+    if (!Number.isFinite(monto) || monto <= 0) {
+      return;
+    }
+
+    if (!pedidoEncontrado) {
+      return;
+    }
+
+    const cleanItems = items
+      .filter((item) => item.producto_id && Number(item.cantidad) > 0)
+      .map((item) => ({
+        producto_id: item.producto_id,
+        cantidad: Number(item.cantidad),
+      }));
+
+    if (!cleanItems.length) {
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await onConfirmar({
+        montoPagado: monto,
+        cadeteId,
+        nota,
+        fecha,
+        items: cleanItems,
+      });
+      onClose();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (!isOpen || !portalReady) return null;
+
+  const modalContent = (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-3xl rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-primary-dark dark:text-dark-text">
+            Entrega - {clienteNombre}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+              Fecha del pedido
+            </label>
+            <input
+              type="date"
+              className="input-field w-full"
+              value={fecha}
+              onChange={(e) => onFechaChange(e.target.value)}
+            />
+          </div>
+
+          {loadingPedido ? (
+            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido...</p>
+          ) : !pedidoEncontrado ? (
+            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              No hay pedido para esa fecha.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex justify-end">
+                <button type="button" className="btn-secondary text-xs" onClick={onAddItem}>
+                  Agregar producto
+                </button>
+              </div>
+              <div className="overflow-x-auto rounded-lg border border-primary/20 dark:border-dark-border">
+                <table className="min-w-full text-sm">
+                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                    <tr className="text-left text-primary-dark dark:text-white">
+                      <th className="px-3 py-2 font-semibold">Producto</th>
+                      <th className="px-3 py-2 font-semibold">Cantidad</th>
+                      <th className="px-3 py-2 font-semibold">Precio</th>
+                      <th className="px-3 py-2 font-semibold">Subtotal</th>
+                      <th className="px-3 py-2 font-semibold text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.length === 0 ? (
+                      <tr>
+                        <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                          Sin productos cargados.
+                        </td>
+                      </tr>
+                    ) : (
+                      items.map((item, index) => {
+                        const producto = productos.find((p) => p.id === item.producto_id);
+                        const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
+                        const subtotal = (producto ? Number(producto.precio ?? 0) : 0) * cantidad;
+                        return (
+                          <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                            <td className="px-3 py-2">
+                              <select
+                                className="input-field"
+                                value={item.producto_id}
+                                onChange={(e) => onUpdateItem(index, 'producto_id', e.target.value)}
+                              >
+                                <option value="">Selecciona producto</option>
+                                {productos.map((prod) => (
+                                  <option key={prod.id} value={prod.id}>
+                                    {prod.nombre}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-3 py-2">
+                              <input
+                                type="number"
+                                min={0}
+                                step="1"
+                                className="input-field"
+                                value={item.cantidad}
+                                onChange={(e) => onUpdateItem(index, 'cantidad', e.target.value)}
+                              />
+                            </td>
+                            <td className="px-3 py-2 text-primary-dark dark:text-white">
+                              {formatCurrency(producto?.precio ?? 0)}
+                            </td>
+                            <td className="px-3 py-2 text-primary-dark dark:text-white">
+                              {formatCurrency(subtotal)}
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <button type="button" className="btn-secondary text-xs" onClick={() => onRemoveItem(index)}>
+                                Quitar
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          {/* Desglose de montos */}
+          <div className="space-y-2 rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
+            <div className="flex items-center justify-between">
+              <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del día:</span>
+              <span className="font-semibold text-primary-dark dark:text-dark-text">
+                {formatCurrency(totalPedido)}
+              </span>
+            </div>
+
+            {Math.abs(saldoPrevio) > 0.01 && (
+              <div className="flex items-center justify-between">
+                <span className="text-primary-dark/70 dark:text-dark-text/70">
+                  {saldoPrevio > 0 ? 'Saldo a favor:' : 'Deuda anterior:'}
+                </span>
+                <span
+                  className={`font-semibold ${
+                    saldoPrevio > 0
+                      ? 'text-green-600 dark:text-green-400'
+                      : 'text-red-600 dark:text-red-400'
+                  }`}
+                >
+                  {saldoPrevio > 0 ? '-' : ''}
+                  {formatCurrency(Math.abs(saldoPrevio))}
+                </span>
+              </div>
+            )}
+
+            <div className="border-t border-primary/20 pt-2 dark:border-dark-border">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-primary-dark dark:text-dark-text">
+                  Total a cobrar:
+                </span>
+                <span className="text-lg font-bold text-primary dark:text-primary-light">
+                  {formatCurrency(totalEsperado)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Input de monto recibido */}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+              Monto recibido
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              className="input-field w-full"
+              value={montoPagado}
+              onChange={(e) => setMontoPagado(e.target.value)}
+              placeholder="0.00"
+              autoFocus
+            />
+          </div>
+
+          {/* Preview del estado de pago */}
+          {pagoPreview && (
+            <div
+              className={`rounded-md border p-3 text-sm ${
+                pagoPreview.estado === 'completo'
+                  ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
+                  : pagoPreview.estado === 'a_favor'
+                    ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
+                    : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
+              }`}
+            >
+              {pagoPreview.estado === 'completo' && (
+                <>
+                  <div className="font-semibold">✅ PAGO COMPLETO</div>
+                </>
+              )}
+              {pagoPreview.estado === 'a_favor' && (
+                <>
+                  <div className="font-semibold">
+                    ✅ EXCEDENTE: {formatCurrency(pagoPreview.diferencia)}
+                  </div>
+                  <div className="mt-1 text-xs">
+                    Se acreditará como saldo a favor para la próxima entrega
+                  </div>
+                </>
+              )}
+              {pagoPreview.estado === 'falta' && (
+                <>
+                  <div className="font-semibold">
+                    ⚠️ FALTA: {formatCurrency(Math.abs(pagoPreview.diferencia))}
+                  </div>
+                  <div className="mt-1 text-xs">
+                    Se registrará como deuda para la próxima entrega
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Selector de cadete */}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+              Cadete (opcional)
+            </label>
+            <select
+              className="input-field w-full"
+              value={cadeteId}
+              onChange={(e) => setCadeteId(e.target.value)}
+            >
+              <option value="">Sin cadete (retiro en local)</option>
+              {cadetes.map((cadete) => (
+                <option key={cadete.id} value={cadete.id}>
+                  {cadete.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Nota opcional */}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+              Nota (opcional)
+            </label>
+            <input
+              type="text"
+              className="input-field w-full"
+              value={nota}
+              onChange={(e) => setNota(e.target.value)}
+              placeholder="Ej: Cliente pidió factura"
+            />
+          </div>
+
+          {/* Botones */}
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => void handleConfirmar()}
+              disabled={!pagoPreview || submitting || !pedidoEncontrado || loadingPedido}
+            >
+              {submitting ? 'Registrando...' : 'Confirmar entrega'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return createPortal(modalContent, document.body);
+}

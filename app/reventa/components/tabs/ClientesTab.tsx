@@ -77,12 +77,15 @@ export function ClientesTab({
   // Modal de entrega rápida
   const [entregaModalOpen, setEntregaModalOpen] = useState(false);
   const [entregaSeleccionada, setEntregaSeleccionada] = useState<{
-    pedidoId: string;
     clienteId: string;
     clienteNombre: string;
-    totalPedido: number;
     saldoPrevio: number;
   } | null>(null);
+  const [entregaFecha, setEntregaFecha] = useState(() => formatDate(new Date()));
+  const [entregaPedidoId, setEntregaPedidoId] = useState<string | null>(null);
+  const [entregaItems, setEntregaItems] = useState<Array<{ producto_id: string; cantidad: number | ''; precio: number }>>([]);
+  const [entregaLoadingPedido, setEntregaLoadingPedido] = useState(false);
+  const [entregaPedidoEncontrado, setEntregaPedidoEncontrado] = useState(false);
 
   const prearmMesLabel = useMemo(() => getNextMonthLabel(), []);
   const productosOrdenados = useMemo(
@@ -167,6 +170,93 @@ export function ClientesTab({
       ),
     }));
   }, [pedidosDia]);
+
+  const entregaTotalPedido = useMemo(
+    () =>
+      entregaItems.reduce((acc, item) => {
+        const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
+        return acc + Number(item.precio ?? 0) * cantidad;
+      }, 0),
+    [entregaItems]
+  );
+
+  const cargarPedidoEntrega = useCallback(
+    async (clienteId: string, fecha: string) => {
+      setEntregaLoadingPedido(true);
+      try {
+        const { data, error } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('id, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
+          .eq('cliente_id', clienteId)
+          .eq('fecha_entrega', fecha)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data?.id) {
+          setEntregaPedidoId(null);
+          setEntregaPedidoEncontrado(false);
+          setEntregaItems([]);
+          return;
+        }
+
+        const items = (data.items ?? []).map((item: any) => ({
+          producto_id: item.producto_id,
+          cantidad: item.cantidad,
+          precio: Number(item.reventa_productos?.precio ?? 0),
+        }));
+
+        setEntregaPedidoId(data.id);
+        setEntregaPedidoEncontrado(true);
+        setEntregaItems(items);
+      } catch (err) {
+        console.error('Error cargando pedido para entrega:', err);
+        showToast('No se pudo cargar el pedido.', 'error');
+        setEntregaPedidoId(null);
+        setEntregaPedidoEncontrado(false);
+        setEntregaItems([]);
+      } finally {
+        setEntregaLoadingPedido(false);
+      }
+    },
+    [showToast]
+  );
+
+  useEffect(() => {
+    if (!entregaModalOpen || !entregaSeleccionada) return;
+    void cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha);
+  }, [entregaModalOpen, entregaSeleccionada, entregaFecha, cargarPedidoEntrega]);
+
+  const addEntregaItem = useCallback(() => {
+    setEntregaItems((prev) => [...prev, { producto_id: '', cantidad: '', precio: 0 }]);
+  }, []);
+
+  const removeEntregaItem = useCallback((index: number) => {
+    setEntregaItems((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const updateEntregaItem = useCallback(
+    (index: number, field: 'producto_id' | 'cantidad', value: string) => {
+      setEntregaItems((prev) =>
+        prev.map((item, i) => {
+          if (i !== index) return item;
+          if (field === 'producto_id') {
+            const producto = productosActivos.find((p) => p.id === value);
+            return {
+              ...item,
+              producto_id: value,
+              precio: Number(producto?.precio ?? 0),
+            };
+          }
+          return {
+            ...item,
+            cantidad: value === '' ? '' : Number(value),
+          };
+        })
+      );
+    },
+    [productosActivos]
+  );
 
   const openPrearmModal = useCallback(
     async (cliente: ReventaCliente) => {
@@ -380,32 +470,56 @@ export function ClientesTab({
     const saldoPrevio = saldosMap[clienteId] ?? 0;
 
     setEntregaSeleccionada({
-      pedidoId,
       clienteId,
       clienteNombre: cliente.nombre,
-      totalPedido: pedido.totalPedido,
       saldoPrevio,
     });
+    setEntregaFecha(pedido.fecha_entrega);
     setEntregaModalOpen(true);
   };
 
   const handleAbrirEntregaCliente = (clienteId: string) => {
-    const pedido = pedidosConTotal.find((p) => p.cliente_id === clienteId);
-    if (!pedido) {
-      showToast('No hay pedido para hoy.', 'info');
-      return;
-    }
-    handleAbrirEntrega(pedido.id, clienteId);
+    const cliente = clientes.find((c) => c.id === clienteId);
+    if (!cliente) return;
+    const saldoPrevio = saldosMap[clienteId] ?? 0;
+    setEntregaSeleccionada({
+      clienteId,
+      clienteNombre: cliente.nombre,
+      saldoPrevio,
+    });
+    setEntregaFecha(formatDate(new Date()));
+    setEntregaModalOpen(true);
   };
 
   const handleConfirmarEntrega = async (params: {
     montoPagado: number;
     cadeteId: string;
     nota: string;
+    fecha: string;
+    items: Array<{ producto_id: string; cantidad: number }>;
   }) => {
-    if (!entregaSeleccionada) return;
+    if (!entregaSeleccionada || !entregaPedidoId) return;
 
     try {
+      const { error: deleteItemsError } = await (supabase as any)
+        .from('reventa_pedido_items')
+        .delete()
+        .eq('pedido_id', entregaPedidoId);
+
+      if (deleteItemsError) throw deleteItemsError;
+
+      const { error: insertItemsError } = await (supabase as any)
+        .from('reventa_pedido_items')
+        .insert(
+          params.items.map((item) => ({
+            pedido_id: entregaPedidoId,
+            producto_id: item.producto_id,
+            cantidad: item.cantidad,
+          }))
+        );
+
+      if (insertItemsError) throw insertItemsError;
+
       // 1. Marcar pedido como entregado
       const { error: updateError } = await (supabase as any)
         .from('reventa_pedidos_dia')
@@ -413,16 +527,16 @@ export function ClientesTab({
           entregado: true,
           cadete_id: params.cadeteId || null,
         })
-        .eq('id', entregaSeleccionada.pedidoId);
+        .eq('id', entregaPedidoId);
 
       if (updateError) throw updateError;
 
       // 2. Registrar ajuste de saldo
       await registrarAjusteEntrega({
         clienteId: entregaSeleccionada.clienteId,
-        fechaPedido: fechaEntregas,
+        fechaPedido: params.fecha,
         montoPagado: params.montoPagado,
-        totalPedido: entregaSeleccionada.totalPedido,
+        totalPedido: entregaTotalPedido,
         saldoPrevio: entregaSeleccionada.saldoPrevio,
       });
 
@@ -657,11 +771,23 @@ export function ClientesTab({
           onClose={() => {
             setEntregaModalOpen(false);
             setEntregaSeleccionada(null);
+            setEntregaPedidoId(null);
+            setEntregaPedidoEncontrado(false);
+            setEntregaItems([]);
           }}
           clienteNombre={entregaSeleccionada.clienteNombre}
-          totalPedido={entregaSeleccionada.totalPedido}
+          totalPedido={entregaTotalPedido}
           saldoPrevio={entregaSeleccionada.saldoPrevio}
           cadetes={cadetes}
+          fecha={entregaFecha}
+          onFechaChange={setEntregaFecha}
+          items={entregaItems}
+          productos={productosOrdenados}
+          loadingPedido={entregaLoadingPedido}
+          pedidoEncontrado={entregaPedidoEncontrado}
+          onAddItem={addEntregaItem}
+          onRemoveItem={removeEntregaItem}
+          onUpdateItem={updateEntregaItem}
           onConfirmar={handleConfirmarEntrega}
         />
       )}
