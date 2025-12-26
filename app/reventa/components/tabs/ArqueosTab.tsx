@@ -1,0 +1,239 @@
+'use client';
+
+import { useState, useCallback, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
+import { formatDate, formatDateDisplay } from '../../lib/dates';
+import { formatCurrency } from '@/lib/format';
+
+interface ArqueosTabProps {
+  showToast: (message: string, type: 'success' | 'error' | 'info') => void;
+}
+
+const DENOMINACIONES = [100, 200, 500, 1000, 2000, 5000, 10000, 20000] as const;
+
+type ArqueoCounts = Record<number, number>;
+
+interface Arqueo {
+  id: string;
+  fecha: string;
+  counts: ArqueoCounts;
+  total: number;
+  created_at: string;
+}
+
+export function ArqueosTab({ showToast }: ArqueosTabProps) {
+  const [fecha, setFecha] = useState(() => formatDate(new Date()));
+  const [counts, setCounts] = useState<ArqueoCounts>({
+    100: 0,
+    200: 0,
+    500: 0,
+    1000: 0,
+    2000: 0,
+    5000: 0,
+    10000: 0,
+    20000: 0,
+  });
+  const [arqueoGuardado, setArqueoGuardado] = useState<Arqueo | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Cargar arqueo del día
+  const cargarArqueo = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_arqueos')
+        .select('*')
+        .eq('fecha', fecha)
+        .maybeSingle();
+
+      if (error && error.code !== 'PGRST116') throw error;
+
+      if (data) {
+        setArqueoGuardado(data);
+        setCounts(data.counts ?? {});
+      } else {
+        setArqueoGuardado(null);
+        setCounts({
+          100: 0,
+          200: 0,
+          500: 0,
+          1000: 0,
+          2000: 0,
+          5000: 0,
+          10000: 0,
+          20000: 0,
+        });
+      }
+    } catch (err) {
+      console.error('Error cargando arqueo:', err);
+      showToast('Error al cargar arqueo', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [fecha, showToast]);
+
+  useEffect(() => {
+    void cargarArqueo();
+  }, [cargarArqueo]);
+
+  // Calcular total
+  const calcularTotal = () => {
+    return DENOMINACIONES.reduce((acc, denom) => {
+      return acc + denom * (counts[denom] ?? 0);
+    }, 0);
+  };
+
+  const total = calcularTotal();
+
+  // Handler para cambiar cantidad
+  const handleChangeCantidad = (denom: number, valor: string) => {
+    const num = Number(valor);
+    if (valor == '') {
+      setCounts((prev) => ({ ...prev, [denom]: 0 }));
+      return;
+    }
+    setCounts((prev) => ({
+      ...prev,
+      [denom]: Number.isNaN(num) || num < 0 ? 0 : Math.floor(num),
+    }));
+  };
+
+  // Guardar arqueo
+  const handleGuardarArqueo = async () => {
+    setSaving(true);
+    try {
+      if (arqueoGuardado) {
+        // Actualizar
+        const { error } = await (supabase as any)
+          .from('reventa_arqueos')
+          .update({
+            counts,
+            total,
+          })
+          .eq('id', arqueoGuardado.id);
+
+        if (error) throw error;
+      } else {
+        // Crear
+        const { error } = await (supabase as any).from('reventa_arqueos').insert({
+          fecha,
+          counts,
+          total,
+        });
+
+        if (error) throw error;
+      }
+
+      showToast('Arqueo guardado exitosamente', 'success');
+      await cargarArqueo();
+    } catch (err) {
+      console.error('Error guardando arqueo:', err);
+      showToast('Error al guardar arqueo', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="card space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
+              Arqueo
+            </p>
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+              Arqueo de caja
+            </h2>
+          </div>
+          <div className="space-y-1">
+            <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
+            <input
+              type="date"
+              className="input-field"
+              value={fecha}
+              onChange={(e) => setFecha(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {loading ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            Cargando arqueo...
+          </p>
+        ) : (
+          <>
+            <div className="rounded-lg border border-primary/20 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+              <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Billetes
+              </h3>
+              <div className="space-y-3">
+                {DENOMINACIONES.map((denom) => {
+                  const cantidad = counts[denom] ?? 0;
+                  const subtotal = denom * cantidad;
+
+                  return (
+                    <div
+                      key={denom}
+                      className="grid grid-cols-[120px_100px_1fr] items-center gap-3"
+                    >
+                      <div className="font-semibold text-primary-dark dark:text-white">
+                        {formatCurrency(denom)}
+                      </div>
+                      <input
+                        type="number"
+                        min="0"
+                        className="input-field"
+                        value={cantidad === 0 ? '' : cantidad}
+                        onChange={(e) => handleChangeCantidad(denom, e.target.value)}
+                      />
+                      <div className="text-right font-medium text-primary-dark dark:text-white">
+                        = {formatCurrency(subtotal)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 border-t border-primary/20 pt-4 dark:border-dark-border">
+                <div className="flex items-center justify-between">
+                  <span className="text-lg font-bold text-primary-dark dark:text-white">
+                    Total en caja:
+                  </span>
+                  <span className="text-2xl font-bold text-primary dark:text-primary-light">
+                    {formatCurrency(total)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => void cargarArqueo()}
+              >
+                Recargar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleGuardarArqueo()}
+                disabled={saving}
+              >
+                {saving ? 'Guardando...' : arqueoGuardado ? 'Actualizar arqueo' : 'Guardar arqueo'}
+              </button>
+            </div>
+
+            {arqueoGuardado && (
+              <div className="rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-900/20 dark:text-green-300">
+                ✓ Arqueo guardado el {formatDateDisplay(arqueoGuardado.fecha)}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
