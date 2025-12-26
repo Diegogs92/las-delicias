@@ -70,6 +70,8 @@ export function ClientesTab({
   const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | '' }>>([]);
   const [prearmLoading, setPrearmLoading] = useState(false);
   const [prearmSaving, setPrearmSaving] = useState(false);
+  const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
+  const [prearmadoLoading, setPrearmadoLoading] = useState(false);
 
   // Modal de entrega rápida
   const [entregaModalOpen, setEntregaModalOpen] = useState(false);
@@ -85,6 +87,15 @@ export function ClientesTab({
   const productosOrdenados = useMemo(
     () => productosActivos.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     [productosActivos]
+  );
+  const prearmTotal = useMemo(
+    () =>
+      prearmItems.reduce((acc, item) => {
+        const producto = productosOrdenados.find((p) => p.id === item.producto_id);
+        const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
+        return acc + (producto ? Number(producto.precio ?? 0) : 0) * cantidad;
+      }, 0),
+    [prearmItems, productosOrdenados]
   );
 
   // Cargar pedidos del día
@@ -109,6 +120,36 @@ export function ClientesTab({
   useEffect(() => {
     void cargarPedidosDia();
   }, [cargarPedidosDia]);
+
+  useEffect(() => {
+    const fetchPrearmado = async () => {
+      if (!clientes.length) {
+        setPrearmadoMap({});
+        return;
+      }
+      setPrearmadoLoading(true);
+      try {
+        const { data, error } = await (supabase as any)
+          .from('reventa_plantillas')
+          .select('cliente_id');
+
+        if (error) throw error;
+
+        const nextMap: Record<string, boolean> = {};
+        (data ?? []).forEach((row: any) => {
+          if (row?.cliente_id) nextMap[row.cliente_id] = true;
+        });
+        setPrearmadoMap(nextMap);
+      } catch (err) {
+        console.error('Error cargando prearmados:', err);
+        showToast('No se pudo cargar el estado de prearmados.', 'error');
+      } finally {
+        setPrearmadoLoading(false);
+      }
+    };
+
+    void fetchPrearmado();
+  }, [clientes, showToast]);
 
   // Calcular total de cada pedido
   const pedidosConTotal = useMemo(() => {
@@ -269,6 +310,7 @@ export function ClientesTab({
       }
 
       showToast(`Prearmado guardado para ${prearmMesLabel}.`, 'success');
+      setPrearmadoMap((prev) => ({ ...prev, [prearmCliente.id]: true }));
       closePrearmModal();
     } catch (err) {
       console.error('Error guardando prearmado:', err);
@@ -456,6 +498,27 @@ export function ClientesTab({
                     </>
                   ) : (
                     <>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditandoId(cliente.id);
+                            setEditandoNombre(cliente.nombre);
+                          }}
+                          className="rounded p-1 hover:bg-primary/10"
+                          title="Editar"
+                        >
+                          <Pencil size={16} className="text-primary" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleEliminarCliente(cliente.id, cliente.nombre)}
+                          className="rounded p-1 hover:bg-red-100"
+                          title="Eliminar"
+                        >
+                          <Trash2 size={16} className="text-red-600" />
+                        </button>
+                      </div>
                       <span className="flex-1 font-medium text-primary-dark dark:text-white">
                         {cliente.nombre}
                       </span>
@@ -488,27 +551,22 @@ export function ClientesTab({
 
                       <button
                         type="button"
-                        onClick={() => {
-                          setEditandoId(cliente.id);
-                          setEditandoNombre(cliente.nombre);
-                        }}
-                        className="rounded p-1 hover:bg-primary/10"
-                      >
-                        <Pencil size={16} className="text-primary" />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secondary text-sm"
+                        className={`group rounded-full px-3 py-1 text-xs font-semibold transition ${
+                          prearmadoMap[cliente.id]
+                            ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-200'
+                            : 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100'
+                        }`}
                         onClick={() => void openPrearmModal(cliente)}
+                        disabled={prearmadoLoading}
                       >
-                        Prearmar mes siguiente
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleEliminarCliente(cliente.id, cliente.nombre)}
-                        className="rounded p-1 hover:bg-red-100"
-                      >
-                        <Trash2 size={16} className="text-red-600" />
+                        {prearmadoMap[cliente.id] ? (
+                          <>
+                            <span className="group-hover:hidden">Mes de {prearmMesLabel} prearmado</span>
+                            <span className="hidden group-hover:inline">Editar mes prearmado</span>
+                          </>
+                        ) : (
+                          'Prearmar mes siguiente'
+                        )}
                       </button>
                     </>
                   )}
@@ -578,7 +636,7 @@ export function ClientesTab({
       )}
 
       {prearmModalOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <div className="space-y-1">
@@ -682,6 +740,10 @@ export function ClientesTab({
                 </div>
 
                 <div className="mt-4 flex justify-end gap-3">
+                  <div className="mr-auto flex items-center gap-2 text-sm font-semibold text-primary-dark dark:text-white">
+                    <span>Total:</span>
+                    <span>{formatCurrency(prearmTotal)}</span>
+                  </div>
                   <button type="button" className="btn-secondary" onClick={closePrearmModal} disabled={prearmSaving}>
                     Cancelar
                   </button>
