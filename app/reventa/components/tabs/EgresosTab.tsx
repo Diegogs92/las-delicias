@@ -25,6 +25,8 @@ interface Egreso {
 }
 
 const CONCEPTOS = ['Insumos Casa Central', 'Insumos Reventa', 'Otros egresos'];
+const NORMALIZE_CONCEPTO = (concepto: string) =>
+  concepto === 'Insumos Cantina' ? 'Insumos Reventa' : concepto;
 
 export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const { cadetes } = cadetesHook;
@@ -81,16 +83,25 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       return;
     }
 
-    try {
-      const { error } = await (supabase as any)
+    const insertEgreso = async (conceptoValue: string) => {
+      return (supabase as any)
         .from('reventa_egresos')
         .insert({
           fecha,
           cadete_id: cadeteId || null,
-          concepto,
+          concepto: conceptoValue,
           monto: montoNum,
           nota: nota.trim() || null,
         });
+    };
+
+    try {
+      let { error } = await insertEgreso(concepto);
+
+      if (error && concepto === 'Insumos Reventa') {
+        const retry = await insertEgreso('Insumos Cantina');
+        error = retry.error;
+      }
 
       if (error) throw error;
 
@@ -100,12 +111,13 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       await cargarEgresos();
     } catch (err) {
       console.error('Error creando egreso:', err);
-      showToast('Error al registrar egreso', 'error');
+      const mensaje = (err as any)?.message ?? 'Error al registrar egreso';
+      showToast(mensaje, 'error');
     }
   };
 
   const handleEliminarEgreso = async (id: string) => {
-    if (!confirm('¿Eliminar este egreso?')) return;
+    if (!confirm('Eliminar este egreso?')) return;
 
     try {
       const { error } = await (supabase as any).from('reventa_egresos').delete().eq('id', id);
@@ -241,9 +253,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-primary-dark dark:text-white">
-                        {egreso.concepto}
-                      </span>
+                    <span className="font-semibold text-primary-dark dark:text-white">
+                      {NORMALIZE_CONCEPTO(egreso.concepto)}
+                    </span>
                       {cadete && (
                         <span className="text-sm text-primary-dark/60 dark:text-white/60">
                           • {cadete.nombre}

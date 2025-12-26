@@ -409,7 +409,7 @@ export function ClientesTab({
   };
 
   const handleEliminarCliente = async (id: string, nombre: string) => {
-    if (!confirm(`¿Eliminar al cliente "${nombre}"?`)) return;
+    if (!confirm(`Eliminar al cliente "${nombre}"?`)) return;
 
     const result = await eliminarCliente(id);
     if (result.success) {
@@ -507,8 +507,6 @@ export function ClientesTab({
 
   const handleRevertirEntrega = async () => {
     if (!entregaSeleccionada || !entregaPedidoId) return;
-
-    if (!confirm(`Revertir entrega de "${entregaSeleccionada.clienteNombre}"?`)) return;
 
     try {
       const { error: updateError } = await (supabase as any)

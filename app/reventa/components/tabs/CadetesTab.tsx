@@ -116,7 +116,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
             .filter((e: any) => e.concepto === 'Insumos Casa Central')
             .reduce((acc: number, e: any) => acc + Number(e.monto), 0),
           insumosReventa: egresosCadete
-            .filter((e: any) => e.concepto === 'Insumos Reventa')
+            .filter((e: any) => e.concepto === 'Insumos Reventa' || e.concepto === 'Insumos Cantina')
             .reduce((acc: number, e: any) => acc + Number(e.monto), 0),
           otrosEgresos: egresosCadete
             .filter((e: any) => e.concepto === 'Otros egresos')
@@ -177,7 +177,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
   };
 
   const handleEliminarCadete = async (id: string, nombre: string) => {
-    if (!confirm(`¿Eliminar al cadete "${nombre}"?`)) return;
+    if (!confirm(`Eliminar al cadete "${nombre}"?`)) return;
 
     const result = await eliminarCadete(id);
     if (result.success) {

@@ -65,6 +65,11 @@ export function PedidosTab({
   const [entregaItems, setEntregaItems] = useState<Array<{ producto_id: string; cantidad: number | ''; precio: number }>>([]);
   const [entregaLoadingPedido, setEntregaLoadingPedido] = useState(false);
   const [entregaPedidoEncontrado, setEntregaPedidoEncontrado] = useState(false);
+  const [revertirTarget, setRevertirTarget] = useState<{
+    pedidoId: string;
+    clienteId: string;
+    clienteNombre: string;
+  } | null>(null);
 
   const productosOrdenados = useMemo(
     () => productosActivos.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
@@ -226,12 +231,8 @@ export function PedidosTab({
     setEntregaModalOpen(true);
   };
 
-  const handleRevertirEntrega = async (pedidoId: string, clienteId: string) => {
-    const cliente = clientes.find((c) => c.id === clienteId);
-    const nombre = cliente?.nombre ?? 'cliente';
-
-    if (!confirm(`Revertir entrega del pedido de "${nombre}"?`)) return;
-
+  const handleRevertirEntrega = async () => {
+    if (!revertirTarget) return;
     try {
       const { error: updateError } = await (supabase as any)
         .from('reventa_pedidos_dia')
@@ -239,14 +240,14 @@ export function PedidosTab({
           entregado: false,
           cadete_id: null,
         })
-        .eq('id', pedidoId);
+        .eq('id', revertirTarget.pedidoId);
 
       if (updateError) throw updateError;
 
       const { error: deleteError } = await (supabase as any)
         .from('reventa_pagos_ajustes')
         .delete()
-        .eq('cliente_id', clienteId)
+        .eq('cliente_id', revertirTarget.clienteId)
         .eq('pedido_fecha', fechaEntregas);
 
       if (deleteError) throw deleteError;
@@ -254,6 +255,7 @@ export function PedidosTab({
       await refetch();
       await cargarPedidosDia();
       showToast('Entrega revertida.', 'success');
+      setRevertirTarget(null);
     } catch (err) {
       console.error('Error revirtiendo entrega:', err);
       showToast('No se pudo revertir la entrega.', 'error');
@@ -364,11 +366,48 @@ export function PedidosTab({
             clientes={clientes}
             saldosMap={saldosMap}
             onEntregar={handleAbrirEntrega}
-            onRevertir={handleRevertirEntrega}
+            onRevertir={(pedidoId, clienteId) => {
+              const cliente = clientes.find((c) => c.id === clienteId);
+              setRevertirTarget({
+                pedidoId,
+                clienteId,
+                clienteNombre: cliente?.nombre ?? 'cliente',
+              });
+            }}
             onDesbloquearCliente={handleDesbloquearCliente}
           />
         )}
       </div>
+
+      {revertirTarget && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Revertir entrega
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRevertirTarget(null)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Revertir entrega del pedido de &quot;{revertirTarget.clienteNombre}&quot;?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" className="btn-secondary" onClick={() => setRevertirTarget(null)}>
+                Cancelar
+              </button>
+              <button type="button" className="btn-primary" onClick={() => void handleRevertirEntrega()}>
+                Revertir entrega
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {entregaSeleccionada && (
         <EntregaQuickModal

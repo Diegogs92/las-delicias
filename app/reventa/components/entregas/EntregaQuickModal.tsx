@@ -59,15 +59,14 @@ export function EntregaQuickModal({
   const [nota, setNota] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
+  const [confirmRevertOpen, setConfirmRevertOpen] = useState(false);
 
   useEffect(() => {
     setPortalReady(true);
   }, []);
 
-  // Total esperado (siempre incluye saldo previo automáticamente)
   const totalEsperado = totalPedido - saldoPrevio;
 
-  // Preview del estado de pago
   const pagoPreview = useMemo(() => {
     const monto = Number(montoPagado);
     if (!Number.isFinite(monto) || monto <= 0) {
@@ -115,7 +114,7 @@ export function EntregaQuickModal({
 
   if (!isOpen || !portalReady) return null;
 
-  const modalContent = (
+  return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-3xl rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
         <div className="mb-4 flex items-center justify-between">
@@ -153,10 +152,35 @@ export function EntregaQuickModal({
           ) : pedidoEntregado ? (
             <div className="space-y-2 text-sm text-amber-700 dark:text-amber-300">
               <p>El pedido ya fue entregado. Reverti la entrega para volver a cargarlo.</p>
-              {onRevertirEntrega && (
-                <button type="button" className="btn-secondary text-xs" onClick={onRevertirEntrega}>
+              {onRevertirEntrega && !confirmRevertOpen && (
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  onClick={() => setConfirmRevertOpen(true)}
+                >
                   Revertir entrega
                 </button>
+              )}
+              {onRevertirEntrega && confirmRevertOpen && (
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+                  <p className="text-sm font-semibold">Confirmar revertir entrega</p>
+                  <p className="mt-1 text-xs">Esto desmarca el pedido como entregado.</p>
+                  <div className="mt-3 flex gap-2">
+                    <button type="button" className="btn-secondary text-xs" onClick={() => setConfirmRevertOpen(false)}>
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary text-xs"
+                      onClick={() => {
+                        setConfirmRevertOpen(false);
+                        onRevertirEntrega();
+                      }}
+                    >
+                      Revertir entrega
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
           ) : (
@@ -242,10 +266,10 @@ export function EntregaQuickModal({
               </div>
             </div>
           )}
-          {/* Desglose de montos */}
+
           <div className="space-y-2 rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
             <div className="flex items-center justify-between">
-              <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del diaía:</span>
+              <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del dia:</span>
               <span className="font-semibold text-primary-dark dark:text-dark-text">
                 {formatCurrency(totalPedido)}
               </span>
@@ -271,9 +295,7 @@ export function EntregaQuickModal({
 
             <div className="border-t border-primary/20 pt-2 dark:border-dark-border">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-primary-dark dark:text-dark-text">
-                  Total a cobrar:
-                </span>
+                <span className="font-semibold text-primary-dark dark:text-dark-text">Total a cobrar:</span>
                 <span className="text-lg font-bold text-primary dark:text-primary-light">
                   {formatCurrency(totalEsperado)}
                 </span>
@@ -281,7 +303,6 @@ export function EntregaQuickModal({
             </div>
           </div>
 
-          {/* Input de monto recibido */}
           <div>
             <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
               Monto recibido
@@ -297,7 +318,6 @@ export function EntregaQuickModal({
             />
           </div>
 
-          {/* Preview del estado de pago */}
           {pagoPreview && (
             <div
               className={`rounded-md border p-3 text-sm ${
@@ -308,44 +328,29 @@ export function EntregaQuickModal({
                     : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
               }`}
             >
-              {pagoPreview.estado === 'completo' && (
-                <>
-                  <div className="font-semibold">✅ PAGO COMPLETO</div>
-                </>
-              )}
+              {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
               {pagoPreview.estado === 'a_favor' && (
                 <>
-                  <div className="font-semibold">
-                    ✅ EXCEDENTE: {formatCurrency(pagoPreview.diferencia)}
-                  </div>
+                  <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
                   <div className="mt-1 text-xs">
-                    Se acreditaraá como saldo a favor para la próxima entrega
+                    Se acreditara como saldo a favor para la proxima entrega
                   </div>
                 </>
               )}
               {pagoPreview.estado === 'falta' && (
                 <>
-                  <div className="font-semibold">
-                    ⚠️ FALTA: {formatCurrency(Math.abs(pagoPreview.diferencia))}
-                  </div>
-                  <div className="mt-1 text-xs">
-                    Se registraraá como deuda para la próxima entrega
-                  </div>
+                  <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
+                  <div className="mt-1 text-xs">Se registrara como deuda para la proxima entrega</div>
                 </>
               )}
             </div>
           )}
 
-          {/* Selector de cadete */}
           <div>
             <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
               Cadete (opcional)
             </label>
-            <select
-              className="input-field w-full"
-              value={cadeteId}
-              onChange={(e) => setCadeteId(e.target.value)}
-            >
+            <select className="input-field w-full" value={cadeteId} onChange={(e) => setCadeteId(e.target.value)}>
               <option value="">Sin cadete (retiro en local)</option>
               {cadetes.map((cadete) => (
                 <option key={cadete.id} value={cadete.id}>
@@ -355,7 +360,6 @@ export function EntregaQuickModal({
             </select>
           </div>
 
-          {/* Nota opcional */}
           <div>
             <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
               Nota (opcional)
@@ -365,11 +369,10 @@ export function EntregaQuickModal({
               className="input-field w-full"
               value={nota}
               onChange={(e) => setNota(e.target.value)}
-              placeholder="Ej: Cliente pidió factura"
+              placeholder="Ej: Cliente pidio factura"
             />
           </div>
 
-          {/* Botones */}
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" className="btn-secondary" onClick={onClose}>
               Cancelar
@@ -385,8 +388,7 @@ export function EntregaQuickModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
-
-  return createPortal(modalContent, document.body);
 }

@@ -50,6 +50,9 @@ export interface Empleado {
 export interface ReventaCliente {
   id: string;
   nombre: string;
+  bloqueado: boolean;
+  bloqueado_razon?: string | null;
+  bloqueado_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -114,6 +117,19 @@ export interface ReventaPagoAjuste {
   monto: number; // positivo: a favor, negativo: deuda
   nota: string | null;
   created_at: string;
+}
+
+export interface ReventaRendicionCadete {
+  id: string;
+  cadete_id: string | null;
+  fecha: string;
+  monto_esperado: number;
+  monto_rendido: number;
+  diferencia: number;
+  notas?: string | null;
+  rendido_at: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Comentario {

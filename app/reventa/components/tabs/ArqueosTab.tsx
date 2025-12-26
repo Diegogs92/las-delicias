@@ -269,7 +269,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
             {arqueoGuardado && (
               <div className="rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-900/20 dark:text-green-300">
-                ✓ Arqueo guardado el {formatDateDisplay(arqueoGuardado.fecha)}
+                Arqueo guardado el {formatDateDisplay(arqueoGuardado.fecha)}
               </div>
             )}
           </>
