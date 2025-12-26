@@ -34,7 +34,7 @@ interface OperacionesCadete {
 export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
   const { cadetes, loading, crearCadete, actualizarCadete, eliminarCadete } = cadetesHook;
 
-  const rendicionesHook = useRendicionesCadetes();
+  const { refetch, getRendicion, yaRendio, registrarRendicion } = useRendicionesCadetes();
 
   // Estado
   const [nuevoNombre, setNuevoNombre] = useState('');
@@ -75,7 +75,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
       if (egresosErr) throw egresosErr;
 
       // Cargar rendiciones
-      await rendicionesHook.refetch(fecha);
+      await refetch(fecha);
 
       // Procesar datos
       const ops: Record<string, OperacionesCadete> = {};
@@ -128,7 +128,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
     } finally {
       setLoadingOps(false);
     }
-  }, [fecha, cadetes, rendicionesHook, showToast]);
+  }, [fecha, cadetes, refetch, showToast]);
 
   useEffect(() => {
     void cargarOperaciones();
@@ -179,7 +179,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
   const handleConfirmarRendicion = async (params: { montoRendido: number; notas: string }) => {
     if (!cadeteRendicion) return;
 
-    const result = await rendicionesHook.registrarRendicion({
+    const result = await registrarRendicion({
       cadeteId: cadeteRendicion.cadeteId,
       fecha,
       montoEsperado: cadeteRendicion.montoEsperado,
@@ -336,8 +336,8 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                 egresos: { insumosCasaCentral: 0, insumosReventa: 0, otrosEgresos: 0 },
                 totalRendir: 0,
               };
-              const rendicion = rendicionesHook.getRendicion(cadete.id, fecha);
-              const yaRendio = rendicionesHook.yaRendio(cadete.id, fecha);
+              const rendicion = getRendicion(cadete.id, fecha);
+              const cadeteYaRendio = yaRendio(cadete.id, fecha);
 
               return (
                 <CadeteCard
@@ -346,7 +346,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                   entregas={ops.entregas}
                   egresos={ops.egresos}
                   totalARendir={ops.totalRendir}
-                  yaRendio={yaRendio}
+                  yaRendio={cadeteYaRendio}
                   rendidoAt={rendicion?.rendido_at}
                   onMarcarRendido={() => handleMarcarRendido(cadete.id, cadete.nombre, ops.totalRendir)}
                   onVerDetalle={() => {
