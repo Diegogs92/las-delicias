@@ -20,7 +20,6 @@ interface Egreso {
   cadete_id: string | null;
   concepto: string;
   monto: number;
-  nota: string | null;
   created_at: string;
 }
 
@@ -32,16 +31,13 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const { cadetes } = cadetesHook;
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
-  // Estado
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const [cadeteId, setCadeteId] = useState('');
   const [concepto, setConcepto] = useState(CONCEPTOS[0]);
   const [monto, setMonto] = useState('');
-  const [nota, setNota] = useState('');
   const [egresos, setEgresos] = useState<Egreso[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Cargar egresos
   const cargarEgresos = useCallback(async () => {
     if (!isValidDateString(fecha)) {
       setEgresos([]);
@@ -52,7 +48,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     try {
       const { data, error } = await (supabase as any)
         .from('reventa_egresos')
-        .select('*')
+        .select('id,fecha,cadete_id,concepto,monto,created_at')
         .eq('fecha', fecha)
         .order('created_at', { ascending: false });
 
@@ -70,16 +66,15 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     void cargarEgresos();
   }, [cargarEgresos]);
 
-  // Handlers
   const handleAgregarEgreso = async () => {
     if (!isValidDateString(fecha)) {
-      showToast('Fecha inv?lida', 'error');
+      showToast('Fecha invalida', 'error');
       return;
     }
 
     const montoNum = Number(monto.replace(',', '.'));
     if (!montoNum || montoNum <= 0) {
-      showToast('Monto inválido', 'error');
+      showToast('Monto invalido', 'error');
       return;
     }
 
@@ -91,7 +86,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           cadete_id: cadeteId || null,
           concepto: conceptoValue,
           monto: montoNum,
-          nota: nota.trim() || null,
         });
     };
 
@@ -107,7 +101,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
       showToast('Egreso registrado', 'success');
       setMonto('');
-      setNota('');
       await cargarEgresos();
     } catch (err) {
       console.error('Error creando egreso:', err);
@@ -136,7 +129,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
   return (
     <div className="space-y-6">
-      {/* Formulario de nuevo egreso */}
       <div className="card space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -201,17 +193,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               placeholder="0.00"
             />
           </div>
-
-          <div>
-            <label className="label-field">Nota (opcional)</label>
-            <input
-              type="text"
-              className="input-field w-full"
-              value={nota}
-              onChange={(e) => setNota(e.target.value)}
-              placeholder="Descripción..."
-            />
-          </div>
         </div>
 
         <button
@@ -224,7 +205,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
         </button>
       </div>
 
-      {/* Lista de egresos */}
       <div className="card space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
@@ -253,20 +233,15 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                    <span className="font-semibold text-primary-dark dark:text-white">
-                      {NORMALIZE_CONCEPTO(egreso.concepto)}
-                    </span>
+                      <span className="font-semibold text-primary-dark dark:text-white">
+                        {NORMALIZE_CONCEPTO(egreso.concepto)}
+                      </span>
                       {cadete && (
                         <span className="text-sm text-primary-dark/60 dark:text-white/60">
-                          • {cadete.nombre}
+                          Cadete: {cadete.nombre}
                         </span>
                       )}
                     </div>
-                    {egreso.nota && (
-                      <p className="text-sm text-primary-dark/60 dark:text-white/60">
-                        {egreso.nota}
-                      </p>
-                    )}
                   </div>
                   <div className="font-semibold text-primary-dark dark:text-white">
                     {formatCurrency(egreso.monto)}
