@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Pencil, Trash2, Plus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
-import { formatDate, formatDateDisplay } from '../../lib/dates';
+import { formatDate, formatDateDisplay, getNextMonthDates, getNextMonthLabel } from '../../lib/dates';
 import { calcularTotalPedido } from '../../lib/calculations';
 import { EntregasDiaPanel } from '../entregas/EntregasDiaPanel';
 import { EntregaQuickModal } from '../entregas/EntregaQuickModal';
@@ -65,6 +65,11 @@ export function ClientesTab({
   const [fechaEntregas, setFechaEntregas] = useState(() => formatDate(new Date()));
   const [pedidosDia, setPedidosDia] = useState<PedidoDia[]>([]);
   const [loadingPedidos, setLoadingPedidos] = useState(false);
+  const [prearmModalOpen, setPrearmModalOpen] = useState(false);
+  const [prearmCliente, setPrearmCliente] = useState<ReventaCliente | null>(null);
+  const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | '' }>>([]);
+  const [prearmLoading, setPrearmLoading] = useState(false);
+  const [prearmSaving, setPrearmSaving] = useState(false);
 
   // Modal de entrega rápida
   const [entregaModalOpen, setEntregaModalOpen] = useState(false);
@@ -75,6 +80,12 @@ export function ClientesTab({
     totalPedido: number;
     saldoPrevio: number;
   } | null>(null);
+
+  const prearmMesLabel = useMemo(() => getNextMonthLabel(), []);
+  const productosOrdenados = useMemo(
+    () => productosActivos.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+    [productosActivos]
+  );
 
   // Cargar pedidos del día
   const cargarPedidosDia = useCallback(async () => {
@@ -109,6 +120,163 @@ export function ClientesTab({
       ),
     }));
   }, [pedidosDia]);
+
+  const openPrearmModal = useCallback(
+    async (cliente: ReventaCliente) => {
+      if (!productosOrdenados.length) {
+        showToast('No hay productos activos para prearmar.', 'info');
+        return;
+      }
+
+      setPrearmCliente(cliente);
+      setPrearmItems([]);
+      setPrearmModalOpen(true);
+      setPrearmLoading(true);
+
+      try {
+        const { data, error } = await (supabase as any)
+          .from('reventa_plantillas')
+          .select('id, reventa_plantilla_items (producto_id, cantidad)')
+          .eq('cliente_id', cliente.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        const items = (data?.reventa_plantilla_items ?? []).map((item: any) => ({
+          producto_id: item.producto_id,
+          cantidad: item.cantidad,
+        }));
+
+        setPrearmItems(items);
+      } catch (err) {
+        console.error('Error cargando prearmado:', err);
+        showToast('No se pudo cargar el prearmado.', 'error');
+      } finally {
+        setPrearmLoading(false);
+      }
+    },
+    [productosOrdenados, showToast]
+  );
+
+  const closePrearmModal = useCallback(() => {
+    setPrearmModalOpen(false);
+    setPrearmCliente(null);
+    setPrearmItems([]);
+  }, []);
+
+  const addPrearmItem = useCallback(() => {
+    setPrearmItems((prev) => [...prev, { producto_id: '', cantidad: '' }]);
+  }, []);
+
+  const removePrearmItem = useCallback((index: number) => {
+    setPrearmItems((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const updatePrearmItem = useCallback(
+    (index: number, field: 'producto_id' | 'cantidad', value: string) => {
+      setPrearmItems((prev) =>
+        prev.map((item, i) =>
+          i === index
+            ? {
+                ...item,
+                [field]: field === 'cantidad' ? (value === '' ? '' : Number(value)) : value,
+              }
+            : item
+        )
+      );
+    },
+    []
+  );
+
+  const handleGuardarPrearmado = useCallback(async () => {
+    if (!prearmCliente) return;
+
+    const cleanItems = prearmItems
+      .filter((item) => item.producto_id && Number(item.cantidad) > 0)
+      .map((item) => ({
+        producto_id: item.producto_id,
+        cantidad: Number(item.cantidad),
+      }));
+
+    if (!cleanItems.length) {
+      showToast('Agrega al menos un producto.', 'info');
+      return;
+    }
+
+    setPrearmSaving(true);
+    try {
+      const { data: plantillaRow, error: plantillaError } = await (supabase as any)
+        .from('reventa_plantillas')
+        .upsert({ cliente_id: prearmCliente.id }, { onConflict: 'cliente_id' })
+        .select('id')
+        .single();
+
+      if (plantillaError) throw plantillaError;
+
+      const plantillaId = plantillaRow?.id;
+      if (!plantillaId) throw new Error('No se pudo guardar la plantilla');
+
+      const { error: deletePlantillaItemsError } = await (supabase as any)
+        .from('reventa_plantilla_items')
+        .delete()
+        .eq('plantilla_id', plantillaId);
+
+      if (deletePlantillaItemsError) throw deletePlantillaItemsError;
+
+      const { error: insertPlantillaItemsError } = await (supabase as any)
+        .from('reventa_plantilla_items')
+        .insert(cleanItems.map((item) => ({ ...item, plantilla_id: plantillaId })));
+
+      if (insertPlantillaItemsError) throw insertPlantillaItemsError;
+
+      const fechas = getNextMonthDates();
+      const pedidosPayload = fechas.map((fecha) => ({
+        cliente_id: prearmCliente.id,
+        fecha_entrega: fecha,
+      }));
+
+      const { data: pedidosRows, error: pedidosError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .upsert(pedidosPayload, { onConflict: 'cliente_id,fecha_entrega' })
+        .select('id, fecha_entrega');
+
+      if (pedidosError) throw pedidosError;
+
+      const pedidos = pedidosRows ?? [];
+      const pedidoIds = pedidos.map((row: any) => row.id);
+
+      if (pedidoIds.length) {
+        const { error: deleteItemsError } = await (supabase as any)
+          .from('reventa_pedido_items')
+          .delete()
+          .in('pedido_id', pedidoIds);
+
+        if (deleteItemsError) throw deleteItemsError;
+
+        const pedidosItemsPayload = pedidos.flatMap((pedido: any) =>
+          cleanItems.map((item) => ({
+            pedido_id: pedido.id,
+            producto_id: item.producto_id,
+            cantidad: item.cantidad,
+          }))
+        );
+
+        const { error: insertItemsError } = await (supabase as any)
+          .from('reventa_pedido_items')
+          .insert(pedidosItemsPayload);
+
+        if (insertItemsError) throw insertItemsError;
+      }
+
+      showToast(`Prearmado guardado para ${prearmMesLabel}.`, 'success');
+      closePrearmModal();
+    } catch (err) {
+      console.error('Error guardando prearmado:', err);
+      showToast('No se pudo guardar el prearmado.', 'error');
+    } finally {
+      setPrearmSaving(false);
+    }
+  }, [prearmCliente, prearmItems, prearmMesLabel, showToast, closePrearmModal]);
 
   // Handlers
   const handleCrearCliente = async () => {
@@ -330,6 +498,13 @@ export function ClientesTab({
                       </button>
                       <button
                         type="button"
+                        className="btn-secondary text-sm"
+                        onClick={() => void openPrearmModal(cliente)}
+                      >
+                        Prearmar mes siguiente
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => void handleEliminarCliente(cliente.id, cliente.nombre)}
                         className="rounded p-1 hover:bg-red-100"
                       >
@@ -400,6 +575,124 @@ export function ClientesTab({
           cadetes={cadetes}
           onConfirmar={handleConfirmarEntrega}
         />
+      )}
+
+      {prearmModalOpen && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <div className="space-y-1">
+                <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Prearmar mes siguiente
+                </p>
+                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                  {prearmCliente?.nombre ?? 'Cliente'} - {prearmMesLabel}
+                </h3>
+              </div>
+              <div className="flex-1" />
+              <button
+                type="button"
+                onClick={closePrearmModal}
+                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                X
+              </button>
+            </div>
+
+            {prearmLoading ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
+            ) : (
+              <>
+                <div className="mb-3 flex justify-end">
+                  <button type="button" className="btn-primary" onClick={addPrearmItem}>
+                    Agregar producto
+                  </button>
+                </div>
+                <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <tr className="text-left text-primary-dark dark:text-white">
+                        <th className="px-4 py-2 font-semibold">Producto</th>
+                        <th className="px-4 py-2 font-semibold">Cantidad</th>
+                        <th className="px-4 py-2 font-semibold">Precio</th>
+                        <th className="px-4 py-2 font-semibold">Subtotal</th>
+                        <th className="px-4 py-2 font-semibold text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {prearmItems.length === 0 ? (
+                        <tr>
+                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                            Sin productos cargados.
+                          </td>
+                        </tr>
+                      ) : (
+                        prearmItems.map((item, index) => {
+                          const producto = productosOrdenados.find((p) => p.id === item.producto_id);
+                          const subtotal =
+                            (producto ? Number(producto.precio ?? 0) : 0) *
+                            (item.cantidad === '' ? 0 : Number(item.cantidad));
+                          return (
+                            <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                              <td className="px-4 py-2">
+                                <select
+                                  className="input-field"
+                                  value={item.producto_id}
+                                  onChange={(e) => updatePrearmItem(index, 'producto_id', e.target.value)}
+                                >
+                                  <option value="">Selecciona producto</option>
+                                  {productosOrdenados.map((prod) => (
+                                    <option key={prod.id} value={prod.id}>
+                                      {prod.nombre}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                              <td className="px-4 py-2">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step="1"
+                                  className="input-field"
+                                  value={item.cantidad}
+                                  onChange={(e) => updatePrearmItem(index, 'cantidad', e.target.value)}
+                                />
+                              </td>
+                              <td className="px-4 py-2 text-primary-dark dark:text-white">
+                                {formatCurrency(producto?.precio ?? 0)}
+                              </td>
+                              <td className="px-4 py-2 text-primary-dark dark:text-white">
+                                {formatCurrency(subtotal)}
+                              </td>
+                              <td className="px-4 py-2 text-right">
+                                <button
+                                  type="button"
+                                  className="btn-secondary text-sm"
+                                  onClick={() => removePrearmItem(index)}
+                                >
+                                  Quitar
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="mt-4 flex justify-end gap-3">
+                  <button type="button" className="btn-secondary" onClick={closePrearmModal} disabled={prearmSaving}>
+                    Cancelar
+                  </button>
+                  <button type="button" className="btn-primary" onClick={() => void handleGuardarPrearmado()} disabled={prearmSaving}>
+                    {prearmSaving ? 'Guardando...' : 'Guardar prearmado'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
