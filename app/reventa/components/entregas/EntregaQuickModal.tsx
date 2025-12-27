@@ -28,7 +28,7 @@ interface EntregaQuickModalProps {
   onConfirmar: (params: {
     montoPagado: number;
     cadeteId: string;
-    nota: string;
+    nota?: string;
     fecha: string;
     items: Array<{ producto_id: string; cantidad: number }>;
   }) => Promise<void>;
@@ -56,7 +56,6 @@ export function EntregaQuickModal({
 }: EntregaQuickModalProps) {
   const [montoPagado, setMontoPagado] = useState('');
   const [cadeteId, setCadeteId] = useState('');
-  const [nota, setNota] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
   const [confirmRevertOpen, setConfirmRevertOpen] = useState(false);
@@ -102,7 +101,7 @@ export function EntregaQuickModal({
       await onConfirmar({
         montoPagado: monto,
         cadeteId,
-        nota,
+        nota: '',
         fecha,
         items: cleanItems,
       });
@@ -313,7 +312,7 @@ export function EntregaQuickModal({
               className="input-field w-full"
               value={montoPagado}
               onChange={(e) => setMontoPagado(e.target.value)}
-              placeholder="0.00"
+              placeholder="0"
               autoFocus
             />
           </div>
@@ -358,19 +357,6 @@ export function EntregaQuickModal({
                 </option>
               ))}
             </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
-              Nota (opcional)
-            </label>
-            <input
-              type="text"
-              className="input-field w-full"
-              value={nota}
-              onChange={(e) => setNota(e.target.value)}
-              placeholder="Ej: Cliente pidio factura"
-            />
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
