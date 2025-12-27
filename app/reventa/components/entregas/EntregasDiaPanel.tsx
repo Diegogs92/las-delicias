@@ -135,8 +135,8 @@ export function EntregasDiaPanel({
             onClick={() => setFiltro('todos')}
             className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
               filtro === 'todos'
-                ? 'bg-primary text-white dark:bg-primary-light'
-                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-amber-900/30 dark:text-primary-light'
+                ? 'bg-primary text-white dark:bg-primary/40 dark:text-white'
+                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-primary/30 dark:text-primary-light dark:hover:bg-primary/40'
             }`}
           >
             Todos ({totalPedidos})
@@ -146,8 +146,8 @@ export function EntregasDiaPanel({
             onClick={() => setFiltro('pendientes')}
             className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
               filtro === 'pendientes'
-                ? 'bg-primary text-white dark:bg-primary-light'
-                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-amber-900/30 dark:text-primary-light'
+                ? 'bg-primary text-white dark:bg-primary/40 dark:text-white'
+                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-primary/30 dark:text-primary-light dark:hover:bg-primary/40'
             }`}
           >
             Pendientes ({totalPendientes})
@@ -157,8 +157,8 @@ export function EntregasDiaPanel({
             onClick={() => setFiltro('completados')}
             className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
               filtro === 'completados'
-                ? 'bg-primary text-white dark:bg-primary-light'
-                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-amber-900/30 dark:text-primary-light'
+                ? 'bg-primary text-white dark:bg-primary/40 dark:text-white'
+                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-primary/30 dark:text-primary-light dark:hover:bg-primary/40'
             }`}
           >
             Completadas ({totalCompletados})

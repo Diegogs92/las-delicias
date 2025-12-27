@@ -579,9 +579,19 @@ export function ClientesTab({
 
       if (deleteError) throw deleteError;
 
+      const { error: deletePedidoError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .delete()
+        .eq('id', entregaPedidoId);
+
+      if (deletePedidoError) throw deletePedidoError;
+
       await refetchSaldos();
       showToast('Entrega revertida.', 'success');
       setEntregaPedidoEntregado(false);
+      setEntregaPedidoId(null);
+      setEntregaPedidoEncontrado(false);
+      setEntregaItems([]);
       await cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha);
     } catch (err) {
       console.error('Error revirtiendo entrega:', err);
