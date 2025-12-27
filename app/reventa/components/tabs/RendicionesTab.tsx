@@ -39,33 +39,45 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
     setLoadingResumen(true);
     try {
-      const { data: pedidosData, error: pedidosError } = await (supabase as any)
+      const withPagosSelect =
+        'id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+      const baseSelect =
+        'id, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+
+      let { data: pedidosData, error: pedidosError } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .select('id, items:reventa_pedido_items(cantidad, reventa_productos(precio))')
+        .select(withPagosSelect)
         .eq('fecha_entrega', fecha)
         .eq('entregado', true);
+
+      if (pedidosError) {
+        const message = (pedidosError as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
+          const fallback = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .select(baseSelect)
+            .eq('fecha_entrega', fecha)
+            .eq('entregado', true);
+          pedidosError = fallback.error;
+          pedidosData = fallback.data;
+        }
+      }
 
       if (pedidosError) throw pedidosError;
 
       const totalPedidos = (pedidosData ?? []).reduce((acc: number, pedido: any) => {
-        const total = (pedido.items ?? []).reduce(
+        const itemsTotal = (pedido.items ?? []).reduce(
           (sum: number, item: any) => sum + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
           0
         );
-        return acc + total;
+        const saldoPrevio = Number(pedido.saldo_previo ?? 0);
+        const totalEsperado = itemsTotal - saldoPrevio;
+        const recibido =
+          pedido.monto_pagado !== undefined && pedido.monto_pagado !== null
+            ? Number(pedido.monto_pagado ?? 0)
+            : totalEsperado;
+        return acc + recibido;
       }, 0);
-
-      const { data: ajustesData, error: ajustesError } = await (supabase as any)
-        .from('reventa_pagos_ajustes')
-        .select('monto')
-        .eq('pedido_fecha', fecha);
-
-      if (ajustesError) throw ajustesError;
-
-      const totalAjustes = (ajustesData ?? []).reduce(
-        (acc: number, row: any) => acc + Number(row.monto ?? 0),
-        0
-      );
 
       const { data: egresosData, error: egresosError } = await (supabase as any)
         .from('reventa_egresos')
@@ -79,7 +91,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         0
       );
 
-      setTotalCobrado(totalPedidos + totalAjustes);
+      setTotalCobrado(totalPedidos);
       setTotalEgresos(totalEgresosDia);
     } catch (err) {
       console.error('Error cargando resumen de rendiciones:', err);
@@ -130,16 +142,16 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           <div className="space-y-3">
             <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
               <div className="flex items-center justify-between">
-                <span>Cobrado efectivo (entregas + ajustes)</span>
+                <span>Recibido del dia</span>
                 <span className="font-semibold">{formatCurrency(totalCobrado)}</span>
               </div>
               <div className="mt-1 flex items-center justify-between">
                 <span>Egresos del dia</span>
-                <span className="font-semibold">+ {formatCurrency(totalEgresos)}</span>
+                <span className="font-semibold">- {formatCurrency(totalEgresos)}</span>
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
                 <span className="font-semibold">Total considerado</span>
-                <span className="font-semibold">{formatCurrency(totalCobrado + totalEgresos)}</span>
+                <span className="font-semibold">{formatCurrency(totalCobrado - totalEgresos)}</span>
               </div>
               {loadingResumen && (
                 <p className="mt-2 text-xs text-primary-dark/60 dark:text-dark-text-secondary">

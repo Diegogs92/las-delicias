@@ -129,7 +129,7 @@ export function useCadetes() {
         const { data: entregasData, error: entregasError } = await (supabase as any)
           .from('reventa_pedidos_dia')
           .select(
-            'cliente_id, cadete_id, fecha_entrega, cliente:reventa_clientes(nombre), reventa_pedido_items(cantidad, reventa_productos(precio))'
+            'cliente_id, cadete_id, fecha_entrega, monto_pagado, saldo_previo, cliente:reventa_clientes(nombre), reventa_pedido_items(cantidad, reventa_productos(precio))'
           )
           .eq('entregado', true)
           .eq('fecha_entrega', fecha);
@@ -211,15 +211,18 @@ export function useCadetes() {
               acc + Number(it.cantidad ?? 0) * Number(it.reventa_productos?.precio ?? 0),
             0
           );
-
-          // Restar ajustes (saldo a favor reduce lo que debe pagar)
+          const saldoPrevio = Number(entrega.saldo_previo ?? 0);
+          const totalEsperado = total - saldoPrevio;
           const ajuste = ajustesMap[entrega.cliente_id] ?? 0;
-          const totalFinal = total - ajuste;
+          const montoPagado =
+            entrega.monto_pagado !== undefined && entrega.monto_pagado !== null
+              ? Number(entrega.monto_pagado ?? 0)
+              : totalEsperado + ajuste;
 
           ops.entregas.push({
             clienteId: entrega.cliente_id,
             clienteNombre: entrega.cliente?.nombre ?? 'Desconocido',
-            total: totalFinal,
+            total: montoPagado,
           });
         });
 
