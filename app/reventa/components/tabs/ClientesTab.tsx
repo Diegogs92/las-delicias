@@ -82,6 +82,23 @@ export function ClientesTab({
     if (!term) return clientes;
     return clientes.filter((cliente) => cliente.nombre.toLowerCase().includes(term));
   }, [clientes, searchClientes]);
+  const clientesOrdenados = useMemo(
+    () => clientesFiltrados.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+    [clientesFiltrados]
+  );
+  const clientesAgrupados = useMemo(() => {
+    const grupos = new Map<string, ReventaCliente[]>();
+    clientesOrdenados.forEach((cliente) => {
+      const inicialRaw = cliente.nombre.trim().charAt(0).toLocaleUpperCase('es');
+      const inicial = inicialRaw ? inicialRaw : '#';
+      const letra = /[A-ZÑ]/i.test(inicial) ? inicial : '#';
+      if (!grupos.has(letra)) {
+        grupos.set(letra, []);
+      }
+      grupos.get(letra)?.push(cliente);
+    });
+    return Array.from(grupos.entries());
+  }, [clientesOrdenados]);
   const prearmTotal = useMemo(
     () =>
       prearmItems.reduce((acc, item) => {
@@ -452,7 +469,7 @@ export function ClientesTab({
   }) => {
     if (!entregaSeleccionada || !entregaPedidoId) return;
     if (entregaPedidoEntregado) {
-      showToast('El pedido ya fue entregado. Revertí la entrega para cargarlo de nuevo.', 'info');
+      showToast('El pedido ya fue entregado. Reverti la entrega para cargarlo de nuevo.', 'info');
       return;
     }
 
@@ -577,130 +594,135 @@ export function ClientesTab({
         {loading ? (
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
         ) : (
-          <div className="space-y-2">
-            {clientesFiltrados.map((cliente) => {
-              const saldo = saldosMap[cliente.id] ?? 0;
-              const esEdicion = editandoId === cliente.id;
-
-              return (
-                <div
-                  key={cliente.id}
-                  className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
-                >
-                  {esEdicion ? (
-                    <>
-                      <input
-                        type="text"
-                        className="input-field flex-1"
-                        value={editandoNombre}
-                        onChange={(e) => setEditandoNombre(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && void handleActualizarCliente()}
-                        autoFocus
-                      />
-                      <button
-                        type="button"
-                        className="btn-primary text-sm"
-                        onClick={() => void handleActualizarCliente()}
-                      >
-                        Guardar
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secondary text-sm"
-                        onClick={() => {
-                          setEditandoId(null);
-                          setEditandoNombre('');
-                        }}
-                      >
-                        Cancelar
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditandoId(cliente.id);
-                            setEditandoNombre(cliente.nombre);
-                          }}
-                          className="rounded p-1 hover:bg-primary/10"
-                          title="Editar"
-                        >
-                          <Pencil size={16} className="text-primary" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleEliminarCliente(cliente.id, cliente.nombre)}
-                          className="rounded p-1 hover:bg-red-100"
-                          title="Eliminar"
-                        >
-                          <Trash2 size={16} className="text-red-600" />
-                        </button>
-                      </div>
-                      <span className="flex-1 font-medium text-primary-dark dark:text-white">
-                        {cliente.nombre}
-                      </span>
-
-                      {/* Badge de saldo */}
-                      {Math.abs(saldo) > 0.01 && (
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                            saldo > 0
-                              ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                              : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                          }`}
-                        >
-                          {saldo > 0 ? 'A favor: ' : 'Deuda: '}
-                          {formatCurrency(Math.abs(saldo))}
-                        </span>
-                      )}
-
-                      {/* Badge de bloqueado */}
-                      {cliente.bloqueado && (
-                        <button
-                          type="button"
-                          onClick={() => void handleDesbloquearCliente(cliente.id)}
-                          className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700"
-                          title={cliente.bloqueado_razon ?? 'Cliente bloqueado'}
-                        >
-                          🔒 Bloqueado
-                        </button>
-                      )}
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          className={`group rounded-full px-3 py-1 text-xs font-semibold transition ${
-                            prearmadoMap[cliente.id]
-                              ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-200'
-                              : 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100'
-                          }`}
-                          onClick={() => void openPrearmModal(cliente)}
-                          disabled={prearmadoLoading}
-                        >
-                          {prearmadoMap[cliente.id] ? (
-                            <>
-                              <span className="group-hover:hidden">Mes de {prearmMesLabel} prearmado</span>
-                              <span className="hidden group-hover:inline">Editar mes prearmado</span>
-                            </>
-                          ) : (
-                            `Prearmar ${prearmMesLabel} siguiente`
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-secondary text-xs"
-                          onClick={() => handleAbrirEntregaCliente(cliente.id)}
-                        >
-                          Entregar pedido
-                        </button>
-                      </div>
-                    </>
-                  )}
+          <div className="space-y-4">
+            {clientesAgrupados.map(([letra, grupo]) => (
+              <div key={letra} className="space-y-2">
+                <div className="rounded-md bg-primary/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary">
+                  {letra}
                 </div>
-              );
-            })}
+                {grupo.map((cliente) => {
+                  const saldo = saldosMap[cliente.id] ?? 0;
+                  const esEdicion = editandoId === cliente.id;
+
+                  return (
+                    <div
+                      key={cliente.id}
+                      className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
+                    >
+                      {esEdicion ? (
+                        <>
+                          <input
+                            type="text"
+                            className="input-field flex-1"
+                            value={editandoNombre}
+                            onChange={(e) => setEditandoNombre(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && void handleActualizarCliente()}
+                            autoFocus
+                          />
+                          <button
+                            type="button"
+                            className="btn-primary text-sm"
+                            onClick={() => void handleActualizarCliente()}
+                          >
+                            Guardar
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-secondary text-sm"
+                            onClick={() => {
+                              setEditandoId(null);
+                              setEditandoNombre('');
+                            }}
+                          >
+                            Cancelar
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditandoId(cliente.id);
+                                setEditandoNombre(cliente.nombre);
+                              }}
+                              className="rounded p-1 hover:bg-primary/10"
+                              title="Editar"
+                            >
+                              <Pencil size={16} className="text-primary" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleEliminarCliente(cliente.id, cliente.nombre)}
+                              className="rounded p-1 hover:bg-red-100"
+                              title="Eliminar"
+                            >
+                              <Trash2 size={16} className="text-red-600" />
+                            </button>
+                          </div>
+                          <span className="flex-1 font-medium text-primary-dark dark:text-white">
+                            {cliente.nombre}
+                          </span>
+
+                          {Math.abs(saldo) > 0.01 && (
+                            <span
+                              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                                saldo > 0
+                                  ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                  : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                              }`}
+                            >
+                              {saldo > 0 ? 'A favor: ' : 'Deuda: '}
+                              {formatCurrency(Math.abs(saldo))}
+                            </span>
+                          )}
+
+                          {cliente.bloqueado && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDesbloquearCliente(cliente.id)}
+                              className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                              title={cliente.bloqueado_razon ?? 'Cliente bloqueado'}
+                            >
+                              Bloqueado
+                            </button>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              className={`group rounded-full px-3 py-1 text-xs font-semibold transition ${
+                                prearmadoMap[cliente.id]
+                                  ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-200'
+                                  : 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100'
+                              }`}
+                              onClick={() => void openPrearmModal(cliente)}
+                              disabled={prearmadoLoading}
+                            >
+                              {prearmadoMap[cliente.id] ? (
+                                <>
+                                  <span className="group-hover:hidden">Mes de {prearmMesLabel} prearmado</span>
+                                  <span className="hidden group-hover:inline">Editar mes prearmado</span>
+                                </>
+                              ) : (
+                                `Prearmar ${prearmMesLabel} siguiente`
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-secondary text-xs"
+                              onClick={() => handleAbrirEntregaCliente(cliente.id)}
+                            >
+                              Entregar pedido
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         )}
       </div>
