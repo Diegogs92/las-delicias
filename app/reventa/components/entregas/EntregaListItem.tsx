@@ -21,6 +21,7 @@ export function EntregaListItem({
   clienteNombre,
   totalPedido,
   saldoPrevio,
+  montoPagado,
   items,
   bloqueado,
   bloqueadoRazon,
