@@ -1,21 +1,21 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { Cliente, Database } from '@/types/database';
-import { Phone, Search, Edit, X, Save, Trash2 } from 'lucide-react';
+import type { Cliente } from '@/types/database';
+import { Phone, Search, Edit, X, Save, Trash2, ChevronRight, ChevronDown } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { toTitleCase } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function ClientesPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
-  const [filteredClientes, setFilteredClientes] = useState<Cliente[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [pedidosCounts, setPedidosCounts] = useState<Record<string, number>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Cliente | null>(null);
+  const [expandedLetters, setExpandedLetters] = useState<Record<string, boolean>>({});
   const [deleteTarget, setDeleteTarget] = useState<Cliente | null>(null);
   const [deleting, setDeleting] = useState(false);
   const { showToast, ToastContainer } = useToast();
@@ -34,20 +34,21 @@ export default function ClientesPage() {
       if (data) {
         setClientes(data as Cliente[]);
 
-        // Obtener conteo de pedidos por cliente
-        const counts: Record<string, number> = {};
-        const clientesData = data as Cliente[];
+        const { data: pedidosData, error: pedidosError } = await supabase
+          .from('pedidos')
+          .select('cliente_id');
 
-        for (const cliente of clientesData) {
-          const { count } = await supabase
-            .from('pedidos')
-            .select('id', { count: 'exact', head: true })
-            .eq('cliente_id', cliente.id);
-
-          counts[cliente.id] = count || 0;
+        if (pedidosError) {
+          console.error('Error fetching pedidos:', pedidosError);
+          setPedidosCounts({});
+        } else {
+          const counts: Record<string, number> = {};
+          (pedidosData ?? []).forEach((pedido) => {
+            const clienteId = (pedido as { cliente_id: string }).cliente_id;
+            counts[clienteId] = (counts[clienteId] ?? 0) + 1;
+          });
+          setPedidosCounts(counts);
         }
-
-        setPedidosCounts(counts);
       }
     } catch (error) {
       console.error('Error fetching clientes:', error);
@@ -57,29 +58,43 @@ export default function ClientesPage() {
     }
   }, [showToast]);
 
-  const filterClientes = useCallback(() => {
-    if (!searchTerm.trim()) {
-      setFilteredClientes(clientes);
-      return;
-    }
-
-    const term = searchTerm.toLowerCase();
-    const filtered = clientes.filter((cliente) => {
-      const nombre = cliente.apellido_nombre.toLowerCase();
-      const telefono = cliente.telefono ?? '';
-      return nombre.includes(term) || telefono.includes(term);
-    });
-    setFilteredClientes(filtered);
-  }, [clientes, searchTerm]);
-
   useEffect(() => {
     if (!isAdmin) return;
     void fetchClientes();
   }, [fetchClientes, isAdmin]);
 
-  useEffect(() => {
-    filterClientes();
-  }, [filterClientes]);
+  const filteredClientes = useMemo(() => {
+    if (!searchTerm.trim()) return clientes;
+    const term = searchTerm.toLowerCase();
+    return clientes.filter((cliente) => {
+      const nombre = cliente.apellido_nombre.toLowerCase();
+      const telefono = cliente.telefono ?? '';
+      return nombre.includes(term) || telefono.includes(term);
+    });
+  }, [clientes, searchTerm]);
+
+  const clientesOrdenados = useMemo(
+    () => filteredClientes.slice().sort((a, b) => a.apellido_nombre.localeCompare(b.apellido_nombre, 'es')),
+    [filteredClientes]
+  );
+
+  const clientesAgrupados = useMemo(() => {
+    const grupos = new Map<string, Cliente[]>();
+    clientesOrdenados.forEach((cliente) => {
+      const inicialRaw = cliente.apellido_nombre.trim().charAt(0).toLocaleUpperCase('es');
+      const inicial = inicialRaw ? inicialRaw : '#';
+      const letra = /[A-ZÑ]/i.test(inicial) ? inicial : '#';
+      if (!grupos.has(letra)) {
+        grupos.set(letra, []);
+      }
+      grupos.get(letra)?.push(cliente);
+    });
+    return Array.from(grupos.entries());
+  }, [clientesOrdenados]);
+
+  const handleToggleGrupo = useCallback((letra: string) => {
+    setExpandedLetters((prev) => ({ ...prev, [letra]: !prev[letra] }));
+  }, []);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -215,126 +230,148 @@ export default function ClientesPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredClientes.map((cliente) => (
-            <div key={cliente.id} className="card p-4 hover:shadow-lg transition-all duration-300 animate-fade-in">
-              {editingId === cliente.id && editForm ? (
-                // Edit Mode
-                <div className="space-y-3">
-                  <h3 className="text-lg font-bold text-primary-dark dark:text-dark-text mb-3">
-                    Editar Cliente
-                  </h3>
+        <div className="space-y-6">
+          {clientesAgrupados.map(([letra, grupo]) => {
+            const isSearchActive = Boolean(searchTerm.trim());
+            const isExpanded = isSearchActive ? true : Boolean(expandedLetters[letra]);
+            return (
+              <div key={letra} className="space-y-4">
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between rounded-md bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary"
+                  onClick={() => handleToggleGrupo(letra)}
+                  aria-expanded={isExpanded}
+                >
+                  <span>{letra}</span>
+                  <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/50 dark:text-dark-text-secondary">
+                    {grupo.length}
+                    {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                  </span>
+                </button>
+                {isExpanded && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {grupo.map((cliente) => (
+                      <div key={cliente.id} className="card p-4 hover:shadow-lg transition-all duration-300 animate-fade-in">
+                        {editingId === cliente.id && editForm ? (
+                          <div className="space-y-3">
+                            <h3 className="text-lg font-bold text-primary-dark dark:text-dark-text mb-3">
+                              Editar Cliente
+                            </h3>
 
-                  <div>
-                    <label className="label-field">Apellido y Nombre</label>
-                    <input
-                      type="text"
-                      value={editForm.apellido_nombre}
-                      onChange={(e) => setEditForm({ ...editForm, apellido_nombre: e.target.value })}
-                      className="input-field"
-                    />
-                  </div>
+                            <div>
+                              <label className="label-field">Apellido y Nombre</label>
+                              <input
+                                type="text"
+                                value={editForm.apellido_nombre}
+                                onChange={(e) => setEditForm({ ...editForm, apellido_nombre: e.target.value })}
+                                className="input-field"
+                              />
+                            </div>
 
-                  <div>
-                    <label className="label-field">Teléfono</label>
-                    <input
-                      type="tel"
-                      value={editForm.telefono}
-                      onChange={(e) =>
-                        setEditForm({
-                          ...editForm,
-                          telefono: e.target.value.replace(/\D/g, ''),
-                        })
-                      }
-                      inputMode="numeric"
-                      pattern="\d*"
-                      className="input-field"
-                    />
-                  </div>
+                            <div>
+                              <label className="label-field">Telefono</label>
+                              <input
+                                type="tel"
+                                value={editForm.telefono}
+                                onChange={(e) =>
+                                  setEditForm({
+                                    ...editForm,
+                                    telefono: e.target.value.replace(/\D/g, ''),
+                                  })
+                                }
+                                inputMode="numeric"
+                                pattern="\d*"
+                                className="input-field"
+                              />
+                            </div>
 
-                  <div className="flex gap-2 pt-3">
-                    <button
-                      onClick={handleSaveEdit}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 transition-all duration-300 hover:scale-105"
-                    >
-                      <Save className="w-4 h-4" />
-                      Guardar
-                    </button>
-                    <button
-                      onClick={handleCancelEdit}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-gray-500 text-white rounded-lg hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-700 transition-all duration-300 hover:scale-105"
-                    >
-                      <X className="w-4 h-4" />
-                      Cancelar
-                    </button>
-                  </div>
-                  {isAdmin && (
-                    <button
-                      onClick={() => setDeleteTarget(cliente)}
-                      className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Eliminar cliente
-                    </button>
-                  )}
-                </div>
-              ) : (
-                // View Mode
-                <>
-                  <div className="flex justify-between items-start mb-3">
-                    <h3 className="text-lg font-bold text-primary-dark dark:text-dark-text">
-                      {cliente.apellido_nombre}
-                    </h3>
-                    <button
-                      onClick={() => handleEdit(cliente)}
-                      className="text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-110"
-                      title="Editar cliente"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                  </div>
+                            <div className="flex gap-2 pt-3">
+                              <button
+                                onClick={handleSaveEdit}
+                                className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 transition-all duration-300 hover:scale-105"
+                              >
+                                <Save className="w-4 h-4" />
+                                Guardar
+                              </button>
+                              <button
+                                onClick={handleCancelEdit}
+                                className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-gray-500 text-white rounded-lg hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-700 transition-all duration-300 hover:scale-105"
+                              >
+                                <X className="w-4 h-4" />
+                                Cancelar
+                              </button>
+                            </div>
+                            {isAdmin && (
+                              <button
+                                onClick={() => setDeleteTarget(cliente)}
+                                className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                Eliminar cliente
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex justify-between items-start mb-3">
+                              <h3 className="text-lg font-bold text-primary-dark dark:text-dark-text">
+                                {cliente.apellido_nombre}
+                              </h3>
+                              <button
+                                onClick={() => handleEdit(cliente)}
+                                className="text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-110"
+                                title="Editar cliente"
+                              >
+                                <Edit className="w-4 h-4" />
+                              </button>
+                            </div>
 
-                  <div className="space-y-1 text-primary-dark dark:text-dark-text-secondary mb-3">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="font-semibold">Teléfono:</span> {cliente.telefono}
+                            <div className="space-y-1 text-primary-dark dark:text-dark-text-secondary mb-3">
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <span className="font-semibold">Telefono:</span> {cliente.telefono}
+                                </div>
+                                <a
+                                  href={`https://wa.me/${cliente.telefono.replace(/\D/g, '')}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-110"
+                                  title="Abrir WhatsApp"
+                                >
+                                  <Phone className="w-4 h-4" />
+                                </a>
+                              </div>
+                            </div>
+
+                            <div className="pt-3 border-t border-primary-darker dark:border-dark-border">
+                              <div className="flex justify-between items-center text-sm text-primary-dark dark:text-dark-text-secondary">
+                                <span>Pedidos realizados:</span>
+                                <span className="font-bold text-base text-primary dark:text-dark-accent">
+                                  {pedidosCounts[cliente.id] || 0}
+                                </span>
+                              </div>
+                              <div className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
+                                <span>Registrado: {formatDate(cliente.created_at)}</span>
+                              </div>
+                            </div>
+                            {isAdmin && (
+                              <button
+                                onClick={() => setDeleteTarget(cliente)}
+                                className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                Eliminar cliente
+                              </button>
+                            )}
+                          </>
+                        )}
                       </div>
-                      <a
-                        href={`https://wa.me/${cliente.telefono.replace(/\D/g, '')}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-110"
-                        title="Abrir WhatsApp"
-                      >
-                        <Phone className="w-4 h-4" />
-                      </a>
-                    </div>
+                    ))}
                   </div>
-
-                  <div className="pt-3 border-t border-primary-darker dark:border-dark-border">
-                    <div className="flex justify-between items-center text-sm text-primary-dark dark:text-dark-text-secondary">
-                      <span>Pedidos realizados:</span>
-                      <span className="font-bold text-base text-primary dark:text-dark-accent">
-                        {pedidosCounts[cliente.id] || 0}
-                      </span>
-                    </div>
-                    <div className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
-                      <span>Registrado: {formatDate(cliente.created_at)}</span>
-                    </div>
-                  </div>
-                  {isAdmin && (
-                    <button
-                      onClick={() => setDeleteTarget(cliente)}
-                      className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Eliminar cliente
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          ))}
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
