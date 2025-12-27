@@ -96,6 +96,8 @@ export interface ReventaPedidoDia {
   fecha_entrega: string; // date
   entregado?: boolean;
   cadete_id?: string | null;
+  monto_pagado?: number | null;
+  saldo_previo?: number | null;
   created_at: string;
   updated_at: string;
 }

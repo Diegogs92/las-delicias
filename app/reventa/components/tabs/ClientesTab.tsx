@@ -498,13 +498,30 @@ export function ClientesTab({
       if (insertItemsError) throw insertItemsError;
 
       // 1. Marcar pedido como entregado
-      const { error: updateError } = await (supabase as any)
+      const updatePayload: Record<string, any> = {
+        entregado: true,
+        cadete_id: params.cadeteId || null,
+        monto_pagado: params.montoPagado,
+        saldo_previo: entregaSeleccionada.saldoPrevio,
+      };
+      let { error: updateError } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .update({
-          entregado: true,
-          cadete_id: params.cadeteId || null,
-        })
+        .update(updatePayload)
         .eq('id', entregaPedidoId);
+
+      if (updateError) {
+        const message = (updateError as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
+          const retry = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .update({
+              entregado: true,
+              cadete_id: params.cadeteId || null,
+            })
+            .eq('id', entregaPedidoId);
+          updateError = retry.error;
+        }
+      }
 
       if (updateError) throw updateError;
 
@@ -530,10 +547,27 @@ export function ClientesTab({
     if (!entregaSeleccionada || !entregaPedidoId) return;
 
     try {
-      const { error: updateError } = await (supabase as any)
+      const revertPayload: Record<string, any> = {
+        entregado: false,
+        cadete_id: null,
+        monto_pagado: null,
+        saldo_previo: null,
+      };
+      let { error: updateError } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .update({ entregado: false, cadete_id: null })
+        .update(revertPayload)
         .eq('id', entregaPedidoId);
+
+      if (updateError) {
+        const message = (updateError as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
+          const retry = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .update({ entregado: false, cadete_id: null })
+            .eq('id', entregaPedidoId);
+          updateError = retry.error;
+        }
+      }
 
       if (updateError) throw updateError;
 

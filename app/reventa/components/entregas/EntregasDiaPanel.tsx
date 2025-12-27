@@ -11,6 +11,8 @@ interface PedidoDia {
   cliente_id: string;
   entregado: boolean;
   totalPedido: number;
+  monto_pagado?: number | null;
+  saldo_previo?: number | null;
   items: Array<{
     cantidad: number;
     reventa_productos: { nombre: string; precio: number };
@@ -21,7 +23,6 @@ interface EntregasDiaPanelProps {
   fecha: string;
   pedidos: PedidoDia[];
   clientes: ReventaCliente[];
-  saldosMap: Record<string, number>;
   onEntregar: (pedidoId: string, clienteId: string) => void;
   onRevertir: (pedidoId: string, clienteId: string) => void;
   onDesbloquearCliente: (clienteId: string) => void;
@@ -33,7 +34,6 @@ export function EntregasDiaPanel({
   fecha,
   pedidos,
   clientes,
-  saldosMap,
   onEntregar,
   onRevertir,
   onDesbloquearCliente,
@@ -51,8 +51,11 @@ export function EntregasDiaPanel({
       resultado = resultado.filter((p) => p.entregado);
     } else if (filtro === 'con_deuda') {
       resultado = resultado.filter((p) => {
-        const saldo = saldosMap[p.cliente_id] ?? 0;
-        return saldo < -0.01;
+        if (!p.entregado) return false;
+        const saldoPrevio = Number(p.saldo_previo ?? 0);
+        const totalEsperado = p.totalPedido - saldoPrevio;
+        const recibido = p.monto_pagado ?? totalEsperado;
+        return totalEsperado - recibido > 0.01;
       });
     } else if (filtro === 'bloqueados') {
       resultado = resultado.filter((p) => {
@@ -80,7 +83,7 @@ export function EntregasDiaPanel({
     });
 
     return resultado;
-  }, [pedidos, filtro, busqueda, clientes, saldosMap]);
+  }, [pedidos, filtro, busqueda, clientes]);
 
   const pendientes = pedidosFiltrados.filter((p) => !p.entregado);
   const completados = pedidosFiltrados.filter((p) => p.entregado);
@@ -88,7 +91,13 @@ export function EntregasDiaPanel({
   const totalPedidos = pedidos.length;
   const totalPendientes = pedidos.filter((p) => !p.entregado).length;
   const totalCompletados = pedidos.filter((p) => p.entregado).length;
-  const totalConDeuda = pedidos.filter((p) => (saldosMap[p.cliente_id] ?? 0) < -0.01).length;
+  const totalConDeuda = pedidos.filter((p) => {
+    if (!p.entregado) return false;
+    const saldoPrevio = Number(p.saldo_previo ?? 0);
+    const totalEsperado = p.totalPedido - saldoPrevio;
+    const recibido = p.monto_pagado ?? totalEsperado;
+    return totalEsperado - recibido > 0.01;
+  }).length;
   const totalBloqueados = pedidos.filter((p) => {
     const cliente = clientes.find((c) => c.id === p.cliente_id);
     return cliente?.bloqueado;
@@ -192,14 +201,13 @@ export function EntregasDiaPanel({
                 const cliente = clientes.find((c) => c.id === pedido.cliente_id);
                 if (!cliente) return null;
 
-                const saldoPrevio = saldosMap[pedido.cliente_id] ?? 0;
-
                 return (
                   <EntregaListItem
                     key={pedido.id}
                     clienteNombre={cliente.nombre}
                     totalPedido={pedido.totalPedido}
-                    saldoPrevio={saldoPrevio}
+                    saldoPrevio={pedido.saldo_previo}
+                    montoPagado={pedido.monto_pagado}
                     items={(pedido.items ?? []).map((item) => ({
                       nombre: item.reventa_productos?.nombre ?? 'Producto',
                       cantidad: item.cantidad,
@@ -237,14 +245,13 @@ export function EntregasDiaPanel({
                   const cliente = clientes.find((c) => c.id === pedido.cliente_id);
                   if (!cliente) return null;
 
-                  const saldoPrevio = saldosMap[pedido.cliente_id] ?? 0;
-
                   return (
                     <EntregaListItem
                       key={pedido.id}
                       clienteNombre={cliente.nombre}
                       totalPedido={pedido.totalPedido}
-                      saldoPrevio={saldoPrevio}
+                      saldoPrevio={pedido.saldo_previo}
+                      montoPagado={pedido.monto_pagado}
                       items={(pedido.items ?? []).map((item) => ({
                         nombre: item.reventa_productos?.nombre ?? 'Producto',
                         cantidad: item.cantidad,

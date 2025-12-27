@@ -31,6 +31,8 @@ interface PedidoDia {
   cliente_id: string;
   fecha_entrega: string;
   entregado: boolean;
+  monto_pagado?: number | null;
+  saldo_previo?: number | null;
   items: Array<{
     cantidad: number;
     reventa_productos: { nombre: string; precio: number };
@@ -87,10 +89,27 @@ export function PedidosTab({
 
     setLoadingPedidos(true);
     try {
-      const { data, error } = await (supabase as any)
+      const baseSelect =
+        'id, cliente_id, fecha_entrega, entregado, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
+      const withPagosSelect =
+        'id, cliente_id, fecha_entrega, entregado, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
+
+      let { data, error } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .select('id, cliente_id, fecha_entrega, entregado, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
+        .select(withPagosSelect)
         .eq('fecha_entrega', fechaEntregas);
+
+      if (error) {
+        const message = (error as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
+          const fallback = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .select(baseSelect)
+            .eq('fecha_entrega', fechaEntregas);
+          error = fallback.error;
+          data = fallback.data;
+        }
+      }
 
       if (error) throw error;
       setPedidosDia(data ?? []);
@@ -234,13 +253,30 @@ export function PedidosTab({
   const handleRevertirEntrega = async () => {
     if (!revertirTarget) return;
     try {
-      const { error: updateError } = await (supabase as any)
+      const revertPayload: Record<string, any> = {
+        entregado: false,
+        cadete_id: null,
+        monto_pagado: null,
+        saldo_previo: null,
+      };
+      let { error: updateError } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .update({
-          entregado: false,
-          cadete_id: null,
-        })
+        .update(revertPayload)
         .eq('id', revertirTarget.pedidoId);
+
+      if (updateError) {
+        const message = (updateError as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
+          const retry = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .update({
+              entregado: false,
+              cadete_id: null,
+            })
+            .eq('id', revertirTarget.pedidoId);
+          updateError = retry.error;
+        }
+      }
 
       if (updateError) throw updateError;
 
@@ -295,13 +331,30 @@ export function PedidosTab({
 
       if (insertItemsError) throw insertItemsError;
 
-      const { error: updateError } = await (supabase as any)
+      const updatePayload: Record<string, any> = {
+        entregado: true,
+        cadete_id: params.cadeteId || null,
+        monto_pagado: params.montoPagado,
+        saldo_previo: entregaSeleccionada.saldoPrevio,
+      };
+      let { error: updateError } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .update({
-          entregado: true,
-          cadete_id: params.cadeteId || null,
-        })
+        .update(updatePayload)
         .eq('id', entregaPedidoId);
+
+      if (updateError) {
+        const message = (updateError as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
+          const retry = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .update({
+              entregado: true,
+              cadete_id: params.cadeteId || null,
+            })
+            .eq('id', entregaPedidoId);
+          updateError = retry.error;
+        }
+      }
 
       if (updateError) throw updateError;
 
@@ -364,7 +417,6 @@ export function PedidosTab({
             fecha={fechaEntregas}
             pedidos={pedidosConTotal}
             clientes={clientes}
-            saldosMap={saldosMap}
             onEntregar={handleAbrirEntrega}
             onRevertir={(pedidoId, clienteId) => {
               const cliente = clientes.find((c) => c.id === clienteId);

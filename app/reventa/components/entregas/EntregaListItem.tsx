@@ -6,7 +6,8 @@ import { formatCurrency } from '@/lib/format';
 interface EntregaListItemProps {
   clienteNombre: string;
   totalPedido: number;
-  saldoPrevio: number;
+  saldoPrevio?: number | null;
+  montoPagado?: number | null;
   items: Array<{ nombre: string; cantidad: number; precio: number }>;
   bloqueado: boolean;
   bloqueadoRazon?: string | null;
@@ -28,10 +29,21 @@ export function EntregaListItem({
   onRevertir,
   onDesbloquear,
 }: EntregaListItemProps) {
-  const totalEsperado = totalPedido - saldoPrevio;
+  const saldoPrevioPedido = Number(saldoPrevio ?? 0);
+  const totalEsperado = totalPedido - saldoPrevioPedido;
+  const recibido = montoPagado ?? (entregado ? totalEsperado : null);
+  const deudaPedido =
+    entregado && recibido !== null ? Math.max(0, totalEsperado - recibido) : 0;
+  const excedente =
+    entregado && recibido !== null ? Math.max(0, recibido - totalEsperado) : 0;
 
-  const estadoSaldo =
-    Math.abs(saldoPrevio) < 0.01 ? 'al_dia' : saldoPrevio > 0 ? 'a_favor' : 'deuda';
+  const estadoSaldo = !entregado
+    ? 'al_dia'
+    : deudaPedido > 0.01
+      ? 'deuda'
+      : excedente > 0.01
+        ? 'a_favor'
+        : 'al_dia';
 
   return (
     <div
@@ -113,37 +125,30 @@ export function EntregaListItem({
                 </span>
               </div>
 
+              <div className="flex items-center justify-between">
+                <span className="text-primary-dark/70 dark:text-dark-text/70">Recibido:</span>
+                <span className="font-medium text-primary-dark dark:text-dark-text">
+                  {entregado && recibido !== null ? formatCurrency(recibido) : '--'}
+                </span>
+              </div>
+
               {estadoSaldo === 'deuda' && (
                 <div className="flex items-center justify-between">
                   <span className="text-red-700 dark:text-red-400">Deuda:</span>
                   <span className="font-semibold text-red-700 dark:text-red-400">
-                    {formatCurrency(Math.abs(saldoPrevio))}
+                    {formatCurrency(deudaPedido)}
                   </span>
                 </div>
               )}
 
               {estadoSaldo === 'a_favor' && (
                 <div className="flex items-center justify-between">
-                  <span className="text-green-700 dark:text-green-400">A favor:</span>
+                  <span className="text-green-700 dark:text-green-400">Excedente:</span>
                   <span className="font-semibold text-green-700 dark:text-green-400">
-                    {formatCurrency(Math.abs(saldoPrevio))}
+                    {formatCurrency(excedente)}
                   </span>
                 </div>
               )}
-
-              {estadoSaldo === 'al_dia' && (
-                <div className="flex items-center justify-between">
-                  <span className="text-primary-dark/70 dark:text-dark-text/70">Estado:</span>
-                  <span className="font-medium text-primary dark:text-primary-light">Al dia</span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between border-t border-primary/20 pt-1 dark:border-dark-border">
-                <span className="font-semibold text-primary-dark dark:text-dark-text">Total:</span>
-                <span className="text-base font-bold text-primary dark:text-primary-light">
-                  {formatCurrency(totalEsperado)}
-                </span>
-              </div>
             </div>
           )}
         </div>
