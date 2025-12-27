@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useMemo } from 'react';
-import { Pencil, Trash2, Plus } from 'lucide-react';
+import { Pencil, Trash2, Plus, ChevronRight, ChevronDown } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { formatDate, getNextMonthDates, getNextMonthLabel } from '../../lib/dates';
@@ -50,6 +50,7 @@ export function ClientesTab({
   const [searchClientes, setSearchClientes] = useState('');
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [editandoNombre, setEditandoNombre] = useState('');
+  const [expandedLetters, setExpandedLetters] = useState<Record<string, boolean>>({});
   const [prearmModalOpen, setPrearmModalOpen] = useState(false);
   const [prearmCliente, setPrearmCliente] = useState<ReventaCliente | null>(null);
   const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | '' }>>([]);
@@ -99,6 +100,9 @@ export function ClientesTab({
     });
     return Array.from(grupos.entries());
   }, [clientesOrdenados]);
+  const handleToggleGrupo = useCallback((letra: string) => {
+    setExpandedLetters((prev) => ({ ...prev, [letra]: !prev[letra] }));
+  }, []);
   const prearmTotal = useMemo(
     () =>
       prearmItems.reduce((acc, item) => {
@@ -595,20 +599,33 @@ export function ClientesTab({
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
         ) : (
           <div className="space-y-4">
-            {clientesAgrupados.map(([letra, grupo]) => (
-              <div key={letra} className="space-y-2">
-                <div className="rounded-md bg-primary/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary">
-                  {letra}
-                </div>
-                {grupo.map((cliente) => {
-                  const saldo = saldosMap[cliente.id] ?? 0;
-                  const esEdicion = editandoId === cliente.id;
+            {clientesAgrupados.map(([letra, grupo]) => {
+              const isSearchActive = Boolean(searchClientes.trim());
+              const isExpanded = isSearchActive ? true : Boolean(expandedLetters[letra]);
+              return (
+                <div key={letra} className="space-y-2">
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary"
+                    onClick={() => handleToggleGrupo(letra)}
+                    aria-expanded={isExpanded}
+                  >
+                    <span>{letra}</span>
+                    <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/50 dark:text-dark-text-secondary">
+                      {grupo.length}
+                      {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                    </span>
+                  </button>
+                  {isExpanded &&
+                    grupo.map((cliente) => {
+                      const saldo = saldosMap[cliente.id] ?? 0;
+                      const esEdicion = editandoId === cliente.id;
 
-                  return (
-                    <div
-                      key={cliente.id}
-                      className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
-                    >
+                      return (
+                        <div
+                          key={cliente.id}
+                          className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
+                        >
                       {esEdicion ? (
                         <>
                           <input
@@ -718,11 +735,12 @@ export function ClientesTab({
                           </div>
                         </>
                       )}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
+                        </div>
+                      );
+                    })}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
