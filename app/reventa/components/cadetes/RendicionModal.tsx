@@ -31,7 +31,7 @@ export function RendicionModal({
 
   useEffect(() => {
     if (isOpen) {
-      setMontoRendido(montoEsperado.toString());
+      setMontoRendido(montoEsperado === 0 ? '' : montoEsperado.toString());
       setNotas('');
     }
   }, [isOpen, montoEsperado]);
@@ -102,11 +102,20 @@ export function RendicionModal({
               Monto rendido
             </label>
             <input
-              type="number"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
               className="input-field w-full"
               value={montoRendido}
-              onChange={(e) => setMontoRendido(e.target.value)}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === '' || raw === '-') {
+                  setMontoRendido(raw);
+                  return;
+                }
+                if (/^-?\d+([.,]\d*)?$/.test(raw)) {
+                  setMontoRendido(raw);
+                }
+              }}
               placeholder="0.00"
               disabled={submitting}
               autoFocus
