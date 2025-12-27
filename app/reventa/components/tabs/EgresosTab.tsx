@@ -20,6 +20,7 @@ interface Egreso {
   cadete_id: string | null;
   concepto: string;
   monto: number;
+  observaciones?: string | null;
   created_at: string;
 }
 
@@ -35,6 +36,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const [cadeteId, setCadeteId] = useState('');
   const [concepto, setConcepto] = useState(CONCEPTOS[0]);
   const [monto, setMonto] = useState('');
+  const [observaciones, setObservaciones] = useState('');
   const [egresos, setEgresos] = useState<Egreso[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -48,7 +50,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     try {
       const { data, error } = await (supabase as any)
         .from('reventa_egresos')
-        .select('id,fecha,cadete_id,concepto,monto,created_at')
+        .select('*')
         .eq('fecha', fecha)
         .order('created_at', { ascending: false });
 
@@ -78,29 +80,50 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       return;
     }
 
-    const insertEgreso = async (conceptoValue: string) => {
+    const insertEgreso = async (conceptoValue: string, withObservaciones: boolean) => {
+      const payload: Record<string, any> = {
+        fecha,
+        cadete_id: cadeteId || null,
+        concepto: conceptoValue,
+        monto: montoNum,
+      };
+
+      if (withObservaciones && observaciones.trim()) {
+        payload.observaciones = observaciones.trim();
+      }
+
       return (supabase as any)
         .from('reventa_egresos')
-        .insert({
-          fecha,
-          cadete_id: cadeteId || null,
-          concepto: conceptoValue,
-          monto: montoNum,
-        });
+        .insert(payload);
     };
 
     try {
-      let { error } = await insertEgreso(concepto);
+      let withObservaciones = true;
+      let { error } = await insertEgreso(concepto, withObservaciones);
+      const errorMessage = (error as any)?.message ?? '';
+
+      if (error && errorMessage.toLowerCase().includes('observaciones')) {
+        withObservaciones = false;
+        const retry = await insertEgreso(concepto, false);
+        error = retry.error;
+      }
 
       if (error && concepto === 'Insumos Reventa') {
-        const retry = await insertEgreso('Insumos Cantina');
+        const retry = await insertEgreso('Insumos Cantina', withObservaciones);
         error = retry.error;
+        const retryMessage = (error as any)?.message ?? '';
+        if (error && withObservaciones && retryMessage.toLowerCase().includes('observaciones')) {
+          withObservaciones = false;
+          const retryFallback = await insertEgreso('Insumos Cantina', false);
+          error = retryFallback.error;
+        }
       }
 
       if (error) throw error;
 
       showToast('Egreso registrado', 'success');
       setMonto('');
+      setObservaciones('');
       await cargarEgresos();
     } catch (err) {
       console.error('Error creando egreso:', err);
@@ -190,7 +213,18 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               className="input-field w-full"
               value={monto}
               onChange={(e) => setMonto(e.target.value)}
-              placeholder="0.00"
+              placeholder="0"
+            />
+          </div>
+
+          <div>
+            <label className="label-field">Observaciones</label>
+            <input
+              type="text"
+              className="input-field w-full"
+              value={observaciones}
+              onChange={(e) => setObservaciones(e.target.value)}
+              placeholder="Detalle del egreso"
             />
           </div>
         </div>
@@ -225,6 +259,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           <div className="space-y-2">
             {egresos.map((egreso) => {
               const cadete = cadetes.find((c) => c.id === egreso.cadete_id);
+              const observacion = (egreso as any).observaciones as string | null | undefined;
 
               return (
                 <div
@@ -242,6 +277,11 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                         </span>
                       )}
                     </div>
+                    {observacion && (
+                      <div className="mt-1 text-sm text-primary-dark/60 dark:text-white/60">
+                        {observacion}
+                      </div>
+                    )}
                   </div>
                   <div className="font-semibold text-primary-dark dark:text-white">
                     {formatCurrency(egreso.monto)}
