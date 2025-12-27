@@ -36,7 +36,7 @@ interface OperacionesCadete {
 export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
   const { cadetes, loading, crearCadete, actualizarCadete, eliminarCadete } = cadetesHook;
 
-  const { refetch, getRendicion, yaRendio, registrarRendicion, eliminarRendicion } = useRendicionesCadetes();
+  const { rendiciones, refetch, registrarRendicion, eliminarRendicion } = useRendicionesCadetes();
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
   // Estado
@@ -68,12 +68,31 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
       }
 
       // Cargar entregas
-      const { data: entregas, error: entregasErr } = await (supabase as any)
+      const selectBase =
+        'cadete_id, reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+      const selectWithPagos =
+        'cadete_id, monto_pagado, saldo_previo, reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+
+      let { data: entregas, error: entregasErr } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .select('cadete_id, reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio))')
+        .select(selectWithPagos)
         .eq('fecha_entrega', fecha)
         .eq('entregado', true)
         .not('cadete_id', 'is', null);
+
+      if (entregasErr) {
+        const message = (entregasErr as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
+          const fallback = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .select(selectBase)
+            .eq('fecha_entrega', fecha)
+            .eq('entregado', true)
+            .not('cadete_id', 'is', null);
+          entregasErr = fallback.error;
+          entregas = fallback.data;
+        }
+      }
 
       if (entregasErr) throw entregasErr;
 
@@ -100,9 +119,15 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                 acc + item.cantidad * item.reventa_productos.precio,
               0
             );
+            const saldoPrevio = Number(e.saldo_previo ?? 0);
+            const totalEsperado = total - saldoPrevio;
+            const montoPagado =
+              e.monto_pagado !== undefined && e.monto_pagado !== null
+                ? Number(e.monto_pagado ?? 0)
+                : totalEsperado;
             return {
               clienteNombre: e.reventa_clientes?.nombre ?? 'Desconocido',
-              monto: total,
+              monto: montoPagado,
             };
           });
 
@@ -353,8 +378,21 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                 egresos: { insumosCasaCentral: 0, insumosReventa: 0, otrosEgresos: 0 },
                 totalRendir: 0,
               };
-              const rendicion = getRendicion(cadete.id, fecha);
-              const cadeteYaRendio = yaRendio(cadete.id, fecha);
+              const rendicionesCadete = rendiciones.filter(
+                (r) => r.cadete_id === cadete.id && r.fecha === fecha
+              );
+              const totalRendido = rendicionesCadete.reduce(
+                (acc, r) => acc + Number(r.monto_rendido ?? 0),
+                0
+              );
+              const rendicion = rendicionesCadete.reduce((latest, current) => {
+                if (!latest) return current;
+                const latestTime = new Date(latest.rendido_at).getTime();
+                const currentTime = new Date(current.rendido_at).getTime();
+                return currentTime > latestTime ? current : latest;
+              }, undefined as (typeof rendicionesCadete)[number] | undefined);
+              const cadeteYaRendio = rendicionesCadete.length > 0;
+              const totalPendiente = ops.totalRendir - totalRendido;
 
               return (
                 <CadeteCard
@@ -362,10 +400,12 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                   cadete={cadete}
                   entregas={ops.entregas}
                   egresos={ops.egresos}
-                  totalARendir={ops.totalRendir}
+                  totalARendir={totalPendiente}
                   yaRendio={cadeteYaRendio}
                   rendidoAt={rendicion?.rendido_at}
-                  onMarcarRendido={() => handleMarcarRendido(cadete.id, cadete.nombre, ops.totalRendir)}
+                  onMarcarRendido={() =>
+                    handleMarcarRendido(cadete.id, cadete.nombre, Math.max(0, totalPendiente))
+                  }
                   onVerDetalle={() => setDetalleCadete({ cadeteId: cadete.id, cadeteNombre: cadete.nombre })}
                 />
               );
@@ -382,8 +422,17 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
           fecha={fecha}
           entregas={operaciones[detalleCadete.cadeteId]?.entregas ?? []}
           egresos={operaciones[detalleCadete.cadeteId]?.egresosDetalle ?? []}
-          totalARendir={operaciones[detalleCadete.cadeteId]?.totalRendir ?? 0}
-          rendicionId={getRendicion(detalleCadete.cadeteId, fecha)?.id}
+          totalARendir={
+            (operaciones[detalleCadete.cadeteId]?.totalRendir ?? 0) -
+            rendiciones
+              .filter((r) => r.cadete_id === detalleCadete.cadeteId && r.fecha === fecha)
+              .reduce((acc, r) => acc + Number(r.monto_rendido ?? 0), 0)
+          }
+          rendicionId={
+            rendiciones
+              .filter((r) => r.cadete_id === detalleCadete.cadeteId && r.fecha === fecha)
+              .sort((a, b) => new Date(b.rendido_at).getTime() - new Date(a.rendido_at).getTime())[0]?.id
+          }
           onRevertirRendicion={async (id) => {
             const ok = confirm('Revertir rendicion del cadete?');
             if (!ok) return;

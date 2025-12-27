@@ -133,11 +133,9 @@ export function CadeteCard({
       </div>
 
       <div className="flex gap-2">
-        {!yaRendio && (
-          <button type="button" onClick={onMarcarRendido} className="btn-primary flex-1">
-            Marcar como rendido
-          </button>
-        )}
+        <button type="button" onClick={onMarcarRendido} className="btn-primary flex-1">
+          {yaRendio ? 'Agregar rendicion' : 'Marcar como rendido'}
+        </button>
         <button type="button" onClick={onVerDetalle} className="btn-secondary flex-1">
           Ver detalle
         </button>
