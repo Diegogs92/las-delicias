@@ -41,7 +41,7 @@ export function ClientesTab({
   showToast,
 }: ClientesTabProps) {
   const { clientes, loading, crearCliente, actualizarCliente, eliminarCliente, desbloquearCliente } = clientesHook;
-  const { saldosMap, registrarAjusteEntrega } = saldosHook;
+  const { saldosMap, registrarAjusteEntrega, refetch: refetchSaldos } = saldosHook;
   const { productosActivos } = productosHook;
   const { cadetes } = cadetesHook;
 
@@ -545,6 +545,7 @@ export function ClientesTab({
 
       if (deleteError) throw deleteError;
 
+      await refetchSaldos();
       showToast('Entrega revertida.', 'success');
       setEntregaPedidoEntregado(false);
       await cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha);

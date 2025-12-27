@@ -45,7 +45,7 @@ export function EntregaListItem({
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
-          <div className="mb-2 flex items-center gap-2">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
             {bloqueado && <Ban className="h-4 w-4 text-red-600 dark:text-red-400" />}
             {entregado && <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />}
             {!entregado && !bloqueado && estadoSaldo === 'deuda' && (
@@ -57,6 +57,28 @@ export function EntregaListItem({
             <h4 className="font-semibold text-primary-dark dark:text-dark-text">
               {clienteNombre}
             </h4>
+            {!bloqueado && (
+              <>
+                {!entregado ? (
+                  <button
+                    type="button"
+                    onClick={onEntregar}
+                    className="whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                  >
+                    Entregar
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onRevertir}
+                    className="group whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                  >
+                    <span className="group-hover:hidden">Entregado</span>
+                    <span className="hidden group-hover:inline">Revertir entrega</span>
+                  </button>
+                )}
+              </>
+            )}
           </div>
 
           {bloqueado && (
@@ -126,31 +148,8 @@ export function EntregaListItem({
           )}
         </div>
 
-        <div className="flex flex-col gap-2">
-          {!bloqueado && (
-            <>
-              {!entregado ? (
-                <button
-                  type="button"
-                  onClick={onEntregar}
-                  className="whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
-                >
-                  Entregar
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onRevertir}
-                  className="group whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
-                >
-                  <span className="group-hover:hidden">Entregado</span>
-                  <span className="hidden group-hover:inline">Revertir entrega</span>
-                </button>
-              )}
-            </>
-          )}
-
-          {bloqueado && onDesbloquear && (
+        {bloqueado && onDesbloquear && (
+          <div className="flex flex-col gap-2">
             <button
               type="button"
               onClick={onDesbloquear}
@@ -158,8 +157,8 @@ export function EntregaListItem({
             >
               Desbloquear
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
