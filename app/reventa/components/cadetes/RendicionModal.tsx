@@ -50,7 +50,7 @@ export function RendicionModal({
 
   const handleConfirmar = async () => {
     const monto = Number(montoRendido);
-    if (!Number.isFinite(monto) || monto < 0) {
+    if (!Number.isFinite(monto)) {
       return;
     }
 
