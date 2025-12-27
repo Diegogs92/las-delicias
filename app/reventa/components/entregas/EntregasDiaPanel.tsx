@@ -39,7 +39,7 @@ export function EntregasDiaPanel({
   onDesbloquearCliente,
 }: EntregasDiaPanelProps) {
   const [busqueda, setBusqueda] = useState('');
-  const [filtro, setFiltro] = useState<FiltroEstado>('pendientes');
+  const [filtro, setFiltro] = useState<FiltroEstado>('todos');
   const [mostrarCompletados, setMostrarCompletados] = useState(false);
 
   const pedidosFiltrados = useMemo(() => {
@@ -136,7 +136,7 @@ export function EntregasDiaPanel({
             className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
               filtro === 'todos'
                 ? 'bg-primary text-white dark:bg-primary-light'
-                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-primary-light/10 dark:text-primary-light'
+                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-amber-900/30 dark:text-primary-light'
             }`}
           >
             Todos ({totalPedidos})
@@ -147,7 +147,7 @@ export function EntregasDiaPanel({
             className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
               filtro === 'pendientes'
                 ? 'bg-primary text-white dark:bg-primary-light'
-                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-primary-light/10 dark:text-primary-light'
+                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-amber-900/30 dark:text-primary-light'
             }`}
           >
             Pendientes ({totalPendientes})
@@ -158,7 +158,7 @@ export function EntregasDiaPanel({
             className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
               filtro === 'completados'
                 ? 'bg-primary text-white dark:bg-primary-light'
-                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-primary-light/10 dark:text-primary-light'
+                : 'bg-primary/10 text-primary hover:bg-primary/20 dark:bg-amber-900/30 dark:text-primary-light'
             }`}
           >
             Completadas ({totalCompletados})
