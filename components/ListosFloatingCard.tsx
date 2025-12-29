@@ -23,16 +23,34 @@ const fetchListos = async () => {
   return (data as Pedido[]) ?? [];
 };
 
+const fetchSalon = async () => {
+  const { data, error } = await supabase
+    .from('pedidos')
+    .select('id, codigo, estado_pago, en_salon, cliente:clientes(apellido_nombre), hora_retiro, fecha_retiro, sandwiches(*), created_at')
+    .eq('en_salon', true)
+    .neq('estado_pedido', 'Entregado')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('ListosFloatingCard salon error:', error);
+    return [];
+  }
+
+  return (data as Pedido[]) ?? [];
+};
+
 export default function ListosFloatingCard() {
   const pathname = usePathname();
   const [listos, setListos] = useState<Pedido[]>([]);
+  const [salon, setSalon] = useState<Pedido[]>([]);
   const [expanded, setExpanded] = useState<'senado' | 'pagado' | 'salon' | null>(null);
   const mountedRef = useRef(false);
 
   const refreshListos = useCallback(async () => {
-    const records = await fetchListos();
+    const [listosRecords, salonRecords] = await Promise.all([fetchListos(), fetchSalon()]);
     if (mountedRef.current) {
-      setListos(records);
+      setListos(listosRecords);
+      setSalon(salonRecords);
     }
   }, []);
 
@@ -56,7 +74,9 @@ export default function ListosFloatingCard() {
       const anterior = payload.old as Pedido | null;
       const nuevoListo = nuevo?.estado_pedido === 'Listo para entregar';
       const anteriorListo = anterior?.estado_pedido === 'Listo para entregar';
-      return nuevoListo || anteriorListo;
+      const nuevoSalon = Boolean(nuevo?.en_salon);
+      const anteriorSalon = Boolean(anterior?.en_salon);
+      return nuevoListo || anteriorListo || nuevoSalon || anteriorSalon;
     };
 
     const channel = supabase
@@ -85,7 +105,7 @@ export default function ListosFloatingCard() {
     () => listos.filter((pedido) => pedido.estado_pago === 'Pagado totalmente'),
     [listos]
   );
-  const listosEnSalon = useMemo(() => listos.filter((pedido) => Boolean(pedido.en_salon)), [listos]);
+  const listosEnSalon = useMemo(() => salon.filter((pedido) => Boolean(pedido.en_salon)), [salon]);
 
   const totalSandwiches = useCallback((pedidos: Pedido[]) => {
     return pedidos.reduce(
@@ -102,7 +122,7 @@ export default function ListosFloatingCard() {
     return null;
   }
 
-  if (listos.length === 0) {
+  if (listos.length === 0 && salon.length === 0) {
     return null;
   }
 
