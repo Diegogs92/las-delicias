@@ -272,15 +272,10 @@ export default function PedidosPage() {
   const pedidosElegiblesSalon = useMemo(
     () =>
       pedidosSeleccionados.filter((pedido) => {
-        if (pedido.estado_pago !== 'Pagado totalmente') return false;
         if (pedido.en_salon) return false;
         const estado = normalizeEstado(pedido.estado_pedido);
         return estado !== 'entregado' && estado !== 'cancelado';
       }),
-    [pedidosSeleccionados]
-  );
-  const pedidosNoPagadosSalon = useMemo(
-    () => pedidosSeleccionados.filter((pedido) => pedido.estado_pago !== 'Pagado totalmente'),
     [pedidosSeleccionados]
   );
   const pedidosYaEnSalon = useMemo(
@@ -998,7 +993,7 @@ const handleMarcarEntregado = useCallback(
     }
 
     if (pedidosElegiblesSalon.length === 0) {
-      showToast('No hay pedidos pagados disponibles para agregar a salón.', 'info');
+      showToast('No hay pedidos disponibles para agregar a salón.', 'info');
       return;
     }
 
@@ -1013,9 +1008,6 @@ const handleMarcarEntregado = useCallback(
       if (error) throw error;
 
       showToast(`Pedidos agregados a salón: ${ids.length}.`, 'success');
-      if (pedidosNoPagadosSalon.length > 0) {
-        showToast('Algunos pedidos no están pagados y no se agregaron a salón.', 'info');
-      }
       if (pedidosYaEnSalon.length > 0) {
         showToast('Algunos pedidos ya estaban en salón.', 'info');
       }
@@ -1970,7 +1962,7 @@ const handleMarcarEntregado = useCallback(
               <span className="whitespace-nowrap">
                 {agregandoSalon
                   ? 'Agregando...'
-                  : `Agregar a salón (${pedidosElegiblesSalon.length})`}
+                  : `Agregar a salón (${selectedPedidos.length})`}
               </span>
             </button>
             <button
