@@ -248,6 +248,7 @@ export default function PedidosPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [selectedPedidos, setSelectedPedidos] = useState<string[]>([]);
   const [imprimiendoComandas, setImprimiendoComandas] = useState(false);
+  const [agregandoSalon, setAgregandoSalon] = useState(false);
   const [editingPedido, setEditingPedido] = useState<Pedido | null>(null);
   const [pedidoEntregadoEnProgreso, setPedidoEntregadoEnProgreso] = useState<string | null>(null);
   const [pedidoReversionEnProgreso, setPedidoReversionEnProgreso] = useState<string | null>(null);
@@ -264,6 +265,28 @@ export default function PedidosPage() {
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, isDeveloper, employeeId, userName } = useAuth();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const pedidosSeleccionados = useMemo(
+    () => pedidos.filter((pedido) => selectedPedidos.includes(pedido.id)),
+    [pedidos, selectedPedidos]
+  );
+  const pedidosElegiblesSalon = useMemo(
+    () =>
+      pedidosSeleccionados.filter((pedido) => {
+        if (pedido.estado_pago !== 'Pagado totalmente') return false;
+        if (pedido.en_salon) return false;
+        const estado = normalizeEstado(pedido.estado_pedido);
+        return estado !== 'entregado' && estado !== 'cancelado';
+      }),
+    [pedidosSeleccionados]
+  );
+  const pedidosNoPagadosSalon = useMemo(
+    () => pedidosSeleccionados.filter((pedido) => pedido.estado_pago !== 'Pagado totalmente'),
+    [pedidosSeleccionados]
+  );
+  const pedidosYaEnSalon = useMemo(
+    () => pedidosSeleccionados.filter((pedido) => Boolean(pedido.en_salon)),
+    [pedidosSeleccionados]
+  );
 
   const setDateRange = useCallback((desde: string, hasta: string) => {
     setFechaDesde(desde);
@@ -717,6 +740,7 @@ const handleMarcarEntregado = useCallback(
             estado_pedido: 'Entregado',
             empleado_entrega_pedido_id: employeeId,
             en_espera: false,
+            en_salon: false,
           })
           .eq('id', pedido.id);
 
@@ -769,6 +793,7 @@ const handleMarcarEntregado = useCallback(
           estado_pedido: 'Listo para entregar',
           empleado_entrega_pedido_id: null,
           en_espera: false,
+          en_salon: false,
         })
         .eq('id', pedidoParaRevertir.id);
 
@@ -963,6 +988,45 @@ const handleMarcarEntregado = useCallback(
       showToast('Tuvimos un problema al generar la comanda.', 'error');
     } finally {
       setImprimiendoComandas(false);
+    }
+  };
+
+  const handleAgregarSalon = async () => {
+    if (selectedPedidos.length === 0) {
+      showToast('Seleccioná al menos un pedido para agregarlo a salón.', 'error');
+      return;
+    }
+
+    if (pedidosElegiblesSalon.length === 0) {
+      showToast('No hay pedidos pagados disponibles para agregar a salón.', 'info');
+      return;
+    }
+
+    try {
+      setAgregandoSalon(true);
+      const ids = pedidosElegiblesSalon.map((pedido) => pedido.id);
+      const { error } = await (supabase as any)
+        .from('pedidos')
+        .update({ en_salon: true })
+        .in('id', ids);
+
+      if (error) throw error;
+
+      showToast(`Pedidos agregados a salón: ${ids.length}.`, 'success');
+      if (pedidosNoPagadosSalon.length > 0) {
+        showToast('Algunos pedidos no están pagados y no se agregaron a salón.', 'info');
+      }
+      if (pedidosYaEnSalon.length > 0) {
+        showToast('Algunos pedidos ya estaban en salón.', 'info');
+      }
+
+      setSelectedPedidos([]);
+      await fetchPedidos();
+    } catch (err) {
+      console.error('Error agregando pedidos a salón:', err);
+      showToast('No pudimos agregar los pedidos a salón.', 'error');
+    } finally {
+      setAgregandoSalon(false);
     }
   };
 
@@ -1386,6 +1450,11 @@ const handleMarcarEntregado = useCallback(
                                   {pedido.en_espera && (
                                     <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
                                       En espera
+                                    </span>
+                                  )}
+                                  {pedido.en_salon && !estaEntregado && (
+                                    <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
+                                      En salón
                                     </span>
                                   )}
                                 </div>
@@ -1889,18 +1958,34 @@ const handleMarcarEntregado = useCallback(
     {/* Botón flotante de imprimir comanda */}
       {!loading && selectedPedidos.length > 0 && (
         <ModalPortal>
-          <button
-            type="button"
-            onClick={handleImprimirComanda}
-            disabled={imprimiendoComandas}
-            className="fixed left-4 sm:left-6 bottom-24 sm:bottom-14 lg:bottom-10 z-[10000] flex items-center gap-2 bg-purple-600 text-white px-6 py-3 rounded-full shadow-2xl hover:bg-purple-700 transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-60 disabled:cursor-not-allowed dark:bg-purple-500 dark:hover:bg-purple-600"
-            title="Imprimir comanda de pedidos seleccionados"
-          >
-            <Printer className="w-5 h-5" />
-            <span className="whitespace-nowrap">
-              {imprimiendoComandas ? 'Procesando...' : `Imprimir comanda (${selectedPedidos.length})`}
-            </span>
-          </button>
+          <div className="fixed left-4 sm:left-6 bottom-24 sm:bottom-14 lg:bottom-10 z-[10000] flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={handleAgregarSalon}
+              disabled={agregandoSalon || pedidosElegiblesSalon.length === 0}
+              className="flex items-center gap-2 rounded-full bg-sky-600 px-6 py-3 font-semibold text-white shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-sky-500 dark:hover:bg-sky-600"
+              title="Agregar pedidos seleccionados a salón"
+            >
+              <Timer className="h-5 w-5" />
+              <span className="whitespace-nowrap">
+                {agregandoSalon
+                  ? 'Agregando...'
+                  : `Agregar a salón (${pedidosElegiblesSalon.length})`}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleImprimirComanda}
+              disabled={imprimiendoComandas}
+              className="flex items-center gap-2 rounded-full bg-purple-600 px-6 py-3 font-semibold text-white shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-purple-500 dark:hover:bg-purple-600"
+              title="Imprimir comanda de pedidos seleccionados"
+            >
+              <Printer className="w-5 h-5" />
+              <span className="whitespace-nowrap">
+                {imprimiendoComandas ? 'Procesando...' : `Imprimir comanda (${selectedPedidos.length})`}
+              </span>
+            </button>
+          </div>
         </ModalPortal>
       )}
     </>

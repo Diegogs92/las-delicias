@@ -164,6 +164,7 @@ export interface Pedido {
   estado_pago: EstadoPago;
   estado_pedido: EstadoPedido;
   en_espera?: boolean;
+  en_salon?: boolean;
   empleado_toma_pedido_id?: string | null;
   empleado_entrega_pedido_id?: string | null;
   created_at: string;
