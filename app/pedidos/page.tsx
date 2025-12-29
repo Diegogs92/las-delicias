@@ -383,7 +383,8 @@ export default function PedidosPage() {
         prev.filter((id) => {
           const pedidoActualizado = pedidosOrdenados.find((p: Pedido) => p.id === id);
           if (!pedidoActualizado) return false;
-          return normalizeEstado(pedidoActualizado.estado_pedido) === 'pendiente de cocina';
+          const estado = normalizeEstado(pedidoActualizado.estado_pedido);
+          return estado === 'pendiente de cocina' || estado === 'en preparacion';
         })
       );
     } catch (err) {
@@ -1335,7 +1336,7 @@ const handleMarcarEntregado = useCallback(
                   const estaEntregado = estadoNormalizado === 'entregado';
                   const estaCancelado = estadoNormalizado === 'cancelado';
                   const estaPagadoTotalmente = pedido.estado_pago === 'Pagado totalmente';
-                  const estaSeleccionable = estaPendienteCocina;
+                  const estaSeleccionable = estaPendienteCocina || estaEnPreparacion;
                   // Solo puede estar en espera si está pagado totalmente y NO está entregado ni cancelado
                   const puedeEstarEnEspera = estaPagadoTotalmente && !estaEntregado && !estaCancelado;
                   const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
