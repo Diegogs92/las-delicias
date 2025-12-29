@@ -282,6 +282,13 @@ export default function PedidosPage() {
     () => pedidosSeleccionados.filter((pedido) => Boolean(pedido.en_salon)),
     [pedidosSeleccionados]
   );
+  const pedidosElegiblesComanda = useMemo(
+    () =>
+      pedidosSeleccionados.filter(
+        (pedido) => normalizeEstado(pedido.estado_pedido) === 'pendiente de cocina'
+      ),
+    [pedidosSeleccionados]
+  );
 
   const setDateRange = useCallback((desde: string, hasta: string) => {
     setFechaDesde(desde);
@@ -881,30 +888,14 @@ const handleMarcarEntregado = useCallback(
   };
 
   const handleImprimirComanda = async () => {
-    if (selectedPedidos.length === 0) {
-      showToast('Seleccioná al menos un pedido para imprimir la comanda.', 'error');
-      return;
-    }
-
-    const pedidosSeleccionados = pedidos.filter((pedido) => selectedPedidos.includes(pedido.id));
-
-    // Validar que ningún pedido ya tenga comanda impresa (no esté en "Pendiente de cocina")
-    const pedidosYaImpresos = pedidosSeleccionados.filter(
-      (pedido) => normalizeEstado(pedido.estado_pedido) !== 'pendiente de cocina'
-    );
-
-    if (pedidosYaImpresos.length > 0) {
-      const codigos = pedidosYaImpresos.map((p) => p.codigo || `#${p.id}`).join(', ');
-      showToast(
-        `Los siguientes pedidos ya tienen comanda impresa: ${codigos}. Solo se pueden imprimir pedidos pendientes.`,
-        'error'
-      );
+    if (pedidosElegiblesComanda.length === 0) {
+      showToast('Seleccioná al menos un pedido pendiente para imprimir la comanda.', 'error');
       return;
     }
 
     try {
       setImprimiendoComandas(true);
-      const ids = pedidosSeleccionados.map((pedido) => pedido.id);
+      const ids = pedidosElegiblesComanda.map((pedido) => pedido.id);
       const existingPrepVariants = pedidos
         .map((pedido) => pedido.estado_pedido)
         .filter((estado) => Boolean(estado) && normalizeEstado(estado) === 'en preparacion')
@@ -961,7 +952,7 @@ const handleMarcarEntregado = useCallback(
       }
 
       // Ordenar pedidos por código de menor a mayor
-      const pedidosOrdenados = [...pedidosSeleccionados].sort((a, b) => {
+      const pedidosOrdenados = [...pedidosElegiblesComanda].sort((a, b) => {
         const codigoA = a.codigo || '';
         const codigoB = b.codigo || '';
         return codigoA.localeCompare(codigoB, undefined, { numeric: true });
@@ -1966,18 +1957,22 @@ const handleMarcarEntregado = useCallback(
                   : `Agregar a salón (${selectedPedidos.length})`}
               </span>
             </button>
-            <button
-              type="button"
-              onClick={handleImprimirComanda}
-              disabled={imprimiendoComandas}
-              className="flex items-center gap-2 rounded-full bg-purple-600 px-6 py-3 font-semibold text-white shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-purple-500 dark:hover:bg-purple-600"
-              title="Imprimir comanda de pedidos seleccionados"
-            >
-              <Printer className="w-5 h-5" />
-              <span className="whitespace-nowrap">
-                {imprimiendoComandas ? 'Procesando...' : `Imprimir comanda (${selectedPedidos.length})`}
-              </span>
-            </button>
+            {pedidosElegiblesComanda.length > 0 && (
+              <button
+                type="button"
+                onClick={handleImprimirComanda}
+                disabled={imprimiendoComandas}
+                className="flex items-center gap-2 rounded-full bg-purple-600 px-6 py-3 font-semibold text-white shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-purple-500 dark:hover:bg-purple-600"
+                title="Imprimir comanda de pedidos seleccionados"
+              >
+                <Printer className="w-5 h-5" />
+                <span className="whitespace-nowrap">
+                  {imprimiendoComandas
+                    ? 'Procesando...'
+                    : `Imprimir comanda (${pedidosElegiblesComanda.length})`}
+                </span>
+              </button>
+            )}
           </div>
         </ModalPortal>
       )}
