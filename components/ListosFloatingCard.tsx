@@ -161,7 +161,7 @@ export default function ListosFloatingCard() {
                     : 'text-emerald-700 dark:text-emerald-300'
               }`}
             >
-              Listos - {isSenado ? 'Señados' : isSalon ? 'En salón' : 'Pagados'}
+              {isSalon ? 'En salón' : `Listos - ${isSenado ? 'Señados' : 'Pagados'}`}
             </p>
             <button
               type="button"
@@ -273,42 +273,48 @@ export default function ListosFloatingCard() {
           >
             <X className="h-3.5 w-3.5" />
           </button>
-          <button
-            type="button"
-            onClick={() => setExpanded('senado')}
-            className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-amber-600 dark:bg-amber-600"
-          >
-            <div className="flex flex-col items-center justify-center">
-              <span className="text-2xl font-black leading-none text-white">
-                {listosSenados.length === 0 ? 'Sin' : listosSenados.length}
-              </span>
-              <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y señados</span>
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setExpanded('salon')}
-            className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-sky-300 bg-sky-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-sky-600 dark:bg-sky-600"
-          >
-            <div className="flex flex-col items-center justify-center">
-              <span className="text-2xl font-black leading-none text-white">
-                {listosEnSalon.length === 0 ? 'Sin' : listosEnSalon.length}
-              </span>
-              <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">En salón</span>
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setExpanded('pagado')}
-            className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-300 bg-emerald-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-emerald-600 dark:bg-emerald-600"
-          >
-            <div className="flex flex-col items-center justify-center">
-              <span className="text-2xl font-black leading-none text-white">
-                {listosPagados.length === 0 ? 'Sin' : listosPagados.length}
-              </span>
-              <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y pagados</span>
-            </div>
-          </button>
+          {listosEnSalon.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpanded('salon')}
+              className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-sky-300 bg-sky-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-sky-600 dark:bg-sky-600"
+            >
+              <div className="flex flex-col items-center justify-center">
+                <span className="text-2xl font-black leading-none text-white">
+                  {listosEnSalon.length}
+                </span>
+                <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">En salón</span>
+              </div>
+            </button>
+          )}
+          {listosSenados.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpanded('senado')}
+              className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-amber-600 dark:bg-amber-600"
+            >
+              <div className="flex flex-col items-center justify-center">
+                <span className="text-2xl font-black leading-none text-white">
+                  {listosSenados.length}
+                </span>
+                <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y señados</span>
+              </div>
+            </button>
+          )}
+          {listosPagados.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpanded('pagado')}
+              className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-300 bg-emerald-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-emerald-600 dark:bg-emerald-600"
+            >
+              <div className="flex flex-col items-center justify-center">
+                <span className="text-2xl font-black leading-none text-white">
+                  {listosPagados.length}
+                </span>
+                <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y pagados</span>
+              </div>
+            </button>
+          )}
         </div>
       )}
     </div>
