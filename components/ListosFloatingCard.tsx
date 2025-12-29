@@ -44,6 +44,7 @@ export default function ListosFloatingCard() {
   const [listos, setListos] = useState<Pedido[]>([]);
   const [salon, setSalon] = useState<Pedido[]>([]);
   const [expanded, setExpanded] = useState<'senado' | 'pagado' | 'salon' | null>(null);
+  const [hidden, setHidden] = useState(false);
   const mountedRef = useRef(false);
 
   const refreshListos = useCallback(async () => {
@@ -122,7 +123,7 @@ export default function ListosFloatingCard() {
     return null;
   }
 
-  if (listos.length === 0 && salon.length === 0) {
+  if (hidden || (listos.length === 0 && salon.length === 0)) {
     return null;
   }
 
@@ -264,6 +265,14 @@ export default function ListosFloatingCard() {
         </div>
       ) : (
         <div className="pointer-events-auto flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => setHidden(true)}
+            aria-label="Cerrar"
+            className="self-end rounded-full border border-primary/20 bg-white/90 p-1.5 text-primary-dark shadow-md transition hover:bg-primary/10 dark:border-white/20 dark:bg-dark-card/80 dark:text-white dark:hover:bg-white/10"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
           <button
             type="button"
             onClick={() => setExpanded('senado')}
