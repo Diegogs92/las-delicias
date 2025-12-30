@@ -26,7 +26,12 @@ export default function ResumenCaja() {
   const [loading, setLoading] = useState(true);
 
   const fetchResumen = useCallback(async () => {
-    const hoy = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const hoy = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-');
     
     try {
       const { data, error } = await supabase
