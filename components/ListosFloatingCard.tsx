@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { X } from 'lucide-react';
+import { CheckCircle, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
-import { formatCodigoDisplay } from '@/lib/pedidos/utils';
+import { formatCodigoDisplay, normalizeEstado } from '@/lib/pedidos/utils';
+import { useToast } from '@/hooks/useToast';
+import { useAuth } from '@/contexts/AuthContext';
+import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 
 const fetchListos = async () => {
   const { data, error } = await supabase
@@ -41,11 +44,18 @@ const fetchSalon = async () => {
 
 export default function ListosFloatingCard() {
   const pathname = usePathname();
+  const { showToast } = useToast();
+  const { employeeId, userName } = useAuth();
   const [listos, setListos] = useState<Pedido[]>([]);
   const [salon, setSalon] = useState<Pedido[]>([]);
   const [expanded, setExpanded] = useState<'senado' | 'pagado' | 'salon' | null>(null);
   const [hidden, setHidden] = useState(false);
+  const [removingSalonId, setRemovingSalonId] = useState<string | null>(null);
+  const [deliveringId, setDeliveringId] = useState<string | null>(null);
+  const [confirmingPedido, setConfirmingPedido] = useState<Pedido | null>(null);
   const mountedRef = useRef(false);
+
+  useLockBodyScroll(Boolean(confirmingPedido));
 
   const refreshListos = useCallback(async () => {
     const [listosRecords, salonRecords] = await Promise.all([fetchListos(), fetchSalon()]);
@@ -108,6 +118,76 @@ export default function ListosFloatingCard() {
   );
   const listosEnSalon = useMemo(() => salon.filter((pedido) => Boolean(pedido.en_salon)), [salon]);
 
+  const handleQuitarDeSalon = useCallback(
+    async (pedido: Pedido) => {
+      if (!pedido.en_salon) return;
+
+      try {
+        setRemovingSalonId(pedido.id);
+        const { error } = await (supabase as any)
+          .from('pedidos')
+          .update({ en_salon: false })
+          .eq('id', pedido.id);
+
+        if (error) throw error;
+
+        const codigoPedido = formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4));
+        showToast(`Pedido ${codigoPedido} quitado de sal\xF3n.`, 'success');
+        void refreshListos();
+      } catch (err) {
+        console.error('ListosFloatingCard quitar salon error:', err);
+        showToast('No pudimos quitar el pedido de sal\xF3n.', 'error');
+      } finally {
+        setRemovingSalonId(null);
+      }
+    },
+    [refreshListos, showToast]
+  );
+
+  const handleEntregarPedido = useCallback(
+    async (pedido: Pedido) => {
+      const estadoActual = normalizeEstado(pedido.estado_pedido);
+
+      if (pedido.estado_pago !== 'Pagado totalmente') {
+        showToast('Primero complet\xE1 el pago del pedido.', 'info');
+        return;
+      }
+
+      if (estadoActual !== 'listo para entregar') {
+        showToast('El pedido debe estar listo para entregar.', 'info');
+        return;
+      }
+
+      try {
+        setDeliveringId(pedido.id);
+        const { error } = await (supabase as any)
+          .from('pedidos')
+          .update({
+            estado_pedido: 'Entregado',
+            empleado_entrega_pedido_id: employeeId,
+            en_espera: false,
+            en_salon: false,
+          })
+          .eq('id', pedido.id);
+
+        if (error) throw error;
+
+        const codigoPedido = formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4));
+        showToast(
+          `Pedido ${codigoPedido} entregado por ${userName || 'empleado'}.`,
+          'success'
+        );
+        void refreshListos();
+      } catch (err) {
+        console.error('ListosFloatingCard entregar error:', err);
+        showToast('No pudimos marcar el pedido como entregado.', 'error');
+      } finally {
+        setDeliveringId(null);
+      }
+    },
+    [employeeId, refreshListos, showToast, userName]
+  );
+
   const totalSandwiches = useCallback((pedidos: Pedido[]) => {
     return pedidos.reduce(
       (total, pedido) =>
@@ -140,7 +220,8 @@ export default function ListosFloatingCard() {
   const isSalon = expanded === 'salon';
 
   return (
-    <div className="pointer-events-none fixed left-6 top-1/2 z-40 -translate-y-1/2">
+    <>
+      <div className="pointer-events-none fixed left-6 top-1/2 z-40 -translate-y-1/2">
       {expanded ? (
         <div
           className={`pointer-events-auto w-72 rounded-3xl border px-4 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 ${
@@ -211,6 +292,9 @@ export default function ListosFloatingCard() {
                 (sum, item) => sum + (Number(item.cantidad) || 0),
                 0
               );
+              const isRemoving = removingSalonId === pedido.id;
+              const isDelivering = deliveringId === pedido.id;
+              const disableActions = isRemoving || isDelivering;
 
               return (
                 <div
@@ -258,6 +342,35 @@ export default function ListosFloatingCard() {
                       {cantidadTotal} unid.
                     </span>
                   </div>
+                  {isSalon && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleQuitarDeSalon(pedido)}
+                        disabled={disableActions}
+                        className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] transition ${
+                          disableActions
+                            ? 'cursor-not-allowed bg-sky-200/60 text-sky-900/60'
+                            : 'bg-sky-100 text-sky-800 hover:bg-sky-200'
+                        }`}
+                      >
+                        {isRemoving ? 'Quitando...' : 'Quitar de sal\xF3n'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingPedido(pedido)}
+                        disabled={disableActions}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] transition ${
+                          disableActions
+                            ? 'cursor-not-allowed bg-emerald-200/60 text-emerald-900/60'
+                            : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                        }`}
+                      >
+                        <CheckCircle className="h-3 w-3" />
+                        {isDelivering ? 'Entregando...' : 'Entregar pedido'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -317,6 +430,55 @@ export default function ListosFloatingCard() {
           )}
         </div>
       )}
-    </div>
+      </div>
+
+      {confirmingPedido && (
+        <div
+          className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setConfirmingPedido(null);
+            }
+          }}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card"
+            role="dialog"
+            aria-modal="true"
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+              Confirmar entrega
+            </p>
+            <h3 className="mt-2 text-lg font-bold text-primary-dark dark:text-white">
+              Entregar pedido{' '}
+              {formatCodigoDisplay(confirmingPedido.codigo, confirmingPedido.id.slice(0, 4))}
+            </h3>
+            <p className="mt-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              {confirmingPedido.cliente?.apellido_nombre || 'Cliente'}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmingPedido(null)}
+                className="rounded-full border border-primary/20 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const pedido = confirmingPedido;
+                  setConfirmingPedido(null);
+                  void handleEntregarPedido(pedido);
+                }}
+                className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-white transition hover:bg-emerald-700"
+              >
+                Confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
