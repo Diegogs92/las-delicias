@@ -14,7 +14,7 @@ import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 const fetchListos = async () => {
   const { data, error } = await supabase
     .from('pedidos')
-    .select('id, codigo, estado_pago, en_salon, cliente:clientes(apellido_nombre), hora_retiro, fecha_retiro, sandwiches(*), created_at')
+    .select('id, codigo, estado_pedido, estado_pago, en_salon, cliente:clientes(apellido_nombre), hora_retiro, fecha_retiro, sandwiches(*), created_at')
     .eq('estado_pedido', 'Listo para entregar')
     .order('created_at', { ascending: false });
 
@@ -29,7 +29,7 @@ const fetchListos = async () => {
 const fetchSalon = async () => {
   const { data, error } = await supabase
     .from('pedidos')
-    .select('id, codigo, estado_pago, en_salon, cliente:clientes(apellido_nombre), hora_retiro, fecha_retiro, sandwiches(*), created_at')
+    .select('id, codigo, estado_pedido, estado_pago, en_salon, cliente:clientes(apellido_nombre), hora_retiro, fecha_retiro, sandwiches(*), created_at')
     .eq('en_salon', true)
     .neq('estado_pedido', 'Entregado')
     .order('created_at', { ascending: false });
