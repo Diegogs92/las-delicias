@@ -8,6 +8,21 @@ import { formatDate, getNextMonthDates, getNextMonthLabel } from '../../lib/date
 import { EntregaQuickModal } from '../entregas/EntregaQuickModal';
 import type { ReventaCliente, ReventaCadete } from '@/types/database';
 
+const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
+const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
+const SPECIAL_CLIENTE_SET = new Set(SPECIAL_CLIENTE_NAMES.map(normalizeClienteNombre));
+const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeClienteNombre(nombre));
+const isFanzolato = (nombre: string) => normalizeClienteNombre(nombre) === 'fanzolato';
+
+interface DevolucionItem {
+  itemId: string;
+  productoId: string;
+  nombre: string;
+  precio: number;
+  cantidadOriginal: number;
+  cantidadDevolver: number | '';
+}
+
 interface ClientesTabProps {
   clientesHook: {
     clientes: ReventaCliente[];
@@ -72,24 +87,37 @@ export function ClientesTab({
   const [entregaItems, setEntregaItems] = useState<Array<{ producto_id: string; cantidad: number | ''; precio: number }>>([]);
   const [entregaLoadingPedido, setEntregaLoadingPedido] = useState(false);
   const [entregaPedidoEncontrado, setEntregaPedidoEncontrado] = useState(false);
+  const [devolucionModalOpen, setDevolucionModalOpen] = useState(false);
+  const [devolucionCliente, setDevolucionCliente] = useState<ReventaCliente | null>(null);
+  const [devolucionFecha, setDevolucionFecha] = useState(() => formatDate(new Date()));
+  const [devolucionPedidoId, setDevolucionPedidoId] = useState<string | null>(null);
+  const [devolucionPedidoEntregado, setDevolucionPedidoEntregado] = useState(false);
+  const [devolucionPedidoEncontrado, setDevolucionPedidoEncontrado] = useState(false);
+  const [devolucionItems, setDevolucionItems] = useState<DevolucionItem[]>([]);
+  const [devolucionLoading, setDevolucionLoading] = useState(false);
+  const [devolucionSaving, setDevolucionSaving] = useState(false);
 
   const prearmMesLabel = useMemo(() => getNextMonthLabel(), []);
   const productosOrdenados = useMemo(
     () => productosActivos.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     [productosActivos]
   );
-  const clientesFiltrados = useMemo(() => {
-    const term = searchClientes.trim().toLowerCase();
-    if (!term) return clientes;
-    return clientes.filter((cliente) => cliente.nombre.toLowerCase().includes(term));
-  }, [clientes, searchClientes]);
-  const clientesOrdenados = useMemo(
-    () => clientesFiltrados.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
-    [clientesFiltrados]
-  );
+  const searchTerm = useMemo(() => searchClientes.trim().toLowerCase(), [searchClientes]);
+  const clientesEspeciales = useMemo(() => {
+    return clientes
+      .filter((cliente) => isSpecialCliente(cliente.nombre))
+      .filter((cliente) => !searchTerm || cliente.nombre.toLowerCase().includes(searchTerm))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  }, [clientes, searchTerm]);
+  const clientesRegulares = useMemo(() => {
+    return clientes
+      .filter((cliente) => !isSpecialCliente(cliente.nombre))
+      .filter((cliente) => !searchTerm || cliente.nombre.toLowerCase().includes(searchTerm))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  }, [clientes, searchTerm]);
   const clientesAgrupados = useMemo(() => {
     const grupos = new Map<string, ReventaCliente[]>();
-    clientesOrdenados.forEach((cliente) => {
+    clientesRegulares.forEach((cliente) => {
       const inicialRaw = cliente.nombre.trim().charAt(0).toLocaleUpperCase('es');
       const inicial = inicialRaw ? inicialRaw : '#';
       const letra = /[A-ZÑ]/i.test(inicial) ? inicial : '#';
@@ -99,7 +127,7 @@ export function ClientesTab({
       grupos.get(letra)?.push(cliente);
     });
     return Array.from(grupos.entries());
-  }, [clientesOrdenados]);
+  }, [clientesRegulares]);
   const handleToggleGrupo = useCallback((letra: string) => {
     setExpandedLetters((prev) => ({ ...prev, [letra]: !prev[letra] }));
   }, []);
@@ -154,6 +182,16 @@ export function ClientesTab({
       }, 0),
     [entregaItems]
   );
+
+  const devolucionTotal = useMemo(
+    () =>
+      devolucionItems.reduce((acc, item) => {
+        const cantidad = item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver);
+        return acc + Number(item.precio ?? 0) * cantidad;
+      }, 0),
+    [devolucionItems]
+  );
+
 
   const cargarPedidoEntrega = useCallback(
     async (clienteId: string, fecha: string) => {
@@ -213,6 +251,196 @@ export function ClientesTab({
     if (!entregaModalOpen || !entregaSeleccionada) return;
     void cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha);
   }, [entregaModalOpen, entregaSeleccionada, entregaFecha, cargarPedidoEntrega]);
+
+  const cargarPedidoDevolucion = useCallback(
+    async (clienteId: string, fecha: string) => {
+      if (!isValidDateString(fecha)) {
+        setDevolucionPedidoId(null);
+        setDevolucionPedidoEncontrado(false);
+        setDevolucionPedidoEntregado(false);
+        setDevolucionItems([]);
+        setDevolucionLoading(false);
+        return;
+      }
+
+      setDevolucionLoading(true);
+      try {
+        const { data, error } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('id, entregado, items:reventa_pedido_items(id, producto_id, cantidad, reventa_productos(nombre, precio))')
+          .eq('cliente_id', clienteId)
+          .eq('fecha_entrega', fecha)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data?.id) {
+          setDevolucionPedidoId(null);
+          setDevolucionPedidoEncontrado(false);
+          setDevolucionPedidoEntregado(false);
+          setDevolucionItems([]);
+          return;
+        }
+
+        const items = (data.items ?? []).map((item: any) => ({
+          itemId: item.id,
+          productoId: item.producto_id,
+          nombre: item.reventa_productos?.nombre ?? 'Producto',
+          precio: Number(item.reventa_productos?.precio ?? 0),
+          cantidadOriginal: Number(item.cantidad ?? 0),
+          cantidadDevolver: '',
+        }));
+
+        setDevolucionPedidoId(data.id);
+        setDevolucionPedidoEncontrado(true);
+        setDevolucionPedidoEntregado(Boolean(data.entregado));
+        setDevolucionItems(items);
+      } catch (err) {
+        console.error('Error cargando pedido para devolucion:', err);
+        showToast('No se pudo cargar el pedido.', 'error');
+        setDevolucionPedidoId(null);
+        setDevolucionPedidoEncontrado(false);
+        setDevolucionPedidoEntregado(false);
+        setDevolucionItems([]);
+      } finally {
+        setDevolucionLoading(false);
+      }
+    },
+    [isValidDateString, showToast]
+  );
+
+  useEffect(() => {
+    if (!devolucionModalOpen || !devolucionCliente) return;
+    void cargarPedidoDevolucion(devolucionCliente.id, devolucionFecha);
+  }, [devolucionModalOpen, devolucionCliente, devolucionFecha, cargarPedidoDevolucion]);
+
+  const openDevolucionModal = useCallback((cliente: ReventaCliente) => {
+    setDevolucionCliente(cliente);
+    setDevolucionFecha(formatDate(new Date()));
+    setDevolucionPedidoId(null);
+    setDevolucionPedidoEncontrado(false);
+    setDevolucionPedidoEntregado(false);
+    setDevolucionItems([]);
+    setDevolucionModalOpen(true);
+  }, []);
+
+  const closeDevolucionModal = useCallback(() => {
+    setDevolucionModalOpen(false);
+    setDevolucionCliente(null);
+    setDevolucionPedidoId(null);
+    setDevolucionPedidoEncontrado(false);
+    setDevolucionPedidoEntregado(false);
+    setDevolucionItems([]);
+    setDevolucionLoading(false);
+    setDevolucionSaving(false);
+  }, []);
+
+  const updateDevolucionItem = useCallback((index: number, value: string) => {
+    setDevolucionItems((prev) =>
+      prev.map((item, i) => {
+        if (i !== index) return item;
+        if (value === '') return { ...item, cantidadDevolver: '' };
+        const parsed = Number(value);
+        if (!Number.isFinite(parsed)) return { ...item, cantidadDevolver: '' };
+        const clamped = Math.max(0, Math.min(parsed, item.cantidadOriginal));
+        return { ...item, cantidadDevolver: clamped };
+      })
+    );
+  }, []);
+
+  const handleConfirmarDevolucion = useCallback(async () => {
+    if (!devolucionCliente || !devolucionPedidoId || !devolucionPedidoEncontrado) return;
+    if (!devolucionPedidoEntregado) {
+      showToast('El pedido no esta entregado.', 'info');
+      return;
+    }
+
+    const itemsADevolver = devolucionItems
+      .map((item) => ({
+        ...item,
+        cantidadDevolver: item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver),
+      }))
+      .filter((item) => item.cantidadDevolver > 0);
+
+    if (!itemsADevolver.length) {
+      showToast('Selecciona productos para devolver.', 'info');
+      return;
+    }
+
+    const totalDevolucion = itemsADevolver.reduce(
+      (acc, item) => acc + Number(item.precio ?? 0) * Number(item.cantidadDevolver),
+      0
+    );
+
+    const fechaAlerta = (() => {
+      const date = new Date(`${devolucionFecha}T00:00:00`);
+      date.setDate(date.getDate() + 1);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    })();
+
+    setDevolucionSaving(true);
+    try {
+      const updates = itemsADevolver.map((item) => ({
+        itemId: item.itemId,
+        nuevaCantidad: item.cantidadOriginal - item.cantidadDevolver,
+      }));
+
+      const updatePromises = updates
+        .filter((item) => item.nuevaCantidad > 0)
+        .map((item) =>
+          (supabase as any)
+            .from('reventa_pedido_items')
+            .update({ cantidad: item.nuevaCantidad })
+            .eq('id', item.itemId)
+        );
+
+      const deletePromises = updates
+        .filter((item) => item.nuevaCantidad <= 0)
+        .map((item) =>
+          (supabase as any)
+            .from('reventa_pedido_items')
+            .delete()
+            .eq('id', item.itemId)
+        );
+
+      const results = await Promise.all([...updatePromises, ...deletePromises]);
+      const updateError = results.find((result) => result.error)?.error;
+      if (updateError) throw updateError;
+
+      if (totalDevolucion > 0.01) {
+        const { error: ajusteError } = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .insert({
+            cliente_id: devolucionCliente.id,
+            monto: totalDevolucion,
+            nota: `Devolucion de productos (${devolucionFecha})`,
+            alertar_en_fecha: fechaAlerta,
+            pedido_fecha: devolucionFecha,
+          });
+
+        if (ajusteError) throw ajusteError;
+      }
+
+      await refetchSaldos();
+      showToast('Devolucion registrada.', 'success');
+      closeDevolucionModal();
+    } catch (err) {
+      console.error('Error registrando devolucion:', err);
+      showToast('No se pudo registrar la devolucion.', 'error');
+    } finally {
+      setDevolucionSaving(false);
+    }
+  }, [
+    closeDevolucionModal,
+    devolucionCliente,
+    devolucionFecha,
+    devolucionItems,
+    devolucionPedidoEntregado,
+    devolucionPedidoEncontrado,
+    devolucionPedidoId,
+    refetchSaldos,
+    showToast,
+  ]);
 
   const addEntregaItem = useCallback(() => {
     setEntregaItems((prev) => [...prev, { producto_id: '', cantidad: '', precio: 0 }]);
@@ -599,6 +827,138 @@ export function ClientesTab({
     }
   };
 
+  const renderClienteRow = (cliente: ReventaCliente) => {
+    const saldo = saldosMap[cliente.id] ?? 0;
+    const esEdicion = editandoId === cliente.id;
+    const mostrarDevolucion = isFanzolato(cliente.nombre);
+
+    return (
+      <div
+        key={cliente.id}
+        className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
+      >
+        {esEdicion ? (
+          <>
+            <input
+              type="text"
+              className="input-field flex-1"
+              value={editandoNombre}
+              onChange={(e) => setEditandoNombre(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && void handleActualizarCliente()}
+              autoFocus
+            />
+            <button
+              type="button"
+              className="btn-primary text-sm"
+              onClick={() => void handleActualizarCliente()}
+            >
+              Guardar
+            </button>
+            <button
+              type="button"
+              className="btn-secondary text-sm"
+              onClick={() => {
+                setEditandoId(null);
+                setEditandoNombre('');
+              }}
+            >
+              Cancelar
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditandoId(cliente.id);
+                  setEditandoNombre(cliente.nombre);
+                }}
+                className="rounded p-1 hover:bg-primary/10"
+                title="Editar"
+              >
+                <Pencil size={16} className="text-primary" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleEliminarCliente(cliente.id, cliente.nombre)}
+                className="rounded p-1 hover:bg-red-100"
+                title="Eliminar"
+              >
+                <Trash2 size={16} className="text-red-600" />
+              </button>
+            </div>
+            <span className="flex-1 font-medium text-primary-dark dark:text-white">
+              {cliente.nombre}
+            </span>
+
+            {Math.abs(saldo) > 0.01 && (
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  saldo > 0
+                    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                    : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                }`}
+              >
+                {saldo > 0 ? 'A favor: ' : 'Deuda: '}
+                {formatCurrency(Math.abs(saldo))}
+              </span>
+            )}
+
+            {cliente.bloqueado && (
+              <button
+                type="button"
+                onClick={() => void handleDesbloquearCliente(cliente.id)}
+                className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                title={cliente.bloqueado_razon ?? 'Cliente bloqueado'}
+              >
+                Bloqueado
+              </button>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className={`group rounded-full px-3 py-1 text-xs font-semibold transition ${
+                  prearmadoMap[cliente.id]
+                    ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-200'
+                    : 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100'
+                }`}
+                onClick={() => void openPrearmModal(cliente)}
+                disabled={prearmadoLoading}
+              >
+                {prearmadoMap[cliente.id] ? (
+                  <>
+                    <span className="group-hover:hidden">Mes de {prearmMesLabel} prearmado</span>
+                    <span className="hidden group-hover:inline">Editar mes prearmado</span>
+                  </>
+                ) : (
+                  `Prearmar ${prearmMesLabel} siguiente`
+                )}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary text-xs"
+                onClick={() => handleAbrirEntregaCliente(cliente.id)}
+              >
+                Entregar pedido
+              </button>
+              {mostrarDevolucion && (
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  onClick={() => openDevolucionModal(cliente)}
+                >
+                  Devolver productos
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-6">
       {/* Sección de gestión de clientes */}
@@ -644,6 +1004,20 @@ export function ClientesTab({
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
         ) : (
           <div className="space-y-4">
+            {clientesEspeciales.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary">
+                  <span>Especiales</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/50 dark:text-dark-text-secondary">
+                    {clientesEspeciales.length}
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {clientesEspeciales.map((cliente) => renderClienteRow(cliente))}
+                </div>
+              </div>
+            )}
+
             {clientesAgrupados.map(([letra, grupo]) => {
               const isSearchActive = Boolean(searchClientes.trim());
               const isExpanded = isSearchActive ? true : Boolean(expandedLetters[letra]);
@@ -661,128 +1035,7 @@ export function ClientesTab({
                       {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                     </span>
                   </button>
-                  {isExpanded &&
-                    grupo.map((cliente) => {
-                      const saldo = saldosMap[cliente.id] ?? 0;
-                      const esEdicion = editandoId === cliente.id;
-
-                      return (
-                        <div
-                          key={cliente.id}
-                          className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
-                        >
-                      {esEdicion ? (
-                        <>
-                          <input
-                            type="text"
-                            className="input-field flex-1"
-                            value={editandoNombre}
-                            onChange={(e) => setEditandoNombre(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && void handleActualizarCliente()}
-                            autoFocus
-                          />
-                          <button
-                            type="button"
-                            className="btn-primary text-sm"
-                            onClick={() => void handleActualizarCliente()}
-                          >
-                            Guardar
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-secondary text-sm"
-                            onClick={() => {
-                              setEditandoId(null);
-                              setEditandoNombre('');
-                            }}
-                          >
-                            Cancelar
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditandoId(cliente.id);
-                                setEditandoNombre(cliente.nombre);
-                              }}
-                              className="rounded p-1 hover:bg-primary/10"
-                              title="Editar"
-                            >
-                              <Pencil size={16} className="text-primary" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleEliminarCliente(cliente.id, cliente.nombre)}
-                              className="rounded p-1 hover:bg-red-100"
-                              title="Eliminar"
-                            >
-                              <Trash2 size={16} className="text-red-600" />
-                            </button>
-                          </div>
-                          <span className="flex-1 font-medium text-primary-dark dark:text-white">
-                            {cliente.nombre}
-                          </span>
-
-                          {Math.abs(saldo) > 0.01 && (
-                            <span
-                              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                                saldo > 0
-                                  ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                                  : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                              }`}
-                            >
-                              {saldo > 0 ? 'A favor: ' : 'Deuda: '}
-                              {formatCurrency(Math.abs(saldo))}
-                            </span>
-                          )}
-
-                          {cliente.bloqueado && (
-                            <button
-                              type="button"
-                              onClick={() => void handleDesbloquearCliente(cliente.id)}
-                              className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700"
-                              title={cliente.bloqueado_razon ?? 'Cliente bloqueado'}
-                            >
-                              Bloqueado
-                            </button>
-                          )}
-
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              className={`group rounded-full px-3 py-1 text-xs font-semibold transition ${
-                                prearmadoMap[cliente.id]
-                                  ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-200'
-                                  : 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100'
-                              }`}
-                              onClick={() => void openPrearmModal(cliente)}
-                              disabled={prearmadoLoading}
-                            >
-                              {prearmadoMap[cliente.id] ? (
-                                <>
-                                  <span className="group-hover:hidden">Mes de {prearmMesLabel} prearmado</span>
-                                  <span className="hidden group-hover:inline">Editar mes prearmado</span>
-                                </>
-                              ) : (
-                                `Prearmar ${prearmMesLabel} siguiente`
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secondary text-xs"
-                              onClick={() => handleAbrirEntregaCliente(cliente.id)}
-                            >
-                              Entregar pedido
-                            </button>
-                          </div>
-                        </>
-                      )}
-                        </div>
-                      );
-                    })}
+                  {isExpanded && grupo.map((cliente) => renderClienteRow(cliente))}
                 </div>
               );
             })}
@@ -819,6 +1072,125 @@ export function ClientesTab({
           onRevertirEntrega={handleRevertirEntrega}
           onConfirmar={handleConfirmarEntrega}
         />
+      )}
+
+      {devolucionModalOpen && devolucionCliente && (
+        <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <div className="space-y-1">
+                <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Devolucion de productos
+                </p>
+                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                  {devolucionCliente.nombre}
+                </h3>
+              </div>
+              <div className="flex-1" />
+              <button
+                type="button"
+                onClick={closeDevolucionModal}
+                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                X
+              </button>
+            </div>
+
+            <div className="mb-4">
+              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+                Fecha del pedido
+              </label>
+              <input
+                type="date"
+                className="input-field"
+                value={devolucionFecha}
+                onChange={(e) => setDevolucionFecha(e.target.value)}
+              />
+            </div>
+
+            {devolucionLoading ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido...</p>
+            ) : !devolucionPedidoEncontrado ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay pedido para esa fecha.</p>
+            ) : !devolucionPedidoEntregado ? (
+              <p className="text-sm text-amber-700 dark:text-amber-300">
+                El pedido no esta entregado. Solo se permiten devoluciones en pedidos entregados.
+              </p>
+            ) : (
+              <>
+                <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <tr className="text-left text-primary-dark dark:text-white">
+                        <th className="px-4 py-2 font-semibold">Producto</th>
+                        <th className="px-4 py-2 font-semibold">Cantidad</th>
+                        <th className="px-4 py-2 font-semibold">Devolver</th>
+                        <th className="px-4 py-2 font-semibold">Precio</th>
+                        <th className="px-4 py-2 font-semibold">Subtotal</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {devolucionItems.length === 0 ? (
+                        <tr>
+                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                            Sin productos.
+                          </td>
+                        </tr>
+                      ) : (
+                        devolucionItems.map((item, index) => {
+                          const cantidadDevolver = item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver);
+                          const subtotal = Number(item.precio ?? 0) * cantidadDevolver;
+                          return (
+                            <tr key={item.itemId} className="border-t border-primary/10 dark:border-dark-border">
+                              <td className="px-4 py-2">{item.nombre}</td>
+                              <td className="px-4 py-2">{item.cantidadOriginal}</td>
+                              <td className="px-4 py-2">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={item.cantidadOriginal}
+                                  step="1"
+                                  className="input-field"
+                                  value={item.cantidadDevolver}
+                                  onChange={(e) => updateDevolucionItem(index, e.target.value)}
+                                />
+                              </td>
+                              <td className="px-4 py-2 text-primary-dark dark:text-white">
+                                {formatCurrency(item.precio ?? 0)}
+                              </td>
+                              <td className="px-4 py-2 text-primary-dark dark:text-white">
+                                {formatCurrency(subtotal)}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between text-sm font-semibold text-primary-dark dark:text-white">
+                  <span>Total a devolver:</span>
+                  <span>{formatCurrency(devolucionTotal)}</span>
+                </div>
+
+                <div className="mt-4 flex justify-end gap-3">
+                  <button type="button" className="btn-secondary" onClick={closeDevolucionModal} disabled={devolucionSaving}>
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => void handleConfirmarDevolucion()}
+                    disabled={devolucionSaving || devolucionTotal <= 0}
+                  >
+                    {devolucionSaving ? 'Guardando...' : 'Confirmar devolucion'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       {prearmModalOpen && (
