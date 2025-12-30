@@ -10,6 +10,7 @@ interface CadeteCardProps {
     insumosCasaCentral: number;
     insumosReventa: number;
     otrosEgresos: number;
+    diferenciaAdelantos: number;
   };
   totalARendir: number;
   yaRendio: boolean;
@@ -117,6 +118,15 @@ export function CadeteCard({
               <div className="flex items-center justify-between">
                 <span>Otros</span>
                 <span>{formatCurrency(egresos.otrosEgresos)}</span>
+              </div>
+            )}
+            {Math.abs(egresos.diferenciaAdelantos) > 0.01 && (
+              <div className="flex items-center justify-between">
+                <span>Diferencia adelantos</span>
+                <span>
+                  {egresos.diferenciaAdelantos > 0 ? '+' : ''}
+                  {formatCurrency(egresos.diferenciaAdelantos)}
+                </span>
               </div>
             )}
           </div>

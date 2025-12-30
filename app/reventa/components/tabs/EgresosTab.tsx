@@ -20,6 +20,7 @@ interface Egreso {
   cadete_id: string | null;
   concepto: string;
   monto: number;
+  monto_entregado?: number | null;
   observaciones?: string | null;
   created_at: string;
 }
@@ -35,7 +36,8 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const [cadeteId, setCadeteId] = useState('');
   const [concepto, setConcepto] = useState(CONCEPTOS[0]);
-  const [monto, setMonto] = useState('');
+  const [montoGastado, setMontoGastado] = useState('');
+  const [montoEntregado, setMontoEntregado] = useState('');
   const [observaciones, setObservaciones] = useState('');
   const [egresos, setEgresos] = useState<Egreso[]>([]);
   const [loading, setLoading] = useState(false);
@@ -74,9 +76,18 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       return;
     }
 
-    const montoNum = Number(monto.replace(',', '.'));
-    if (!montoNum || montoNum <= 0) {
-      showToast('Monto invalido', 'error');
+    const montoGastadoNum = Number(montoGastado.replace(',', '.'));
+    if (!montoGastadoNum || montoGastadoNum <= 0) {
+      showToast('Monto gastado invalido', 'error');
+      return;
+    }
+
+    const montoEntregadoNum = montoEntregado.trim()
+      ? Number(montoEntregado.replace(',', '.'))
+      : montoGastadoNum;
+
+    if (!montoEntregadoNum || montoEntregadoNum <= 0) {
+      showToast('Monto entregado invalido', 'error');
       return;
     }
 
@@ -85,7 +96,8 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
         fecha,
         cadete_id: cadeteId || null,
         concepto: conceptoValue,
-        monto: montoNum,
+        monto: montoGastadoNum,
+        monto_entregado: montoEntregadoNum,
       };
 
       if (withObservaciones && observaciones.trim()) {
@@ -122,7 +134,8 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       if (error) throw error;
 
       showToast('Egreso registrado', 'success');
-      setMonto('');
+      setMontoGastado('');
+      setMontoEntregado('');
       setObservaciones('');
       await cargarEgresos();
     } catch (err) {
@@ -148,7 +161,25 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     }
   };
 
-  const totalEgresos = egresos.reduce((acc, e) => acc + Number(e.monto), 0);
+  const totalEgresos = egresos.reduce((acc, e) => acc + Number(e.monto ?? 0), 0);
+  const totalEntregado = egresos.reduce(
+    (acc, e) => acc + Number((e as any).monto_entregado ?? e.monto ?? 0),
+    0
+  );
+  const totalDiferencia = totalEntregado - totalEgresos;
+
+  const montoGastadoPreview = Number(montoGastado.replace(',', '.'));
+  const montoEntregadoPreview = montoEntregado.trim()
+    ? Number(montoEntregado.replace(',', '.'))
+    : montoGastadoPreview;
+  const diferenciaPreview =
+    Number.isFinite(montoGastadoPreview) && Number.isFinite(montoEntregadoPreview)
+      ? montoEntregadoPreview - montoGastadoPreview
+      : 0;
+  const mostrarPreview =
+    montoGastadoPreview > 0 &&
+    montoEntregadoPreview > 0 &&
+    Math.abs(diferenciaPreview) > 0.009;
 
   return (
     <div className="space-y-6">
@@ -206,13 +237,25 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           </div>
 
           <div>
-            <label className="label-field">Monto</label>
+            <label className="label-field">Monto entregado</label>
             <input
               type="number"
               step="0.01"
               className="input-field w-full"
-              value={monto}
-              onChange={(e) => setMonto(e.target.value)}
+              value={montoEntregado}
+              onChange={(e) => setMontoEntregado(e.target.value)}
+              placeholder="0"
+            />
+          </div>
+
+          <div>
+            <label className="label-field">Monto gastado</label>
+            <input
+              type="number"
+              step="0.01"
+              className="input-field w-full"
+              value={montoGastado}
+              onChange={(e) => setMontoGastado(e.target.value)}
               placeholder="0"
             />
           </div>
@@ -229,6 +272,20 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           </div>
         </div>
 
+        {mostrarPreview && (
+          <div
+            className={`rounded-md border px-3 py-2 text-sm font-semibold ${
+              diferenciaPreview > 0
+                ? 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800/40 dark:bg-blue-900/20 dark:text-blue-300'
+                : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-300'
+            }`}
+          >
+            {diferenciaPreview > 0
+              ? `Devuelve ${formatCurrency(Math.abs(diferenciaPreview))}`
+              : `Reintegro ${formatCurrency(Math.abs(diferenciaPreview))}`}
+          </div>
+        )}
+
         <button
           type="button"
           className="btn-primary flex items-center gap-2"
@@ -244,8 +301,17 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
             Egresos del {formatDateDisplay(fecha)}
           </h3>
-          <div className="text-lg font-bold text-primary-dark dark:text-white">
-            Total: {formatCurrency(totalEgresos)}
+          <div className="text-right">
+            <div className="text-lg font-bold text-primary-dark dark:text-white">
+              Total gastado: {formatCurrency(totalEgresos)}
+            </div>
+            {Math.abs(totalDiferencia) > 0.01 && (
+              <div className="text-sm font-semibold text-primary-dark/70 dark:text-white/70">
+                Diferencia adelantos:{' '}
+                {totalDiferencia > 0 ? '+' : ''}
+                {formatCurrency(totalDiferencia)}
+              </div>
+            )}
           </div>
         </div>
 
@@ -260,6 +326,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
             {egresos.map((egreso) => {
               const cadete = cadetes.find((c) => c.id === egreso.cadete_id);
               const observacion = (egreso as any).observaciones as string | null | undefined;
+              const montoGastadoItem = Number(egreso.monto ?? 0);
+              const montoEntregadoItem = Number((egreso as any).monto_entregado ?? egreso.monto ?? 0);
+              const diferencia = montoEntregadoItem - montoGastadoItem;
 
               return (
                 <div
@@ -277,6 +346,16 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                         </span>
                       )}
                     </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-primary-dark/70 dark:text-white/70">
+                      <span>Entregado: {formatCurrency(montoEntregadoItem)}</span>
+                      <span>Gastado: {formatCurrency(montoGastadoItem)}</span>
+                      {Math.abs(diferencia) > 0.01 && (
+                        <span>
+                          {diferencia > 0 ? 'Devuelve' : 'Reintegro'}:{' '}
+                          {formatCurrency(Math.abs(diferencia))}
+                        </span>
+                      )}
+                    </div>
                     {observacion && (
                       <div className="mt-1 text-sm text-primary-dark/60 dark:text-white/60">
                         {observacion}
@@ -284,7 +363,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                     )}
                   </div>
                   <div className="font-semibold text-primary-dark dark:text-white">
-                    {formatCurrency(egreso.monto)}
+                    {formatCurrency(montoGastadoItem)}
                   </div>
                   <button
                     type="button"

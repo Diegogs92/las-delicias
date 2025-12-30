@@ -21,6 +21,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const [totalCobrado, setTotalCobrado] = useState(0);
   const [totalEgresos, setTotalEgresos] = useState(0);
+  const [totalDiferenciaAdelantos, setTotalDiferenciaAdelantos] = useState(0);
   const [loadingResumen, setLoadingResumen] = useState(false);
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
@@ -34,6 +35,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     if (!isValidDateString(fecha)) {
       setTotalCobrado(0);
       setTotalEgresos(0);
+      setTotalDiferenciaAdelantos(0);
       return;
     }
 
@@ -81,7 +83,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
       const { data: egresosData, error: egresosError } = await (supabase as any)
         .from('reventa_egresos')
-        .select('monto')
+        .select('monto, monto_entregado')
         .eq('fecha', fecha);
 
       if (egresosError) throw egresosError;
@@ -90,9 +92,15 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         (acc: number, row: any) => acc + Number(row.monto ?? 0),
         0
       );
+      const totalDiferenciaAdelantos = (egresosData ?? []).reduce(
+        (acc: number, row: any) =>
+          acc + (Number(row.monto_entregado ?? row.monto ?? 0) - Number(row.monto ?? 0)),
+        0
+      );
 
       setTotalCobrado(totalPedidos);
       setTotalEgresos(totalEgresosDia);
+      setTotalDiferenciaAdelantos(totalDiferenciaAdelantos);
     } catch (err) {
       console.error('Error cargando resumen de rendiciones:', err);
       showToast('Error al cargar resumen de rendiciones', 'error');
@@ -149,9 +157,20 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                 <span>Egresos del dia</span>
                 <span className="font-semibold">- {formatCurrency(totalEgresos)}</span>
               </div>
+              {Math.abs(totalDiferenciaAdelantos) > 0.01 && (
+                <div className="mt-1 flex items-center justify-between">
+                  <span>Diferencia adelantos</span>
+                  <span className="font-semibold">
+                    {totalDiferenciaAdelantos > 0 ? '+' : ''}
+                    {formatCurrency(totalDiferenciaAdelantos)}
+                  </span>
+                </div>
+              )}
               <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
                 <span className="font-semibold">Total considerado</span>
-                <span className="font-semibold">{formatCurrency(totalCobrado - totalEgresos)}</span>
+                <span className="font-semibold">
+                  {formatCurrency(totalCobrado - totalEgresos + totalDiferenciaAdelantos)}
+                </span>
               </div>
               {loadingResumen && (
                 <p className="mt-2 text-xs text-primary-dark/60 dark:text-dark-text-secondary">

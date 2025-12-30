@@ -18,6 +18,7 @@ export interface CadeteOperaciones {
     insumosCasaCentral: number;
     insumosReventa: number;
     otrosEgresos: number;
+    diferenciaAdelantos: number;
     total: number;
   };
   totalRendir: number;
@@ -139,7 +140,7 @@ export function useCadetes() {
         // Obtener egresos del día
         const { data: egresosData, error: egresosError } = await (supabase as any)
           .from('reventa_egresos')
-          .select('cadete_id, concepto, monto')
+          .select('cadete_id, concepto, monto, monto_entregado')
           .eq('fecha', fecha);
 
         if (egresosError && (egresosError as any)?.code !== '42P01') throw egresosError;
@@ -195,6 +196,7 @@ export function useCadetes() {
                 insumosCasaCentral: 0,
                 insumosReventa: 0,
                 otrosEgresos: 0,
+                diferenciaAdelantos: 0,
                 total: 0,
               },
               totalRendir: 0,
@@ -241,6 +243,7 @@ export function useCadetes() {
                 insumosCasaCentral: 0,
                 insumosReventa: 0,
                 otrosEgresos: 0,
+                diferenciaAdelantos: 0,
                 total: 0,
               },
               totalRendir: 0,
@@ -250,6 +253,8 @@ export function useCadetes() {
 
           const ops = cadeteOpsMap.get(cadeteId)!;
           const monto = Number(egreso.monto ?? 0);
+          const montoEntregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
+          const diferencia = montoEntregado - monto;
 
           switch (egreso.concepto) {
             case 'Insumos Casa Central':
@@ -263,6 +268,8 @@ export function useCadetes() {
               ops.egresos.otrosEgresos += monto;
               break;
           }
+
+          ops.egresos.diferenciaAdelantos += diferencia;
         });
 
         // Calcular totales y agregar rendiciones
@@ -273,7 +280,7 @@ export function useCadetes() {
             ops.egresos.insumosCasaCentral +
             ops.egresos.insumosReventa +
             ops.egresos.otrosEgresos;
-          ops.totalRendir = totalEntregas - ops.egresos.total;
+          ops.totalRendir = totalEntregas - ops.egresos.total + ops.egresos.diferenciaAdelantos;
           ops.rendicion = rendicionesMap.get(ops.cadeteId) as ReventaRendicionCadete | undefined;
           resultado.push(ops);
         });
