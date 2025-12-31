@@ -368,7 +368,13 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             Egresos del {formatDateDisplay(fecha)}
           </h3>
           <div className="text-sm text-primary-dark/70 dark:text-white/70">
-            {egresosDia.length} egresos
+            Devuelto: {formatCurrency(
+              egresosDia.reduce((acc, egreso) => {
+                const entregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
+                const gastado = Number(egreso.monto ?? 0);
+                return acc + (entregado - gastado);
+              }, 0)
+            )}
           </div>
         </div>
         {loadingResumen ? (
