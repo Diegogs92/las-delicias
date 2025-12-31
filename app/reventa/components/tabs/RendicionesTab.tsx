@@ -42,7 +42,7 @@ interface EgresoDia {
 }
 
 const NORMALIZE_CONCEPTO = (concepto: string) =>
-  concepto === 'Insumos Cantina' ? 'Insumos Reventa' : concepto;
+  concepto === 'Insumos Reventa' ? 'Insumos Cantina' : concepto;
 
 export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) {
   const { cadetes } = cadetesHook;

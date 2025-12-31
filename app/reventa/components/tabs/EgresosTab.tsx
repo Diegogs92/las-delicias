@@ -27,7 +27,7 @@ interface Egreso {
 
 const CONCEPTOS = ['Insumos Casa Central', 'Insumos Cantina', 'Otros egresos'];
 const NORMALIZE_CONCEPTO = (concepto: string) =>
-  concepto === 'Insumos Cantina' ? 'Insumos Reventa' : concepto;
+  concepto === 'Insumos Reventa' ? 'Insumos Cantina' : concepto;
 
 export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const { cadetes } = cadetesHook;
