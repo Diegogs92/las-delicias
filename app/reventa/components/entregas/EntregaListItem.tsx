@@ -2,11 +2,13 @@
 
 import { Ban, CheckCircle2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
+import { formatDateDisplay } from '../../lib/dates';
 
 interface EntregaListItemProps {
   clienteNombre: string;
   totalPedido: number;
   montoPagado?: number | null;
+  fechaEntrega?: string;
   items: Array<{ nombre: string; cantidad: number; precio: number }>;
   bloqueado: boolean;
   bloqueadoRazon?: string | null;
@@ -21,6 +23,7 @@ export function EntregaListItem({
   clienteNombre,
   totalPedido,
   montoPagado,
+  fechaEntrega,
   items,
   bloqueado,
   bloqueadoRazon,
@@ -73,6 +76,12 @@ export function EntregaListItem({
               </>
             )}
           </div>
+
+          {fechaEntrega && (
+            <div className="mb-2 text-sm text-primary-dark/60 dark:text-dark-text/60">
+              Pedido: {formatDateDisplay(fechaEntrega)}
+            </div>
+          )}
 
           {bloqueado && (
             <div className="mb-2 text-sm text-red-700 dark:text-red-400">

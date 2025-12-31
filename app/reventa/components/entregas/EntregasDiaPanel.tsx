@@ -116,6 +116,7 @@ export function EntregasDiaPanel({
               clienteNombre={cliente.nombre}
               totalPedido={pedido.totalPedido}
               montoPagado={pedido.monto_pagado}
+              fechaEntrega={pedido.fecha_entrega}
               items={(pedido.items ?? []).map((item) => ({
                 nombre: item.reventa_productos?.nombre ?? 'Producto',
                 cantidad: item.cantidad,
