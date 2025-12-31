@@ -99,6 +99,12 @@ export function EntregaListItem({
                   </div>
                 </div>
               )}
+              <div className="flex items-center justify-between">
+                <span className="text-primary-dark/70 dark:text-dark-text/70">Total:</span>
+                <span className="font-medium text-primary-dark dark:text-dark-text">
+                  {formatCurrency(totalPedido)}
+                </span>
+              </div>
               {mostrarPago && (
                 <div className="flex items-center justify-between">
                   <span className="text-primary-dark/70 dark:text-dark-text/70">Pagó:</span>

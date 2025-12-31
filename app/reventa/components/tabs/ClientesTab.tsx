@@ -224,6 +224,65 @@ export function ClientesTab({
         if (error) throw error;
 
         if (!data?.id) {
+          const { data: plantillaData, error: plantillaError } = await (supabase as any)
+            .from('reventa_plantillas')
+            .select('id, reventa_plantilla_items(producto_id, cantidad)')
+            .eq('cliente_id', clienteId)
+            .maybeSingle();
+
+          if (plantillaError) throw plantillaError;
+
+          const plantillaItems = (plantillaData?.reventa_plantilla_items ?? [])
+            .map((item: any) => ({
+              producto_id: item.producto_id,
+              cantidad: Number(item.cantidad ?? 0),
+            }))
+            .filter((item: any) => item.producto_id && item.cantidad > 0);
+
+          if (plantillaItems.length) {
+            const { data: pedidoRow, error: pedidoError } = await (supabase as any)
+              .from('reventa_pedidos_dia')
+              .upsert({ cliente_id: clienteId, fecha_entrega: fecha }, { onConflict: 'cliente_id,fecha_entrega' })
+              .select('id, entregado')
+              .single();
+
+            if (pedidoError) throw pedidoError;
+
+            const pedidoId = pedidoRow?.id;
+            if (!pedidoId) throw new Error('No se pudo crear el pedido');
+
+            const { error: deleteItemsError } = await (supabase as any)
+              .from('reventa_pedido_items')
+              .delete()
+              .eq('pedido_id', pedidoId);
+
+            if (deleteItemsError) throw deleteItemsError;
+
+            const { error: insertItemsError } = await (supabase as any)
+              .from('reventa_pedido_items')
+              .insert(
+                plantillaItems.map((item: any) => ({
+                  pedido_id: pedidoId,
+                  producto_id: item.producto_id,
+                  cantidad: item.cantidad,
+                }))
+              );
+
+            if (insertItemsError) throw insertItemsError;
+
+            const items = plantillaItems.map((item: any) => ({
+              producto_id: item.producto_id,
+              cantidad: item.cantidad,
+              precio: Number(productosActivos.find((p) => p.id === item.producto_id)?.precio ?? 0),
+            }));
+
+            setEntregaPedidoId(pedidoId);
+            setEntregaPedidoEncontrado(true);
+            setEntregaPedidoEntregado(Boolean(pedidoRow?.entregado));
+            setEntregaItems(items);
+            return;
+          }
+
           setEntregaPedidoId(null);
           setEntregaPedidoEncontrado(false);
           setEntregaPedidoEntregado(false);
@@ -252,7 +311,7 @@ export function ClientesTab({
         setEntregaLoadingPedido(false);
       }
     },
-    [isValidDateString, showToast]
+    [isValidDateString, productosActivos, showToast]
   );
 
   useEffect(() => {
