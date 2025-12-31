@@ -59,7 +59,7 @@ export function EntregasDiaPanel({
     });
 
     return resultado;
-  }, [pedidos, filtro, busqueda, clientes]);
+  }, [pedidos, busqueda, clientes]);
 
   const completados = pedidosFiltrados.filter((p) => p.entregado);
 
