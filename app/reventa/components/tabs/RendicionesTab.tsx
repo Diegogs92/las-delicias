@@ -126,17 +126,10 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
       if (pedidosError) throw pedidosError;
 
-      const totalPedidos = (pedidosData ?? []).reduce((acc: number, pedido: any) => {
-        const itemsTotal = (pedido.items ?? []).reduce(
-          (sum: number, item: any) => sum + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
-          0
-        );
-        const saldoPrevio = Number(pedido.saldo_previo ?? 0);
-        const totalEsperado = itemsTotal - saldoPrevio;
-        const tieneMontoPagado = pedido.monto_pagado !== undefined;
-        const recibido = tieneMontoPagado ? Number(pedido.monto_pagado ?? 0) : totalEsperado;
-        return acc + recibido;
-      }, 0);
+      const totalPedidos = (pedidosData ?? []).reduce(
+        (acc: number, pedido: any) => acc + Number(pedido.monto_pagado ?? 0),
+        0
+      );
 
       let clientesMap: Record<string, string> = {};
       const needsClienteLookup = (pedidosData ?? []).some((pedido: any) => !pedido.cliente?.nombre);
@@ -200,28 +193,16 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       (pedidosData ?? []).forEach((pedido: any) => {
         const cadeteId = pedido.cadete_id;
         if (!cadeteId) return;
-        const itemsTotal = (pedido.items ?? []).reduce(
-          (sum: number, item: any) => sum + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
-          0
-        );
-        const saldoPrevio = Number(pedido.saldo_previo ?? 0);
-        const totalEsperado = itemsTotal - saldoPrevio;
-        const tieneMontoPagado = pedido.monto_pagado !== undefined;
-        const recibido = tieneMontoPagado ? Number(pedido.monto_pagado ?? 0) : totalEsperado;
+        const recibido = Number(pedido.monto_pagado ?? 0);
         pagosPorCadete[cadeteId] = (pagosPorCadete[cadeteId] ?? 0) + recibido;
       });
 
-      const egresosPorCadete: Record<string, { monto: number; diferencia: number }> = {};
+      const egresosPorCadete: Record<string, number> = {};
       (egresosData ?? []).forEach((egreso: any) => {
         const cadeteId = egreso.cadete_id;
         if (!cadeteId) return;
         const monto = Number(egreso.monto ?? 0);
-        const montoEntregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
-        const diferencia = montoEntregado - monto;
-        const current = egresosPorCadete[cadeteId] ?? { monto: 0, diferencia: 0 };
-        current.monto += monto;
-        current.diferencia += diferencia;
-        egresosPorCadete[cadeteId] = current;
+        egresosPorCadete[cadeteId] = (egresosPorCadete[cadeteId] ?? 0) + monto;
       });
 
       const montoRendirPorCadete: Record<string, number> = {};
@@ -234,9 +215,8 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
       cadeteIds.forEach((cadeteId) => {
         const pagos = pagosPorCadete[cadeteId] ?? 0;
-        const egreso = egresosPorCadete[cadeteId]?.monto ?? 0;
-        const diferencia = egresosPorCadete[cadeteId]?.diferencia ?? 0;
-        montoRendirPorCadete[cadeteId] = pagos - egreso + diferencia;
+        const egreso = egresosPorCadete[cadeteId] ?? 0;
+        montoRendirPorCadete[cadeteId] = pagos - egreso;
       });
 
       setPedidosEntregados(pedidosParsed);
@@ -445,11 +425,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             {rendicionesFiltradas.map((rendicion) => {
               const cadete = cadetes.find((c) => c.id === rendicion.cadete_id);
               const montoARendir =
-                (rendicion.cadete_id ? montoRendirPorCadete[rendicion.cadete_id] : null) ??
-                Number(rendicion.monto_rendido ?? 0);
-              const diferencia = Number(rendicion.monto_rendido ?? 0) - montoARendir;
-              const esExacto = Math.abs(diferencia) < 0.01;
-              const sobra = diferencia > 0;
+                (rendicion.cadete_id ? montoRendirPorCadete[rendicion.cadete_id] : null) ?? 0;
 
               return (
                 <div
@@ -465,17 +441,9 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                         {formatDateDisplay(rendicion.fecha)}
                       </p>
                     </div>
-                    <div
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                        esExacto
-                          ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                          : sobra
-                            ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
-                            : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-                      }`}
-                    >
-                      {esExacto ? 'Exacto' : sobra ? 'Excedente' : 'Faltante'}
-                    </div>
+                    <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:bg-primary/30 dark:text-primary-light">
+                      Rendicion registrada
+                    </span>
                   </div>
 
                   <div className="grid gap-2 text-sm">
@@ -485,19 +453,6 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                         {formatCurrency(montoARendir)}
                       </span>
                     </div>
-                    {!esExacto && (
-                      <div className="flex justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
-                        <span className="text-primary-dark/70 dark:text-white/70">Diferencia:</span>
-                        <span
-                          className={`font-bold ${
-                            sobra ? 'text-blue-600 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400'
-                          }`}
-                        >
-                          {sobra ? '+' : ''}
-                          {formatCurrency(diferencia)}
-                        </span>
-                      </div>
-                    )}
                     {rendicion.notas && (
                       <div className="mt-2 rounded bg-primary/5 p-2 text-primary-dark/80 dark:bg-dark-hover dark:text-white/80">
                         <span className="text-xs font-semibold uppercase text-primary-dark/60 dark:text-white/60">
