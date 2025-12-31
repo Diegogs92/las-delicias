@@ -99,8 +99,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       let { data: pedidosData, error: pedidosError } = await (supabase as any)
         .from('reventa_pedidos_dia')
         .select(withPagosSelect)
-        .eq('fecha_entrega', fecha)
-        .or('entregado.eq.true,monto_pagado.not.is.null');
+        .eq('fecha_entrega', fecha);
 
       if (pedidosError) {
         const message = (pedidosError as any)?.message ?? '';
@@ -117,8 +116,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                 ? fallbackSelect
                 : baseSelect
             )
-            .eq('fecha_entrega', fecha)
-            .eq('entregado', true);
+            .eq('fecha_entrega', fecha);
           pedidosError = fallback.error;
           pedidosData = fallback.data;
         }
@@ -126,16 +124,23 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
       if (pedidosError) throw pedidosError;
 
-      const totalPedidos = (pedidosData ?? []).reduce(
+      const pedidosFiltrados = (pedidosData ?? []).filter((pedido: any) => {
+        if (pedido.entregado === true) return true;
+        if (pedido.monto_pagado !== undefined && pedido.monto_pagado !== null) return true;
+        if (pedido.entregado === undefined) return true;
+        return false;
+      });
+
+      const totalPedidos = pedidosFiltrados.reduce(
         (acc: number, pedido: any) => acc + Number(pedido.monto_pagado ?? 0),
         0
       );
 
       let clientesMap: Record<string, string> = {};
-      const needsClienteLookup = (pedidosData ?? []).some((pedido: any) => !pedido.cliente?.nombre);
+      const needsClienteLookup = pedidosFiltrados.some((pedido: any) => !pedido.cliente?.nombre);
       if (needsClienteLookup) {
         const clienteIds = Array.from(
-          new Set((pedidosData ?? []).map((pedido: any) => pedido.cliente_id).filter(Boolean))
+          new Set(pedidosFiltrados.map((pedido: any) => pedido.cliente_id).filter(Boolean))
         );
         if (clienteIds.length) {
           const { data: clientesData, error: clientesError } = await (supabase as any)
@@ -179,7 +184,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         0
       );
 
-      const pedidosParsed = (pedidosData ?? []).map((pedido: any) => ({
+      const pedidosParsed = pedidosFiltrados.map((pedido: any) => ({
         id: pedido.id,
         cliente_id: pedido.cliente_id,
         cadete_id: pedido.cadete_id,
@@ -190,7 +195,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       }));
 
       const pagosPorCadete: Record<string, number> = {};
-      (pedidosData ?? []).forEach((pedido: any) => {
+      pedidosFiltrados.forEach((pedido: any) => {
         const cadeteId = pedido.cadete_id;
         if (!cadeteId) return;
         const recibido = Number(pedido.monto_pagado ?? 0);
