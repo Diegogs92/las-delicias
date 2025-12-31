@@ -367,6 +367,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
               const montoGastado = Number(egreso.monto ?? 0);
               const montoEntregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
               const diferencia = montoEntregado - montoGastado;
+              const importeRendir = diferencia;
               return (
                 <div
                   key={egreso.id}
@@ -399,7 +400,9 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                     )}
                   </div>
                   <div className="font-semibold text-primary-dark dark:text-white">
-                    {formatCurrency(montoGastado)}
+                    {importeRendir >= 0
+                      ? formatCurrency(importeRendir)
+                      : `-${formatCurrency(Math.abs(importeRendir))}`}
                   </div>
                 </div>
               );
