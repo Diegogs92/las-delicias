@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { EntregaListItem } from './EntregaListItem';
 import { formatDateDisplay } from '../../lib/dates';
 import type { ReventaCliente } from '@/types/database';
@@ -34,7 +34,6 @@ export function EntregasDiaPanel({
   onRevertir,
 }: EntregasDiaPanelProps) {
   const [busqueda, setBusqueda] = useState('');
-  const [mostrarCompletados, setMostrarCompletados] = useState(false);
 
   const pedidosFiltrados = useMemo(() => {
     let resultado = pedidos;
@@ -101,49 +100,28 @@ export function EntregasDiaPanel({
       </div>
 
       <div className="space-y-3">
-        {completados.length > 0 && (
-          <div>
-            <button
-              type="button"
-              onClick={() => setMostrarCompletados(!mostrarCompletados)}
-              className="mb-2 flex w-full items-center justify-between text-sm font-semibold uppercase tracking-wide text-primary-dark/60 hover:text-primary-dark dark:text-dark-text/60 dark:hover:text-dark-text"
-            >
-              <span>Pedidos ({completados.length})</span>
-              {mostrarCompletados ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
-            </button>
-            {mostrarCompletados && (
-              <div className="space-y-2">
-                {completados.map((pedido) => {
-                  const cliente = clientes.find((c) => c.id === pedido.cliente_id);
-                  if (!cliente) return null;
+        {completados.map((pedido) => {
+          const cliente = clientes.find((c) => c.id === pedido.cliente_id);
+          if (!cliente) return null;
 
-                  return (
-                    <EntregaListItem
-                      key={pedido.id}
-                      clienteNombre={cliente.nombre}
-                      totalPedido={pedido.totalPedido}
-                      saldoPrevio={pedido.saldo_previo}
-                      montoPagado={pedido.monto_pagado}
-                      items={(pedido.items ?? []).map((item) => ({
-                        nombre: item.reventa_productos?.nombre ?? 'Producto',
-                        cantidad: item.cantidad,
-                        precio: Number(item.reventa_productos?.precio ?? 0),
-                      }))}
-                      bloqueado={cliente.bloqueado}
-                      bloqueadoRazon={cliente.bloqueado_razon}
-                      entregado={true}
-                      onRevertir={() => onRevertir(pedido.id, pedido.cliente_id, pedido.fecha_entrega)}
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+          return (
+            <EntregaListItem
+              key={pedido.id}
+              clienteNombre={cliente.nombre}
+              totalPedido={pedido.totalPedido}
+              montoPagado={pedido.monto_pagado}
+              items={(pedido.items ?? []).map((item) => ({
+                nombre: item.reventa_productos?.nombre ?? 'Producto',
+                cantidad: item.cantidad,
+                precio: Number(item.reventa_productos?.precio ?? 0),
+              }))}
+              bloqueado={cliente.bloqueado}
+              bloqueadoRazon={cliente.bloqueado_razon}
+              entregado={true}
+              onRevertir={() => onRevertir(pedido.id, pedido.cliente_id, pedido.fecha_entrega)}
+            />
+          );
+        })}
 
         {pedidosFiltrados.length === 0 && (
           <div className="py-8 text-center text-primary-dark/50 dark:text-dark-text/50">

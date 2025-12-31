@@ -1,12 +1,11 @@
 'use client';
 
-import { AlertTriangle, ArrowUpCircle, Ban, CheckCircle2 } from 'lucide-react';
+import { Ban, CheckCircle2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 
 interface EntregaListItemProps {
   clienteNombre: string;
   totalPedido: number;
-  saldoPrevio?: number | null;
   montoPagado?: number | null;
   items: Array<{ nombre: string; cantidad: number; precio: number }>;
   bloqueado: boolean;
@@ -20,7 +19,6 @@ interface EntregaListItemProps {
 export function EntregaListItem({
   clienteNombre,
   totalPedido,
-  saldoPrevio,
   montoPagado,
   items,
   bloqueado,
@@ -30,21 +28,7 @@ export function EntregaListItem({
   onRevertir,
   onDesbloquear,
 }: EntregaListItemProps) {
-  const saldoPrevioPedido = Number(saldoPrevio ?? 0);
-  const totalEsperado = totalPedido - saldoPrevioPedido;
-  const recibido = montoPagado ?? (entregado ? totalEsperado : null);
-  const deudaPedido =
-    entregado && recibido !== null ? Math.max(0, totalEsperado - recibido) : 0;
-  const excedente =
-    entregado && recibido !== null ? Math.max(0, recibido - totalEsperado) : 0;
-
-  const estadoSaldo = !entregado
-    ? 'al_dia'
-    : deudaPedido > 0.01
-      ? 'deuda'
-      : excedente > 0.01
-        ? 'a_favor'
-        : 'al_dia';
+  const pagado = entregado ? (montoPagado ?? totalPedido) : null;
 
   return (
     <div
@@ -61,12 +45,6 @@ export function EntregaListItem({
           <div className="mb-2 flex flex-wrap items-center gap-2">
             {bloqueado && <Ban className="h-4 w-4 text-red-600 dark:text-red-400" />}
             {entregado && <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />}
-            {!entregado && !bloqueado && estadoSaldo === 'deuda' && (
-              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            )}
-            {!entregado && !bloqueado && estadoSaldo === 'a_favor' && (
-              <ArrowUpCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-            )}
             <h4 className="font-semibold text-primary-dark dark:text-dark-text">
               {clienteNombre}
             </h4>
@@ -120,36 +98,11 @@ export function EntregaListItem({
                 </div>
               )}
               <div className="flex items-center justify-between">
-                <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido:</span>
+                <span className="text-primary-dark/70 dark:text-dark-text/70">Pagó:</span>
                 <span className="font-medium text-primary-dark dark:text-dark-text">
-                  {formatCurrency(totalPedido)}
+                  {pagado !== null ? formatCurrency(pagado) : '--'}
                 </span>
               </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-primary-dark/70 dark:text-dark-text/70">Recibido:</span>
-                <span className="font-medium text-primary-dark dark:text-dark-text">
-                  {entregado && recibido !== null ? formatCurrency(recibido) : '--'}
-                </span>
-              </div>
-
-              {estadoSaldo === 'deuda' && (
-                <div className="flex items-center justify-between">
-                  <span className="text-red-700 dark:text-red-400">Deuda:</span>
-                  <span className="font-semibold text-red-700 dark:text-red-400">
-                    {formatCurrency(deudaPedido)}
-                  </span>
-                </div>
-              )}
-
-              {estadoSaldo === 'a_favor' && (
-                <div className="flex items-center justify-between">
-                  <span className="text-green-700 dark:text-green-400">Excedente:</span>
-                  <span className="font-semibold text-green-700 dark:text-green-400">
-                    {formatCurrency(excedente)}
-                  </span>
-                </div>
-              )}
             </div>
           )}
         </div>
