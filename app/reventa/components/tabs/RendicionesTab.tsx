@@ -444,7 +444,14 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           <div className="flex items-center justify-between">
             <span>Monto a rendir del dia</span>
             <span className="font-semibold">
-              {formatCurrency(totalCobrado - totalEgresos)}
+              {formatCurrency(
+                totalCobrado +
+                  egresosDia.reduce((acc, egreso) => {
+                    const entregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
+                    const gastado = Number(egreso.monto ?? 0);
+                    return acc + (entregado - gastado);
+                  }, 0)
+              )}
             </span>
           </div>
         </div>
