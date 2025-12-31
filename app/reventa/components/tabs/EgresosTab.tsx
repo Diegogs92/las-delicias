@@ -41,6 +41,8 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const [observaciones, setObservaciones] = useState('');
   const [egresos, setEgresos] = useState<Egreso[]>([]);
   const [loading, setLoading] = useState(false);
+  const [eliminarTarget, setEliminarTarget] = useState<Egreso | null>(null);
+  const [eliminando, setEliminando] = useState(false);
 
   const cargarEgresos = useCallback(async () => {
     if (!isValidDateString(fecha)) {
@@ -146,18 +148,20 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   };
 
   const handleEliminarEgreso = async (id: string) => {
-    if (!confirm('Eliminar este egreso?')) return;
-
     try {
+      setEliminando(true);
       const { error } = await (supabase as any).from('reventa_egresos').delete().eq('id', id);
 
       if (error) throw error;
 
       showToast('Egreso eliminado', 'success');
+      setEliminarTarget(null);
       await cargarEgresos();
     } catch (err) {
       console.error('Error eliminando egreso:', err);
       showToast('Error al eliminar egreso', 'error');
+    } finally {
+      setEliminando(false);
     }
   };
 
@@ -367,7 +371,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => void handleEliminarEgreso(egreso.id)}
+                    onClick={() => setEliminarTarget(egreso)}
                     className="rounded p-1 hover:bg-red-100"
                   >
                     <Trash2 size={16} className="text-red-600" />
@@ -378,6 +382,46 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           </div>
         )}
       </div>
+
+      {eliminarTarget && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Eliminar egreso
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEliminarTarget(null)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Eliminar este egreso?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setEliminarTarget(null)}
+                disabled={eliminando}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleEliminarEgreso(eliminarTarget.id)}
+                disabled={eliminando}
+              >
+                {eliminando ? 'Eliminando...' : 'Eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
