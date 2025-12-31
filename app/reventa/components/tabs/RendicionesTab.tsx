@@ -22,6 +22,7 @@ interface RendicionesTabProps {
 interface PedidoEntregado {
   id: string;
   cliente_id: string;
+  cadete_id?: string | null;
   cliente_nombre: string;
   monto_pagado?: number | null;
   saldo_previo?: number | null;
@@ -54,6 +55,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
   const [loadingResumen, setLoadingResumen] = useState(false);
   const [pedidosEntregados, setPedidosEntregados] = useState<PedidoEntregado[]>([]);
   const [egresosDia, setEgresosDia] = useState<EgresoDia[]>([]);
+  const [montoRendirPorCadete, setMontoRendirPorCadete] = useState<Record<string, number>>({});
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
@@ -81,17 +83,18 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       setTotalDiferenciaAdelantos(0);
       setPedidosEntregados([]);
       setEgresosDia([]);
+      setMontoRendirPorCadete({});
       return;
     }
 
     setLoadingResumen(true);
     try {
       const withPagosSelect =
-        'id, cliente_id, cliente:reventa_clientes(nombre), monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, cliente_id, cadete_id, cliente:reventa_clientes(nombre), monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
       const baseSelect =
-        'id, cliente_id, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, cliente_id, cadete_id, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio))';
       const fallbackSelect =
-        'id, cliente_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, cliente_id, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
 
       let { data: pedidosData, error: pedidosError } = await (supabase as any)
         .from('reventa_pedidos_dia')
@@ -130,10 +133,8 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         );
         const saldoPrevio = Number(pedido.saldo_previo ?? 0);
         const totalEsperado = itemsTotal - saldoPrevio;
-        const recibido =
-          pedido.monto_pagado !== undefined && pedido.monto_pagado !== null
-            ? Number(pedido.monto_pagado ?? 0)
-            : totalEsperado;
+        const tieneMontoPagado = pedido.monto_pagado !== undefined;
+        const recibido = tieneMontoPagado ? Number(pedido.monto_pagado ?? 0) : totalEsperado;
         return acc + recibido;
       }, 0);
 
@@ -188,14 +189,59 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       const pedidosParsed = (pedidosData ?? []).map((pedido: any) => ({
         id: pedido.id,
         cliente_id: pedido.cliente_id,
+        cadete_id: pedido.cadete_id,
         cliente_nombre: pedido.cliente?.nombre ?? clientesMap[pedido.cliente_id] ?? 'Cliente',
         monto_pagado: pedido.monto_pagado ?? null,
         saldo_previo: pedido.saldo_previo ?? null,
         items: pedido.items ?? [],
       }));
 
+      const pagosPorCadete: Record<string, number> = {};
+      (pedidosData ?? []).forEach((pedido: any) => {
+        const cadeteId = pedido.cadete_id;
+        if (!cadeteId) return;
+        const itemsTotal = (pedido.items ?? []).reduce(
+          (sum: number, item: any) => sum + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
+          0
+        );
+        const saldoPrevio = Number(pedido.saldo_previo ?? 0);
+        const totalEsperado = itemsTotal - saldoPrevio;
+        const tieneMontoPagado = pedido.monto_pagado !== undefined;
+        const recibido = tieneMontoPagado ? Number(pedido.monto_pagado ?? 0) : totalEsperado;
+        pagosPorCadete[cadeteId] = (pagosPorCadete[cadeteId] ?? 0) + recibido;
+      });
+
+      const egresosPorCadete: Record<string, { monto: number; diferencia: number }> = {};
+      (egresosData ?? []).forEach((egreso: any) => {
+        const cadeteId = egreso.cadete_id;
+        if (!cadeteId) return;
+        const monto = Number(egreso.monto ?? 0);
+        const montoEntregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
+        const diferencia = montoEntregado - monto;
+        const current = egresosPorCadete[cadeteId] ?? { monto: 0, diferencia: 0 };
+        current.monto += monto;
+        current.diferencia += diferencia;
+        egresosPorCadete[cadeteId] = current;
+      });
+
+      const montoRendirPorCadete: Record<string, number> = {};
+      const cadeteIds = new Set<string>();
+      Object.keys(pagosPorCadete).forEach((id) => cadeteIds.add(id));
+      Object.keys(egresosPorCadete).forEach((id) => cadeteIds.add(id));
+      (rendicionesHook.rendiciones ?? []).forEach((rendicion: any) => {
+        if (rendicion.cadete_id) cadeteIds.add(rendicion.cadete_id);
+      });
+
+      cadeteIds.forEach((cadeteId) => {
+        const pagos = pagosPorCadete[cadeteId] ?? 0;
+        const egreso = egresosPorCadete[cadeteId]?.monto ?? 0;
+        const diferencia = egresosPorCadete[cadeteId]?.diferencia ?? 0;
+        montoRendirPorCadete[cadeteId] = pagos - egreso + diferencia;
+      });
+
       setPedidosEntregados(pedidosParsed);
       setEgresosDia(egresosData ?? []);
+      setMontoRendirPorCadete(montoRendirPorCadete);
       setTotalCobrado(totalPedidos);
       setTotalEgresos(totalEgresosDia);
       setTotalDiferenciaAdelantos(totalDiferenciaAdelantos);
@@ -205,7 +251,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     } finally {
       setLoadingResumen(false);
     }
-  }, [fecha, isValidDateString, showToast]);
+  }, [fecha, isValidDateString, rendicionesHook.rendiciones, showToast]);
 
   useEffect(() => {
     void cargarResumen();
@@ -398,8 +444,12 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           <div className="space-y-3">
             {rendicionesFiltradas.map((rendicion) => {
               const cadete = cadetes.find((c) => c.id === rendicion.cadete_id);
-              const esExacto = Math.abs(rendicion.diferencia) < 0.01;
-              const sobra = rendicion.diferencia > 0;
+              const montoARendir =
+                (rendicion.cadete_id ? montoRendirPorCadete[rendicion.cadete_id] : null) ??
+                Number(rendicion.monto_rendido ?? 0);
+              const diferencia = Number(rendicion.monto_rendido ?? 0) - montoARendir;
+              const esExacto = Math.abs(diferencia) < 0.01;
+              const sobra = diferencia > 0;
 
               return (
                 <div
@@ -432,7 +482,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                     <div className="flex justify-between">
                       <span className="text-primary-dark/70 dark:text-white/70">Monto a rendir:</span>
                       <span className="font-semibold text-primary-dark dark:text-white">
-                        {formatCurrency(rendicion.monto_rendido)}
+                        {formatCurrency(montoARendir)}
                       </span>
                     </div>
                     {!esExacto && (
@@ -444,7 +494,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                           }`}
                         >
                           {sobra ? '+' : ''}
-                          {formatCurrency(rendicion.diferencia)}
+                          {formatCurrency(diferencia)}
                         </span>
                       </div>
                     )}
