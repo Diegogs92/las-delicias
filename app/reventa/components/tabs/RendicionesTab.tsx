@@ -430,13 +430,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
                   <div className="grid gap-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-primary-dark/70 dark:text-white/70">Monto esperado:</span>
-                      <span className="font-semibold text-primary-dark dark:text-white">
-                        {formatCurrency(rendicion.monto_esperado)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-primary-dark/70 dark:text-white/70">Monto rendido:</span>
+                      <span className="text-primary-dark/70 dark:text-white/70">Monto a rendir:</span>
                       <span className="font-semibold text-primary-dark dark:text-white">
                         {formatCurrency(rendicion.monto_rendido)}
                       </span>
