@@ -85,10 +85,9 @@ export function EntregaListItem({
                   <button
                     type="button"
                     onClick={onRevertir}
-                    className="group whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                    className="whitespace-nowrap rounded bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
                   >
-                    <span className="group-hover:hidden">Entregado</span>
-                    <span className="hidden group-hover:inline">Revertir entrega</span>
+                    Revertir entrega
                   </button>
                 )}
               </>

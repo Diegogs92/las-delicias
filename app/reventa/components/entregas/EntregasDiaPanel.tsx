@@ -75,7 +75,7 @@ export function EntregasDiaPanel({
             Pedidos entregados - {tituloFecha}
           </h2>
           <div className="text-sm text-primary-dark/70 dark:text-dark-text/70">
-            {totalCompletados} entregadas
+            Total: {totalCompletados}
           </div>
         </div>
 
@@ -95,7 +95,7 @@ export function EntregasDiaPanel({
 
         <div className="flex flex-wrap gap-2">
           <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary dark:bg-primary/30 dark:text-primary-light">
-            Entregadas ({totalCompletados})
+            Total ({totalCompletados})
           </span>
         </div>
       </div>
@@ -108,7 +108,7 @@ export function EntregasDiaPanel({
               onClick={() => setMostrarCompletados(!mostrarCompletados)}
               className="mb-2 flex w-full items-center justify-between text-sm font-semibold uppercase tracking-wide text-primary-dark/60 hover:text-primary-dark dark:text-dark-text/60 dark:hover:text-dark-text"
             >
-              <span>Entregadas ({completados.length})</span>
+              <span>Pedidos ({completados.length})</span>
               {mostrarCompletados ? (
                 <ChevronUp className="h-4 w-4" />
               ) : (
