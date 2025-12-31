@@ -9,6 +9,7 @@ import type { ReventaCliente } from '@/types/database';
 interface PedidoDia {
   id: string;
   cliente_id: string;
+  fecha_entrega: string;
   entregado: boolean;
   totalPedido: number;
   monto_pagado?: number | null;
@@ -23,7 +24,7 @@ interface EntregasDiaPanelProps {
   fecha: string;
   pedidos: PedidoDia[];
   clientes: ReventaCliente[];
-  onRevertir: (pedidoId: string, clienteId: string) => void;
+  onRevertir: (pedidoId: string, clienteId: string, pedidoFecha: string) => void;
 }
 
 export function EntregasDiaPanel({
@@ -64,13 +65,14 @@ export function EntregasDiaPanel({
   const completados = pedidosFiltrados.filter((p) => p.entregado);
 
   const totalCompletados = pedidos.filter((p) => p.entregado).length;
+  const tituloFecha = fecha ? formatDateDisplay(fecha) : 'Todas las fechas';
 
   return (
     <div className="rounded-lg border border-primary/20 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
       <div className="mb-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-bold text-primary-dark dark:text-dark-text">
-            Pedidos entregados - {formatDateDisplay(fecha)}
+            Pedidos entregados - {tituloFecha}
           </h2>
           <div className="text-sm text-primary-dark/70 dark:text-dark-text/70">
             {totalCompletados} entregadas
@@ -133,11 +135,11 @@ export function EntregasDiaPanel({
                       }))}
                       bloqueado={cliente.bloqueado}
                       bloqueadoRazon={cliente.bloqueado_razon}
-                    entregado={true}
-                    onRevertir={() => onRevertir(pedido.id, pedido.cliente_id)}
-                  />
-                );
-              })}
+                      entregado={true}
+                      onRevertir={() => onRevertir(pedido.id, pedido.cliente_id, pedido.fecha_entrega)}
+                    />
+                  );
+                })}
               </div>
             )}
           </div>

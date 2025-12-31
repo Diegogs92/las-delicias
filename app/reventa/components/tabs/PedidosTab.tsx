@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { formatDate } from '../../lib/dates';
 import { EntregasDiaPanel } from '../entregas/EntregasDiaPanel';
 import type { ReventaCliente } from '@/types/database';
 
@@ -37,7 +36,7 @@ export function PedidosTab({
   const { clientes } = clientesHook;
   const { refetch } = saldosHook;
 
-  const [fechaEntregas, setFechaEntregas] = useState(() => formatDate(new Date()));
+  const [fechaEntregas, setFechaEntregas] = useState('');
   const [pedidosDia, setPedidosDia] = useState<PedidoDia[]>([]);
   const [loadingPedidos, setLoadingPedidos] = useState(false);
 
@@ -45,17 +44,12 @@ export function PedidosTab({
     pedidoId: string;
     clienteId: string;
     clienteNombre: string;
+    pedidoFecha: string;
   } | null>(null);
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
   const cargarPedidosDia = useCallback(async () => {
-    if (!isValidDateString(fechaEntregas)) {
-      setPedidosDia([]);
-      setLoadingPedidos(false);
-      return;
-    }
-
     setLoadingPedidos(true);
     try {
       const baseSelect =
@@ -63,20 +57,30 @@ export function PedidosTab({
       const withPagosSelect =
         'id, cliente_id, fecha_entrega, entregado, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
 
-      let { data, error } = await (supabase as any)
+      let query = (supabase as any)
         .from('reventa_pedidos_dia')
         .select(withPagosSelect)
-        .eq('fecha_entrega', fechaEntregas)
         .eq('entregado', true);
+
+      if (fechaEntregas && isValidDateString(fechaEntregas)) {
+        query = query.eq('fecha_entrega', fechaEntregas);
+      }
+
+      let { data, error } = await query;
 
       if (error) {
         const message = (error as any)?.message ?? '';
         if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
-          const fallback = await (supabase as any)
+          let fallbackQuery = (supabase as any)
             .from('reventa_pedidos_dia')
             .select(baseSelect)
-            .eq('fecha_entrega', fechaEntregas)
             .eq('entregado', true);
+
+          if (fechaEntregas && isValidDateString(fechaEntregas)) {
+            fallbackQuery = fallbackQuery.eq('fecha_entrega', fechaEntregas);
+          }
+
+          const fallback = await fallbackQuery;
           error = fallback.error;
           data = fallback.data;
         }
@@ -140,7 +144,7 @@ export function PedidosTab({
         .from('reventa_pagos_ajustes')
         .delete()
         .eq('cliente_id', revertirTarget.clienteId)
-        .eq('pedido_fecha', fechaEntregas);
+        .eq('pedido_fecha', revertirTarget.pedidoFecha);
 
       if (deleteError) throw deleteError;
 
@@ -174,6 +178,13 @@ export function PedidosTab({
               value={fechaEntregas}
               onChange={(e) => setFechaEntregas(e.target.value)}
             />
+            <button
+              type="button"
+              className="mt-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+              onClick={() => setFechaEntregas('')}
+            >
+              Ver todas
+            </button>
           </div>
         </div>
 
@@ -186,12 +197,13 @@ export function PedidosTab({
             fecha={fechaEntregas}
             pedidos={pedidosConTotal}
             clientes={clientes}
-            onRevertir={(pedidoId, clienteId) => {
+            onRevertir={(pedidoId, clienteId, pedidoFecha) => {
               const cliente = clientes.find((c) => c.id === clienteId);
               setRevertirTarget({
                 pedidoId,
                 clienteId,
                 clienteNombre: cliente?.nombre ?? 'cliente',
+                pedidoFecha,
               });
             }}
           />
