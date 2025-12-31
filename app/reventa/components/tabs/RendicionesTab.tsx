@@ -1,11 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatDateDisplay } from '../../lib/dates';
 import { formatCurrency } from '@/lib/format';
 import { useRendicionesCadetes } from '../../hooks/useRendicionesCadetes';
 import type { ReventaCadete } from '@/types/database';
+
+const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
+const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
+const SPECIAL_CLIENTE_SET = new Set(SPECIAL_CLIENTE_NAMES.map(normalizeClienteNombre));
+const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeClienteNombre(nombre));
 
 interface RendicionesTabProps {
   cadetesHook: {
@@ -13,6 +18,30 @@ interface RendicionesTabProps {
   };
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
+
+interface PedidoEntregado {
+  id: string;
+  cliente_id: string;
+  cliente_nombre: string;
+  monto_pagado?: number | null;
+  saldo_previo?: number | null;
+  items: Array<{
+    cantidad: number;
+    reventa_productos: { precio: number };
+  }>;
+}
+
+interface EgresoDia {
+  id: string;
+  concepto: string;
+  cadete_id: string | null;
+  monto: number;
+  monto_entregado?: number | null;
+  observaciones?: string | null;
+}
+
+const NORMALIZE_CONCEPTO = (concepto: string) =>
+  concepto === 'Insumos Cantina' ? 'Insumos Reventa' : concepto;
 
 export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) {
   const { cadetes } = cadetesHook;
@@ -23,6 +52,8 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
   const [totalEgresos, setTotalEgresos] = useState(0);
   const [totalDiferenciaAdelantos, setTotalDiferenciaAdelantos] = useState(0);
   const [loadingResumen, setLoadingResumen] = useState(false);
+  const [pedidosEntregados, setPedidosEntregados] = useState<PedidoEntregado[]>([]);
+  const [egresosDia, setEgresosDia] = useState<EgresoDia[]>([]);
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
@@ -31,20 +62,36 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     void rendicionesHook.refetch(nuevaFecha);
   };
 
+  const pedidosConTotales = useMemo(
+    () =>
+      pedidosEntregados.map((pedido) => {
+        const itemsTotal = (pedido.items ?? []).reduce(
+          (sum, item) => sum + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
+          0
+        );
+        return { ...pedido, totalPedido: itemsTotal };
+      }),
+    [pedidosEntregados]
+  );
+
   const cargarResumen = useCallback(async () => {
     if (!isValidDateString(fecha)) {
       setTotalCobrado(0);
       setTotalEgresos(0);
       setTotalDiferenciaAdelantos(0);
+      setPedidosEntregados([]);
+      setEgresosDia([]);
       return;
     }
 
     setLoadingResumen(true);
     try {
       const withPagosSelect =
-        'id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, cliente_id, cliente:reventa_clientes(nombre), monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
       const baseSelect =
-        'id, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, cliente_id, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+      const fallbackSelect =
+        'id, cliente_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
 
       let { data: pedidosData, error: pedidosError } = await (supabase as any)
         .from('reventa_pedidos_dia')
@@ -54,10 +101,19 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
       if (pedidosError) {
         const message = (pedidosError as any)?.message ?? '';
-        if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
+        if (
+          message.toLowerCase().includes('monto_pagado') ||
+          message.toLowerCase().includes('saldo_previo') ||
+          message.toLowerCase().includes('reventa_clientes') ||
+          message.toLowerCase().includes('relationship')
+        ) {
           const fallback = await (supabase as any)
             .from('reventa_pedidos_dia')
-            .select(baseSelect)
+            .select(
+              message.toLowerCase().includes('reventa_clientes') || message.toLowerCase().includes('relationship')
+                ? fallbackSelect
+                : baseSelect
+            )
             .eq('fecha_entrega', fecha)
             .eq('entregado', true);
           pedidosError = fallback.error;
@@ -81,10 +137,41 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         return acc + recibido;
       }, 0);
 
-      const { data: egresosData, error: egresosError } = await (supabase as any)
+      let clientesMap: Record<string, string> = {};
+      const needsClienteLookup = (pedidosData ?? []).some((pedido: any) => !pedido.cliente?.nombre);
+      if (needsClienteLookup) {
+        const clienteIds = Array.from(
+          new Set((pedidosData ?? []).map((pedido: any) => pedido.cliente_id).filter(Boolean))
+        );
+        if (clienteIds.length) {
+          const { data: clientesData, error: clientesError } = await (supabase as any)
+            .from('reventa_clientes')
+            .select('id, nombre')
+            .in('id', clienteIds);
+          if (clientesError) throw clientesError;
+          clientesMap = (clientesData ?? []).reduce((acc: Record<string, string>, cliente: any) => {
+            acc[cliente.id] = cliente.nombre;
+            return acc;
+          }, {});
+        }
+      }
+
+      let { data: egresosData, error: egresosError } = await (supabase as any)
         .from('reventa_egresos')
-        .select('monto, monto_entregado')
+        .select('id, concepto, cadete_id, monto, monto_entregado, observaciones')
         .eq('fecha', fecha);
+
+      if (egresosError) {
+        const message = (egresosError as any)?.message ?? '';
+        if (message.toLowerCase().includes('observaciones') || message.toLowerCase().includes('monto_entregado')) {
+          const fallback = await (supabase as any)
+            .from('reventa_egresos')
+            .select('id, concepto, cadete_id, monto')
+            .eq('fecha', fecha);
+          egresosError = fallback.error;
+          egresosData = fallback.data;
+        }
+      }
 
       if (egresosError) throw egresosError;
 
@@ -98,6 +185,17 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         0
       );
 
+      const pedidosParsed = (pedidosData ?? []).map((pedido: any) => ({
+        id: pedido.id,
+        cliente_id: pedido.cliente_id,
+        cliente_nombre: pedido.cliente?.nombre ?? clientesMap[pedido.cliente_id] ?? 'Cliente',
+        monto_pagado: pedido.monto_pagado ?? null,
+        saldo_previo: pedido.saldo_previo ?? null,
+        items: pedido.items ?? [],
+      }));
+
+      setPedidosEntregados(pedidosParsed);
+      setEgresosDia(egresosData ?? []);
       setTotalCobrado(totalPedidos);
       setTotalEgresos(totalEgresosDia);
       setTotalDiferenciaAdelantos(totalDiferenciaAdelantos);
@@ -138,6 +236,156 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           </div>
         </div>
 
+        <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+          <div className="flex items-center justify-between">
+            <span>Recibido del dia</span>
+            <span className="font-semibold">{formatCurrency(totalCobrado)}</span>
+          </div>
+          <div className="mt-1 flex items-center justify-between">
+            <span>Egresos del dia</span>
+            <span className="font-semibold">- {formatCurrency(totalEgresos)}</span>
+          </div>
+          {Math.abs(totalDiferenciaAdelantos) > 0.01 && (
+            <div className="mt-1 flex items-center justify-between">
+              <span>Diferencia adelantos</span>
+              <span className="font-semibold">
+                {totalDiferenciaAdelantos > 0 ? '+' : ''}
+                {formatCurrency(totalDiferenciaAdelantos)}
+              </span>
+            </div>
+          )}
+          <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
+            <span className="font-semibold">Total considerado</span>
+            <span className="font-semibold">
+              {formatCurrency(totalCobrado - totalEgresos + totalDiferenciaAdelantos)}
+            </span>
+          </div>
+          {loadingResumen && (
+            <p className="mt-2 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+              Actualizando resumen...
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="card space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+            Pedidos entregados del {formatDateDisplay(fecha)}
+          </h3>
+          <div className="text-sm text-primary-dark/70 dark:text-white/70">
+            {pedidosConTotales.length} pedidos
+          </div>
+        </div>
+        {loadingResumen ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            Cargando pedidos...
+          </p>
+        ) : pedidosConTotales.length === 0 ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            No hay pedidos entregados para {formatDateDisplay(fecha)}.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {pedidosConTotales.map((pedido) => {
+              const esEspecial = isSpecialCliente(pedido.cliente_nombre);
+              const montoPagado = pedido.monto_pagado;
+              return (
+                <div
+                  key={pedido.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
+                >
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-primary-dark dark:text-white">
+                      {pedido.cliente_nombre}
+                    </span>
+                    <span className="text-primary-dark/60 dark:text-white/60">
+                      Total: {formatCurrency(pedido.totalPedido)}
+                    </span>
+                  </div>
+                  <div className="text-right text-primary-dark dark:text-white">
+                    {esEspecial || montoPagado === null || montoPagado === undefined ? (
+                      <span className="text-primary-dark/60 dark:text-white/60">Sin cobro</span>
+                    ) : (
+                      <span className="font-semibold">Pagó: {formatCurrency(montoPagado)}</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="card space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+            Egresos del {formatDateDisplay(fecha)}
+          </h3>
+          <div className="text-sm text-primary-dark/70 dark:text-white/70">
+            {egresosDia.length} egresos
+          </div>
+        </div>
+        {loadingResumen ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            Cargando egresos...
+          </p>
+        ) : egresosDia.length === 0 ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            No hay egresos para {formatDateDisplay(fecha)}.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {egresosDia.map((egreso) => {
+              const cadete = cadetes.find((c) => c.id === egreso.cadete_id);
+              const montoGastado = Number(egreso.monto ?? 0);
+              const montoEntregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
+              const diferencia = montoEntregado - montoGastado;
+              return (
+                <div
+                  key={egreso.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
+                >
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-primary-dark dark:text-white">
+                        {NORMALIZE_CONCEPTO(egreso.concepto)}
+                      </span>
+                      {cadete && (
+                        <span className="text-primary-dark/60 dark:text-white/60">
+                          Cadete: {cadete.nombre}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-3 text-primary-dark/70 dark:text-white/70">
+                      <span>Entregado: {formatCurrency(montoEntregado)}</span>
+                      <span>Gastado: {formatCurrency(montoGastado)}</span>
+                      {Math.abs(diferencia) > 0.01 && (
+                        <span>
+                          {diferencia > 0 ? 'Devuelve' : 'Reintegro'}: {formatCurrency(Math.abs(diferencia))}
+                        </span>
+                      )}
+                    </div>
+                    {egreso.observaciones && (
+                      <div className="mt-1 text-primary-dark/60 dark:text-white/60">
+                        {egreso.observaciones}
+                      </div>
+                    )}
+                  </div>
+                  <div className="font-semibold text-primary-dark dark:text-white">
+                    {formatCurrency(montoGastado)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="card space-y-4">
+        <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+          Rendiciones del {formatDateDisplay(fecha)}
+        </h3>
         {rendicionesHook.loading ? (
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
             Cargando rendiciones...
@@ -148,37 +396,6 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           </p>
         ) : (
           <div className="space-y-3">
-            <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
-              <div className="flex items-center justify-between">
-                <span>Recibido del dia</span>
-                <span className="font-semibold">{formatCurrency(totalCobrado)}</span>
-              </div>
-              <div className="mt-1 flex items-center justify-between">
-                <span>Egresos del dia</span>
-                <span className="font-semibold">- {formatCurrency(totalEgresos)}</span>
-              </div>
-              {Math.abs(totalDiferenciaAdelantos) > 0.01 && (
-                <div className="mt-1 flex items-center justify-between">
-                  <span>Diferencia adelantos</span>
-                  <span className="font-semibold">
-                    {totalDiferenciaAdelantos > 0 ? '+' : ''}
-                    {formatCurrency(totalDiferenciaAdelantos)}
-                  </span>
-                </div>
-              )}
-              <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
-                <span className="font-semibold">Total considerado</span>
-                <span className="font-semibold">
-                  {formatCurrency(totalCobrado - totalEgresos + totalDiferenciaAdelantos)}
-                </span>
-              </div>
-              {loadingResumen && (
-                <p className="mt-2 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                  Actualizando resumen...
-                </p>
-              )}
-            </div>
-
             {rendicionesFiltradas.map((rendicion) => {
               const cadete = cadetes.find((c) => c.id === rendicion.cadete_id);
               const esExacto = Math.abs(rendicion.diferencia) < 0.01;
