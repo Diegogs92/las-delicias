@@ -162,7 +162,16 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
       if (egresosError) {
         const message = (egresosError as any)?.message ?? '';
-        if (message.toLowerCase().includes('observaciones') || message.toLowerCase().includes('monto_entregado')) {
+        if (message.toLowerCase().includes('observaciones')) {
+          const retry = await (supabase as any)
+            .from('reventa_egresos')
+            .select('id, concepto, cadete_id, monto, monto_entregado')
+            .eq('fecha', fecha);
+          egresosError = retry.error;
+          egresosData = retry.data;
+        }
+
+        if (egresosError && message.toLowerCase().includes('monto_entregado')) {
           const fallback = await (supabase as any)
             .from('reventa_egresos')
             .select('id, concepto, cadete_id, monto')
