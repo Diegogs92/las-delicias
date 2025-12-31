@@ -145,27 +145,6 @@ export function useCadetes() {
 
         if (egresosError && (egresosError as any)?.code !== '42P01') throw egresosError;
 
-        // Obtener ajustes de pago
-        const clienteIds = Array.from(
-          new Set((entregasData ?? []).map((row: any) => row.cliente_id).filter(Boolean))
-        );
-
-        const ajustesMap: Record<string, number> = {};
-        if (clienteIds.length > 0) {
-          const { data: ajustesData, error: ajustesError } = await (supabase as any)
-            .from('reventa_pagos_ajustes')
-            .select('cliente_id, monto')
-            .eq('pedido_fecha', fecha)
-            .in('cliente_id', clienteIds);
-
-          if (ajustesError && (ajustesError as any)?.code !== '42P01') throw ajustesError;
-
-          (ajustesData ?? []).forEach((row: any) => {
-            const key = row.cliente_id;
-            ajustesMap[key] = (ajustesMap[key] ?? 0) + Number(row.monto ?? 0);
-          });
-        }
-
         // Obtener rendiciones existentes
         const { data: rendicionesData, error: rendicionesError } = await (supabase as any)
           .from('reventa_rendiciones_cadetes')
@@ -215,11 +194,10 @@ export function useCadetes() {
           );
           const saldoPrevio = Number(entrega.saldo_previo ?? 0);
           const totalEsperado = total - saldoPrevio;
-          const ajuste = ajustesMap[entrega.cliente_id] ?? 0;
           const montoPagado =
             entrega.monto_pagado !== undefined && entrega.monto_pagado !== null
               ? Number(entrega.monto_pagado ?? 0)
-              : totalEsperado + ajuste;
+              : 0;
 
           ops.entregas.push({
             clienteId: entrega.cliente_id,
