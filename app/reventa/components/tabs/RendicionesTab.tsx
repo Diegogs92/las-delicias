@@ -412,6 +412,14 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
           Rendiciones del {formatDateDisplay(fecha)}
         </h3>
+        <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+          <div className="flex items-center justify-between">
+            <span>Monto a rendir del dia</span>
+            <span className="font-semibold">
+              {formatCurrency(totalCobrado - totalEgresos)}
+            </span>
+          </div>
+        </div>
         {rendicionesHook.loading ? (
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
             Cargando rendiciones...
