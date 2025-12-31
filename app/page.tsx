@@ -9,6 +9,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import ResumenCaja from '@/components/ResumenCaja';
 import SkeletonLoader from '@/components/SkeletonLoader';
 import { FECHAS_CAPACIDAD_DESTACADAS } from '@/lib/capacidad';
+import type { VariedadNombre } from '@/lib/variedades';
+import { getCategoriaBase } from '@/lib/variedades';
 
 interface ResumenPedidos {
   pedidosTotales: number;
@@ -33,6 +35,11 @@ const CAPACIDAD_BASE = FECHAS_CAPACIDAD_DESTACADAS.reduce(
   },
   {} as Record<string, number>
 );
+
+const cuentaParaCapacidad = (variedad?: VariedadNombre | null) => {
+  const categoria = getCategoriaBase(variedad ?? null);
+  return categoria !== 'Picadas' && categoria !== 'Bocaditos';
+};
 
 function calcularResumen(pedidos: any[]): ResumenPedidos {
   if (!pedidos.length) {
@@ -95,7 +102,7 @@ export default function Home() {
           .eq('fecha_retiro', hoyStr),
         supabase
           .from('pedidos')
-          .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, fecha_retiro, sandwiches(cantidad)'),
+          .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, fecha_retiro, sandwiches(cantidad, variedad)'),
       ]);
 
       if (!pedidosDiaResponse.error && pedidosDiaResponse.data) {
@@ -111,9 +118,15 @@ export default function Home() {
         pedidosHistoricosResponse.data.forEach((pedido: any) => {
           const fecha = pedido.fecha_retiro;
           if (!fecha || capacidadMap[fecha] === undefined) return;
+          if (pedido.estado_pedido === 'Cancelado') return;
           const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
           const totalSandwichesPedido = sandwiches.reduce(
-            (sum: number, sandwich: any) => sum + Number(sandwich.cantidad ?? 0),
+            (sum: number, sandwich: any) => {
+              if (!cuentaParaCapacidad(sandwich.variedad as VariedadNombre)) {
+                return sum;
+              }
+              return sum + Number(sandwich.cantidad ?? 0);
+            },
             0
           );
           capacidadMap[fecha] += totalSandwichesPedido;
