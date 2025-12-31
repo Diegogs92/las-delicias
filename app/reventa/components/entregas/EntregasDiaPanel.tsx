@@ -6,6 +6,11 @@ import { EntregaListItem } from './EntregaListItem';
 import { formatDateDisplay } from '../../lib/dates';
 import type { ReventaCliente } from '@/types/database';
 
+const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
+const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
+const SPECIAL_CLIENTE_SET = new Set(SPECIAL_CLIENTE_NAMES.map(normalizeClienteNombre));
+const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeClienteNombre(nombre));
+
 interface PedidoDia {
   id: string;
   cliente_id: string;
@@ -103,6 +108,7 @@ export function EntregasDiaPanel({
         {completados.map((pedido) => {
           const cliente = clientes.find((c) => c.id === pedido.cliente_id);
           if (!cliente) return null;
+          const esEspecial = isSpecialCliente(cliente.nombre);
 
           return (
             <EntregaListItem
@@ -118,6 +124,7 @@ export function EntregasDiaPanel({
               bloqueado={cliente.bloqueado}
               bloqueadoRazon={cliente.bloqueado_razon}
               entregado={true}
+              mostrarPago={!esEspecial}
               onRevertir={() => onRevertir(pedido.id, pedido.cliente_id, pedido.fecha_entrega)}
             />
           );

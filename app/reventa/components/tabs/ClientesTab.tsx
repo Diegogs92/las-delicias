@@ -80,6 +80,7 @@ export function ClientesTab({
     clienteId: string;
     clienteNombre: string;
     saldoPrevio: number;
+    esEspecial: boolean;
   } | null>(null);
   const [entregaFecha, setEntregaFecha] = useState(() => formatDate(new Date()));
   const [entregaPedidoId, setEntregaPedidoId] = useState<string | null>(null);
@@ -96,6 +97,9 @@ export function ClientesTab({
   const [devolucionItems, setDevolucionItems] = useState<DevolucionItem[]>([]);
   const [devolucionLoading, setDevolucionLoading] = useState(false);
   const [devolucionSaving, setDevolucionSaving] = useState(false);
+  const mostrarPreciosDevolucion = devolucionCliente
+    ? !isSpecialCliente(devolucionCliente.nombre)
+    : true;
 
   const prearmMesLabel = useMemo(() => getNextMonthLabel(), []);
   const productosOrdenados = useMemo(
@@ -189,6 +193,10 @@ export function ClientesTab({
         const cantidad = item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver);
         return acc + Number(item.precio ?? 0) * cantidad;
       }, 0),
+    [devolucionItems]
+  );
+  const devolucionTieneItems = useMemo(
+    () => devolucionItems.some((item) => Number(item.cantidadDevolver || 0) > 0),
     [devolucionItems]
   );
 
@@ -408,17 +416,38 @@ export function ClientesTab({
       if (updateError) throw updateError;
 
       if (totalDevolucion > 0.01) {
-        const { error: ajusteError } = await (supabase as any)
-          .from('reventa_pagos_ajustes')
-          .insert({
-            cliente_id: devolucionCliente.id,
-            monto: totalDevolucion,
-            nota: `Devolucion de productos (${devolucionFecha})`,
-            alertar_en_fecha: fechaAlerta,
-            pedido_fecha: devolucionFecha,
-          });
+        if (!isSpecialCliente(devolucionCliente.nombre)) {
+          const { error: ajusteError } = await (supabase as any)
+            .from('reventa_pagos_ajustes')
+            .insert({
+              cliente_id: devolucionCliente.id,
+              monto: totalDevolucion,
+              nota: `Devolucion de productos (${devolucionFecha})`,
+              alertar_en_fecha: fechaAlerta,
+              pedido_fecha: devolucionFecha,
+            });
 
-        if (ajusteError) throw ajusteError;
+          if (ajusteError) throw ajusteError;
+        } else {
+          const movimientosPayload = itemsADevolver.map((item) => ({
+            pedido_id: devolucionPedidoId,
+            cliente_id: devolucionCliente.id,
+            fecha_entrega: devolucionFecha,
+            tipo: 'devolucion',
+            producto_id: item.productoId,
+            cantidad: item.cantidadDevolver,
+            precio_unitario: item.precio,
+            subtotal: Number(item.precio ?? 0) * Number(item.cantidadDevolver ?? 0),
+          }));
+
+          if (movimientosPayload.length) {
+            const { error: movimientosError } = await (supabase as any)
+              .from('reventa_pedido_movimientos')
+              .insert(movimientosPayload);
+
+            if (movimientosError) throw movimientosError;
+          }
+        }
       }
 
       await refetchSaldos();
@@ -680,11 +709,13 @@ export function ClientesTab({
   const handleAbrirEntregaCliente = (clienteId: string) => {
     const cliente = clientes.find((c) => c.id === clienteId);
     if (!cliente) return;
-    const saldoPrevio = saldosMap[clienteId] ?? 0;
+    const esEspecial = isSpecialCliente(cliente.nombre);
+    const saldoPrevio = esEspecial ? 0 : (saldosMap[clienteId] ?? 0);
     setEntregaSeleccionada({
       clienteId,
       clienteNombre: cliente.nombre,
       saldoPrevio,
+      esEspecial,
     });
     setEntregaFecha(formatDate(new Date()));
     setEntregaModalOpen(true);
@@ -697,13 +728,15 @@ export function ClientesTab({
     cadeteId: string;
     nota: string;
     fecha: string;
-    items: Array<{ producto_id: string; cantidad: number }>;
+    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number }>;
   }) => {
     if (!entregaSeleccionada || !entregaPedidoId) return;
     if (entregaPedidoEntregado) {
       showToast('El pedido ya fue entregado. Reverti la entrega para cargarlo de nuevo.', 'info');
       return;
     }
+
+    const montoPagado = entregaSeleccionada.esEspecial ? 0 : params.montoPagado;
 
     try {
       const { error: deleteItemsError } = await (supabase as any)
@@ -729,8 +762,8 @@ export function ClientesTab({
       const updatePayload: Record<string, any> = {
         entregado: true,
         cadete_id: params.cadeteId || null,
-        monto_pagado: params.montoPagado,
-        saldo_previo: entregaSeleccionada.saldoPrevio,
+        monto_pagado: entregaSeleccionada.esEspecial ? null : montoPagado,
+        saldo_previo: entregaSeleccionada.esEspecial ? null : entregaSeleccionada.saldoPrevio,
       };
       let { error: updateError } = await (supabase as any)
         .from('reventa_pedidos_dia')
@@ -754,13 +787,34 @@ export function ClientesTab({
       if (updateError) throw updateError;
 
       // 2. Registrar ajuste de saldo
-      await registrarAjusteEntrega({
-        clienteId: entregaSeleccionada.clienteId,
-        fechaPedido: params.fecha,
-        montoPagado: params.montoPagado,
-        totalPedido: entregaTotalPedido,
-        saldoPrevio: entregaSeleccionada.saldoPrevio,
-      });
+      if (!entregaSeleccionada.esEspecial) {
+        await registrarAjusteEntrega({
+          clienteId: entregaSeleccionada.clienteId,
+          fechaPedido: params.fecha,
+          montoPagado,
+          totalPedido: entregaTotalPedido,
+          saldoPrevio: entregaSeleccionada.saldoPrevio,
+        });
+      } else {
+        const movimientosPayload = params.items.map((item) => ({
+          pedido_id: entregaPedidoId,
+          cliente_id: entregaSeleccionada.clienteId,
+          fecha_entrega: params.fecha,
+          tipo: 'entrega',
+          producto_id: item.producto_id,
+          cantidad: item.cantidad,
+          precio_unitario: item.precioUnitario,
+          subtotal: Number(item.precioUnitario ?? 0) * Number(item.cantidad ?? 0),
+        }));
+
+        if (movimientosPayload.length) {
+          const { error: movimientosError } = await (supabase as any)
+            .from('reventa_pedido_movimientos')
+            .insert(movimientosPayload);
+
+          if (movimientosError) throw movimientosError;
+        }
+      }
 
       showToast('Entrega registrada exitosamente', 'success');
       setEntregaModalOpen(false);
@@ -807,6 +861,13 @@ export function ClientesTab({
 
       if (deleteError) throw deleteError;
 
+      const { error: deleteMovimientosError } = await (supabase as any)
+        .from('reventa_pedido_movimientos')
+        .delete()
+        .eq('pedido_id', entregaPedidoId);
+
+      if (deleteMovimientosError) throw deleteMovimientosError;
+
       const { error: deletePedidoError } = await (supabase as any)
         .from('reventa_pedidos_dia')
         .delete()
@@ -831,6 +892,7 @@ export function ClientesTab({
     const saldo = saldosMap[cliente.id] ?? 0;
     const esEdicion = editandoId === cliente.id;
     const mostrarDevolucion = isFanzolato(cliente.nombre);
+    const esEspecial = isSpecialCliente(cliente.nombre);
 
     return (
       <div
@@ -892,7 +954,7 @@ export function ClientesTab({
               {cliente.nombre}
             </span>
 
-            {Math.abs(saldo) > 0.01 && (
+            {!esEspecial && Math.abs(saldo) > 0.01 && (
               <span
                 className={`rounded-full px-3 py-1 text-xs font-semibold ${
                   saldo > 0
@@ -1056,6 +1118,7 @@ export function ClientesTab({
             setEntregaItems([]);
           }}
           clienteNombre={entregaSeleccionada.clienteNombre}
+          esClienteEspecial={entregaSeleccionada.esEspecial}
           totalPedido={entregaTotalPedido}
           saldoPrevio={entregaSeleccionada.saldoPrevio}
           cadetes={cadetes}
@@ -1125,14 +1188,18 @@ export function ClientesTab({
                         <th className="px-4 py-2 font-semibold">Producto</th>
                         <th className="px-4 py-2 font-semibold">Cantidad</th>
                         <th className="px-4 py-2 font-semibold">Devolver</th>
-                        <th className="px-4 py-2 font-semibold">Precio</th>
-                        <th className="px-4 py-2 font-semibold">Subtotal</th>
+                        {mostrarPreciosDevolucion && (
+                          <>
+                            <th className="px-4 py-2 font-semibold">Precio</th>
+                            <th className="px-4 py-2 font-semibold">Subtotal</th>
+                          </>
+                        )}
                       </tr>
                     </thead>
                     <tbody>
                       {devolucionItems.length === 0 ? (
                         <tr>
-                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPreciosDevolucion ? 5 : 3}>
                             Sin productos.
                           </td>
                         </tr>
@@ -1155,12 +1222,16 @@ export function ClientesTab({
                                   onChange={(e) => updateDevolucionItem(index, e.target.value)}
                                 />
                               </td>
-                              <td className="px-4 py-2 text-primary-dark dark:text-white">
-                                {formatCurrency(item.precio ?? 0)}
-                              </td>
-                              <td className="px-4 py-2 text-primary-dark dark:text-white">
-                                {formatCurrency(subtotal)}
-                              </td>
+                              {mostrarPreciosDevolucion && (
+                                <>
+                                  <td className="px-4 py-2 text-primary-dark dark:text-white">
+                                    {formatCurrency(item.precio ?? 0)}
+                                  </td>
+                                  <td className="px-4 py-2 text-primary-dark dark:text-white">
+                                    {formatCurrency(subtotal)}
+                                  </td>
+                                </>
+                              )}
                             </tr>
                           );
                         })
@@ -1169,10 +1240,12 @@ export function ClientesTab({
                   </table>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between text-sm font-semibold text-primary-dark dark:text-white">
-                  <span>Total a devolver:</span>
-                  <span>{formatCurrency(devolucionTotal)}</span>
-                </div>
+                {mostrarPreciosDevolucion && (
+                  <div className="mt-4 flex items-center justify-between text-sm font-semibold text-primary-dark dark:text-white">
+                    <span>Total a devolver:</span>
+                    <span>{formatCurrency(devolucionTotal)}</span>
+                  </div>
+                )}
 
                 <div className="mt-4 flex justify-end gap-3">
                   <button type="button" className="btn-secondary" onClick={closeDevolucionModal} disabled={devolucionSaving}>
@@ -1182,7 +1255,7 @@ export function ClientesTab({
                     type="button"
                     className="btn-primary"
                     onClick={() => void handleConfirmarDevolucion()}
-                    disabled={devolucionSaving || devolucionTotal <= 0}
+                    disabled={devolucionSaving || (mostrarPreciosDevolucion ? devolucionTotal <= 0 : !devolucionTieneItems)}
                   >
                     {devolucionSaving ? 'Guardando...' : 'Confirmar devolucion'}
                   </button>

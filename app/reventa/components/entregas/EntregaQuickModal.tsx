@@ -11,6 +11,7 @@ interface EntregaQuickModalProps {
   isOpen: boolean;
   onClose: () => void;
   clienteNombre: string;
+  esClienteEspecial?: boolean;
   totalPedido: number;
   saldoPrevio: number;
   cadetes: ReventaCadete[];
@@ -30,7 +31,7 @@ interface EntregaQuickModalProps {
     cadeteId: string;
     nota?: string;
     fecha: string;
-    items: Array<{ producto_id: string; cantidad: number }>;
+    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number }>;
   }) => Promise<void>;
 }
 
@@ -38,6 +39,7 @@ export function EntregaQuickModal({
   isOpen,
   onClose,
   clienteNombre,
+  esClienteEspecial = false,
   totalPedido,
   saldoPrevio,
   cadetes,
@@ -59,6 +61,7 @@ export function EntregaQuickModal({
   const [submitting, setSubmitting] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
   const [confirmRevertOpen, setConfirmRevertOpen] = useState(false);
+  const mostrarPrecios = !esClienteEspecial;
 
   useEffect(() => {
     setPortalReady(true);
@@ -67,17 +70,18 @@ export function EntregaQuickModal({
   const totalEsperado = totalPedido - saldoPrevio;
 
   const pagoPreview = useMemo(() => {
+    if (esClienteEspecial) return null;
     const monto = Number(montoPagado);
     if (!Number.isFinite(monto) || monto <= 0) {
       return null;
     }
 
     return calcularDiferenciaPago(monto, totalEsperado);
-  }, [montoPagado, totalEsperado]);
+  }, [esClienteEspecial, montoPagado, totalEsperado]);
 
   const handleConfirmar = async () => {
-    const monto = Number(montoPagado);
-    if (!Number.isFinite(monto) || monto <= 0) {
+    const monto = esClienteEspecial ? 0 : Number(montoPagado);
+    if (!esClienteEspecial && (!Number.isFinite(monto) || monto <= 0)) {
       return;
     }
 
@@ -90,6 +94,7 @@ export function EntregaQuickModal({
       .map((item) => ({
         producto_id: item.producto_id,
         cantidad: Number(item.cantidad),
+        precioUnitario: Number(item.precio ?? 0),
       }));
 
     if (!cleanItems.length) {
@@ -195,15 +200,19 @@ export function EntregaQuickModal({
                     <tr className="text-left text-primary-dark dark:text-white">
                       <th className="px-3 py-2 font-semibold">Producto</th>
                       <th className="px-3 py-2 font-semibold">Cantidad</th>
-                      <th className="px-3 py-2 font-semibold">Precio</th>
-                      <th className="px-3 py-2 font-semibold">Subtotal</th>
+                      {mostrarPrecios && (
+                        <>
+                          <th className="px-3 py-2 font-semibold">Precio</th>
+                          <th className="px-3 py-2 font-semibold">Subtotal</th>
+                        </>
+                      )}
                       <th className="px-3 py-2 font-semibold text-right">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
                     {items.length === 0 ? (
                       <tr>
-                        <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                        <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPrecios ? 5 : 3}>
                           Sin productos cargados.
                         </td>
                       </tr>
@@ -240,12 +249,16 @@ export function EntregaQuickModal({
                                 disabled={pedidoEntregado}
                               />
                             </td>
-                            <td className="px-3 py-2 text-primary-dark dark:text-white">
-                              {formatCurrency(producto?.precio ?? 0)}
-                            </td>
-                            <td className="px-3 py-2 text-primary-dark dark:text-white">
-                              {formatCurrency(subtotal)}
-                            </td>
+                            {mostrarPrecios && (
+                              <>
+                                <td className="px-3 py-2 text-primary-dark dark:text-white">
+                                  {formatCurrency(producto?.precio ?? 0)}
+                                </td>
+                                <td className="px-3 py-2 text-primary-dark dark:text-white">
+                                  {formatCurrency(subtotal)}
+                                </td>
+                              </>
+                            )}
                             <td className="px-3 py-2 text-right">
                               <button
                                 type="button"
@@ -266,83 +279,87 @@ export function EntregaQuickModal({
             </div>
           )}
 
-          <div className="space-y-2 rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
-            <div className="flex items-center justify-between">
-              <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del dia:</span>
-              <span className="font-semibold text-primary-dark dark:text-dark-text">
-                {formatCurrency(totalPedido)}
-              </span>
-            </div>
+          {!esClienteEspecial && (
+            <>
+              <div className="space-y-2 rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
+                <div className="flex items-center justify-between">
+                  <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del dia:</span>
+                  <span className="font-semibold text-primary-dark dark:text-dark-text">
+                    {formatCurrency(totalPedido)}
+                  </span>
+                </div>
 
-            {Math.abs(saldoPrevio) > 0.01 && (
-              <div className="flex items-center justify-between">
-                <span className="text-primary-dark/70 dark:text-dark-text/70">
-                  {saldoPrevio > 0 ? 'Saldo a favor:' : 'Deuda anterior:'}
-                </span>
-                <span
-                  className={`font-semibold ${
-                    saldoPrevio > 0
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-red-600 dark:text-red-400'
+                {Math.abs(saldoPrevio) > 0.01 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-primary-dark/70 dark:text-dark-text/70">
+                      {saldoPrevio > 0 ? 'Saldo a favor:' : 'Deuda anterior:'}
+                    </span>
+                    <span
+                      className={`font-semibold ${
+                        saldoPrevio > 0
+                          ? 'text-green-600 dark:text-green-400'
+                          : 'text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      {saldoPrevio > 0 ? '-' : ''}
+                      {formatCurrency(Math.abs(saldoPrevio))}
+                    </span>
+                  </div>
+                )}
+
+                <div className="border-t border-primary/20 pt-2 dark:border-dark-border">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-primary-dark dark:text-dark-text">Total a cobrar:</span>
+                    <span className="text-lg font-bold text-primary dark:text-primary-light">
+                      {formatCurrency(totalEsperado)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+                  Monto recibido
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="input-field w-full"
+                  value={montoPagado}
+                  onChange={(e) => setMontoPagado(e.target.value)}
+                  placeholder="0"
+                  autoFocus
+                />
+              </div>
+
+              {pagoPreview && (
+                <div
+                  className={`rounded-md border p-3 text-sm ${
+                    pagoPreview.estado === 'completo'
+                      ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
+                      : pagoPreview.estado === 'a_favor'
+                        ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
+                        : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
                   }`}
                 >
-                  {saldoPrevio > 0 ? '-' : ''}
-                  {formatCurrency(Math.abs(saldoPrevio))}
-                </span>
-              </div>
-            )}
-
-            <div className="border-t border-primary/20 pt-2 dark:border-dark-border">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-primary-dark dark:text-dark-text">Total a cobrar:</span>
-                <span className="text-lg font-bold text-primary dark:text-primary-light">
-                  {formatCurrency(totalEsperado)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
-              Monto recibido
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              className="input-field w-full"
-              value={montoPagado}
-              onChange={(e) => setMontoPagado(e.target.value)}
-              placeholder="0"
-              autoFocus
-            />
-          </div>
-
-          {pagoPreview && (
-            <div
-              className={`rounded-md border p-3 text-sm ${
-                pagoPreview.estado === 'completo'
-                  ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
-                  : pagoPreview.estado === 'a_favor'
-                    ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
-                    : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
-              }`}
-            >
-              {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
-              {pagoPreview.estado === 'a_favor' && (
-                <>
-                  <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
-                  <div className="mt-1 text-xs">
-                    Se acreditara como saldo a favor para la proxima entrega
-                  </div>
-                </>
+                  {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
+                  {pagoPreview.estado === 'a_favor' && (
+                    <>
+                      <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
+                      <div className="mt-1 text-xs">
+                        Se acreditara como saldo a favor para la proxima entrega
+                      </div>
+                    </>
+                  )}
+                  {pagoPreview.estado === 'falta' && (
+                    <>
+                      <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
+                      <div className="mt-1 text-xs">Se registrara como deuda para la proxima entrega</div>
+                    </>
+                  )}
+                </div>
               )}
-              {pagoPreview.estado === 'falta' && (
-                <>
-                  <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
-                  <div className="mt-1 text-xs">Se registrara como deuda para la proxima entrega</div>
-                </>
-              )}
-            </div>
+            </>
           )}
 
           <div>
@@ -367,7 +384,7 @@ export function EntregaQuickModal({
               type="button"
               className="btn-primary"
               onClick={() => void handleConfirmar()}
-              disabled={!pagoPreview || submitting || !pedidoEncontrado || loadingPedido || pedidoEntregado}
+              disabled={(!esClienteEspecial && !pagoPreview) || submitting || !pedidoEncontrado || loadingPedido || pedidoEntregado}
             >
               {submitting ? 'Registrando...' : 'Confirmar entrega'}
             </button>

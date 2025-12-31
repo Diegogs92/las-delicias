@@ -11,6 +11,7 @@ interface EntregaListItemProps {
   bloqueado: boolean;
   bloqueadoRazon?: string | null;
   entregado: boolean;
+  mostrarPago?: boolean;
   onEntregar?: () => void;
   onRevertir?: () => void;
   onDesbloquear?: () => void;
@@ -24,6 +25,7 @@ export function EntregaListItem({
   bloqueado,
   bloqueadoRazon,
   entregado,
+  mostrarPago = true,
   onEntregar,
   onRevertir,
   onDesbloquear,
@@ -97,12 +99,14 @@ export function EntregaListItem({
                   </div>
                 </div>
               )}
-              <div className="flex items-center justify-between">
-                <span className="text-primary-dark/70 dark:text-dark-text/70">Pagó:</span>
-                <span className="font-medium text-primary-dark dark:text-dark-text">
-                  {pagado !== null ? formatCurrency(pagado) : '--'}
-                </span>
-              </div>
+              {mostrarPago && (
+                <div className="flex items-center justify-between">
+                  <span className="text-primary-dark/70 dark:text-dark-text/70">Pagó:</span>
+                  <span className="font-medium text-primary-dark dark:text-dark-text">
+                    {pagado !== null ? formatCurrency(pagado) : '--'}
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>
