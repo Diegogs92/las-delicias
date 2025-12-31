@@ -868,13 +868,6 @@ export function ClientesTab({
 
       if (deleteMovimientosError) throw deleteMovimientosError;
 
-      const { error: deletePedidoError } = await (supabase as any)
-        .from('reventa_pedidos_dia')
-        .delete()
-        .eq('id', entregaPedidoId);
-
-      if (deletePedidoError) throw deletePedidoError;
-
       await refetchSaldos();
       showToast('Entrega revertida.', 'success');
       setEntregaPedidoEntregado(false);
