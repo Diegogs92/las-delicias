@@ -100,7 +100,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         .from('reventa_pedidos_dia')
         .select(withPagosSelect)
         .eq('fecha_entrega', fecha)
-        .eq('entregado', true);
+        .or('entregado.eq.true,monto_pagado.not.is.null');
 
       if (pedidosError) {
         const message = (pedidosError as any)?.message ?? '';
@@ -238,6 +238,11 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
   }, [cargarResumen]);
 
   const rendicionesFiltradas = rendicionesHook.rendiciones.filter((r) => r.fecha === fecha);
+  const rendicionesVisibles = rendicionesFiltradas.filter((rendicion) => {
+    if (!rendicion.cadete_id) return false;
+    const montoCadete = montoRendirPorCadete[rendicion.cadete_id] ?? 0;
+    return Math.abs(montoCadete) > 0.01;
+  });
 
   return (
     <div className="space-y-6">
@@ -427,13 +432,13 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
             Cargando rendiciones...
           </p>
-        ) : rendicionesFiltradas.length === 0 ? (
+        ) : rendicionesVisibles.length === 0 ? (
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
             No hay rendiciones para {formatDateDisplay(fecha)}.
           </p>
         ) : (
           <div className="space-y-3">
-            {rendicionesFiltradas.map((rendicion) => {
+            {rendicionesVisibles.map((rendicion) => {
               const cadete = cadetes.find((c) => c.id === rendicion.cadete_id);
               const montoARendir =
                 (rendicion.cadete_id ? montoRendirPorCadete[rendicion.cadete_id] : null) ?? 0;
