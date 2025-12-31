@@ -12,7 +12,7 @@ interface EntregaListItemProps {
   bloqueado: boolean;
   bloqueadoRazon?: string | null;
   entregado: boolean;
-  onEntregar: () => void;
+  onEntregar?: () => void;
   onRevertir?: () => void;
   onDesbloquear?: () => void;
 }
@@ -76,7 +76,8 @@ export function EntregaListItem({
                   <button
                     type="button"
                     onClick={onEntregar}
-                    className="whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                    className="whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled={!onEntregar}
                   >
                     Entregar
                   </button>

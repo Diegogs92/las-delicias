@@ -67,7 +67,7 @@ export default function ReventaPage() {
         <div className="flex flex-wrap gap-3 pt-2">
           {[
             { key: 'clientes', label: 'Clientes' },
-            { key: 'pedidos', label: 'Pedidos del dia' },
+            { key: 'pedidos', label: 'Pedidos entregados' },
             { key: 'cadetes', label: 'Cadetes' },
             { key: 'egresos', label: 'Egresos' },
             { key: 'rendiciones', label: 'Rendiciones' },
@@ -104,8 +104,6 @@ export default function ReventaPage() {
         <PedidosTab
           clientesHook={clientesHook}
           saldosHook={saldosHook}
-          productosHook={productosHook}
-          cadetesHook={cadetesHook}
           showToast={showToast}
         />
       )}
