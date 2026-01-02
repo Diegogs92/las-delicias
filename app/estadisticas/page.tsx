@@ -2,7 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { BarChart3, TrendingUp, Calendar, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import {
+  BarChart3,
+  TrendingUp,
+  Calendar,
+  ArrowUpRight,
+  ArrowDownRight,
+  Users,
+  ShoppingBag,
+} from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
@@ -144,18 +152,69 @@ const SerieChart = ({
   );
 };
 
+const BarChart = ({
+  title,
+  items,
+  formatValue,
+}: {
+  title: string;
+  items: Array<{ label: string; value: number }>;
+  formatValue: (value: number) => string;
+}) => {
+  const maxValue = Math.max(...items.map((item) => item.value), 1);
+  return (
+    <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+      <h3 className="text-base font-semibold text-primary-dark dark:text-white">{title}</h3>
+      <div className="mt-3 space-y-3">
+        {items.map((item) => (
+          <div key={item.label} className="space-y-1">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-primary-dark/70 dark:text-dark-text-secondary">{item.label}</span>
+              <span className="font-semibold text-primary-dark dark:text-white">
+                {formatValue(item.value)}
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-primary/10">
+              <div
+                className="h-2 rounded-full bg-primary"
+                style={{ width: `${Math.min(100, (item.value / maxValue) * 100)}%` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 export default function EstadisticasPage() {
   const { isAdmin } = useAuth();
   const [rangeDays, setRangeDays] = useState(30);
+  const [dateFrom, setDateFrom] = useState(() => {
+    const end = new Date();
+    return toISODate(addDays(end, -29));
+  });
+  const [dateTo, setDateTo] = useState(() => toISODate(new Date()));
   const [loading, setLoading] = useState(true);
   const [pedidos, setPedidos] = useState<PedidoRow[]>([]);
   const [pedidosPrevios, setPedidosPrevios] = useState<PedidoRow[]>([]);
   const [activeSerieIndex, setActiveSerieIndex] = useState<number | null>(null);
   const [activeRevenueIndex, setActiveRevenueIndex] = useState<number | null>(null);
 
-  const rangeEnd = useMemo(() => new Date(), []);
-  const rangeStart = useMemo(() => addDays(rangeEnd, -(rangeDays - 1)), [rangeDays, rangeEnd]);
+  const rangeStart = useMemo(() => safeDate(`${dateFrom}T00:00:00`) ?? addDays(new Date(), -29), [dateFrom]);
+  const rangeEnd = useMemo(() => safeDate(`${dateTo}T00:00:00`) ?? new Date(), [dateTo]);
   const prevStart = useMemo(() => addDays(rangeStart, -rangeDays), [rangeStart, rangeDays]);
+
+  useEffect(() => {
+    const start = safeDate(`${dateFrom}T00:00:00`);
+    const end = safeDate(`${dateTo}T00:00:00`);
+    if (!start || !end) return;
+    const normalizedStart = start <= end ? start : end;
+    const normalizedEnd = start <= end ? end : start;
+    const days =
+      Math.max(1, Math.ceil((normalizedEnd.getTime() - normalizedStart.getTime()) / 86400000) + 1);
+    setRangeDays(days);
+  }, [dateFrom, dateTo]);
 
   const fetchStats = useCallback(async () => {
     setLoading(true);
@@ -207,13 +266,19 @@ export default function EstadisticasPage() {
     totalIngresos,
     totalSandwiches,
     pedidosPagados,
+    pedidosSenados,
+    pedidosCancelados,
     ticketPromedio,
     promedioProductos,
+    ingresoPorProducto,
+    clientesUnicos,
     pedidosSerie,
     ingresosSerie,
     topProductos,
     topClientes,
     estacionalidad,
+    weekdaySerie,
+    estadosSerie,
     estados,
     deltaPedidos,
     deltaIngresos,
@@ -230,8 +295,15 @@ export default function EstadisticasPage() {
     const pedidosPagados = pedidos.filter(
       (pedido) => (pedido.estado_pago ?? '').toLowerCase() === 'pagado totalmente'
     ).length;
+    const pedidosSenados = pedidos.filter(
+      (pedido) => (pedido.estado_pago ?? '').toLowerCase() === 'señado'
+    ).length;
+    const pedidosCancelados = pedidos.filter(
+      (pedido) => (pedido.estado_pedido ?? '').toLowerCase() === 'cancelado'
+    ).length;
     const ticketPromedio = totalPedidos > 0 ? totalIngresos / totalPedidos : 0;
     const promedioProductos = totalPedidos > 0 ? totalSandwiches / totalPedidos : 0;
+    const ingresoPorProducto = totalSandwiches > 0 ? totalIngresos / totalSandwiches : 0;
 
     const pedidosPorDia = new Map<string, number>();
     const ingresosPorDia = new Map<string, number>();
@@ -264,6 +336,7 @@ export default function EstadisticasPage() {
       const cliente = pedido.cliente?.apellido_nombre || 'Sin cliente';
       clientesMap.set(cliente, (clientesMap.get(cliente) ?? 0) + 1);
     });
+    const clientesUnicos = clientesMap.size;
     const topClientes = Array.from(clientesMap.entries())
       .map(([nombre, cantidad]) => ({ nombre, cantidad }))
       .sort((a, b) => b.cantidad - a.cantidad)
@@ -290,6 +363,19 @@ export default function EstadisticasPage() {
     const estados = Array.from(estadosMap.entries())
       .map(([estado, cantidad]) => ({ estado, cantidad }))
       .sort((a, b) => b.cantidad - a.cantidad);
+    const estadosSerie = estados.map((item) => ({ label: item.estado, value: item.cantidad }));
+
+    const weekdayMap = new Map<string, number>();
+    pedidos.forEach((pedido) => {
+      const date = safeDate(pedido.created_at);
+      if (!date) return;
+      const label = date.toLocaleDateString('es-AR', { weekday: 'short' });
+      weekdayMap.set(label, (weekdayMap.get(label) ?? 0) + 1);
+    });
+    const weekdaySerie = Array.from(weekdayMap.entries()).map(([label, value]) => ({
+      label,
+      value,
+    }));
 
     const totalIngresosPrev = pedidosPrevios.reduce(
       (sum, pedido) => sum + Number(pedido.precio_total ?? 0),
@@ -303,13 +389,19 @@ export default function EstadisticasPage() {
       totalIngresos,
       totalSandwiches,
       pedidosPagados,
+      pedidosSenados,
+      pedidosCancelados,
       ticketPromedio,
       promedioProductos,
+      ingresoPorProducto,
+      clientesUnicos,
       pedidosSerie,
       ingresosSerie,
       topProductos,
       topClientes,
       estacionalidad,
+      weekdaySerie,
+      estadosSerie,
       estados,
       deltaPedidos,
       deltaIngresos,
@@ -342,23 +434,46 @@ export default function EstadisticasPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {[7, 30, 90].map((days) => (
-            <button
-              key={days}
-              type="button"
-              onClick={() => setRangeDays(days)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                rangeDays === days
-                  ? 'bg-primary text-white shadow-md'
-                  : 'border border-primary/20 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover'
-              }`}
-            >
-              Últimos {days} días
-            </button>
-          ))}
+          {[7, 30, 90].map((days) => {
+            const label = `?ltimos ${days} d?as`;
+            return (
+              <button
+                key={days}
+                type="button"
+                onClick={() => {
+                  const end = new Date();
+                  setDateTo(toISODate(end));
+                  setDateFrom(toISODate(addDays(end, -(days - 1))));
+                }}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  rangeDays === days
+                    ? 'bg-primary text-white shadow-md'
+                    : 'border border-primary/20 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
           <div className="flex items-center gap-2 rounded-full border border-primary/20 px-4 py-2 text-sm font-semibold text-primary-dark dark:text-white">
             <Calendar className="h-4 w-4" />
-            {toISODate(rangeStart)} · {toISODate(rangeEnd)}
+            {dateFrom} · {dateTo}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-primary/15 bg-white px-3 py-2 text-sm font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-white">
+            <span>Desde</span>
+            <input
+              type="date"
+              className="input-field !h-9 !px-3 !py-1 text-sm"
+              value={dateFrom}
+              onChange={(event) => setDateFrom(event.target.value)}
+            />
+            <span>Hasta</span>
+            <input
+              type="date"
+              className="input-field !h-9 !px-3 !py-1 text-sm"
+              value={dateTo}
+              onChange={(event) => setDateTo(event.target.value)}
+            />
           </div>
         </div>
       </header>
@@ -369,7 +484,7 @@ export default function EstadisticasPage() {
         </div>
       ) : (
         <>
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
             <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -428,6 +543,20 @@ export default function EstadisticasPage() {
               </p>
             </div>
             <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <div className="flex items-center justify-between">
+                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Clientes
+                </p>
+                <Users className="h-5 w-5 text-primary" />
+              </div>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatNumber(clientesUnicos)}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                Pedidos señados: {formatNumber(pedidosSenados)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Ticket promedio
               </p>
@@ -436,6 +565,20 @@ export default function EstadisticasPage() {
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
                 Pagados: {formatNumber(pedidosPagados)} pedidos
+              </p>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <div className="flex items-center justify-between">
+                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Ingreso por producto
+                </p>
+                <ShoppingBag className="h-5 w-5 text-primary" />
+              </div>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatCurrency(ingresoPorProducto)}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                Cancelados: {formatNumber(pedidosCancelados)}
               </p>
             </div>
           </section>
@@ -514,6 +657,19 @@ export default function EstadisticasPage() {
                 );
               })()}
             </div>
+          </section>
+
+          <section className="grid gap-4 lg:grid-cols-2">
+            <BarChart
+              title="Pedidos por estado"
+              items={estadosSerie}
+              formatValue={(value) => formatNumber(value)}
+            />
+            <BarChart
+              title="Pedidos por día de la semana"
+              items={weekdaySerie}
+              formatValue={(value) => formatNumber(value)}
+            />
           </section>
 
           <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
