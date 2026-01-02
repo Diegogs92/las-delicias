@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
   Package,
-  Users,
   Sun,
   Moon,
   Menu,
@@ -18,10 +17,10 @@ import {
   Repeat,
   BadgeDollarSign,
   Settings,
-  Download,
   BookOpen,
   ChevronDown,
   Mail,
+  BarChart3,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
@@ -74,11 +73,10 @@ export default function Navigation() {
 
   const navLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
     { href: '/pedidos', label: 'Pedidos', icon: Package },
-    ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
     { href: '/pedidos-en-espera', label: 'Pedidos en espera', icon: Clock8 },
     { href: '/cocina', label: 'Cocina', icon: ChefHat },
-    ...(isAdmin ? [{ href: '/reportes', label: 'Reportes', icon: Download }] : []),
     ...(isDeveloper ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
+    ...(isAdmin ? [{ href: '/estadisticas', label: 'Estadísticas', icon: BarChart3 }] : []),
   ];
   const configLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
     ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),

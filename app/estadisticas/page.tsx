@@ -1,0 +1,586 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { BarChart3, TrendingUp, Calendar, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { formatCurrency, formatNumber } from '@/lib/format';
+import { useAuth } from '@/contexts/AuthContext';
+
+type PedidoRow = {
+  id: string;
+  created_at?: string | null;
+  fecha_retiro?: string | null;
+  estado_pedido?: string | null;
+  estado_pago?: string | null;
+  precio_total?: number | null;
+  cliente?: { apellido_nombre?: string | null } | null;
+  sandwiches?: Array<{ cantidad?: number | null; variedad?: string | null }> | null;
+};
+
+type SeriePoint = { label: string; value: number };
+
+const toISODate = (date: Date) => date.toISOString().slice(0, 10);
+const addDays = (date: Date, days: number) => {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+};
+
+const buildDateRange = (start: Date, end: Date) => {
+  const days: string[] = [];
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    days.push(toISODate(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return days;
+};
+
+const safeDate = (value?: string | null) => {
+  if (!value) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const formatDelta = (current: number, previous: number) => {
+  if (previous <= 0) {
+    return { value: '—', trend: 'flat' as const };
+  }
+  const delta = ((current - previous) / previous) * 100;
+  const rounded = Math.round(delta * 10) / 10;
+  return {
+    value: `${rounded > 0 ? '+' : ''}${rounded.toLocaleString('es-AR')}%`,
+    trend: rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat',
+  };
+};
+
+const buildSerie = (labels: string[], source: Map<string, number>): SeriePoint[] =>
+  labels.map((label) => ({ label, value: source.get(label) ?? 0 }));
+
+const getMonthLabel = (value: string) => {
+  const [year, month] = value.split('-');
+  if (!year || !month) return value;
+  return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString('es-AR', {
+    month: 'short',
+    year: '2-digit',
+  });
+};
+
+const formatTooltipDate = (value: string) => {
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
+};
+
+const SerieChart = ({
+  title,
+  series,
+  activeIndex,
+  onHover,
+  formatValue,
+}: {
+  title: string;
+  series: SeriePoint[];
+  activeIndex: number | null;
+  onHover: (index: number | null) => void;
+  formatValue: (value: number) => string;
+}) => {
+  const width = 640;
+  const height = 180;
+  const paddingX = 32;
+  const paddingY = 24;
+  const maxValue = Math.max(...series.map((point) => point.value), 1);
+  const stepX = series.length > 1 ? (width - paddingX * 2) / (series.length - 1) : 0;
+  const points = series.map((point, index) => {
+    const x = paddingX + stepX * index;
+    const y = paddingY + (height - paddingY * 2) * (1 - point.value / maxValue);
+    return { x, y, ...point };
+  });
+  const line = points
+    .map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x},${point.y}`)
+    .join(' ');
+  const activePoint = activeIndex !== null ? points[activeIndex] : null;
+
+  return (
+    <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+      <div className="flex items-center justify-between">
+        <h3 className="text-base font-semibold text-primary-dark dark:text-white">{title}</h3>
+        {activePoint && (
+          <div className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-dark dark:bg-primary/20 dark:text-white">
+            {formatTooltipDate(activePoint.label)} · {formatValue(activePoint.value)}
+          </div>
+        )}
+      </div>
+      <div className="mt-3 overflow-x-auto">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-44 w-full min-w-[560px]"
+          role="img"
+        >
+          <defs>
+            <linearGradient id="serieLine" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={`${line} L ${width - paddingX},${height - paddingY} L ${paddingX},${height - paddingY} Z`} fill="url(#serieLine)" />
+          <path d={line} fill="none" stroke="#F59E0B" strokeWidth="2.5" />
+          {points.map((point, index) => (
+            <circle
+              key={point.label}
+              cx={point.x}
+              cy={point.y}
+              r={index === activeIndex ? 5 : 3}
+              fill={index === activeIndex ? '#B45309' : '#F59E0B'}
+              onMouseEnter={() => onHover(index)}
+              onMouseLeave={() => onHover(null)}
+            />
+          ))}
+        </svg>
+      </div>
+    </div>
+  );
+};
+
+export default function EstadisticasPage() {
+  const { isAdmin } = useAuth();
+  const [rangeDays, setRangeDays] = useState(30);
+  const [loading, setLoading] = useState(true);
+  const [pedidos, setPedidos] = useState<PedidoRow[]>([]);
+  const [pedidosPrevios, setPedidosPrevios] = useState<PedidoRow[]>([]);
+  const [activeSerieIndex, setActiveSerieIndex] = useState<number | null>(null);
+  const [activeRevenueIndex, setActiveRevenueIndex] = useState<number | null>(null);
+
+  const rangeEnd = useMemo(() => new Date(), []);
+  const rangeStart = useMemo(() => addDays(rangeEnd, -(rangeDays - 1)), [rangeDays, rangeEnd]);
+  const prevStart = useMemo(() => addDays(rangeStart, -rangeDays), [rangeStart, rangeDays]);
+
+  const fetchStats = useCallback(async () => {
+    setLoading(true);
+    const rangeStartIso = rangeStart.toISOString();
+    const rangeEndIso = addDays(rangeEnd, 1).toISOString();
+    const prevStartIso = prevStart.toISOString();
+
+    try {
+      const { data, error } = await supabase
+        .from('pedidos')
+        .select(
+          'id, created_at, fecha_retiro, estado_pedido, estado_pago, precio_total, cliente:clientes(apellido_nombre), sandwiches(cantidad, variedad)'
+        )
+        .gte('created_at', prevStartIso)
+        .lt('created_at', rangeEndIso);
+
+      if (error) throw error;
+
+      const all = (data as PedidoRow[]) ?? [];
+      const current = all.filter((row) => {
+        const date = safeDate(row.created_at);
+        return date ? date >= rangeStart && date <= rangeEnd : false;
+      });
+      const prev = all.filter((row) => {
+        const date = safeDate(row.created_at);
+        return date ? date >= prevStart && date < rangeStart : false;
+      });
+      setPedidos(current);
+      setPedidosPrevios(prev);
+    } catch (err) {
+      console.error('Error cargando estadísticas:', err);
+      setPedidos([]);
+      setPedidosPrevios([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [prevStart, rangeEnd, rangeStart]);
+
+  useEffect(() => {
+    if (isAdmin) {
+      void fetchStats();
+    }
+  }, [fetchStats, isAdmin]);
+
+  const dayLabels = useMemo(() => buildDateRange(rangeStart, rangeEnd), [rangeStart, rangeEnd]);
+
+  const {
+    totalPedidos,
+    totalIngresos,
+    totalSandwiches,
+    pedidosPagados,
+    ticketPromedio,
+    promedioProductos,
+    pedidosSerie,
+    ingresosSerie,
+    topProductos,
+    topClientes,
+    estacionalidad,
+    estados,
+    deltaPedidos,
+    deltaIngresos,
+  } = useMemo(() => {
+    const totalPedidos = pedidos.length;
+    const totalIngresos = pedidos.reduce(
+      (sum, pedido) => sum + Number(pedido.precio_total ?? 0),
+      0
+    );
+    const totalSandwiches = pedidos.reduce((sum, pedido) => {
+      const items = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
+      return sum + items.reduce((acc, item) => acc + Number(item.cantidad ?? 0), 0);
+    }, 0);
+    const pedidosPagados = pedidos.filter(
+      (pedido) => (pedido.estado_pago ?? '').toLowerCase() === 'pagado totalmente'
+    ).length;
+    const ticketPromedio = totalPedidos > 0 ? totalIngresos / totalPedidos : 0;
+    const promedioProductos = totalPedidos > 0 ? totalSandwiches / totalPedidos : 0;
+
+    const pedidosPorDia = new Map<string, number>();
+    const ingresosPorDia = new Map<string, number>();
+    pedidos.forEach((pedido) => {
+      const date = safeDate(pedido.created_at);
+      if (!date) return;
+      const key = toISODate(date);
+      pedidosPorDia.set(key, (pedidosPorDia.get(key) ?? 0) + 1);
+      ingresosPorDia.set(key, (ingresosPorDia.get(key) ?? 0) + Number(pedido.precio_total ?? 0));
+    });
+
+    const pedidosSerie = buildSerie(dayLabels, pedidosPorDia);
+    const ingresosSerie = buildSerie(dayLabels, ingresosPorDia);
+
+    const productosMap = new Map<string, number>();
+    pedidos.forEach((pedido) => {
+      (pedido.sandwiches ?? []).forEach((item) => {
+        const key = item.variedad ?? 'Sin variedad';
+        productosMap.set(key, (productosMap.get(key) ?? 0) + Number(item.cantidad ?? 0));
+      });
+    });
+
+    const topProductos = Array.from(productosMap.entries())
+      .map(([nombre, cantidad]) => ({ nombre, cantidad }))
+      .sort((a, b) => b.cantidad - a.cantidad)
+      .slice(0, 6);
+
+    const clientesMap = new Map<string, number>();
+    pedidos.forEach((pedido) => {
+      const cliente = pedido.cliente?.apellido_nombre || 'Sin cliente';
+      clientesMap.set(cliente, (clientesMap.get(cliente) ?? 0) + 1);
+    });
+    const topClientes = Array.from(clientesMap.entries())
+      .map(([nombre, cantidad]) => ({ nombre, cantidad }))
+      .sort((a, b) => b.cantidad - a.cantidad)
+      .slice(0, 6);
+
+    const mesesMap = new Map<string, number>();
+    pedidos.forEach((pedido) => {
+      const base = pedido.fecha_retiro ? `${pedido.fecha_retiro}T00:00:00` : pedido.created_at;
+      const date = safeDate(base ?? undefined);
+      if (!date) return;
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      mesesMap.set(key, (mesesMap.get(key) ?? 0) + 1);
+    });
+    const estacionalidad = Array.from(mesesMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-6)
+      .map(([mes, cantidad]) => ({ mes, cantidad }));
+
+    const estadosMap = new Map<string, number>();
+    pedidos.forEach((pedido) => {
+      const estado = pedido.estado_pedido || 'Sin estado';
+      estadosMap.set(estado, (estadosMap.get(estado) ?? 0) + 1);
+    });
+    const estados = Array.from(estadosMap.entries())
+      .map(([estado, cantidad]) => ({ estado, cantidad }))
+      .sort((a, b) => b.cantidad - a.cantidad);
+
+    const totalIngresosPrev = pedidosPrevios.reduce(
+      (sum, pedido) => sum + Number(pedido.precio_total ?? 0),
+      0
+    );
+    const deltaPedidos = formatDelta(totalPedidos, pedidosPrevios.length);
+    const deltaIngresos = formatDelta(totalIngresos, totalIngresosPrev);
+
+    return {
+      totalPedidos,
+      totalIngresos,
+      totalSandwiches,
+      pedidosPagados,
+      ticketPromedio,
+      promedioProductos,
+      pedidosSerie,
+      ingresosSerie,
+      topProductos,
+      topClientes,
+      estacionalidad,
+      estados,
+      deltaPedidos,
+      deltaIngresos,
+    };
+  }, [dayLabels, pedidos, pedidosPrevios]);
+
+  if (!isAdmin) {
+    return (
+      <div className="card max-w-3xl mx-auto text-center space-y-4">
+        <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Acceso restringido</h1>
+        <p className="text-primary-dark/70 dark:text-dark-text-secondary">
+          Solo administradores pueden ver las estadísticas.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-screen-2xl space-y-6">
+      <header className="card flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+            Estadísticas
+          </p>
+          <h1 className="text-3xl font-bold text-primary-dark dark:text-white">
+            Dashboard operativo
+          </h1>
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            Seguimiento de pedidos, productos y comportamiento de clientes.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {[7, 30, 90].map((days) => (
+            <button
+              key={days}
+              type="button"
+              onClick={() => setRangeDays(days)}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                rangeDays === days
+                  ? 'bg-primary text-white shadow-md'
+                  : 'border border-primary/20 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover'
+              }`}
+            >
+              Últimos {days} días
+            </button>
+          ))}
+          <div className="flex items-center gap-2 rounded-full border border-primary/20 px-4 py-2 text-sm font-semibold text-primary-dark dark:text-white">
+            <Calendar className="h-4 w-4" />
+            {toISODate(rangeStart)} · {toISODate(rangeEnd)}
+          </div>
+        </div>
+      </header>
+
+      {loading ? (
+        <div className="card text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+          Cargando estadísticas...
+        </div>
+      ) : (
+        <>
+          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <div className="flex items-center justify-between">
+                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Pedidos
+                </p>
+                <BarChart3 className="h-5 w-5 text-primary" />
+              </div>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatNumber(totalPedidos)}
+              </p>
+              <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+                {deltaPedidos.trend === 'up' ? (
+                  <ArrowUpRight className="h-4 w-4 text-emerald-600" />
+                ) : deltaPedidos.trend === 'down' ? (
+                  <ArrowDownRight className="h-4 w-4 text-red-600" />
+                ) : (
+                  <span className="h-4 w-4" />
+                )}
+                <span className="text-primary-dark/70 dark:text-dark-text-secondary">
+                  {deltaPedidos.value} vs periodo anterior
+                </span>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <div className="flex items-center justify-between">
+                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Ingresos
+                </p>
+                <TrendingUp className="h-5 w-5 text-primary" />
+              </div>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatCurrency(totalIngresos)}
+              </p>
+              <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+                {deltaIngresos.trend === 'up' ? (
+                  <ArrowUpRight className="h-4 w-4 text-emerald-600" />
+                ) : deltaIngresos.trend === 'down' ? (
+                  <ArrowDownRight className="h-4 w-4 text-red-600" />
+                ) : (
+                  <span className="h-4 w-4" />
+                )}
+                <span className="text-primary-dark/70 dark:text-dark-text-secondary">
+                  {deltaIngresos.value} vs periodo anterior
+                </span>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Productos
+              </p>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatNumber(totalSandwiches)}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                Promedio: {formatNumber(Math.round(promedioProductos))} por pedido
+              </p>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Ticket promedio
+              </p>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatCurrency(ticketPromedio)}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                Pagados: {formatNumber(pedidosPagados)} pedidos
+              </p>
+            </div>
+          </section>
+
+          <section className="grid gap-4 lg:grid-cols-2">
+            <SerieChart
+              title="Tendencia de pedidos"
+              series={pedidosSerie}
+              activeIndex={activeSerieIndex}
+              onHover={setActiveSerieIndex}
+              formatValue={(value) => `${formatNumber(value)} pedidos`}
+            />
+            <SerieChart
+              title="Ingresos por día"
+              series={ingresosSerie}
+              activeIndex={activeRevenueIndex}
+              onHover={setActiveRevenueIndex}
+              formatValue={(value) => formatCurrency(value)}
+            />
+          </section>
+
+          <section className="grid gap-4 lg:grid-cols-3">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">Top productos</h3>
+              <div className="mt-3 space-y-2">
+                {topProductos.map((item) => (
+                  <div key={item.nombre} className="flex items-center justify-between text-sm">
+                    <span className="text-primary-dark/80 dark:text-dark-text-secondary">{item.nombre}</span>
+                    <span className="font-semibold text-primary-dark dark:text-white">
+                      {formatNumber(item.cantidad)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">Pedidos por cliente</h3>
+              <div className="mt-3 space-y-2">
+                {topClientes.map((item) => (
+                  <div key={item.nombre} className="flex items-center justify-between text-sm">
+                    <span className="text-primary-dark/80 dark:text-dark-text-secondary">{item.nombre}</span>
+                    <span className="font-semibold text-primary-dark dark:text-white">
+                      {formatNumber(item.cantidad)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estacionalidad</h3>
+              {(() => {
+                const maxValue = Math.max(...estacionalidad.map((item) => item.cantidad), 1);
+                return (
+              <div className="mt-3 space-y-3">
+                {estacionalidad.map((item) => (
+                  <div key={item.mes} className="space-y-1">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-primary-dark/70 dark:text-dark-text-secondary">
+                        {getMonthLabel(item.mes)}
+                      </span>
+                      <span className="font-semibold text-primary-dark dark:text-white">
+                        {formatNumber(item.cantidad)}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-primary/10">
+                      <div
+                        className="h-2 rounded-full bg-primary"
+                        style={{
+                          width: `${Math.min(100, (item.cantidad / maxValue) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+                );
+              })()}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estado de pedidos</h3>
+            <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              {estados.map((estado) => (
+                <div key={estado.estado} className="rounded-xl border border-primary/10 bg-primary/5 p-3">
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    {estado.estado}
+                  </p>
+                  <p className="text-2xl font-bold text-primary-dark dark:text-white">
+                    {formatNumber(estado.cantidad)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Reportes
+                </p>
+                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                  Reportes operativos
+                </h3>
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                  Descarga reportes y exporta datos para auditoría o planificación.
+                </p>
+              </div>
+              <Link
+                href="/reportes"
+                className="btn-primary flex items-center gap-2"
+              >
+                Ver reportes
+              </Link>
+            </div>
+            <div className="mt-4 grid gap-3 md:grid-cols-3">
+              {[
+                {
+                  title: 'Reporte de pedidos',
+                  description: 'Resumen por estado, montos y responsables.',
+                },
+                {
+                  title: 'Reporte de entregas',
+                  description: 'Historial de entregas y cumplimiento.',
+                },
+                {
+                  title: 'Reporte de caja',
+                  description: 'Ingresos, egresos y arqueos del período.',
+                },
+              ].map((card) => (
+                <div
+                  key={card.title}
+                  className="rounded-xl border border-primary/10 bg-primary/5 p-4 text-sm text-primary-dark dark:text-dark-text-secondary"
+                >
+                  <p className="text-base font-semibold text-primary-dark dark:text-white">
+                    {card.title}
+                  </p>
+                  <p className="mt-1">{card.description}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
