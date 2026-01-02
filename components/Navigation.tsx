@@ -4,7 +4,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
-  Home,
   Package,
   Users,
   Sun,
@@ -19,8 +18,10 @@ import {
   Repeat,
   BadgeDollarSign,
   Settings,
+  Search,
   Download,
   BookOpen,
+  ChevronDown,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
@@ -56,12 +57,14 @@ export default function Navigation() {
           : 'Manual General';
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
+  const [isSessionOpen, setIsSessionOpen] = useState(false);
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   const hideChrome = vistaActual ? VISTAS_SIN_CHROME.has(vistaActual) : false;
   const isActive = (path: string) => pathname === path;
   const closeMenu = () => {
     setIsMenuOpen(false);
     setIsConfigOpen(false);
+    setIsSessionOpen(false);
   };
 
   const renderLabel = (label: string, variant: 'desktop' | 'mobile') => (
@@ -72,7 +75,6 @@ export default function Navigation() {
 
   const navLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
     { href: '/pedidos', label: 'Pedidos', icon: Package },
-    { href: '/nuevos-pedidos', label: 'Nuevo pedido', icon: PlusCircle },
     ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
     { href: '/pedidos-en-espera', label: 'Pedidos en espera', icon: Clock8 },
     { href: '/cocina', label: 'Cocina', icon: ChefHat },
@@ -115,14 +117,22 @@ export default function Navigation() {
 
             <div className="hidden flex-1 items-center gap-4 lg:flex">
               <div className="flex flex-1 flex-wrap items-center gap-1 rounded-xl border border-primary-darker/70 bg-white px-2 py-2 text-base font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-white/90">
+                <div className="flex items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-sm text-primary-dark/70 dark:border-dark-border dark:bg-dark-hover dark:text-white/70">
+                  <Search className="h-4 w-4" />
+                  <input
+                    type="text"
+                    placeholder="Buscar..."
+                    className="w-40 bg-transparent text-sm text-primary-dark placeholder-primary-dark/50 outline-none dark:text-white dark:placeholder-white/50"
+                  />
+                </div>
                 {navLinks.map(({ href, label, icon: Icon }) => (
                   <Link
                     key={href}
                     href={href}
                     className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap ${
                       isActive(href)
-                        ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
-                        : 'text-primary-dark/70 hover:bg-primary/5 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
+                        ? 'border-b-2 border-primary text-primary-dark dark:text-white'
+                        : 'border-b-2 border-transparent text-primary-dark/70 hover:border-primary/30 hover:text-primary-dark dark:text-white/70 dark:hover:border-primary/40 dark:hover:text-white'
                     }`}
                   >
                     <Icon className="h-4 w-4 flex-shrink-0" />
@@ -141,7 +151,7 @@ export default function Navigation() {
                       }`}
                     >
                       <Settings className="h-4 w-4 flex-shrink-0" />
-                      {renderLabel('Configuracion', 'desktop')}
+                      {renderLabel('Configuración', 'desktop')}
                     </button>
                     {isConfigOpen && (
                       <div className="absolute left-0 top-full z-50 mt-2 w-48 rounded-xl border border-primary-darker/70 bg-white p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
@@ -166,43 +176,68 @@ export default function Navigation() {
                 )}
               </div>
 
-              <div className="flex items-center gap-3 rounded-xl border border-primary-darker/70 bg-white px-4 py-2 text-primary-dark shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white">
-                {sessionLabel && (
-                  <div className="leading-tight">
-                    <p className="text-[10px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/50">Sesion</p>
-                    <p className="text-sm font-semibold">{displayName || roleLabel}</p>
-                  </div>
-                )}
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/nuevos-pedidos"
+                  className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  Nuevo pedido
+                </Link>
+                <div className="relative rounded-xl border border-primary-darker/70 bg-white px-4 py-2 text-primary-dark shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white">
                 {sessionLabel && (
                   <button
-                    onClick={logout}
-                    className="flex items-center gap-2 rounded-full bg-red-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
+                    type="button"
+                    onClick={() => setIsSessionOpen((prev) => !prev)}
+                    className="flex items-center gap-3 rounded-lg px-2 py-1 transition hover:bg-primary/5 dark:hover:bg-dark-hover"
                   >
-                    <LogOut className="h-4 w-4" />
-                    Salir
+                    <div className="leading-tight text-left">
+                      <p className="text-[10px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/50">Sesion</p>
+                      <p className="text-sm font-semibold">{displayName || roleLabel}</p>
+                    </div>
+                    <ChevronDown className="h-4 w-4 text-primary-dark/60 dark:text-white/60" />
                   </button>
                 )}
-                <a
-                  href={manualPath}
-                  className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
-                  title={manualLabel}
-                  aria-label={manualLabel}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <BookOpen className="h-4 w-4" />
-                </a>
-                <button
-                  onClick={toggleTheme}
-                  className="rounded-full border border-primary/30 p-2 text-primary-dark transition hover:bg-primary/10 dark:border-white/30 dark:text-white"
-                  title={isDark ? 'Modo claro' : 'Modo oscuro'}
-                >
-                  {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                </button>
+                {isSessionOpen && (
+                  <div className="absolute right-2 top-full z-50 mt-2 w-48 rounded-xl border border-primary-darker/70 bg-white p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
+                    <a
+                      href={manualPath}
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/5 dark:text-white dark:hover:bg-dark-hover"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <BookOpen className="h-4 w-4" />
+                      {manualLabel}
+                    </a>
+                    <button
+                      onClick={toggleTheme}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/5 dark:text-white dark:hover:bg-dark-hover"
+                    >
+                      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                      {isDark ? 'Modo claro' : 'Modo oscuro'}
+                    </button>
+                    {sessionLabel && (
+                      <button
+                        onClick={logout}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Salir
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
               </div>
             </div>
 
             <div className="flex flex-1 items-center justify-end gap-2 lg:hidden">
+              <Link
+                href="/nuevos-pedidos"
+                className="rounded-full border border-primary/30 bg-white px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white"
+              >
+                Nuevo
+              </Link>
               {sessionLabel && (
                 <span className="rounded-full border border-primary-darker/70 bg-white px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white">
                   {displayName || roleLabel}
@@ -235,6 +270,14 @@ export default function Navigation() {
                     {renderLabel(label, 'mobile')}
                   </Link>
                 ))}
+                <Link
+                  href="/nuevos-pedidos"
+                  onClick={closeMenu}
+                  className="flex items-center gap-3 rounded-2xl bg-primary px-4 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+                >
+                  <PlusCircle className="h-5 w-5" />
+                  Nuevo pedido
+                </Link>
                 {isAdmin && (
                   <div className="rounded-2xl border border-primary-darker/70 bg-white px-3 py-3 dark:border-dark-border dark:bg-dark-card">
                     <button
@@ -244,7 +287,7 @@ export default function Navigation() {
                     >
                       <span className="flex items-center gap-3">
                         <Settings className="h-5 w-5" />
-                        Configuracion
+                        Configuración
                       </span>
                       <span className="text-xs text-primary-dark/50 dark:text-white/60">
                         {isConfigOpen ? 'Cerrar' : 'Abrir'}
