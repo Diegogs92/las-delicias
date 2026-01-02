@@ -117,7 +117,7 @@ export default function Navigation() {
             </Link>
 
             <div className="hidden flex-1 items-center gap-4 lg:flex">
-              <div className="flex flex-1 flex-wrap items-center gap-1 rounded-xl border border-primary-darker/70 bg-white px-2 py-2 text-base font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-white/90">
+              <div className="flex flex-1 flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-primary-darker/70 bg-white px-2 py-2 text-base font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-white/90">
                 {navLinks.map(({ href, label, icon: Icon }) => (
                   <Link
                     key={href}
