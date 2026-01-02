@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
+import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatDateDisplay } from '../../lib/dates';
 import { formatCurrency } from '@/lib/format';
@@ -9,7 +10,21 @@ interface ArqueosTabProps {
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
-const DENOMINACIONES = [100, 200, 500, 1000, 2000, 5000, 10000, 20000] as const;
+const DENOMINACIONES = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000] as const;
+const BILLETE_IMAGENES: Record<number, string> = {
+  2: '/2 pesos.jpg',
+  5: '/5 pesos.jpg',
+  10: '/10 pesos.jpg',
+  20: '/20 pesos.jpg',
+  50: '/50 pesos.jpg',
+  100: '/100 pesos.jpg',
+  200: '/200 pesos.jpg',
+  500: '/500 pesos.jpg',
+  1000: '/1000 pesos.jpg',
+  2000: '/2000 pesos.jpg',
+  10000: '/10000 pesos.jpg',
+  20000: '/20000 pesos.jpg',
+};
 
 type ArqueoCounts = Record<number, number>;
 
@@ -25,6 +40,11 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
   const [counts, setCounts] = useState<ArqueoCounts>({
+    2: 0,
+    5: 0,
+    10: 0,
+    20: 0,
+    50: 0,
     100: 0,
     200: 0,
     500: 0,
@@ -44,6 +64,11 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
     if (!isValidDateString(fecha)) {
       setArqueoGuardado(null);
       setCounts({
+        2: 0,
+        5: 0,
+        10: 0,
+        20: 0,
+        50: 0,
         100: 0,
         200: 0,
         500: 0,
@@ -86,6 +111,11 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       } else {
         setArqueoGuardado(null);
         setCounts({
+          2: 0,
+          5: 0,
+          10: 0,
+          20: 0,
+          50: 0,
           100: 0,
           200: 0,
           500: 0,
@@ -203,12 +233,26 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                 {DENOMINACIONES.map((denom) => {
                   const cantidad = counts[denom] ?? 0;
                   const subtotal = denom * cantidad;
+                  const imageSrc = BILLETE_IMAGENES[denom];
 
                   return (
                     <div
                       key={denom}
-                      className="grid grid-cols-[120px_100px_1fr] items-center gap-3"
+                      className="grid grid-cols-[84px_120px_100px_1fr] items-center gap-3"
                     >
+                      <div className="flex items-center justify-center">
+                        {imageSrc ? (
+                          <Image
+                            src={imageSrc}
+                            alt={`Billete ${formatCurrency(denom)}`}
+                            width={80}
+                            height={40}
+                            className="h-10 w-20 rounded-md object-cover shadow-sm"
+                          />
+                        ) : (
+                          <div className="h-10 w-20 rounded-md border border-primary/20 bg-primary/5" />
+                        )}
+                      </div>
                       <div className="font-semibold text-primary-dark dark:text-white">
                         {formatCurrency(denom)}
                       </div>

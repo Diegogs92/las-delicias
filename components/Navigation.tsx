@@ -21,6 +21,7 @@ import {
   Download,
   BookOpen,
   ChevronDown,
+  Mail,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
@@ -81,8 +82,9 @@ export default function Navigation() {
     ...(isAdmin ? [{ href: '/reportes', label: 'Reportes', icon: Download }] : []),
   ];
   const configLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
-    { href: '/precios', label: 'Precios', icon: BadgeDollarSign },
-    { href: '/empleados', label: 'Usuarios', icon: UserCheck },
+    ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),
+    ...(isAdmin ? [{ href: '/empleados', label: 'Usuarios', icon: UserCheck }] : []),
+    ...((isAdmin || isDeveloper) ? [{ href: '/reventa?tab=cadetes', label: 'Cadetes', icon: Mail }] : []),
   ];
 
   const sessionLabel = displayName || roleLabel;
@@ -120,7 +122,7 @@ export default function Navigation() {
                   <Link
                     key={href}
                     href={href}
-                    className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap ${
+                    className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm ${
                       isActive(href)
                         ? 'border-b-2 border-primary text-primary-dark dark:text-white'
                         : 'border-b-2 border-transparent text-primary-dark/70 hover:border-primary/30 hover:text-primary-dark dark:text-white/70 dark:hover:border-primary/40 dark:hover:text-white'
@@ -130,15 +132,15 @@ export default function Navigation() {
                     {renderLabel(label, 'desktop')}
                   </Link>
                 ))}
-                {isAdmin && (
+                {(isAdmin || isDeveloper) && (
                   <div className="relative">
                     <button
                       type="button"
                       onClick={() => setIsConfigOpen((prev) => !prev)}
-                      className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap ${
+                      className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm ${
                         isConfigOpen
                           ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
-                          : 'text-primary-dark/70 hover:bg-primary/5 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
+                          : 'text-primary-dark/70 dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
                       }`}
                     >
                       <Settings className="h-4 w-4 flex-shrink-0" />
@@ -154,7 +156,7 @@ export default function Navigation() {
                             className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
                               isActive(href)
                                 ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
-                                : 'text-primary-dark/70 hover:bg-primary/5 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
+                                : 'text-primary-dark/70 hover:bg-primary/10 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
                             }`}
                           >
                             <Icon className="h-4 w-4" />
@@ -170,7 +172,7 @@ export default function Navigation() {
               <div className="flex items-center gap-3">
                 <Link
                   href="/nuevos-pedidos"
-                  className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+                  className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark hover:shadow-md"
                 >
                   <PlusCircle className="h-4 w-4" />
                   Nuevo pedido
@@ -180,7 +182,7 @@ export default function Navigation() {
                   <button
                     type="button"
                     onClick={() => setIsSessionOpen((prev) => !prev)}
-                    className="flex items-center gap-3 rounded-lg px-2 py-1 transition hover:bg-primary/5 dark:hover:bg-dark-hover"
+                    className="flex items-center gap-3 rounded-lg px-2 py-1 transition hover:bg-primary/10 dark:hover:bg-dark-hover"
                   >
                     <div className="leading-tight text-left">
                       <p className="text-[10px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/50">Sesion</p>
@@ -193,7 +195,7 @@ export default function Navigation() {
                   <div className="absolute right-2 top-full z-50 mt-2 w-48 rounded-xl border border-primary-darker/70 bg-white p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
                     <a
                       href={manualPath}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/5 dark:text-white dark:hover:bg-dark-hover"
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
                       target="_blank"
                       rel="noreferrer"
                     >
@@ -202,7 +204,7 @@ export default function Navigation() {
                     </a>
                     <button
                       onClick={toggleTheme}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/5 dark:text-white dark:hover:bg-dark-hover"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
                     >
                       {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                       {isDark ? 'Modo claro' : 'Modo oscuro'}
@@ -225,7 +227,7 @@ export default function Navigation() {
             <div className="flex flex-1 items-center justify-end gap-2 lg:hidden">
               <Link
                 href="/nuevos-pedidos"
-                className="rounded-full border border-primary/30 bg-white px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white"
+                className="rounded-full border border-primary/30 bg-white px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm transition hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-white"
               >
                 Nuevo
               </Link>
@@ -251,10 +253,10 @@ export default function Navigation() {
                     key={href}
                     href={href}
                     onClick={closeMenu}
-                    className={`flex items-center gap-3 rounded-2xl px-4 py-3 transition ${
+                    className={`flex items-center gap-3 rounded-2xl px-4 py-3 transition hover:bg-primary/10 ${
                       isActive(href)
                         ? 'bg-primary/10 text-primary-dark shadow-sm dark:bg-primary/20 dark:text-white'
-                        : 'text-primary-dark/70 hover:bg-primary/5 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
+                        : 'text-primary-dark/70 dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
                     }`}
                   >
                     <Icon className="h-5 w-5" />
@@ -264,17 +266,17 @@ export default function Navigation() {
                 <Link
                   href="/nuevos-pedidos"
                   onClick={closeMenu}
-                  className="flex items-center gap-3 rounded-2xl bg-primary px-4 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+                  className="flex items-center gap-3 rounded-2xl bg-primary px-4 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-primary-dark hover:shadow-md"
                 >
                   <PlusCircle className="h-5 w-5" />
                   Nuevo pedido
                 </Link>
-                {isAdmin && (
+                {(isAdmin || isDeveloper) && (
                   <div className="rounded-2xl border border-primary-darker/70 bg-white px-3 py-3 dark:border-dark-border dark:bg-dark-card">
                     <button
                       type="button"
                       onClick={() => setIsConfigOpen((prev) => !prev)}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-base font-semibold text-primary-dark transition hover:bg-primary/5 dark:text-white dark:hover:bg-dark-hover"
+                      className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-base font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
                     >
                       <span className="flex items-center gap-3">
                         <Settings className="h-5 w-5" />
@@ -294,7 +296,7 @@ export default function Navigation() {
                             className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${
                               isActive(href)
                                 ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
-                                : 'text-primary-dark/70 hover:bg-primary/5 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
+                                : 'text-primary-dark/70 hover:bg-primary/10 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
                             }`}
                           >
                             <Icon className="h-4 w-4" />

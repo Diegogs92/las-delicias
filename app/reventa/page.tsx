@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
 import { X } from 'lucide-react';
@@ -24,6 +25,7 @@ type ActiveTab = 'clientes' | 'pedidos' | 'cadetes' | 'egresos' | 'rendiciones' 
 export default function ReventaPage() {
   const { isDeveloper, isAdmin } = useAuth();
   const { showToast, ToastContainer } = useToast();
+  const searchParams = useSearchParams();
 
   // State
   const [activeTab, setActiveTab] = useState<ActiveTab>('clientes');
@@ -33,6 +35,15 @@ export default function ReventaPage() {
   const productosHook = useProductos();
   const cadetesHook = useCadetes();
   const saldosHook = useSaldos();
+
+  useEffect(() => {
+    const tab = searchParams.get('tab')?.toLowerCase();
+    if (!tab) return;
+    const allowedTabs: ActiveTab[] = ['clientes', 'pedidos', 'cadetes', 'egresos', 'rendiciones', 'arqueos'];
+    if (allowedTabs.includes(tab as ActiveTab)) {
+      setActiveTab(tab as ActiveTab);
+    }
+  }, [searchParams]);
 
   // Solo desarrolladores y admins pueden acceder
   if (!isDeveloper && !isAdmin) {
@@ -68,7 +79,6 @@ export default function ReventaPage() {
           {[
             { key: 'clientes', label: 'Clientes' },
             { key: 'pedidos', label: 'Pedidos entregados' },
-            { key: 'cadetes', label: 'Cadetes' },
             { key: 'egresos', label: 'Egresos' },
             { key: 'rendiciones', label: 'Rendiciones' },
             { key: 'arqueos', label: 'Arqueo de caja' },
