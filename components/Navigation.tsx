@@ -68,7 +68,7 @@ export default function Navigation() {
   };
 
   const renderLabel = (label: string, variant: 'desktop' | 'mobile') => (
-    <span className={`flex items-center gap-1 ${variant === 'mobile' ? 'text-base' : 'text-base'}`}>
+    <span className={`flex items-center gap-1 ${variant === 'mobile' ? 'text-base' : 'text-sm'}`}>
       <span>{label}</span>
     </span>
   );
@@ -117,56 +117,21 @@ export default function Navigation() {
             </Link>
 
             <div className="hidden flex-1 items-center gap-4 lg:flex">
-              <div className="flex flex-1 flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-primary-darker/70 bg-white px-2 py-2 text-base font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-white/90">
+              <div className="flex flex-1 flex-nowrap items-center gap-1 rounded-xl border border-primary-darker/70 bg-white px-2 py-1.5 text-sm font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-white/90">
                 {navLinks.map(({ href, label, icon: Icon }) => (
                   <Link
                     key={href}
                     href={href}
-                    className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm ${
+                    className={`flex items-center gap-1.5 rounded-xl px-2 py-1 transition-all whitespace-nowrap hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm ${
                       isActive(href)
                         ? 'border-b-2 border-primary bg-primary/10 text-primary-dark shadow-sm ring-1 ring-primary/15 dark:bg-primary/20 dark:text-white dark:ring-primary/30'
                         : 'border-b-2 border-transparent text-primary-dark/70 hover:border-primary/30 hover:text-primary-dark dark:text-white/70 dark:hover:border-primary/40 dark:hover:text-white'
                     }`}
                   >
-                    <Icon className="h-4 w-4 flex-shrink-0" />
+                    <Icon className="h-3.5 w-3.5 flex-shrink-0" />
                     {renderLabel(label, 'desktop')}
                   </Link>
                 ))}
-                {(isAdmin || isDeveloper) && (
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setIsConfigOpen((prev) => !prev)}
-                      className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm ${
-                        isConfigOpen
-                          ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
-                          : 'text-primary-dark/70 dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
-                      }`}
-                    >
-                      <Settings className="h-4 w-4 flex-shrink-0" />
-                      {renderLabel('Configuración', 'desktop')}
-                    </button>
-                    {isConfigOpen && (
-                      <div className="absolute left-0 top-full z-50 mt-2 w-48 rounded-xl border border-primary-darker/70 bg-white p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
-                        {configLinks.map(({ href, label, icon: Icon }) => (
-                          <Link
-                            key={href}
-                            href={href}
-                            onClick={() => setIsConfigOpen(false)}
-                            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                              isActive(href)
-                                ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
-                                : 'text-primary-dark/70 hover:bg-primary/10 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
-                            }`}
-                          >
-                            <Icon className="h-4 w-4" />
-                            {label}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
 
               <div className="flex items-center gap-3">
@@ -202,6 +167,28 @@ export default function Navigation() {
                       <BookOpen className="h-4 w-4" />
                       {manualLabel}
                     </a>
+                    {(isAdmin || isDeveloper) && (
+                      <div className="mt-2 border-t border-primary/10 pt-2 dark:border-dark-border">
+                        <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-white/50">
+                          Configuración
+                        </p>
+                        {configLinks.map(({ href, label, icon: Icon }) => (
+                          <Link
+                            key={href}
+                            href={href}
+                            onClick={() => setIsSessionOpen(false)}
+                            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                              isActive(href)
+                                ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
+                                : 'text-primary-dark/70 hover:bg-primary/10 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
+                            }`}
+                          >
+                            <Icon className="h-4 w-4" />
+                            {label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                     <button
                       onClick={toggleTheme}
                       className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
