@@ -56,6 +56,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
   const [pedidosEntregados, setPedidosEntregados] = useState<PedidoEntregado[]>([]);
   const [egresosDia, setEgresosDia] = useState<EgresoDia[]>([]);
   const [montoRendirPorCadete, setMontoRendirPorCadete] = useState<Record<string, number>>({});
+  const [arqueoRegistrado, setArqueoRegistrado] = useState<boolean | null>(null);
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
@@ -84,6 +85,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       setPedidosEntregados([]);
       setEgresosDia([]);
       setMontoRendirPorCadete({});
+      setArqueoRegistrado(null);
       return;
     }
 
@@ -182,6 +184,19 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       }
 
       if (egresosError) throw egresosError;
+
+      const { data: arqueoData, error: arqueoError } = await (supabase as any)
+        .from('reventa_arqueos')
+        .select('id')
+        .eq('fecha', fecha)
+        .maybeSingle();
+
+      if (arqueoError && arqueoError.code !== 'PGRST116') {
+        console.error('Error cargando arqueo de caja:', arqueoError);
+        setArqueoRegistrado(null);
+      } else {
+        setArqueoRegistrado(Boolean(arqueoData?.id));
+      }
 
       const totalEgresosDia = (egresosData ?? []).reduce(
         (acc: number, row: any) => acc + Number(row.monto ?? 0),
@@ -301,7 +316,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             </div>
           )}
           <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
-            <span className="font-semibold">Total considerado</span>
+            <span className="font-semibold">Total a rendir</span>
             <span className="font-semibold">
               {formatCurrency(totalCobrado + totalDiferenciaAdelantos)}
             </span>
@@ -462,7 +477,10 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           </p>
         ) : rendicionesVisibles.length === 0 ? (
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            No hay rendiciones para {formatDateDisplay(fecha)}.
+            No hay rendiciones para {formatDateDisplay(fecha)}.{' '}
+            {arqueoRegistrado
+              ? 'Arqueo de caja realizado.'
+              : 'Arqueo de caja pendiente.'}
           </p>
         ) : (
           <div className="space-y-3">
