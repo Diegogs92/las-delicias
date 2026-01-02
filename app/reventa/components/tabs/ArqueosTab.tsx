@@ -61,8 +61,9 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const [totalRendiciones, setTotalRendiciones] = useState(0);
 
   // Cargar arqueo del día
-  const cargarArqueo = useCallback(async () => {
-    if (!isValidDateString(fecha)) {
+  const cargarArqueo = useCallback(async (fechaTarget?: string) => {
+    const fechaSeleccionada = fechaTarget ?? fecha;
+    if (!isValidDateString(fechaSeleccionada)) {
       setArqueoGuardado(null);
       setCounts({
         2: 0,
@@ -87,7 +88,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       const { data: pedidosData, error: pedidosError } = await (supabase as any)
         .from('reventa_pedidos_dia')
         .select('monto_pagado')
-        .eq('fecha_entrega', fecha);
+        .eq('fecha_entrega', fechaSeleccionada);
 
       if (pedidosError) throw pedidosError;
 
@@ -99,7 +100,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       let { data: egresosData, error: egresosError } = await (supabase as any)
         .from('reventa_egresos')
         .select('monto, monto_entregado')
-        .eq('fecha', fecha);
+        .eq('fecha', fechaSeleccionada);
 
       if (egresosError) {
         const message = (egresosError as any)?.message ?? '';
@@ -107,7 +108,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
           const retry = await (supabase as any)
             .from('reventa_egresos')
             .select('monto')
-            .eq('fecha', fecha);
+            .eq('fecha', fechaSeleccionada);
           egresosError = retry.error;
           egresosData = retry.data;
         }
@@ -126,7 +127,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       const { data, error } = await (supabase as any)
         .from('reventa_arqueos')
         .select('*')
-        .eq('fecha', fecha)
+        .eq('fecha', fechaSeleccionada)
         .maybeSingle();
 
       if (error && error.code !== 'PGRST116') throw error;
@@ -161,10 +162,13 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
   useEffect(() => {
     const fechaParam = searchParams.get('fecha');
-    if (fechaParam && isValidDateString(fechaParam) && fechaParam !== fecha) {
-      setFecha(fechaParam);
+    if (fechaParam && isValidDateString(fechaParam)) {
+      if (fechaParam !== fecha) {
+        setFecha(fechaParam);
+      }
+      void cargarArqueo(fechaParam);
     }
-  }, [searchParams, isValidDateString, fecha]);
+  }, [searchParams, isValidDateString, fecha, cargarArqueo]);
 
   useEffect(() => {
     void cargarArqueo();
@@ -215,7 +219,20 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
           total,
         });
 
-        if (error) throw error;
+        if (error) {
+          const errorCode = (error as any)?.code;
+          const errorMessage = (error as any)?.message ?? '';
+          const isDuplicate = errorCode === '23505' || errorMessage.toLowerCase().includes('duplicate');
+          if (isDuplicate) {
+            const { error: updateError } = await (supabase as any)
+              .from('reventa_arqueos')
+              .update({ counts, total })
+              .eq('fecha', fecha);
+            if (updateError) throw updateError;
+          } else {
+            throw error;
+          }
+        }
       }
 
       showToast('Arqueo guardado exitosamente', 'success');
@@ -230,7 +247,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
   return (
     <div className="space-y-6">
-      <div className="card space-y-4">
+      <div className="card space-y-4 pb-16">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
