@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { Package, Users, TrendingUp, PlusCircle, UserCheck, ChefHat, CheckCircle, Clock } from 'lucide-react';
+import { Package, TrendingUp, ChefHat, CheckCircle, Clock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
@@ -338,65 +337,6 @@ export default function Home() {
         </div>
       )}
 
-      {/* Cards de navegación */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 sm:gap-6">
-        <Link href="/pedidos" className="card hover:shadow-xl hover:scale-105 active:scale-100 transition-all duration-300 ease-in-out group relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          <div className="flex flex-col items-center text-center relative z-10">
-            <div className="rounded-full bg-primary/10 dark:bg-primary/20 p-5 mb-4 transition-all duration-300 group-hover:bg-primary/20 group-hover:shadow-primary">
-              <Package className="w-12 h-12 text-primary dark:text-dark-accent transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 sm:h-14 sm:w-14 lg:h-16 lg:w-16" />
-            </div>
-            <h2 className="text-xl font-bold text-primary-dark dark:text-white mb-2 sm:text-2xl">Pedidos</h2>
-            <p className="text-sm text-primary-dark dark:text-dark-text-secondary sm:text-base">Gestiona y clasifica pedidos por estado</p>
-          </div>
-        </Link>
-
-        <Link href="/nuevos-pedidos" className="card hover:shadow-xl hover:scale-105 active:scale-100 transition-all duration-300 ease-in-out group relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          <div className="flex flex-col items-center text-center relative z-10">
-            <div className="rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 p-5 mb-4 transition-all duration-300 group-hover:bg-emerald-500/20 group-hover:shadow-lg">
-              <PlusCircle className="w-12 h-12 text-emerald-600 dark:text-emerald-400 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-90 sm:h-14 sm:w-14 lg:h-16 lg:w-16" />
-            </div>
-            <h2 className="text-xl font-bold text-primary-dark dark:text-white mb-2 sm:text-2xl">Nuevos Pedidos</h2>
-            <p className="text-sm text-primary-dark dark:text-dark-text-secondary sm:text-base">Registra pedidos rápidos</p>
-          </div>
-        </Link>
-
-        <Link href="/produccion" className="card hover:shadow-xl hover:scale-105 active:scale-100 transition-all duration-300 ease-in-out group relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          <div className="flex flex-col items-center text-center relative z-10">
-            <div className="rounded-full bg-blue-500/10 dark:bg-blue-500/20 p-5 mb-4 transition-all duration-300 group-hover:bg-blue-500/20 group-hover:shadow-lg">
-              <ChefHat className="w-12 h-12 text-blue-600 dark:text-blue-400 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 sm:h-14 sm:w-14 lg:h-16 lg:w-16" />
-            </div>
-            <h2 className="text-xl font-bold text-primary-dark dark:text-white mb-2 sm:text-2xl">Producción</h2>
-            <p className="text-sm text-primary-dark dark:text-dark-text-secondary sm:text-base">Vista de cocina por variedad</p>
-          </div>
-        </Link>
-
-        <Link href="/clientes" className="card hover:shadow-xl hover:scale-105 active:scale-100 transition-all duration-300 ease-in-out group relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          <div className="flex flex-col items-center text-center relative z-10">
-            <div className="rounded-full bg-purple-500/10 dark:bg-purple-500/20 p-5 mb-4 transition-all duration-300 group-hover:bg-purple-500/20 group-hover:shadow-lg">
-              <Users className="w-12 h-12 text-purple-600 dark:text-purple-400 transition-transform duration-300 group-hover:scale-110 sm:h-14 sm:w-14 lg:h-16 lg:w-16" />
-            </div>
-            <h2 className="text-xl font-bold text-primary-dark dark:text-white mb-2 sm:text-2xl">Clientes</h2>
-            <p className="text-sm text-primary-dark dark:text-dark-text-secondary sm:text-base">Visualiza y gestiona clientes</p>
-          </div>
-        </Link>
-
-        {isAdmin && (
-          <Link href="/empleados" className="card hover:shadow-xl hover:scale-105 active:scale-100 transition-all duration-300 ease-in-out group relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            <div className="flex flex-col items-center text-center relative z-10">
-              <div className="rounded-full bg-amber-500/10 dark:bg-amber-500/20 p-5 mb-4 transition-all duration-300 group-hover:bg-amber-500/20 group-hover:shadow-lg">
-                <UserCheck className="w-12 h-12 text-amber-600 dark:text-amber-400 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6 sm:h-14 sm:w-14 lg:h-16 lg:w-16" />
-              </div>
-              <h2 className="text-xl font-bold text-primary-dark dark:text-white mb-2 sm:text-2xl">Usuarios</h2>
-              <p className="text-sm text-primary-dark dark:text-dark-text-secondary sm:text-base">Controla ventas y entregas del equipo</p>
-            </div>
-          </Link>
-        )}
-      </div>
     </div>
   );
 }
