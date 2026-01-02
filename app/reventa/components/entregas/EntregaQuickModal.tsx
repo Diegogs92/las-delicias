@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpDown, X } from 'lucide-react';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatNumberInput, stripNonDigits } from '@/lib/format';
 import type { ReventaCadete } from '@/types/database';
 import { calcularDiferenciaPago } from '../../lib/calculations';
 
@@ -251,12 +251,14 @@ export function EntregaQuickModal({
                               </td>
                               <td className="px-3 py-2">
                                 <input
-                                  type="number"
-                                  min={0}
-                                  step="1"
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
                                   className="input-field"
-                                  value={item.cantidad}
-                                  onChange={(e) => onUpdateItem(index, 'cantidad', e.target.value)}
+                                  value={item.cantidad === '' ? '' : formatNumberInput(item.cantidad)}
+                                  onChange={(e) =>
+                                    onUpdateItem(index, 'cantidad', stripNonDigits(e.target.value))
+                                  }
                                   disabled={pedidoEntregado}
                                 />
                               </td>
@@ -335,11 +337,12 @@ export function EntregaQuickModal({
                     Monto recibido
                   </label>
                   <input
-                    type="number"
-                    step="0.01"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     className="input-field w-full"
-                    value={montoPagado}
-                    onChange={(e) => setMontoPagado(e.target.value)}
+                    value={formatNumberInput(montoPagado)}
+                    onChange={(e) => setMontoPagado(stripNonDigits(e.target.value))}
                     placeholder="0"
                     autoFocus
                   />

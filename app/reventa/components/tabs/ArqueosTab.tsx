@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatDateDisplay } from '../../lib/dates';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatNumberInput, parseNumberInput } from '@/lib/format';
 
 interface ArqueosTabProps {
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
@@ -192,14 +192,14 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
   // Handler para cambiar cantidad
   const handleChangeCantidad = (denom: number, valor: string) => {
-    const num = Number(valor);
-    if (valor == '') {
+    const cleaned = parseNumberInput(valor);
+    if (valor === '') {
       setCounts((prev) => ({ ...prev, [denom]: 0 }));
       return;
     }
     setCounts((prev) => ({
       ...prev,
-      [denom]: Number.isNaN(num) || num < 0 ? 0 : Math.floor(num),
+      [denom]: cleaned < 0 ? 0 : Math.floor(cleaned),
     }));
   };
 
@@ -365,7 +365,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                                 alt={`Billete ${formatCurrency(denom)}`}
                                 width={72}
                                 height={36}
-                                className="h-9 w-[72px] rounded-md object-cover shadow-sm transition duration-200 ease-out group-hover:scale-110 group-hover:shadow-md"
+                                className="h-9 w-[72px] rounded-md object-cover shadow-sm transition duration-200 ease-out group-hover:scale-125 group-hover:shadow-lg"
                               />
                             ) : (
                               <div className="h-9 w-[72px] rounded-md border border-primary/20 bg-primary/5" />
@@ -375,10 +375,11 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                             {formatCurrency(denom)}
                           </div>
                           <input
-                            type="number"
-                            min="0"
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
                             className="input-field"
-                            value={cantidad === 0 ? '' : cantidad}
+                            value={cantidad === 0 ? '' : formatNumberInput(cantidad)}
                             onChange={(e) => handleChangeCantidad(denom, e.target.value)}
                           />
                           <div className="text-sm font-medium text-primary-dark dark:text-white">

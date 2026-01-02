@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatNumberInput, parseNumberInput } from '@/lib/format';
 import { VARIEDADES_CATEGORIZADAS, type VariedadNombre } from '@/lib/variedades';
 import {
   TIPOS_PAN,
@@ -259,13 +259,17 @@ export default function SelectorSandwiches({
                   {sandwich.variedad === 'Surtidos' || sandwich.variedad === 'Surtidos sin verduras' ? (
                     <>
                       <input
-                        type="number"
+                        type="text"
                         min="1"
                         max="200"
-                        value={sandwich.cantidad || ''}
-                        onChange={(e) => actualizarSandwich(index, 'cantidad', Number(e.target.value))}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        value={sandwich.cantidad ? formatNumberInput(sandwich.cantidad) : ''}
+                        onChange={(e) =>
+                          actualizarSandwich(index, 'cantidad', parseNumberInput(e.target.value))
+                        }
                         onFocus={(e) => {
-                          if (e.target.value === '0') {
+                          if (parseNumberInput(e.target.value) === 0) {
                             actualizarSandwich(index, 'cantidad', 1);
                           }
                         }}
@@ -304,8 +308,10 @@ export default function SelectorSandwiches({
                   <div>
                     <label className="label-field">Precio unitario</label>
                     <input
-                      type="number"
-                      value={sandwich.precio_unitario}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={formatNumberInput(sandwich.precio_unitario)}
                       readOnly
                       disabled
                       className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"

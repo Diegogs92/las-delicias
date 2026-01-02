@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatNumberInput, parseNumberInput, stripNonDigits } from '@/lib/format';
 import { MEDIOS_PAGO, type SandwichInput } from '@/lib/pedidos/form-constants';
 import type { MedioPago, Pedido } from '@/types/database';
 
@@ -75,7 +75,7 @@ export default function FormularioPago({
 
   const manejarCambioMontoSena = (valor: string) => {
     if (disabled) return;
-    const numero = Number(valor);
+    const numero = parseNumberInput(valor);
     const totalDisponible = Math.max(Math.round(precioTotal), 0);
 
     if (!Number.isFinite(numero)) {
@@ -161,9 +161,9 @@ export default function FormularioPago({
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
-              value={montoSena === 0 ? '' : montoSena}
+              value={montoSena === 0 ? '' : formatNumberInput(montoSena)}
               onChange={(e) => {
-                const valor = e.target.value.replace(/\D/g, '');
+                const valor = stripNonDigits(e.target.value);
                 manejarCambioMontoSena(valor || '0');
               }}
               onFocus={(e) => {

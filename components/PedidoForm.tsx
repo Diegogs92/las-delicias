@@ -7,7 +7,13 @@ import DatePicker, { DatePickerProps, registerLocale } from 'react-datepicker';
 import { es } from 'date-fns/locale';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
-import { formatCurrency, toTitleCase } from '@/lib/format';
+import {
+  formatCurrency,
+  formatNumberInput,
+  parseNumberInput,
+  stripNonDigits,
+  toTitleCase,
+} from '@/lib/format';
 import { PRECIO_VARIEDAD, VariedadNombre, getCategoriaBase } from '@/lib/variedades';
 import type { Cliente, MedioPago, Pedido, TipoPan, Database, Sandwich, EstadoPago, EstadoPedido } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
@@ -779,7 +785,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   };
 
   const manejarCambioMontoSena = (valor: string) => {
-    const numero = Number(valor);
+    const numero = parseNumberInput(valor);
     const totalDisponible = Math.max(Math.round(precioTotal), 0);
 
     if (!Number.isFinite(numero)) {
@@ -1460,15 +1466,17 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                     {cantidadLibre ? (
                       <>
                         <input
-                          type="number"
+                          type="text"
                           min="1"
                           max="200"
-                          value={sandwich.cantidad || ''}
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          value={sandwich.cantidad ? formatNumberInput(sandwich.cantidad) : ''}
                           onChange={(event) =>
-                            actualizarSandwich(index, 'cantidad', Number(event.target.value))
+                            actualizarSandwich(index, 'cantidad', parseNumberInput(event.target.value))
                           }
                           onFocus={(e) => {
-                            if (e.target.value === '0') {
+                            if (parseNumberInput(e.target.value) === 0) {
                               actualizarSandwich(index, 'cantidad', 1);
                             }
                           }}
@@ -1507,8 +1515,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                     <div>
                       <label className="label-field">Precio unitario</label>
                       <input
-                        type="number"
-                        value={precioUnitarioMostrar}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        value={formatNumberInput(precioUnitarioMostrar)}
                         readOnly
                         disabled
                         className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
@@ -1681,13 +1691,13 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="label-field">Monto de seña</label>
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={montoSena}
-                onChange={(event) => {
-                  const valor = event.target.value.replace(/\D/g, '');
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={formatNumberInput(montoSena)}
+                  onChange={(event) => {
+                  const valor = stripNonDigits(event.target.value);
                   manejarCambioMontoSena(valor || '0');
                 }}
                 onFocus={(event) => {

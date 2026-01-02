@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatDateDisplay } from '../../lib/dates';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatNumberInput, parseNumberInput, stripNonDigits } from '@/lib/format';
 import type { ReventaCadete } from '@/types/database';
 
 interface EgresosTabProps {
@@ -78,14 +78,14 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       return;
     }
 
-    const montoGastadoNum = Number(montoGastado.replace(',', '.'));
+    const montoGastadoNum = parseNumberInput(montoGastado);
     if (!montoGastadoNum || montoGastadoNum <= 0) {
       showToast('Monto gastado invalido', 'error');
       return;
     }
 
     const montoEntregadoNum = montoEntregado.trim()
-      ? Number(montoEntregado.replace(',', '.'))
+      ? parseNumberInput(montoEntregado)
       : montoGastadoNum;
 
     if (!montoEntregadoNum || montoEntregadoNum <= 0) {
@@ -172,9 +172,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   );
   const totalDiferencia = totalEntregado - totalEgresos;
 
-  const montoGastadoPreview = Number(montoGastado.replace(',', '.'));
+  const montoGastadoPreview = parseNumberInput(montoGastado);
   const montoEntregadoPreview = montoEntregado.trim()
-    ? Number(montoEntregado.replace(',', '.'))
+    ? parseNumberInput(montoEntregado)
     : montoGastadoPreview;
   const diferenciaPreview =
     Number.isFinite(montoGastadoPreview) && Number.isFinite(montoEntregadoPreview)
@@ -243,11 +243,12 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           <div>
             <label className="label-field">Monto entregado</label>
             <input
-              type="number"
-              step="0.01"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
               className="input-field w-full"
-              value={montoEntregado}
-              onChange={(e) => setMontoEntregado(e.target.value)}
+              value={formatNumberInput(montoEntregado)}
+              onChange={(e) => setMontoEntregado(stripNonDigits(e.target.value))}
               placeholder="0"
             />
           </div>
@@ -255,11 +256,12 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           <div>
             <label className="label-field">Monto gastado</label>
             <input
-              type="number"
-              step="0.01"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
               className="input-field w-full"
-              value={montoGastado}
-              onChange={(e) => setMontoGastado(e.target.value)}
+              value={formatNumberInput(montoGastado)}
+              onChange={(e) => setMontoGastado(stripNonDigits(e.target.value))}
               placeholder="0"
             />
           </div>

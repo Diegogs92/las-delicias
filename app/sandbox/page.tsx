@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { formatNumberInput, parseNumberInput, stripNonDigits } from '@/lib/format';
 
 const STORAGE_KEY = 'lasdelicias-dev-orders';
 
@@ -52,7 +53,7 @@ export default function SandboxPage() {
     event.preventDefault();
     const trimmedClient = form.clientName.trim();
     if (!trimmedClient) return;
-    const amount = Number(form.amount) || 0;
+    const amount = parseNumberInput(form.amount) || 0;
     const newOrder: DevOrder = {
       id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
       clientName: trimmedClient,
@@ -151,10 +152,14 @@ export default function SandboxPage() {
             <label className="block text-sm font-semibold text-primary-dark dark:text-white">
               Monto estimado
               <input
-                type="number"
+                type="text"
                 min={0}
-                value={form.amount}
-                onChange={(event) => setForm((prev) => ({ ...prev, amount: event.target.value }))}
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={formatNumberInput(form.amount)}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, amount: stripNonDigits(event.target.value) }))
+                }
                 className="mt-1 w-full rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-sm text-primary-dark outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-white/10 dark:bg-dark-bg dark:text-white"
                 placeholder="Ej. 5000"
               />

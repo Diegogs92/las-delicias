@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Pencil, Trash2, Plus, ChevronRight, ChevronDown } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { formatCurrency, formatNumber } from '@/lib/format';
+import { formatCurrency, formatNumber, formatNumberInput, stripNonDigits } from '@/lib/format';
 import { formatDate, getNextMonthDates, getNextMonthLabel } from '../../lib/dates';
 import { EntregaQuickModal } from '../entregas/EntregaQuickModal';
 import type { ReventaCliente, ReventaCadete } from '@/types/database';
@@ -1265,13 +1265,21 @@ export function ClientesTab({
                               <td className="px-4 py-2">{formatNumber(item.cantidadOriginal)}</td>
                               <td className="px-4 py-2">
                                 <input
-                                  type="number"
+                                  type="text"
                                   min={0}
                                   max={item.cantidadOriginal}
                                   step="1"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
                                   className="input-field"
-                                  value={item.cantidadDevolver}
-                                  onChange={(e) => updateDevolucionItem(index, e.target.value)}
+                                  value={
+                                    item.cantidadDevolver === ''
+                                      ? ''
+                                      : formatNumberInput(item.cantidadDevolver)
+                                  }
+                                  onChange={(e) =>
+                                    updateDevolucionItem(index, stripNonDigits(e.target.value))
+                                  }
                                 />
                               </td>
                               {mostrarPreciosDevolucion && (
@@ -1391,12 +1399,16 @@ export function ClientesTab({
                               </td>
                               <td className="px-4 py-2">
                                 <input
-                                  type="number"
+                                  type="text"
                                   min={0}
                                   step="1"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
                                   className="input-field"
-                                  value={item.cantidad}
-                                  onChange={(e) => updatePrearmItem(index, 'cantidad', e.target.value)}
+                                  value={item.cantidad === '' ? '' : formatNumberInput(item.cantidad)}
+                                  onChange={(e) =>
+                                    updatePrearmItem(index, 'cantidad', stripNonDigits(e.target.value))
+                                  }
                                 />
                               </td>
                               <td className="px-4 py-2 text-primary-dark dark:text-white">

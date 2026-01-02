@@ -31,3 +31,22 @@ export function formatNumber(value: number | null | undefined): string {
     maximumFractionDigits: 0,
   });
 }
+
+const NON_DIGIT_PATTERN = /[^\d]/g;
+
+export function stripNonDigits(value: string): string {
+  return value.replace(NON_DIGIT_PATTERN, '');
+}
+
+export function parseNumberInput(value: string): number {
+  const cleaned = stripNonDigits(value);
+  return cleaned ? Number(cleaned) : 0;
+}
+
+export function formatNumberInput(value: number | string | null | undefined): string {
+  if (value === null || value === undefined) return '';
+  const raw = typeof value === 'number' ? String(value) : value;
+  const cleaned = stripNonDigits(raw);
+  if (!cleaned) return '';
+  return formatNumber(Number(cleaned));
+}

@@ -5,7 +5,7 @@ import { BadgeDollarSign, Clock3, Pencil, ShieldAlert, Trash2, X } from 'lucide-
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatNumberInput, stripNonDigits } from '@/lib/format';
 import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
 
 type VariedadPrecio = {
@@ -473,10 +473,12 @@ export default function PreciosPage() {
               <div className="space-y-1">
                 <label className="label-field">Precio</label>
                 <input
-                  type="number"
+                  type="text"
                   min={1}
-                  value={nuevoPrecio}
-                  onChange={(e) => setNuevoPrecio(e.target.value)}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={formatNumberInput(nuevoPrecio)}
+                  onChange={(e) => setNuevoPrecio(stripNonDigits(e.target.value))}
                   className="input-field"
                   placeholder="Ingrese el precio"
                 />
@@ -702,14 +704,14 @@ export default function PreciosPage() {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(null)}
-                className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-dark-text dark:hover:bg-dark-hover"
+                className="btn-secondary text-sm"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={() => void confirmDelete.onConfirm()}
-                className="inline-flex items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
                 disabled={saving}
               >
                 <Trash2 className="h-4 w-4" />
@@ -791,12 +793,13 @@ export default function PreciosPage() {
               <div>
                 <label className="label-field">Nuevo precio</label>
                 <input
-                  type="number"
+                  type="text"
                   min={1}
                   inputMode="numeric"
+                  pattern="[0-9]*"
                   className="input-field"
-                  value={nuevoPrecio}
-                  onChange={(e) => setNuevoPrecio(e.target.value)}
+                  value={formatNumberInput(nuevoPrecio)}
+                  onChange={(e) => setNuevoPrecio(stripNonDigits(e.target.value))}
                   autoFocus
                 />
               </div>
