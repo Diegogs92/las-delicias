@@ -123,7 +123,13 @@ export function CadeteCard({
             {Math.abs(egresos.diferenciaAdelantos) > 0.01 && (
               <div className="flex items-center justify-between">
                 <span>Devuelto</span>
-                <span>
+                <span
+                  className={
+                    egresos.diferenciaAdelantos >= 0
+                      ? 'text-green-600 dark:text-green-400'
+                      : 'text-red-600 dark:text-red-400'
+                  }
+                >
                   {formatCurrency(egresos.diferenciaAdelantos)}
                 </span>
               </div>

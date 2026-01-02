@@ -311,7 +311,16 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
             </div>
             {Math.abs(totalDiferencia) > 0.01 && (
               <div className="text-sm font-semibold text-primary-dark/70 dark:text-white/70">
-                Devuelto: {formatCurrency(totalDiferencia)}
+                Devuelto:{' '}
+                <span
+                  className={`${
+                    totalDiferencia >= 0
+                      ? 'text-green-600 dark:text-green-400'
+                      : 'text-red-600 dark:text-red-400'
+                  }`}
+                >
+                  {formatCurrency(totalDiferencia)}
+                </span>
               </div>
             )}
           </div>
