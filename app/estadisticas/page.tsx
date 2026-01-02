@@ -133,11 +133,10 @@ const SerieChart = ({
             </linearGradient>
           </defs>
           <path
-            className="chart-area"
             d={`${line} L ${width - paddingX},${height - paddingY} L ${paddingX},${height - paddingY} Z`}
             fill="url(#serieLine)"
           />
-          <path className="chart-line" d={line} fill="none" stroke="#F59E0B" strokeWidth="2.5" />
+          <path d={line} fill="none" stroke="#F59E0B" strokeWidth="2.5" />
           {points.map((point, index) => (
             <circle
               key={point.label}
@@ -179,7 +178,7 @@ const BarChart = ({
             </div>
             <div className="h-2 w-full rounded-full bg-primary/10">
               <div
-                className="chart-bar h-2 rounded-full bg-primary"
+                className="h-2 rounded-full bg-primary"
                 style={{ width: `${Math.min(100, (item.value / maxValue) * 100)}%` }}
               />
             </div>
@@ -648,7 +647,7 @@ export default function EstadisticasPage() {
                     </div>
                     <div className="h-2 w-full rounded-full bg-primary/10">
                       <div
-                        className="chart-bar h-2 rounded-full bg-primary"
+                        className="h-2 rounded-full bg-primary"
                         style={{
                           width: `${Math.min(100, (item.cantidad / maxValue) * 100)}%`,
                         }}
@@ -714,46 +713,6 @@ export default function EstadisticasPage() {
           </section>
         </>
       )}
-      <style jsx global>{`
-        @keyframes chart-line-draw {
-          from {
-            stroke-dashoffset: 600;
-          }
-          to {
-            stroke-dashoffset: 0;
-          }
-        }
-        @keyframes chart-area-fade {
-          from {
-            opacity: 0;
-          }
-          to {
-            opacity: 1;
-          }
-        }
-        @keyframes chart-bar-grow {
-          from {
-            transform: scaleX(0);
-          }
-          to {
-            transform: scaleX(1);
-          }
-        }
-        .chart-line {
-          stroke-dasharray: 600;
-          stroke-dashoffset: 600;
-          animation: chart-line-draw 1.2s ease-out forwards;
-        }
-        .chart-area {
-          opacity: 0;
-          animation: chart-area-fade 0.8s ease-out forwards;
-        }
-        .chart-bar {
-          transform-origin: left center;
-          transform: scaleX(0);
-          animation: chart-bar-grow 0.8s ease-out forwards;
-        }
-      `}</style>
     </div>
   );
 }
