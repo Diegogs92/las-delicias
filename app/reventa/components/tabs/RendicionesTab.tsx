@@ -424,9 +424,23 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                     </div>
                     <div className="text-primary-dark/60 dark:text-white/60">
                       Entregado: {formatCurrency(montoEntregado)} · Gastado: {formatCurrency(montoGastado)}
-                      {Math.abs(diferencia) > 0.01
-                        ? ` · ${diferencia > 0 ? 'Devuelve' : 'Reintegro'}: ${formatCurrency(Math.abs(diferencia))}`
-                        : ''}
+                      {Math.abs(diferencia) > 0.01 ? (
+                        <>
+                          {' '}
+                          ·{' '}
+                          <span
+                            className={
+                              diferencia > 0
+                                ? 'text-emerald-700 dark:text-emerald-300'
+                                : 'text-amber-700 dark:text-amber-300'
+                            }
+                          >
+                            {diferencia > 0 ? 'Devuelve' : 'Reintegro'}: {formatCurrency(Math.abs(diferencia))}
+                          </span>
+                        </>
+                      ) : (
+                        ''
+                      )}
                     </div>
                     {egreso.observaciones && (
                       <div className="text-primary-dark/60 dark:text-white/60">
