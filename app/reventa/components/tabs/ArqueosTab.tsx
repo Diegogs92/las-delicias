@@ -59,6 +59,8 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [totalRendiciones, setTotalRendiciones] = useState(0);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
 
   // Cargar arqueo del día
   const cargarArqueo = useCallback(async (fechaTarget?: string) => {
@@ -415,8 +417,8 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               {arqueoGuardado && (
                 <button
                   type="button"
-                  className="btn-secondary text-sm text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
-                  onClick={() => void handleEliminarArqueo()}
+                  className="btn-secondary text-sm border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-red-900/50 dark:text-red-400 dark:hover:border-red-700 dark:hover:bg-red-900/30 dark:hover:text-red-200"
+                  onClick={() => setConfirmDeleteOpen(true)}
                   disabled={saving}
                 >
                   Eliminar arqueo
@@ -425,12 +427,106 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => void handleGuardarArqueo()}
+                onClick={() => setConfirmSaveOpen(true)}
                 disabled={saving}
               >
                 {saving ? 'Guardando...' : arqueoGuardado ? 'Actualizar arqueo' : 'Guardar arqueo'}
               </button>
             </div>
+
+            {confirmDeleteOpen && (
+              <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+                <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                        Arqueo de caja
+                      </p>
+                      <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                        Confirmar eliminaci\u00f3n
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteOpen(false)}
+                      className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                    >
+                      X
+                    </button>
+                  </div>
+                  <p className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                    Esta acci\u00f3n elimina el arqueo del d\u00eda seleccionado.
+                  </p>
+                  <div className="mt-5 flex justify-end gap-3">
+                    <button
+                      type="button"
+                      className="btn-secondary text-sm"
+                      onClick={() => setConfirmDeleteOpen(false)}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                      onClick={async () => {
+                        setConfirmDeleteOpen(false);
+                        await handleEliminarArqueo();
+                      }}
+                      disabled={saving}
+                    >
+                      Eliminar arqueo
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {confirmSaveOpen && (
+              <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+                <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                        Arqueo de caja
+                      </p>
+                      <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                        Confirmar guardado
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmSaveOpen(false)}
+                      className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                    >
+                      X
+                    </button>
+                  </div>
+                  <p className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                    {arqueoGuardado ? 'Se actualizar\u00e1 el arqueo del d\u00eda seleccionado.' : 'Se guardar\u00e1 el arqueo del d\u00eda seleccionado.'}
+                  </p>
+                  <div className="mt-5 flex justify-end gap-3">
+                    <button
+                      type="button"
+                      className="btn-secondary text-sm"
+                      onClick={() => setConfirmSaveOpen(false)}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary text-sm"
+                      onClick={async () => {
+                        setConfirmSaveOpen(false);
+                        await handleGuardarArqueo();
+                      }}
+                      disabled={saving}
+                    >
+                      {arqueoGuardado ? 'Actualizar arqueo' : 'Guardar arqueo'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {arqueoGuardado && (
               <div className="rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-900/20 dark:text-green-300">
