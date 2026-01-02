@@ -162,12 +162,10 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   useEffect(() => {
     const fechaParam = searchParams.get('fecha');
     if (fechaParam && isValidDateString(fechaParam)) {
-      if (fechaParam !== fecha) {
-        setFecha(fechaParam);
-      }
+      setFecha((prev) => (prev === fechaParam ? prev : fechaParam));
       void cargarArqueo(fechaParam);
     }
-  }, [searchParams, isValidDateString, fecha, cargarArqueo]);
+  }, [searchParams, isValidDateString, cargarArqueo]);
 
   useEffect(() => {
     void cargarArqueo();
