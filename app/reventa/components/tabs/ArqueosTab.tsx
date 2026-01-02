@@ -261,7 +261,10 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
             </h2>
           </div>
           {arqueoGuardado ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-2 text-xs font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/15 bg-primary/5 px-3 py-1.5 text-[11px] font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/30 dark:text-emerald-100">
+                Arqueo realizado
+              </span>
               <span>Total rendido: {formatCurrency(totalRendiciones)}</span>
               <span>Total en caja: {formatCurrency(total)}</span>
               <span
@@ -297,13 +300,13 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         ) : (
           <>
             <div className="rounded-lg border border-primary/20 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
-              <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Billetes
               </h3>
-              <div className="grid gap-6 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2">
                 {[DENOMINACIONES.slice(0, 6), DENOMINACIONES.slice(6)].map((colDenoms, columnIndex) => (
-                  <div key={`col-${columnIndex}`} className="space-y-3">
-                    <div className="grid grid-cols-[84px_120px_90px_110px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary">
+                  <div key={`col-${columnIndex}`} className="space-y-2">
+                    <div className="grid grid-cols-[74px_110px_80px_100px] items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary">
                       <span />
                       <span className="text-left">Billete</span>
                       <span className="text-left">Cantidad</span>
@@ -317,22 +320,22 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                       return (
                         <div
                           key={denom}
-                          className="grid grid-cols-[84px_120px_90px_110px] items-center gap-2"
+                          className="grid grid-cols-[74px_110px_80px_100px] items-center gap-2"
                         >
                           <div className="group flex items-center justify-center">
                             {imageSrc ? (
                               <Image
                                 src={imageSrc}
                                 alt={`Billete ${formatCurrency(denom)}`}
-                                width={80}
-                                height={40}
-                                className="h-10 w-20 rounded-md object-cover shadow-sm transition duration-200 ease-out group-hover:scale-110 group-hover:shadow-md"
+                                width={72}
+                                height={36}
+                                className="h-9 w-[72px] rounded-md object-cover shadow-sm transition duration-200 ease-out group-hover:scale-110 group-hover:shadow-md"
                               />
                             ) : (
-                              <div className="h-10 w-20 rounded-md border border-primary/20 bg-primary/5" />
+                              <div className="h-9 w-[72px] rounded-md border border-primary/20 bg-primary/5" />
                             )}
                           </div>
-                          <div className="font-semibold text-primary-dark dark:text-white">
+                          <div className="text-sm font-semibold text-primary-dark dark:text-white">
                             {formatCurrency(denom)}
                           </div>
                           <input
@@ -342,7 +345,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                             value={cantidad === 0 ? '' : cantidad}
                             onChange={(e) => handleChangeCantidad(denom, e.target.value)}
                           />
-                          <div className="font-medium text-primary-dark dark:text-white">
+                          <div className="text-sm font-medium text-primary-dark dark:text-white">
                             {formatCurrency(subtotal)}
                           </div>
                         </div>
@@ -352,20 +355,20 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                 ))}
               </div>
 
-              <div className="mt-4 border-t border-primary/20 pt-4 dark:border-dark-border">
+              <div className="mt-3 border-t border-primary/20 pt-3 dark:border-dark-border">
                 <div className="flex items-center justify-between">
-                  <span className="text-lg font-bold text-primary-dark dark:text-white">
+                  <span className="text-base font-bold text-primary-dark dark:text-white">
                     Total en caja:
                   </span>
-                  <span className="text-2xl font-bold text-primary dark:text-primary-light">
+                  <span className="text-xl font-bold text-primary dark:text-primary-light">
                     {formatCurrency(total)}
                   </span>
                 </div>
-                <div className="mt-2 flex items-center justify-between text-sm text-primary-dark/70 dark:text-dark-text/70">
+                <div className="mt-1 flex items-center justify-between text-xs text-primary-dark/70 dark:text-dark-text/70">
                   <span>Total a rendir</span>
                   <span>{formatCurrency(totalRendiciones)}</span>
                 </div>
-                <div className="mt-1 flex items-center justify-between text-sm">
+                <div className="mt-1 flex items-center justify-between text-xs">
                   <span className="text-primary-dark/70 dark:text-dark-text/70">Diferencia vs. Rendición</span>
                   <span className={`font-semibold ${total - totalRendiciones >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                     {formatCurrency(total - totalRendiciones)}
