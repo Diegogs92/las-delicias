@@ -18,7 +18,6 @@ import {
   Repeat,
   BadgeDollarSign,
   Settings,
-  Search,
   Download,
   BookOpen,
   ChevronDown,
@@ -117,14 +116,6 @@ export default function Navigation() {
 
             <div className="hidden flex-1 items-center gap-4 lg:flex">
               <div className="flex flex-1 flex-wrap items-center gap-1 rounded-xl border border-primary-darker/70 bg-white px-2 py-2 text-base font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-white/90">
-                <div className="flex items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-sm text-primary-dark/70 dark:border-dark-border dark:bg-dark-hover dark:text-white/70">
-                  <Search className="h-4 w-4" />
-                  <input
-                    type="text"
-                    placeholder="Buscar..."
-                    className="w-40 bg-transparent text-sm text-primary-dark placeholder-primary-dark/50 outline-none dark:text-white dark:placeholder-white/50"
-                  />
-                </div>
                 {navLinks.map(({ href, label, icon: Icon }) => (
                   <Link
                     key={href}
