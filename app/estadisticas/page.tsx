@@ -111,7 +111,7 @@ const SerieChart = ({
   const activePoint = activeIndex !== null ? points[activeIndex] : null;
 
   return (
-    <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+    <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-semibold text-primary-dark dark:text-white">{title}</h3>
         {activePoint && (
@@ -132,8 +132,12 @@ const SerieChart = ({
               <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
             </linearGradient>
           </defs>
-          <path d={`${line} L ${width - paddingX},${height - paddingY} L ${paddingX},${height - paddingY} Z`} fill="url(#serieLine)" />
-          <path d={line} fill="none" stroke="#F59E0B" strokeWidth="2.5" />
+          <path
+            className="chart-area"
+            d={`${line} L ${width - paddingX},${height - paddingY} L ${paddingX},${height - paddingY} Z`}
+            fill="url(#serieLine)"
+          />
+          <path className="chart-line" d={line} fill="none" stroke="#F59E0B" strokeWidth="2.5" />
           {points.map((point, index) => (
             <circle
               key={point.label}
@@ -162,7 +166,7 @@ const BarChart = ({
 }) => {
   const maxValue = Math.max(...items.map((item) => item.value), 1);
   return (
-    <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+    <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
       <h3 className="text-base font-semibold text-primary-dark dark:text-white">{title}</h3>
       <div className="mt-3 space-y-3">
         {items.map((item) => (
@@ -175,7 +179,7 @@ const BarChart = ({
             </div>
             <div className="h-2 w-full rounded-full bg-primary/10">
               <div
-                className="h-2 rounded-full bg-primary"
+                className="chart-bar h-2 rounded-full bg-primary"
                 style={{ width: `${Math.min(100, (item.value / maxValue) * 100)}%` }}
               />
             </div>
@@ -484,7 +488,7 @@ export default function EstadisticasPage() {
       ) : (
         <>
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Pedidos
@@ -507,7 +511,7 @@ export default function EstadisticasPage() {
                 </span>
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Ingresos
@@ -530,7 +534,7 @@ export default function EstadisticasPage() {
                 </span>
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Productos
               </p>
@@ -541,7 +545,7 @@ export default function EstadisticasPage() {
                 Promedio: {formatNumber(Math.round(promedioProductos))} por pedido
               </p>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Clientes
@@ -555,7 +559,7 @@ export default function EstadisticasPage() {
                 Pedidos señados: {formatNumber(pedidosSenados)}
               </p>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Ticket promedio
               </p>
@@ -566,7 +570,7 @@ export default function EstadisticasPage() {
                 Pagados: {formatNumber(pedidosPagados)} pedidos
               </p>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Ingreso por producto
@@ -600,7 +604,7 @@ export default function EstadisticasPage() {
           </section>
 
           <section className="grid gap-4 lg:grid-cols-3">
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Top productos</h3>
               <div className="mt-3 space-y-2">
                 {topProductos.map((item) => (
@@ -613,7 +617,7 @@ export default function EstadisticasPage() {
                 ))}
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Pedidos por cliente</h3>
               <div className="mt-3 space-y-2">
                 {topClientes.map((item) => (
@@ -626,7 +630,7 @@ export default function EstadisticasPage() {
                 ))}
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estacionalidad</h3>
               {(() => {
                 const maxValue = Math.max(...estacionalidad.map((item) => item.cantidad), 1);
@@ -644,7 +648,7 @@ export default function EstadisticasPage() {
                     </div>
                     <div className="h-2 w-full rounded-full bg-primary/10">
                       <div
-                        className="h-2 rounded-full bg-primary"
+                        className="chart-bar h-2 rounded-full bg-primary"
                         style={{
                           width: `${Math.min(100, (item.cantidad / maxValue) * 100)}%`,
                         }}
@@ -665,13 +669,13 @@ export default function EstadisticasPage() {
               formatValue={(value) => formatNumber(value)}
             />
             <BarChart
-              title="Pedidos por d?a de la semana"
+              title="Pedidos por día de la semana"
               items={weekdaySerie}
               formatValue={(value) => formatNumber(value)}
             />
           </section>
 
-          <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+          <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
             <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estado de pedidos</h3>
             <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {estados.map((estado) => (
@@ -687,7 +691,7 @@ export default function EstadisticasPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+          <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -697,7 +701,7 @@ export default function EstadisticasPage() {
                   Reportes operativos
                 </h3>
                 <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                  Descarga reportes y exporta datos para auditor?a o planificaci?n.
+                  Descarga reportes y exporta datos para auditoría o planificación.
                 </p>
               </div>
               <Link
@@ -710,6 +714,46 @@ export default function EstadisticasPage() {
           </section>
         </>
       )}
+      <style jsx global>{`
+        @keyframes chart-line-draw {
+          from {
+            stroke-dashoffset: 600;
+          }
+          to {
+            stroke-dashoffset: 0;
+          }
+        }
+        @keyframes chart-area-fade {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+        @keyframes chart-bar-grow {
+          from {
+            transform: scaleX(0);
+          }
+          to {
+            transform: scaleX(1);
+          }
+        }
+        .chart-line {
+          stroke-dasharray: 600;
+          stroke-dashoffset: 600;
+          animation: chart-line-draw 1.2s ease-out forwards;
+        }
+        .chart-area {
+          opacity: 0;
+          animation: chart-area-fade 0.8s ease-out forwards;
+        }
+        .chart-bar {
+          transform-origin: left center;
+          transform: scaleX(0);
+          animation: chart-bar-grow 0.8s ease-out forwards;
+        }
+      `}</style>
     </div>
   );
 }
