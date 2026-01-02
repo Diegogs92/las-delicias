@@ -288,11 +288,11 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                   </span>
                 </div>
                 <div className="mt-2 flex items-center justify-between text-sm text-primary-dark/70 dark:text-dark-text/70">
-                  <span>Rendiciones del dia</span>
+                  <span>Total a rendir</span>
                   <span>{formatCurrency(totalRendiciones)}</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-sm">
-                  <span className="text-primary-dark/70 dark:text-dark-text/70">Diferencia vs rendicion</span>
+                  <span className="text-primary-dark/70 dark:text-dark-text/70">Diferencia vs. Rendición</span>
                   <span className={`font-semibold ${total - totalRendiciones >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                     {formatCurrency(total - totalRendiciones)}
                   </span>

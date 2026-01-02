@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatDateDisplay } from '../../lib/dates';
 import { formatCurrency } from '@/lib/format';
@@ -452,83 +453,28 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         )}
       </div>
 
-      <div className="card space-y-4">
-        <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
-          Rendiciones del {formatDateDisplay(fecha)}
-        </h3>
-        <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
-          <div className="flex items-center justify-between">
-            <span>Monto a rendir del dia</span>
-            <span className="font-semibold">
-              {formatCurrency(
-                totalCobrado +
-                  egresosDia.reduce((acc, egreso) => {
-                    const entregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
-                    const gastado = Number(egreso.monto ?? 0);
-                    return acc + (entregado - gastado);
-                  }, 0)
-              )}
-            </span>
-          </div>
-        </div>
-        {rendicionesHook.loading ? (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            Cargando rendiciones...
-          </p>
-        ) : rendicionesVisibles.length === 0 ? (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            No hay rendiciones para {formatDateDisplay(fecha)}.{' '}
-            {arqueoRegistrado
-              ? 'Arqueo de caja realizado.'
-              : 'Arqueo de caja pendiente.'}
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {rendicionesVisibles.map((rendicion) => {
-              const cadete = cadetes.find((c) => c.id === rendicion.cadete_id);
-              const montoARendir =
-                (rendicion.cadete_id ? montoRendirPorCadete[rendicion.cadete_id] : null) ?? 0;
-
-              return (
-                <div
-                  key={rendicion.id}
-                  className="rounded-lg border border-primary/20 bg-white p-4 dark:border-dark-border dark:bg-dark-card"
-                >
-                  <div className="mb-3 flex items-start justify-between">
-                    <div>
-                      <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-                        {cadete?.nombre ?? 'Cadete eliminado'}
-                      </h3>
-                      <p className="text-sm text-primary-dark/60 dark:text-white/60">
-                        {formatDateDisplay(rendicion.fecha)}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:bg-primary/30 dark:text-primary-light">
-                      Rendicion registrada
-                    </span>
-                  </div>
-
-                  <div className="grid gap-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-primary-dark/70 dark:text-white/70">Monto a rendir:</span>
-                      <span className="font-semibold text-primary-dark dark:text-white">
-                        {formatCurrency(montoARendir)}
-                      </span>
-                    </div>
-                    {rendicion.notas && (
-                      <div className="mt-2 rounded bg-primary/5 p-2 text-primary-dark/80 dark:bg-dark-hover dark:text-white/80">
-                        <span className="text-xs font-semibold uppercase text-primary-dark/60 dark:text-white/60">
-                          Nota:
-                        </span>{' '}
-                        {rendicion.notas}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-semibold ${
+          arqueoRegistrado
+            ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800/50 dark:bg-green-900/30 dark:text-green-100'
+            : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-900/30 dark:text-amber-100'
+        }`}
+      >
+        <span>
+          {arqueoRegistrado
+            ? `Arqueo de caja realizado para ${formatDateDisplay(fecha)}.`
+            : `Arqueo de caja pendiente para ${formatDateDisplay(fecha)}.`}
+        </span>
+        <Link
+          href="/reventa?tab=arqueos"
+          className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+            arqueoRegistrado
+              ? 'border border-green-300 bg-white text-green-800 hover:bg-green-100 dark:border-green-700 dark:bg-green-900/40 dark:text-green-100 dark:hover:bg-green-900/60'
+              : 'border border-amber-300 bg-white text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900/60'
+          }`}
+        >
+          {arqueoRegistrado ? 'Revisar arqueo' : 'Realizar arqueo'}
+        </Link>
       </div>
     </div>
   );
