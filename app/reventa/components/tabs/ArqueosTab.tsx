@@ -10,7 +10,7 @@ interface ArqueosTabProps {
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
-const DENOMINACIONES = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000] as const;
+const DENOMINACIONES = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 10000, 20000] as const;
 const BILLETE_IMAGENES: Record<number, string> = {
   2: '/2 pesos.jpg',
   5: '/5 pesos.jpg',
@@ -50,7 +50,6 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
     500: 0,
     1000: 0,
     2000: 0,
-    5000: 0,
     10000: 0,
     20000: 0,
   });
@@ -74,7 +73,6 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         500: 0,
         1000: 0,
         2000: 0,
-        5000: 0,
         10000: 0,
         20000: 0,
       });
@@ -121,7 +119,6 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
           500: 0,
           1000: 0,
           2000: 0,
-          5000: 0,
           10000: 0,
           20000: 0,
         });
