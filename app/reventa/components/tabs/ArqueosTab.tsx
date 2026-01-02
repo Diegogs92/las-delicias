@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatDateDisplay } from '../../lib/dates';
@@ -38,6 +38,7 @@ interface Arqueo {
 
 export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
   const [counts, setCounts] = useState<ArqueoCounts>({
@@ -171,6 +172,13 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
     void cargarArqueo();
   }, [cargarArqueo]);
 
+  const handleChangeFecha = (value: string) => {
+    setFecha(value);
+    if (searchParams.get('fecha')) {
+      router.replace('/reventa?tab=arqueos');
+    }
+  };
+
   // Calcular total
   const calcularTotal = () => {
     return DENOMINACIONES.reduce((acc, denom) => {
@@ -273,7 +281,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               type="date"
               className="input-field"
               value={fecha}
-              onChange={(e) => setFecha(e.target.value)}
+              onChange={(e) => handleChangeFecha(e.target.value)}
             />
           </div>
         </div>
