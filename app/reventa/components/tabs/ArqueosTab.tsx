@@ -260,7 +260,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               Arqueo de caja
             </h2>
           </div>
-          {arqueoGuardado && (
+          {arqueoGuardado ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-2 text-xs font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
               <span>Total rendido: {formatCurrency(totalRendiciones)}</span>
               <span>Total en caja: {formatCurrency(total)}</span>
@@ -274,6 +274,10 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                 Diferencia: {formatCurrency(total - totalRendiciones)}
               </span>
             </div>
+          ) : (
+            <span className="text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+              Arqueo pendiente
+            </span>
           )}
           <div className="space-y-1">
             <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
