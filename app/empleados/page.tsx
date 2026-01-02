@@ -527,7 +527,7 @@ const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
                             </button>
                             <button
                               onClick={() => handleDeleteEmpleado(empleado, empleado.rol === 'developer' && !isDeveloper)}
-                              className="btn-secondary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                              className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
                               disabled={empleado.rol === 'developer' && !isDeveloper}
                               title={empleado.rol === 'developer' && !isDeveloper ? 'Solo un desarrollador puede eliminar este usuario' : undefined}
                             >

@@ -158,14 +158,14 @@ export function EntregaQuickModal({
               <div className="space-y-2 text-sm text-amber-700 dark:text-amber-300">
                 <p>El pedido ya fue entregado. Reverti la entrega para volver a cargarlo.</p>
                 {onRevertirEntrega && !confirmRevertOpen && (
-                <button
-                  type="button"
-                  className="btn-primary text-sm"
-                  onClick={() => setConfirmRevertOpen(true)}
-                >
-                  <ArrowUpDown className="h-4 w-4" />
-                  Revertir entrega
-                </button>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
+                    onClick={() => setConfirmRevertOpen(true)}
+                  >
+                    <ArrowUpDown className="h-4 w-4" />
+                    Revertir entrega
+                  </button>
                 )}
                 {onRevertirEntrega && confirmRevertOpen && (
                   <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
@@ -175,17 +175,17 @@ export function EntregaQuickModal({
                       <button type="button" className="btn-secondary text-xs" onClick={() => setConfirmRevertOpen(false)}>
                         Cancelar
                       </button>
-                    <button
-                      type="button"
-                      className="btn-primary text-sm"
-                      onClick={() => {
-                        setConfirmRevertOpen(false);
-                        onRevertirEntrega();
-                      }}
-                    >
-                      <ArrowUpDown className="h-4 w-4" />
-                      Revertir entrega
-                    </button>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
+                        onClick={() => {
+                          setConfirmRevertOpen(false);
+                          onRevertirEntrega();
+                        }}
+                      >
+                        <ArrowUpDown className="h-4 w-4" />
+                        Revertir entrega
+                      </button>
                     </div>
                   </div>
                 )}
@@ -198,7 +198,7 @@ export function EntregaQuickModal({
                   </p>
                   <button
                     type="button"
-                    className="btn-secondary text-xs"
+                    className="btn-secondary text-xs border-primary/30 hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
                     onClick={onAddItem}
                     disabled={pedidoEntregado}
                   >
@@ -273,7 +273,7 @@ export function EntregaQuickModal({
                               <td className="px-3 py-2 text-right">
                                 <button
                                   type="button"
-                                  className="btn-secondary text-xs"
+                                  className="btn-secondary text-xs border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-amber-900/40 dark:hover:bg-amber-900/30 dark:hover:text-amber-100"
                                   onClick={() => onRemoveItem(index)}
                                   disabled={pedidoEntregado}
                                 >
@@ -392,14 +392,14 @@ export function EntregaQuickModal({
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
                 onClick={onClose}
               >
                 Cancelar
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary hover:shadow-md hover:shadow-primary/30 hover:-translate-y-px active:translate-y-0"
                 onClick={() => void handleConfirmar()}
                 disabled={(!esClienteEspecial && !pagoPreview) || submitting || !pedidoEncontrado || loadingPedido || pedidoEntregado}
               >
