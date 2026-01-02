@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatDateDisplay } from '../../lib/dates';
@@ -37,6 +38,7 @@ interface Arqueo {
 }
 
 export function ArqueosTab({ showToast }: ArqueosTabProps) {
+  const searchParams = useSearchParams();
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
   const [counts, setCounts] = useState<ArqueoCounts>({
@@ -82,18 +84,44 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
     setLoading(true);
     try {
-      const { data: rendicionesData, error: rendicionesError } = await (supabase as any)
-        .from('reventa_rendiciones_cadetes')
-        .select('monto_rendido')
-        .eq('fecha', fecha);
+      const { data: pedidosData, error: pedidosError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select('monto_pagado')
+        .eq('fecha_entrega', fecha);
 
-      if (rendicionesError) throw rendicionesError;
+      if (pedidosError) throw pedidosError;
 
-      const totalRendido = (rendicionesData ?? []).reduce(
-        (acc: number, row: any) => acc + Number(row.monto_rendido ?? 0),
+      const totalCobrado = (pedidosData ?? []).reduce(
+        (acc: number, row: any) => acc + Number(row.monto_pagado ?? 0),
         0
       );
-      setTotalRendiciones(totalRendido);
+
+      let { data: egresosData, error: egresosError } = await (supabase as any)
+        .from('reventa_egresos')
+        .select('monto, monto_entregado')
+        .eq('fecha', fecha);
+
+      if (egresosError) {
+        const message = (egresosError as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_entregado')) {
+          const retry = await (supabase as any)
+            .from('reventa_egresos')
+            .select('monto')
+            .eq('fecha', fecha);
+          egresosError = retry.error;
+          egresosData = retry.data;
+        }
+      }
+
+      if (egresosError) throw egresosError;
+
+      const totalDiferencia = (egresosData ?? []).reduce((acc: number, row: any) => {
+        const entregado = Number(row.monto_entregado ?? row.monto ?? 0);
+        const gastado = Number(row.monto ?? 0);
+        return acc + (entregado - gastado);
+      }, 0);
+
+      setTotalRendiciones(totalCobrado + totalDiferencia);
 
       const { data, error } = await (supabase as any)
         .from('reventa_arqueos')
@@ -130,6 +158,13 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       setLoading(false);
     }
   }, [fecha, showToast, isValidDateString]);
+
+  useEffect(() => {
+    const fechaParam = searchParams.get('fecha');
+    if (fechaParam && isValidDateString(fechaParam) && fechaParam !== fecha) {
+      setFecha(fechaParam);
+    }
+  }, [searchParams, isValidDateString, fecha]);
 
   useEffect(() => {
     void cargarArqueo();

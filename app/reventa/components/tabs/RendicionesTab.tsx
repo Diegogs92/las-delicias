@@ -466,7 +466,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             : `Arqueo de caja pendiente para ${formatDateDisplay(fecha)}.`}
         </span>
         <Link
-          href="/reventa?tab=arqueos"
+          href={`/reventa?tab=arqueos&fecha=${fecha}`}
           className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
             arqueoRegistrado
               ? 'border border-green-300 bg-white text-green-800 hover:bg-green-100 dark:border-green-700 dark:bg-green-900/40 dark:text-green-100 dark:hover:bg-green-900/60'
