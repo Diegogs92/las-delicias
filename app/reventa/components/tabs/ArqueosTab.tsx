@@ -32,8 +32,7 @@ type ArqueoCounts = Record<number, number>;
 interface Arqueo {
   id: string;
   fecha: string;
-  counts: ArqueoCounts;
-  total: number;
+  conteos: ArqueoCounts;
   created_at: string;
 }
 
@@ -134,7 +133,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
       if (data) {
         setArqueoGuardado(data);
-        setCounts(data.counts ?? {});
+        setCounts(data.conteos ?? {});
       } else {
         setArqueoGuardado(null);
         setCounts({
@@ -205,8 +204,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         const { error } = await (supabase as any)
           .from('reventa_arqueos')
           .update({
-            counts,
-            total,
+            conteos: counts,
           })
           .eq('id', arqueoGuardado.id);
 
@@ -215,8 +213,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         // Crear
         const { error } = await (supabase as any).from('reventa_arqueos').insert({
           fecha,
-          counts,
-          total,
+          conteos: counts,
         });
 
         if (error) {
@@ -226,7 +223,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
           if (isDuplicate) {
             const { error: updateError } = await (supabase as any)
               .from('reventa_arqueos')
-              .update({ counts, total })
+              .update({ conteos: counts })
               .eq('fecha', fecha);
             if (updateError) throw updateError;
           } else {
