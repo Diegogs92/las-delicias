@@ -10,26 +10,26 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-outfit)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-manrope)', 'system-ui', 'sans-serif'],
       },
       colors: {
         primary: {
-          DEFAULT: '#F5A603',
-          light: '#FBFAFA',
-          medium: '#ECEBE9',
-          dark: '#785821',
-          darker: '#D2CECB',
-          lightest: '#FFF9F0',
-          'dark-light': '#d4a574', // Marrón claro para dark mode
+          DEFAULT: '#C77A1F',
+          light: '#F7F5F1',
+          medium: '#EEE7DE',
+          dark: '#3E2F25',
+          darker: '#D9D1C7',
+          lightest: '#FBF9F6',
+          'dark-light': '#D4A46C',
         },
         dark: {
-          bg: '#0f0d0a',        // Fondo principal muy oscuro (casi negro con tono cálido)
-          card: '#1a1512',      // Fondo de tarjetas - negro cálido
-          border: '#2d2419',    // Bordes - marrón muy oscuro
-          hover: '#252018',     // Hover states - marrón oscuro
-          text: '#ffffff',      // Texto principal - blanco puro
-          'text-secondary': '#e0e0e0', // Texto secundario - gris muy claro
-          accent: '#ffc04d',    // Naranja claro para acentos
+          bg: '#12100D',
+          card: '#191613',
+          border: '#2A241F',
+          hover: '#221E1A',
+          text: '#F7F3EE',
+          'text-secondary': '#D6CFC6',
+          accent: '#D9A452',
         },
       },
       transitionDuration: {

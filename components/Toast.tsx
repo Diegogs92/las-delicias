@@ -81,8 +81,8 @@ export default function Toast({ message, type, onClose, duration = 4000 }: Toast
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center px-4 py-6">
       <div
-        className={`relative w-full max-w-md rounded-3xl border-2 shadow-2xl px-8 py-7 text-center transition-all duration-300 ${styles.container} ${
-          isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
+        className={`relative w-full max-w-md rounded-2xl border shadow-lg px-7 py-6 text-center transition-all duration-300 ${styles.container} ${
+          isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
         }`}
       >
         <button
@@ -100,15 +100,15 @@ export default function Toast({ message, type, onClose, duration = 4000 }: Toast
             {getIcon()}
           </div>
           <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] opacity-70">{getLabel()}</p>
-            <p className="text-lg font-semibold leading-snug">{message}</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.3em] opacity-70">{getLabel()}</p>
+            <p className="text-xl font-semibold leading-snug">{message}</p>
           </div>
           <button
             onClick={() => {
               setIsVisible(false);
               setTimeout(onClose, 200);
             }}
-            className={`w-full rounded-2xl px-4 py-2 font-semibold transition ${styles.button}`}
+            className={`w-full rounded-xl px-4 py-3 text-base font-semibold transition ${styles.button}`}
           >
             Entendido
           </button>
