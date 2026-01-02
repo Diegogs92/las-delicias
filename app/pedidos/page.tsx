@@ -1291,26 +1291,28 @@ const handleMarcarEntregado = useCallback(
         </div>
       </div>
 
-      {loading ? (
-        <div className="space-y-4">
-          <SkeletonLoader type="list" />
-        </div>
-      ) : pedidosVisibles === 0 ? (
-        <div className="card text-center py-12">
-          <p className="text-xl text-primary-dark dark:text-primary-dark-light">
-            {activeEstado === 'todos'
-              ? 'No se encontraron pedidos con los filtros actuales.'
-              : `No hay pedidos en el estado "${formatEstadoLabel(activeEstado)}".`}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-10">
-          {estadoSections.map((section) => (
-            <section key={section.key} className="space-y-4">
-              <div className="flex flex-wrap items-center gap-3 text-primary-dark dark:text-dark-text">
-                <div className="flex items-center gap-2">
-                  <Tag className="w-5 h-5 text-primary" />
-                  <h2 className="text-2xl font-semibold">{section.label}</h2>
+      <div className="min-h-[420px]">
+        {loading ? (
+          <div className="space-y-4">
+            <SkeletonLoader type="list" />
+          </div>
+        ) : pedidosVisibles === 0 ? (
+          <div className="card text-center py-12">
+            <p className="text-xl text-primary-dark dark:text-primary-dark-light">
+              {activeEstado === 'todos'
+                ? 'No se encontraron pedidos con los filtros actuales.'
+                : `No hay pedidos en el estado "${formatEstadoLabel(activeEstado)}".`}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-10">
+            {estadoSections.map((section) => (
+              <section key={section.key} className="space-y-4">
+                <div className="flex flex-wrap items-center gap-3 text-primary-dark dark:text-dark-text">
+                  <div className="flex items-center gap-2">
+                    <Tag className="w-5 h-5 text-primary" />
+                    <h2 className="text-2xl font-semibold">{section.label}</h2>
+                  </div>
                 </div>
                 <span className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                   {section.pedidos.length}{' '}
@@ -1671,9 +1673,10 @@ const handleMarcarEntregado = useCallback(
                 })}
               </div>
             </section>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
 
       {editingPedido && (
         <ModalPortal>

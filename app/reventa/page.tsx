@@ -90,50 +90,52 @@ export default function ReventaPage() {
       </div>
 
       {/* Contenido de pestañas */}
-      {activeTab === 'clientes' && (
-        <ClientesTab
-          clientesHook={clientesHook}
-          saldosHook={saldosHook}
-          productosHook={productosHook}
-          cadetesHook={cadetesHook}
-          showToast={showToast}
-        />
-      )}
+      <div className="min-h-[360px] sm:min-h-[520px]">
+        {activeTab === 'clientes' && (
+          <ClientesTab
+            clientesHook={clientesHook}
+            saldosHook={saldosHook}
+            productosHook={productosHook}
+            cadetesHook={cadetesHook}
+            showToast={showToast}
+          />
+        )}
 
-      {activeTab === 'pedidos' && (
-        <PedidosTab
-          clientesHook={clientesHook}
-          saldosHook={saldosHook}
-          showToast={showToast}
-        />
-      )}
+        {activeTab === 'pedidos' && (
+          <PedidosTab
+            clientesHook={clientesHook}
+            saldosHook={saldosHook}
+            showToast={showToast}
+          />
+        )}
 
-      {activeTab === 'cadetes' && (
-        <CadetesTab
-          cadetesHook={cadetesHook}
-          showToast={showToast}
-        />
-      )}
+        {activeTab === 'cadetes' && (
+          <CadetesTab
+            cadetesHook={cadetesHook}
+            showToast={showToast}
+          />
+        )}
 
-      {activeTab === 'egresos' && (
-        <EgresosTab
-          cadetesHook={cadetesHook}
-          showToast={showToast}
-        />
-      )}
+        {activeTab === 'egresos' && (
+          <EgresosTab
+            cadetesHook={cadetesHook}
+            showToast={showToast}
+          />
+        )}
 
-      {activeTab === 'rendiciones' && (
-        <RendicionesTab
-          cadetesHook={cadetesHook}
-          showToast={showToast}
-        />
-      )}
+        {activeTab === 'rendiciones' && (
+          <RendicionesTab
+            cadetesHook={cadetesHook}
+            showToast={showToast}
+          />
+        )}
 
-      {activeTab === 'arqueos' && (
-        <ArqueosTab
-          showToast={showToast}
-        />
-      )}
+        {activeTab === 'arqueos' && (
+          <ArqueosTab
+            showToast={showToast}
+          />
+        )}
+      </div>
     </div>
   );
 }

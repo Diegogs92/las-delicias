@@ -42,6 +42,14 @@ h6 {
   stroke-width: 1.75;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @layer components {
   .btn-primary {
     @apply bg-primary text-white font-semibold py-3 px-5 rounded-xl transition-all duration-300 ease-out shadow-sm hover:shadow-md;

@@ -244,7 +244,8 @@ export default function PedidosEnEsperaPage() {
           </div>
         </section>
 
-        {displayedPedidos.length === 0 ? (
+        <div className="min-h-[420px]">
+          {displayedPedidos.length === 0 ? (
           <div className="rounded-3xl bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
             <ChefHat className="mx-auto h-16 w-16 text-primary dark:text-dark-accent" />
             <h2 className="mt-4 text-2xl font-bold text-primary-dark dark:text-white">
@@ -311,7 +312,8 @@ export default function PedidosEnEsperaPage() {
               );
             })}
           </div>
-        )}
+          )}
+        </div>
       </div>
       <style jsx global>{`
         @keyframes kds-fade-out {
