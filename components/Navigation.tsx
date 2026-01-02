@@ -18,6 +18,7 @@ import {
   ChefHat,
   Repeat,
   BadgeDollarSign,
+  Settings,
   Download,
   BookOpen,
 } from 'lucide-react';
@@ -54,10 +55,14 @@ export default function Navigation() {
           ? 'Manual Empleado'
           : 'Manual General';
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isConfigOpen, setIsConfigOpen] = useState(false);
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   const hideChrome = vistaActual ? VISTAS_SIN_CHROME.has(vistaActual) : false;
   const isActive = (path: string) => pathname === path;
-  const closeMenu = () => setIsMenuOpen(false);
+  const closeMenu = () => {
+    setIsMenuOpen(false);
+    setIsConfigOpen(false);
+  };
 
   const renderLabel = (label: string, variant: 'desktop' | 'mobile') => (
     <span className={`flex items-center gap-1 ${variant === 'mobile' ? 'text-base' : 'text-base'}`}>
@@ -66,16 +71,17 @@ export default function Navigation() {
   );
 
   const navLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
-    { href: '/', label: 'Inicio', icon: Home },
     { href: '/pedidos', label: 'Pedidos', icon: Package },
     { href: '/nuevos-pedidos', label: 'Nuevo pedido', icon: PlusCircle },
     ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
     { href: '/pedidos-en-espera', label: 'Pedidos en espera', icon: Clock8 },
     { href: '/cocina', label: 'Cocina', icon: ChefHat },
-    ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),
     ...(isDeveloper ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
     ...(isAdmin ? [{ href: '/reportes', label: 'Reportes', icon: Download }] : []),
-    ...(isAdmin ? [{ href: '/empleados', label: 'Usuarios', icon: UserCheck }] : []),
+  ];
+  const configLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
+    { href: '/precios', label: 'Precios', icon: BadgeDollarSign },
+    { href: '/empleados', label: 'Usuarios', icon: UserCheck },
   ];
 
   const sessionLabel = displayName || roleLabel;
@@ -123,6 +129,41 @@ export default function Navigation() {
                     {renderLabel(label, 'desktop')}
                   </Link>
                 ))}
+                {isAdmin && (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setIsConfigOpen((prev) => !prev)}
+                      className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap ${
+                        isConfigOpen
+                          ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
+                          : 'text-primary-dark/70 hover:bg-primary/5 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
+                      }`}
+                    >
+                      <Settings className="h-4 w-4 flex-shrink-0" />
+                      {renderLabel('Configuracion', 'desktop')}
+                    </button>
+                    {isConfigOpen && (
+                      <div className="absolute left-0 top-full z-50 mt-2 w-48 rounded-xl border border-primary-darker/70 bg-white p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
+                        {configLinks.map(({ href, label, icon: Icon }) => (
+                          <Link
+                            key={href}
+                            href={href}
+                            onClick={() => setIsConfigOpen(false)}
+                            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                              isActive(href)
+                                ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
+                                : 'text-primary-dark/70 hover:bg-primary/5 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
+                            }`}
+                          >
+                            <Icon className="h-4 w-4" />
+                            {label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-3 rounded-xl border border-primary-darker/70 bg-white px-4 py-2 text-primary-dark shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white">
@@ -194,6 +235,42 @@ export default function Navigation() {
                     {renderLabel(label, 'mobile')}
                   </Link>
                 ))}
+                {isAdmin && (
+                  <div className="rounded-2xl border border-primary-darker/70 bg-white px-3 py-3 dark:border-dark-border dark:bg-dark-card">
+                    <button
+                      type="button"
+                      onClick={() => setIsConfigOpen((prev) => !prev)}
+                      className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-base font-semibold text-primary-dark transition hover:bg-primary/5 dark:text-white dark:hover:bg-dark-hover"
+                    >
+                      <span className="flex items-center gap-3">
+                        <Settings className="h-5 w-5" />
+                        Configuracion
+                      </span>
+                      <span className="text-xs text-primary-dark/50 dark:text-white/60">
+                        {isConfigOpen ? 'Cerrar' : 'Abrir'}
+                      </span>
+                    </button>
+                    {isConfigOpen && (
+                      <div className="mt-2 space-y-1">
+                        {configLinks.map(({ href, label, icon: Icon }) => (
+                          <Link
+                            key={href}
+                            href={href}
+                            onClick={closeMenu}
+                            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                              isActive(href)
+                                ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
+                                : 'text-primary-dark/70 hover:bg-primary/5 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
+                            }`}
+                          >
+                            <Icon className="h-4 w-4" />
+                            {label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {sessionLabel && (
                   <div className="rounded-2xl border border-primary-darker/70 bg-white p-4 text-primary-dark shadow-inner dark:border-dark-border dark:bg-dark-card dark:text-white">
