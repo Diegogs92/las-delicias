@@ -707,35 +707,6 @@ export default function EstadisticasPage() {
                 Ver reportes
               </Link>
             </div>
-            <div className="mt-4 grid gap-3 md:grid-cols-3">
-              {[
-                {
-                  title: 'Reporte de pedidos',
-                  description: 'Resumen por estado, montos y responsables.',
-                },
-                {
-                  title: 'Reporte de entregas',
-                  description: 'Historial de entregas y cumplimiento.',
-                },
-                {
-                  title: 'Reporte de caja',
-                  description: 'Ingresos, egresos y arqueos del período.',
-                },
-              ].map((card) => (
-                <div
-                  key={card.title}
-                  className="rounded-xl border border-primary/10 bg-primary/5 p-4 text-sm text-primary-dark dark:text-dark-text-secondary"
-                >
-                  <p className="text-base font-semibold text-primary-dark dark:text-white">
-                    {card.title}
-                  </p>
-                  <p className="mt-1">{card.description}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        </>
-      )}
-    </div>
+            
   );
 }
