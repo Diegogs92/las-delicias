@@ -415,36 +415,31 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                   key={egreso.id}
                   className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
                 >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-primary-dark dark:text-white">
-                        {NORMALIZE_CONCEPTO(egreso.concepto)}
-                      </span>
-                      {cadete && (
-                        <span className="text-primary-dark/60 dark:text-white/60">
-                          Cadete: {cadete.nombre}
-                        </span>
-                      )}
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-primary-dark dark:text-white">
+                      {NORMALIZE_CONCEPTO(egreso.concepto)}
+                    </span>
+                    <div className="text-primary-dark/60 dark:text-white/60">
+                      {cadete ? `Cadete: ${cadete.nombre}` : 'Sin cadete'}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-3 text-primary-dark/70 dark:text-white/70">
-                      <span>Entregado: {formatCurrency(montoEntregado)}</span>
-                      <span>Gastado: {formatCurrency(montoGastado)}</span>
-                      {Math.abs(diferencia) > 0.01 && (
-                        <span>
-                          {diferencia > 0 ? 'Devuelve' : 'Reintegro'}: {formatCurrency(Math.abs(diferencia))}
-                        </span>
-                      )}
+                    <div className="text-primary-dark/60 dark:text-white/60">
+                      Entregado: {formatCurrency(montoEntregado)} · Gastado: {formatCurrency(montoGastado)}
+                      {Math.abs(diferencia) > 0.01
+                        ? ` · ${diferencia > 0 ? 'Devuelve' : 'Reintegro'}: ${formatCurrency(Math.abs(diferencia))}`
+                        : ''}
                     </div>
                     {egreso.observaciones && (
-                      <div className="mt-1 text-primary-dark/60 dark:text-white/60">
+                      <div className="text-primary-dark/60 dark:text-white/60">
                         {egreso.observaciones}
                       </div>
                     )}
                   </div>
-                  <div className="font-semibold text-primary-dark dark:text-white">
-                    {importeRendir >= 0
-                      ? formatCurrency(importeRendir)
-                      : `-${formatCurrency(Math.abs(importeRendir))}`}
+                  <div className="text-right text-primary-dark dark:text-white">
+                    <span className="font-semibold">
+                      {importeRendir >= 0
+                        ? formatCurrency(importeRendir)
+                        : `-${formatCurrency(Math.abs(importeRendir))}`}
+                    </span>
                   </div>
                 </div>
               );
