@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { ArrowUpDown, X } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import type { ReventaCadete } from '@/types/database';
 import { calcularDiferenciaPago } from '../../lib/calculations';
@@ -159,9 +159,10 @@ export function EntregaQuickModal({
               {onRevertirEntrega && !confirmRevertOpen && (
                 <button
                   type="button"
-                  className="btn-secondary text-xs"
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
                   onClick={() => setConfirmRevertOpen(true)}
                 >
+                  <ArrowUpDown className="h-4 w-4" />
                   Revertir entrega
                 </button>
               )}
@@ -175,12 +176,13 @@ export function EntregaQuickModal({
                     </button>
                     <button
                       type="button"
-                      className="btn-primary text-xs"
+                      className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
                       onClick={() => {
                         setConfirmRevertOpen(false);
                         onRevertirEntrega();
                       }}
                     >
+                      <ArrowUpDown className="h-4 w-4" />
                       Revertir entrega
                     </button>
                   </div>

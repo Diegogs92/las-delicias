@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, CheckCircle2 } from 'lucide-react';
+import { ArrowUpDown, Ban, CheckCircle2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import { formatDateDisplay } from '../../lib/dates';
 
@@ -68,8 +68,9 @@ export function EntregaListItem({
                   <button
                     type="button"
                     onClick={onRevertir}
-                    className="whitespace-nowrap rounded bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
                   >
+                    <ArrowUpDown className="h-4 w-4" />
                     Revertir entrega
                   </button>
                 )}
