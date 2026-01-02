@@ -60,7 +60,16 @@ export default function Navigation() {
   const [isSessionOpen, setIsSessionOpen] = useState(false);
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   const hideChrome = vistaActual ? VISTAS_SIN_CHROME.has(vistaActual) : false;
-  const isActive = (path: string) => pathname === path;
+  const tabParam = searchParams.get('tab') ?? '';
+  const isConfigRoute = configLinks.some((link) => {
+    if (link.href === pathname) return true;
+    if (link.href.startsWith('/reventa?tab=')) {
+      const tabValue = link.href.split('tab=')[1] ?? '';
+      return pathname === '/reventa' && tabValue === tabParam;
+    }
+    return false;
+  });
+  const isActive = (path: string) => pathname === path && !isConfigRoute;
   const closeMenu = () => {
     setIsMenuOpen(false);
     setIsConfigOpen(false);
@@ -138,7 +147,7 @@ export default function Navigation() {
                       type="button"
                       onClick={() => setIsConfigOpen((prev) => !prev)}
                       className={`flex items-center gap-1.5 rounded-xl px-2 py-1 transition-all whitespace-nowrap hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm ${
-                        isConfigOpen
+                        isConfigRoute
                           ? 'border-b-2 border-primary bg-primary/10 text-primary-dark shadow-sm ring-1 ring-primary/15 dark:bg-primary/20 dark:text-white dark:ring-primary/30'
                           : 'text-primary-dark/70 dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
                       }`}

@@ -248,6 +248,40 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
     }
   };
 
+  const handleEliminarArqueo = async () => {
+    if (!arqueoGuardado) return;
+    setSaving(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_arqueos')
+        .delete()
+        .eq('id', arqueoGuardado.id);
+      if (error) throw error;
+      showToast('Arqueo eliminado.', 'success');
+      setArqueoGuardado(null);
+      setCounts({
+        2: 0,
+        5: 0,
+        10: 0,
+        20: 0,
+        50: 0,
+        100: 0,
+        200: 0,
+        500: 0,
+        1000: 0,
+        2000: 0,
+        10000: 0,
+        20000: 0,
+      });
+      setTotalRendiciones(0);
+    } catch (err) {
+      console.error('Error eliminando arqueo:', err);
+      showToast('Error al eliminar arqueo', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="card space-y-4 pb-16">
@@ -261,7 +295,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
             </h2>
           </div>
           {arqueoGuardado ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/15 bg-primary/5 px-3 py-1.5 text-[11px] font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-primary/15 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
               <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/30 dark:text-emerald-100">
                 Arqueo realizado
               </span>
@@ -377,7 +411,17 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               </div>
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-3">
+              {arqueoGuardado && (
+                <button
+                  type="button"
+                  className="btn-secondary text-sm text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+                  onClick={() => void handleEliminarArqueo()}
+                  disabled={saving}
+                >
+                  Eliminar arqueo
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-primary"
