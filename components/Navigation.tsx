@@ -172,12 +172,12 @@ export default function Navigation() {
               <div className="flex items-center gap-3">
                 <Link
                   href="/nuevos-pedidos"
-                  className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark hover:shadow-md"
+                  className="inline-flex items-center gap-2 rounded-full bg-primary px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark hover:shadow-md"
                 >
                   <PlusCircle className="h-4 w-4" />
                   Nuevo pedido
                 </Link>
-                <div className="relative rounded-xl border border-primary-darker/70 bg-white px-4 py-2 text-primary-dark shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white">
+                <div className="relative rounded-xl border border-primary-darker/70 bg-white px-3 py-1.5 text-primary-dark shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white">
                 {sessionLabel && (
                   <button
                     type="button"
@@ -202,13 +202,6 @@ export default function Navigation() {
                       <BookOpen className="h-4 w-4" />
                       {manualLabel}
                     </a>
-                    <button
-                      onClick={toggleTheme}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
-                    >
-                      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                      {isDark ? 'Modo claro' : 'Modo oscuro'}
-                    </button>
                     {sessionLabel && (
                       <button
                         onClick={logout}
@@ -218,6 +211,13 @@ export default function Navigation() {
                         Salir
                       </button>
                     )}
+                    <button
+                      onClick={toggleTheme}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
+                    >
+                      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                      {isDark ? 'Modo claro' : 'Modo oscuro'}
+                    </button>
                   </div>
                 )}
               </div>
