@@ -120,7 +120,7 @@ export function EntregaQuickModal({
 
   return createPortal(
     <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-3xl rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+      <div className="w-full max-w-4xl rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-primary-dark dark:text-dark-text">
             Entrega - {clienteNombre}
@@ -134,262 +134,269 @@ export function EntregaQuickModal({
           </button>
         </div>
 
-        <div className="space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
-              Fecha del pedido
-            </label>
-            <input
-              type="date"
-              className="input-field w-full"
-              value={fecha}
-              onChange={(e) => onFechaChange(e.target.value)}
-            />
-          </div>
-
-          {loadingPedido ? (
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido...</p>
-          ) : !pedidoEncontrado ? (
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              No hay pedido para esa fecha.
-            </p>
-          ) : pedidoEntregado ? (
-            <div className="space-y-2 text-sm text-amber-700 dark:text-amber-300">
-              <p>El pedido ya fue entregado. Reverti la entrega para volver a cargarlo.</p>
-              {onRevertirEntrega && !confirmRevertOpen && (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
-                  onClick={() => setConfirmRevertOpen(true)}
-                >
-                  <ArrowUpDown className="h-4 w-4" />
-                  Revertir entrega
-                </button>
-              )}
-              {onRevertirEntrega && confirmRevertOpen && (
-                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-                  <p className="text-sm font-semibold">Confirmar revertir entrega</p>
-                  <p className="mt-1 text-xs">Esto desmarca el pedido como entregado.</p>
-                  <div className="mt-3 flex gap-2">
-                    <button type="button" className="btn-secondary text-xs" onClick={() => setConfirmRevertOpen(false)}>
-                      Cancelar
-                    </button>
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
-                      onClick={() => {
-                        setConfirmRevertOpen(false);
-                        onRevertirEntrega();
-                      }}
-                    >
-                      <ArrowUpDown className="h-4 w-4" />
-                      Revertir entrega
-                    </button>
-                  </div>
-                </div>
-              )}
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <div className="space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+                Fecha del pedido
+              </label>
+              <input
+                type="date"
+                className="input-field w-full"
+                value={fecha}
+                onChange={(e) => onFechaChange(e.target.value)}
+              />
             </div>
-          ) : (
-            <div className="space-y-2">
-              <div className="flex justify-end">
-                <button type="button" className="btn-secondary text-xs" onClick={onAddItem} disabled={pedidoEntregado}>
-                  Agregar producto
-                </button>
-              </div>
-              <div className="overflow-x-auto rounded-lg border border-primary/20 dark:border-dark-border">
-                <table className="min-w-full text-sm">
-                  <thead className="bg-primary/5 dark:bg-dark-hover">
-                    <tr className="text-left text-primary-dark dark:text-white">
-                      <th className="px-3 py-2 font-semibold">Producto</th>
-                      <th className="px-3 py-2 font-semibold">Cantidad</th>
-                      {mostrarPrecios && (
-                        <>
-                          <th className="px-3 py-2 font-semibold">Precio</th>
-                          <th className="px-3 py-2 font-semibold">Subtotal</th>
-                        </>
-                      )}
-                      <th className="px-3 py-2 font-semibold text-right">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.length === 0 ? (
-                      <tr>
-                        <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPrecios ? 5 : 3}>
-                          Sin productos cargados.
-                        </td>
-                      </tr>
-                    ) : (
-                      items.map((item, index) => {
-                        const producto = productos.find((p) => p.id === item.producto_id);
-                        const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
-                        const subtotal = (producto ? Number(producto.precio ?? 0) : 0) * cantidad;
-                        return (
-                          <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                            <td className="px-3 py-2">
-                              <select
-                                className="input-field"
-                                value={item.producto_id}
-                                onChange={(e) => onUpdateItem(index, 'producto_id', e.target.value)}
-                                disabled={pedidoEntregado}
-                              >
-                                <option value="">Selecciona producto</option>
-                                {productos.map((prod) => (
-                                  <option key={prod.id} value={prod.id}>
-                                    {prod.nombre}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>
-                            <td className="px-3 py-2">
-                              <input
-                                type="number"
-                                min={0}
-                                step="1"
-                                className="input-field"
-                                value={item.cantidad}
-                                onChange={(e) => onUpdateItem(index, 'cantidad', e.target.value)}
-                                disabled={pedidoEntregado}
-                              />
-                            </td>
-                            {mostrarPrecios && (
-                              <>
-                                <td className="px-3 py-2 text-primary-dark dark:text-white">
-                                  {formatCurrency(producto?.precio ?? 0)}
-                                </td>
-                                <td className="px-3 py-2 text-primary-dark dark:text-white">
-                                  {formatCurrency(subtotal)}
-                                </td>
-                              </>
-                            )}
-                            <td className="px-3 py-2 text-right">
-                              <button
-                                type="button"
-                                className="btn-secondary text-xs"
-                                onClick={() => onRemoveItem(index)}
-                                disabled={pedidoEntregado}
-                              >
-                                Quitar
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
 
-          {!esClienteEspecial && (
-            <>
-              <div className="space-y-2 rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
-                <div className="flex items-center justify-between">
-                  <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del dia:</span>
-                  <span className="font-semibold text-primary-dark dark:text-dark-text">
-                    {formatCurrency(totalPedido)}
-                  </span>
-                </div>
-
-                {Math.abs(saldoPrevio) > 0.01 && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-primary-dark/70 dark:text-dark-text/70">
-                      {saldoPrevio > 0 ? 'Saldo a favor:' : 'Deuda anterior:'}
-                    </span>
-                    <span
-                      className={`font-semibold ${
-                        saldoPrevio > 0
-                          ? 'text-green-600 dark:text-green-400'
-                          : 'text-red-600 dark:text-red-400'
-                      }`}
-                    >
-                      {saldoPrevio > 0 ? '-' : ''}
-                      {formatCurrency(Math.abs(saldoPrevio))}
-                    </span>
+            {loadingPedido ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido...</p>
+            ) : !pedidoEncontrado ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                No hay pedido para esa fecha.
+              </p>
+            ) : pedidoEntregado ? (
+              <div className="space-y-2 text-sm text-amber-700 dark:text-amber-300">
+                <p>El pedido ya fue entregado. Reverti la entrega para volver a cargarlo.</p>
+                {onRevertirEntrega && !confirmRevertOpen && (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
+                    onClick={() => setConfirmRevertOpen(true)}
+                  >
+                    <ArrowUpDown className="h-4 w-4" />
+                    Revertir entrega
+                  </button>
+                )}
+                {onRevertirEntrega && confirmRevertOpen && (
+                  <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+                    <p className="text-sm font-semibold">Confirmar revertir entrega</p>
+                    <p className="mt-1 text-xs">Esto desmarca el pedido como entregado.</p>
+                    <div className="mt-3 flex gap-2">
+                      <button type="button" className="btn-secondary text-xs" onClick={() => setConfirmRevertOpen(false)}>
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
+                        onClick={() => {
+                          setConfirmRevertOpen(false);
+                          onRevertirEntrega();
+                        }}
+                      >
+                        <ArrowUpDown className="h-4 w-4" />
+                        Revertir entrega
+                      </button>
+                    </div>
                   </div>
                 )}
-
-                <div className="border-t border-primary/20 pt-2 dark:border-dark-border">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-primary-dark dark:text-dark-text">Total a cobrar:</span>
-                    <span className="text-lg font-bold text-primary dark:text-primary-light">
-                      {formatCurrency(totalEsperado)}
-                    </span>
-                  </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    Productos
+                  </p>
+                  <button type="button" className="btn-secondary text-xs" onClick={onAddItem} disabled={pedidoEntregado}>
+                    Agregar producto
+                  </button>
+                </div>
+                <div className="max-h-[360px] overflow-y-auto rounded-lg border border-primary/20 dark:border-dark-border">
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <tr className="text-left text-primary-dark dark:text-white">
+                        <th className="px-3 py-2 font-semibold">Producto</th>
+                        <th className="px-3 py-2 font-semibold">Cantidad</th>
+                        {mostrarPrecios && (
+                          <>
+                            <th className="px-3 py-2 font-semibold">Precio</th>
+                            <th className="px-3 py-2 font-semibold">Subtotal</th>
+                          </>
+                        )}
+                        <th className="px-3 py-2 font-semibold text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {items.length === 0 ? (
+                        <tr>
+                          <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPrecios ? 5 : 3}>
+                            Sin productos cargados.
+                          </td>
+                        </tr>
+                      ) : (
+                        items.map((item, index) => {
+                          const producto = productos.find((p) => p.id === item.producto_id);
+                          const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
+                          const subtotal = (producto ? Number(producto.precio ?? 0) : 0) * cantidad;
+                          return (
+                            <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                              <td className="px-3 py-2">
+                                <select
+                                  className="input-field"
+                                  value={item.producto_id}
+                                  onChange={(e) => onUpdateItem(index, 'producto_id', e.target.value)}
+                                  disabled={pedidoEntregado}
+                                >
+                                  <option value="">Selecciona producto</option>
+                                  {productos.map((prod) => (
+                                    <option key={prod.id} value={prod.id}>
+                                      {prod.nombre}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                              <td className="px-3 py-2">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step="1"
+                                  className="input-field"
+                                  value={item.cantidad}
+                                  onChange={(e) => onUpdateItem(index, 'cantidad', e.target.value)}
+                                  disabled={pedidoEntregado}
+                                />
+                              </td>
+                              {mostrarPrecios && (
+                                <>
+                                  <td className="px-3 py-2 text-primary-dark dark:text-white">
+                                    {formatCurrency(producto?.precio ?? 0)}
+                                  </td>
+                                  <td className="px-3 py-2 text-primary-dark dark:text-white">
+                                    {formatCurrency(subtotal)}
+                                  </td>
+                                </>
+                              )}
+                              <td className="px-3 py-2 text-right">
+                                <button
+                                  type="button"
+                                  className="btn-secondary text-xs"
+                                  onClick={() => onRemoveItem(index)}
+                                  disabled={pedidoEntregado}
+                                >
+                                  Quitar
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
-                  Monto recibido
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  className="input-field w-full"
-                  value={montoPagado}
-                  onChange={(e) => setMontoPagado(e.target.value)}
-                  placeholder="0"
-                  autoFocus
-                />
-              </div>
-
-              {pagoPreview && (
-                <div
-                  className={`rounded-md border p-3 text-sm ${
-                    pagoPreview.estado === 'completo'
-                      ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
-                      : pagoPreview.estado === 'a_favor'
-                        ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
-                        : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
-                  }`}
-                >
-                  {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
-                  {pagoPreview.estado === 'a_favor' && (
-                    <>
-                      <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
-                      <div className="mt-1 text-xs">
-                        Se acreditara como saldo a favor para la proxima entrega
-                      </div>
-                    </>
-                  )}
-                  {pagoPreview.estado === 'falta' && (
-                    <>
-                      <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
-                      <div className="mt-1 text-xs">Se registrara como deuda para la proxima entrega</div>
-                    </>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
-              Cadete (opcional)
-            </label>
-            <select className="input-field w-full" value={cadeteId} onChange={(e) => setCadeteId(e.target.value)}>
-              <option value="">Sin cadete (retiro en local)</option>
-              {cadetes.map((cadete) => (
-                <option key={cadete.id} value={cadete.id}>
-                  {cadete.nombre}
-                </option>
-              ))}
-            </select>
+            )}
           </div>
 
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => void handleConfirmar()}
-              disabled={(!esClienteEspecial && !pagoPreview) || submitting || !pedidoEncontrado || loadingPedido || pedidoEntregado}
-            >
-              {submitting ? 'Registrando...' : 'Confirmar entrega'}
-            </button>
+          <div className="space-y-4">
+            {!esClienteEspecial && (
+              <>
+                <div className="space-y-2 rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
+                  <div className="flex items-center justify-between">
+                    <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del dia:</span>
+                    <span className="font-semibold text-primary-dark dark:text-dark-text">
+                      {formatCurrency(totalPedido)}
+                    </span>
+                  </div>
+
+                  {Math.abs(saldoPrevio) > 0.01 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-primary-dark/70 dark:text-dark-text/70">
+                        {saldoPrevio > 0 ? 'Saldo a favor:' : 'Deuda anterior:'}
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          saldoPrevio > 0
+                            ? 'text-green-600 dark:text-green-400'
+                            : 'text-red-600 dark:text-red-400'
+                        }`}
+                      >
+                        {saldoPrevio > 0 ? '-' : ''}
+                        {formatCurrency(Math.abs(saldoPrevio))}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="border-t border-primary/20 pt-2 dark:border-dark-border">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-primary-dark dark:text-dark-text">Total a cobrar:</span>
+                      <span className="text-lg font-bold text-primary dark:text-primary-light">
+                        {formatCurrency(totalEsperado)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+                    Monto recibido
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    className="input-field w-full"
+                    value={montoPagado}
+                    onChange={(e) => setMontoPagado(e.target.value)}
+                    placeholder="0"
+                    autoFocus
+                  />
+                </div>
+
+                {pagoPreview && (
+                  <div
+                    className={`rounded-md border p-3 text-sm ${
+                      pagoPreview.estado === 'completo'
+                        ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
+                        : pagoPreview.estado === 'a_favor'
+                          ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
+                          : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
+                    }`}
+                  >
+                    {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
+                    {pagoPreview.estado === 'a_favor' && (
+                      <>
+                        <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
+                        <div className="mt-1 text-xs">
+                          Se acreditara como saldo a favor para la proxima entrega
+                        </div>
+                      </>
+                    )}
+                    {pagoPreview.estado === 'falta' && (
+                      <>
+                        <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
+                        <div className="mt-1 text-xs">Se registrara como deuda para la proxima entrega</div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+                Cadete (opcional)
+              </label>
+              <select className="input-field w-full" value={cadeteId} onChange={(e) => setCadeteId(e.target.value)}>
+                <option value="">Sin cadete (retiro en local)</option>
+                {cadetes.map((cadete) => (
+                  <option key={cadete.id} value={cadete.id}>
+                    {cadete.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button type="button" className="btn-secondary" onClick={onClose}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleConfirmar()}
+                disabled={(!esClienteEspecial && !pagoPreview) || submitting || !pedidoEncontrado || loadingPedido || pedidoEntregado}
+              >
+                {submitting ? 'Registrando...' : 'Confirmar entrega'}
+              </button>
+            </div>
           </div>
         </div>
       </div>
