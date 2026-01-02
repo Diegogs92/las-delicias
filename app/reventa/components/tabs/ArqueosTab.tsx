@@ -125,7 +125,13 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         return acc + (entregado - gastado);
       }, 0);
 
-      setSinMovimientos((pedidosData ?? []).length === 0 && (egresosData ?? []).length === 0);
+      const hayCobros = (pedidosData ?? []).some((row: any) => Number(row.monto_pagado ?? 0) > 0);
+      const hayEgresos = (egresosData ?? []).some((row: any) => {
+        const monto = Number(row.monto ?? 0);
+        const entregado = Number(row.monto_entregado ?? row.monto ?? 0);
+        return monto > 0 || entregado > 0;
+      });
+      setSinMovimientos(!hayCobros && !hayEgresos);
       setTotalRendiciones(totalCobrado + totalDiferencia);
 
       const { data, error } = await (supabase as any)
@@ -191,6 +197,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   };
 
   const total = calcularTotal();
+  const arqueoBloqueado = sinMovimientos && !arqueoGuardado;
 
   // Handler para cambiar cantidad
   const handleChangeCantidad = (denom: number, valor: string) => {
@@ -341,7 +348,11 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
           </p>
         ) : (
           <>
-            <div className="rounded-lg border border-primary/20 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+            <div
+              className={`rounded-lg border border-primary/20 bg-white p-4 dark:border-dark-border dark:bg-dark-card ${
+                arqueoBloqueado ? 'opacity-60' : ''
+              }`}
+            >
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Billetes
               </h3>
@@ -387,6 +398,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                             className="input-field"
                             value={cantidad === 0 ? '' : formatNumberInput(cantidad)}
                             onChange={(e) => handleChangeCantidad(denom, e.target.value)}
+                            disabled={arqueoBloqueado}
                           />
                           <div className="text-sm font-medium text-primary-dark dark:text-white">
                             {formatCurrency(subtotal)}
@@ -435,11 +447,16 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                 type="button"
                 className="btn-primary"
                 onClick={() => setConfirmSaveOpen(true)}
-                disabled={saving}
+                disabled={saving || arqueoBloqueado}
               >
                 {saving ? 'Guardando...' : arqueoGuardado ? 'Actualizar arqueo' : 'Guardar arqueo'}
               </button>
             </div>
+            {arqueoBloqueado && (
+              <p className="mt-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                Dia sin movimientos: no se puede registrar arqueo.
+              </p>
+            )}
 
             {confirmDeleteOpen && (
               <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
