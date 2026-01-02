@@ -443,7 +443,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                         Arqueo de caja
                       </p>
                       <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-                        Confirmar eliminaci\u00f3n
+                        Confirmar eliminación
                       </h3>
                     </div>
                     <button
@@ -455,7 +455,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                     </button>
                   </div>
                   <p className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                    Esta acci\u00f3n elimina el arqueo del d\u00eda seleccionado.
+                    Esta acción elimina el arqueo del día seleccionado.
                   </p>
                   <div className="mt-5 flex justify-end gap-3">
                     <button
@@ -502,7 +502,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                     </button>
                   </div>
                   <p className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                    {arqueoGuardado ? 'Se actualizar\u00e1 el arqueo del d\u00eda seleccionado.' : 'Se guardar\u00e1 el arqueo del d\u00eda seleccionado.'}
+                    {arqueoGuardado ? 'Se actualizará el arqueo del día seleccionado.' : 'Se guardará el arqueo del día seleccionado.'}
                   </p>
                   <div className="mt-5 flex justify-end gap-3">
                     <button
