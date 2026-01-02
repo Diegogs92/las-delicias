@@ -229,9 +229,9 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               <div className="grid gap-6 md:grid-cols-2">
                 {[DENOMINACIONES.slice(0, 6), DENOMINACIONES.slice(6)].map((colDenoms, columnIndex) => (
                   <div key={`col-${columnIndex}`} className="space-y-3">
-                    <div className="grid grid-cols-[84px_1fr_90px_120px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary">
+                    <div className="grid grid-cols-[84px_120px_90px_110px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary">
                       <span />
-                      <span />
+                      <span className="text-left">Billete</span>
                       <span className="text-left">Cantidad</span>
                       <span className="text-left">Subtotal</span>
                     </div>
@@ -243,7 +243,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                       return (
                         <div
                           key={denom}
-                          className="grid grid-cols-[84px_1fr_90px_120px] items-center gap-2"
+                          className="grid grid-cols-[84px_120px_90px_110px] items-center gap-2"
                         >
                           <div className="group flex items-center justify-center">
                             {imageSrc ? (
@@ -252,7 +252,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                                 alt={`Billete ${formatCurrency(denom)}`}
                                 width={80}
                                 height={40}
-                                className="h-10 w-20 rounded-md object-cover shadow-sm transition-transform duration-200 group-hover:scale-105"
+                                className="h-10 w-20 rounded-md object-cover shadow-sm transition duration-200 ease-out group-hover:scale-110 group-hover:shadow-md"
                               />
                             ) : (
                               <div className="h-10 w-20 rounded-md border border-primary/20 bg-primary/5" />
