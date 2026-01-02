@@ -435,7 +435,7 @@ export default function EstadisticasPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {[7, 30, 90].map((days) => {
-            const label = `?ltimos ${days} d?as`;
+            const label = `\u00daltimos ${days} d\u00edas`;
             return (
               <button
                 key={days}
@@ -457,23 +457,27 @@ export default function EstadisticasPage() {
           })}
           <div className="flex items-center gap-2 rounded-full border border-primary/20 px-4 py-2 text-sm font-semibold text-primary-dark dark:text-white">
             <Calendar className="h-4 w-4" />
-            {dateFrom} · {dateTo}
+            {dateFrom} \u00b7 {dateTo}
           </div>
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-primary/15 bg-white px-3 py-2 text-sm font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-white">
-            <span>Desde</span>
-            <input
-              type="date"
-              className="input-field !h-9 !px-3 !py-1 text-sm"
-              value={dateFrom}
-              onChange={(event) => setDateFrom(event.target.value)}
-            />
-            <span>Hasta</span>
-            <input
-              type="date"
-              className="input-field !h-9 !px-3 !py-1 text-sm"
-              value={dateTo}
-              onChange={(event) => setDateTo(event.target.value)}
-            />
+          <div className="grid gap-2 rounded-2xl border border-primary/15 bg-white px-3 py-2 text-sm font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-white">
+            <div className="grid grid-cols-[auto_1fr] items-center gap-2">
+              <span>Desde</span>
+              <input
+                type="date"
+                className="input-field !h-9 !px-3 !py-1 text-sm !w-36"
+                value={dateFrom}
+                onChange={(event) => setDateFrom(event.target.value)}
+              />
+            </div>
+            <div className="grid grid-cols-[auto_1fr] items-center gap-2">
+              <span>Hasta</span>
+              <input
+                type="date"
+                className="input-field !h-9 !px-3 !py-1 text-sm !w-36"
+                value={dateTo}
+                onChange={(event) => setDateTo(event.target.value)}
+              />
+            </div>
           </div>
         </div>
       </header>
