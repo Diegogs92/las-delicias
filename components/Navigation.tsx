@@ -124,7 +124,7 @@ export default function Navigation() {
                     href={href}
                     className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 transition-all whitespace-nowrap hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm ${
                       isActive(href)
-                        ? 'border-b-2 border-primary text-primary-dark dark:text-white'
+                        ? 'border-b-2 border-primary bg-primary/10 text-primary-dark shadow-sm ring-1 ring-primary/15 dark:bg-primary/20 dark:text-white dark:ring-primary/30'
                         : 'border-b-2 border-transparent text-primary-dark/70 hover:border-primary/30 hover:text-primary-dark dark:text-white/70 dark:hover:border-primary/40 dark:hover:text-white'
                     }`}
                   >
