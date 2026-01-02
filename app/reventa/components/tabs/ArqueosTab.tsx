@@ -245,7 +245,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   return (
     <div className="space-y-6">
       <div className="card space-y-4 pb-16">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
               Arqueo
@@ -254,6 +254,21 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               Arqueo de caja
             </h2>
           </div>
+          {arqueoGuardado && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-2 text-xs font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+              <span>Total rendido: {formatCurrency(totalRendiciones)}</span>
+              <span>Total en caja: {formatCurrency(total)}</span>
+              <span
+                className={
+                  total - totalRendiciones >= 0
+                    ? 'text-green-600 dark:text-green-300'
+                    : 'text-red-600 dark:text-red-300'
+                }
+              >
+                Diferencia: {formatCurrency(total - totalRendiciones)}
+              </span>
+            </div>
+          )}
           <div className="space-y-1">
             <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
             <input
@@ -349,14 +364,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               </div>
             </div>
 
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => void cargarArqueo()}
-              >
-                Recargar
-              </button>
+            <div className="flex justify-end">
               <button
                 type="button"
                 className="btn-primary"
