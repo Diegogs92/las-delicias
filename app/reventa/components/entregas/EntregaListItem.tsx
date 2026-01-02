@@ -59,7 +59,7 @@ export function EntregaListItem({
                   <button
                     type="button"
                     onClick={onEntregar}
-                    className="whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-60"
                     disabled={!onEntregar}
                   >
                     Entregar
@@ -68,7 +68,7 @@ export function EntregaListItem({
                   <button
                     type="button"
                     onClick={onRevertir}
-                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
+                    className="btn-primary text-sm inline-flex items-center gap-2"
                   >
                     <ArrowUpDown className="h-4 w-4" />
                     Revertir entrega
@@ -132,7 +132,7 @@ export function EntregaListItem({
             <button
               type="button"
               onClick={onDesbloquear}
-              className="whitespace-nowrap rounded bg-amber-600 px-3 py-1 text-sm font-medium text-white hover:bg-amber-700"
+              className="btn-primary text-sm"
             >
               Desbloquear
             </button>

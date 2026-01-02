@@ -555,7 +555,7 @@ export default function PreciosPage() {
                       </button>
                       <button
                         type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                        className="btn-secondary text-sm inline-flex items-center gap-2"
                         onClick={() =>
                           setConfirmDelete({
                             label: row.variedad,
@@ -626,7 +626,7 @@ export default function PreciosPage() {
                       </button>
                       <button
                         type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                        className="btn-secondary text-sm inline-flex items-center gap-2"
                         onClick={() =>
                           setConfirmDelete({
                             label: row.nombre,
@@ -709,7 +709,7 @@ export default function PreciosPage() {
               <button
                 type="button"
                 onClick={() => void confirmDelete.onConfirm()}
-                className="inline-flex items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                className="btn-primary text-sm inline-flex items-center gap-2 disabled:opacity-60"
                 disabled={saving}
               >
                 <Trash2 className="h-4 w-4" />

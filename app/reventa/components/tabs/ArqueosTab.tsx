@@ -417,7 +417,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               {arqueoGuardado && (
                 <button
                   type="button"
-                  className="btn-secondary text-sm border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-red-900/50 dark:text-red-400 dark:hover:border-red-700 dark:hover:bg-red-900/30 dark:hover:text-red-200"
+                  className="btn-secondary text-sm"
                   onClick={() => setConfirmDeleteOpen(true)}
                   disabled={saving}
                 >
@@ -467,7 +467,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                     </button>
                     <button
                       type="button"
-                      className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                      className="btn-primary text-sm"
                       onClick={async () => {
                         setConfirmDeleteOpen(false);
                         await handleEliminarArqueo();

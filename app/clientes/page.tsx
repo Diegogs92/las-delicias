@@ -288,14 +288,14 @@ export default function ClientesPage() {
                             <div className="flex gap-2 pt-3">
                               <button
                                 onClick={handleSaveEdit}
-                                className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 transition-all duration-300 hover:scale-105"
+                                className="btn-primary flex-1 flex items-center justify-center gap-2 text-sm"
                               >
                                 <Save className="w-4 h-4" />
                                 Guardar
                               </button>
                               <button
                                 onClick={handleCancelEdit}
-                                className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-gray-500 text-white rounded-lg hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-700 transition-all duration-300 hover:scale-105"
+                                className="btn-secondary flex-1 flex items-center justify-center gap-2 text-sm"
                               >
                                 <X className="w-4 h-4" />
                                 Cancelar
@@ -304,7 +304,7 @@ export default function ClientesPage() {
                             {isAdmin && (
                               <button
                                 onClick={() => setDeleteTarget(cliente)}
-                                className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
+                                className="btn-secondary mt-3 flex items-center justify-center gap-2 text-sm"
                               >
                                 <Trash2 className="w-4 h-4" />
                                 Eliminar cliente
@@ -357,7 +357,7 @@ export default function ClientesPage() {
                             {isAdmin && (
                               <button
                                 onClick={() => setDeleteTarget(cliente)}
-                                className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
+                                className="btn-secondary mt-3 flex items-center justify-center gap-2 text-sm"
                               >
                                 <Trash2 className="w-4 h-4" />
                                 Eliminar cliente
@@ -413,7 +413,7 @@ export default function ClientesPage() {
               <button
                 type="button"
                 onClick={() => void handleDelete()}
-                className="btn-primary bg-red-600 hover:bg-red-700 text-white border-red-700"
+                className="btn-primary"
                 disabled={deleting}
               >
                 {deleting ? 'Eliminando...' : 'Eliminar'}
