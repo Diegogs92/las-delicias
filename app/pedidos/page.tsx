@@ -1308,19 +1308,18 @@ const handleMarcarEntregado = useCallback(
           <div className="space-y-10">
             {estadoSections.map((section) => (
               <section key={section.key} className="space-y-4">
-                <div className="flex flex-wrap items-center gap-3 text-primary-dark dark:text-dark-text">
+                <div className="flex flex-wrap items-center justify-between gap-3 text-primary-dark dark:text-dark-text">
                   <div className="flex items-center gap-2">
                     <Tag className="w-5 h-5 text-primary" />
                     <h2 className="text-2xl font-semibold">{section.label}</h2>
                   </div>
+                  <span className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                    {section.pedidos.length}{' '}
+                    {section.pedidos.length === 1 ? 'pedido' : 'pedidos'}
+                  </span>
                 </div>
-                <span className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                  {section.pedidos.length}{' '}
-                  {section.pedidos.length === 1 ? 'pedido' : 'pedidos'}
-                </span>
-              </div>
 
-              <div className="space-y-4">
+                <div className="space-y-4">
                 {section.pedidos.map((pedido) => {
                   const telefonoLimpio = pedido.cliente?.telefono
                     ? pedido.cliente.telefono.replace(/\D/g, '')
