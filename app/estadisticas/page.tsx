@@ -665,7 +665,7 @@ export default function EstadisticasPage() {
               formatValue={(value) => formatNumber(value)}
             />
             <BarChart
-              title="Pedidos por día de la semana"
+              title="Pedidos por d?a de la semana"
               items={weekdaySerie}
               formatValue={(value) => formatNumber(value)}
             />
@@ -697,7 +697,7 @@ export default function EstadisticasPage() {
                   Reportes operativos
                 </h3>
                 <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                  Descarga reportes y exporta datos para auditoría o planificación.
+                  Descarga reportes y exporta datos para auditor?a o planificaci?n.
                 </p>
               </div>
               <Link
@@ -707,6 +707,9 @@ export default function EstadisticasPage() {
                 Ver reportes
               </Link>
             </div>
-            
+          </section>
+        </>
+      )}
+    </div>
   );
 }
