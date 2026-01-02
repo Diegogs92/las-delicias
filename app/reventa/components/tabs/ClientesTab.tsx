@@ -1052,7 +1052,7 @@ export function ClientesTab({
               </button>
               <button
                 type="button"
-                className="btn-secondary text-xs"
+                className="btn-secondary text-xs border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-emerald-900/40 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-100"
                 onClick={() => handleAbrirEntregaCliente(cliente.id)}
               >
                 Entregar pedido
@@ -1060,7 +1060,7 @@ export function ClientesTab({
               {mostrarDevolucion && (
                 <button
                   type="button"
-                  className="btn-secondary text-xs"
+                  className="btn-secondary text-xs border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-amber-900/40 dark:hover:bg-amber-900/30 dark:hover:text-amber-100"
                   onClick={() => openDevolucionModal(cliente)}
                 >
                   Devolver productos
