@@ -60,16 +60,6 @@ export default function Navigation() {
   const [isSessionOpen, setIsSessionOpen] = useState(false);
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   const hideChrome = vistaActual ? VISTAS_SIN_CHROME.has(vistaActual) : false;
-  const tabParam = searchParams.get('tab') ?? '';
-  const isConfigRoute = configLinks.some((link) => {
-    if (link.href === pathname) return true;
-    if (link.href.startsWith('/reventa?tab=')) {
-      const tabValue = link.href.split('tab=')[1] ?? '';
-      return pathname === '/reventa' && tabValue === tabParam;
-    }
-    return false;
-  });
-  const isActive = (path: string) => pathname === path && !isConfigRoute;
   const closeMenu = () => {
     setIsMenuOpen(false);
     setIsConfigOpen(false);
@@ -95,6 +85,16 @@ export default function Navigation() {
     ...(isAdmin ? [{ href: '/empleados', label: 'Usuarios', icon: UserCheck }] : []),
     ...((isAdmin || isDeveloper) ? [{ href: '/reventa?tab=cadetes', label: 'Cadetes', icon: Mail }] : []),
   ];
+  const tabParam = searchParams.get('tab') ?? '';
+  const isConfigRoute = configLinks.some((link) => {
+    if (link.href === pathname) return true;
+    if (link.href.startsWith('/reventa?tab=')) {
+      const tabValue = link.href.split('tab=')[1] ?? '';
+      return pathname === '/reventa' && tabValue === tabParam;
+    }
+    return false;
+  });
+  const isActive = (path: string) => pathname === path && !isConfigRoute;
 
   const sessionLabel = displayName || roleLabel;
 
