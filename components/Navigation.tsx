@@ -211,16 +211,16 @@ export default function Navigation() {
                         Salir
                       </button>
                     )}
-                    <button
-                      onClick={toggleTheme}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
-                    >
-                      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                      {isDark ? 'Modo claro' : 'Modo oscuro'}
-                    </button>
                   </div>
                 )}
               </div>
+              <button
+                onClick={toggleTheme}
+                className="rounded-full border border-primary-darker/70 bg-white p-2 text-primary-dark shadow-sm transition hover:bg-primary/10 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white dark:hover:bg-dark-hover"
+                title={isDark ? 'Modo claro' : 'Modo oscuro'}
+              >
+                {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
               </div>
             </div>
 
