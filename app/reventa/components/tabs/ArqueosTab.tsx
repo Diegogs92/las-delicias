@@ -59,6 +59,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [totalRendiciones, setTotalRendiciones] = useState(0);
+  const [sinMovimientos, setSinMovimientos] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
 
@@ -124,6 +125,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         return acc + (entregado - gastado);
       }, 0);
 
+      setSinMovimientos((pedidosData ?? []).length === 0 && (egresosData ?? []).length === 0);
       setTotalRendiciones(totalCobrado + totalDiferencia);
 
       const { data, error } = await (supabase as any)
@@ -313,6 +315,10 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                 Diferencia: {formatCurrency(total - totalRendiciones)}
               </span>
             </div>
+          ) : sinMovimientos ? (
+            <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800 dark:border-blue-800/60 dark:bg-blue-900/30 dark:text-blue-100">
+              Día sin movimientos
+            </span>
           ) : (
             <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/30 dark:text-amber-100">
               Arqueo pendiente
