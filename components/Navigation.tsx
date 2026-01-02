@@ -139,7 +139,7 @@ export default function Navigation() {
                       onClick={() => setIsConfigOpen((prev) => !prev)}
                       className={`flex items-center gap-1.5 rounded-xl px-2 py-1 transition-all whitespace-nowrap hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm ${
                         isConfigOpen
-                          ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
+                          ? 'border-b-2 border-primary bg-primary/10 text-primary-dark shadow-sm ring-1 ring-primary/15 dark:bg-primary/20 dark:text-white dark:ring-primary/30'
                           : 'text-primary-dark/70 dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
                       }`}
                     >
