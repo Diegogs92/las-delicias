@@ -42,13 +42,6 @@ h6 {
   stroke-width: 1.75;
 }
 
-.no-scrollbar {
-  scrollbar-width: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
 
 @layer components {
   .btn-primary {
