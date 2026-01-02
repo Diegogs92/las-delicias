@@ -78,8 +78,8 @@ export default function Navigation() {
     ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
     { href: '/pedidos-en-espera', label: 'Pedidos en espera', icon: Clock8 },
     { href: '/cocina', label: 'Cocina', icon: ChefHat },
-    ...(isDeveloper ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
     ...(isAdmin ? [{ href: '/reportes', label: 'Reportes', icon: Download }] : []),
+    ...(isDeveloper ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
   ];
   const configLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
     ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),

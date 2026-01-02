@@ -226,46 +226,56 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Billetes
               </h3>
-              <div className="space-y-3">
-                {DENOMINACIONES.map((denom) => {
-                  const cantidad = counts[denom] ?? 0;
-                  const subtotal = denom * cantidad;
-                  const imageSrc = BILLETE_IMAGENES[denom];
-
-                  return (
-                    <div
-                      key={denom}
-                      className="grid grid-cols-[84px_120px_100px_1fr] items-center gap-3"
-                    >
-                      <div className="flex items-center justify-center">
-                        {imageSrc ? (
-                          <Image
-                            src={imageSrc}
-                            alt={`Billete ${formatCurrency(denom)}`}
-                            width={80}
-                            height={40}
-                            className="h-10 w-20 rounded-md object-cover shadow-sm"
-                          />
-                        ) : (
-                          <div className="h-10 w-20 rounded-md border border-primary/20 bg-primary/5" />
-                        )}
-                      </div>
-                      <div className="font-semibold text-primary-dark dark:text-white">
-                        {formatCurrency(denom)}
-                      </div>
-                      <input
-                        type="number"
-                        min="0"
-                        className="input-field"
-                        value={cantidad === 0 ? '' : cantidad}
-                        onChange={(e) => handleChangeCantidad(denom, e.target.value)}
-                      />
-                      <div className="text-right font-medium text-primary-dark dark:text-white">
-                        = {formatCurrency(subtotal)}
-                      </div>
+              <div className="grid gap-6 md:grid-cols-2">
+                {[DENOMINACIONES.slice(0, 6), DENOMINACIONES.slice(6)].map((colDenoms, columnIndex) => (
+                  <div key={`col-${columnIndex}`} className="space-y-3">
+                    <div className="grid grid-cols-[84px_1fr_90px_120px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary">
+                      <span />
+                      <span />
+                      <span className="text-left">Cantidad</span>
+                      <span className="text-left">Subtotal</span>
                     </div>
-                  );
-                })}
+                    {colDenoms.map((denom) => {
+                      const cantidad = counts[denom] ?? 0;
+                      const subtotal = denom * cantidad;
+                      const imageSrc = BILLETE_IMAGENES[denom];
+
+                      return (
+                        <div
+                          key={denom}
+                          className="grid grid-cols-[84px_1fr_90px_120px] items-center gap-2"
+                        >
+                          <div className="group flex items-center justify-center">
+                            {imageSrc ? (
+                              <Image
+                                src={imageSrc}
+                                alt={`Billete ${formatCurrency(denom)}`}
+                                width={80}
+                                height={40}
+                                className="h-10 w-20 rounded-md object-cover shadow-sm transition-transform duration-200 group-hover:scale-105"
+                              />
+                            ) : (
+                              <div className="h-10 w-20 rounded-md border border-primary/20 bg-primary/5" />
+                            )}
+                          </div>
+                          <div className="font-semibold text-primary-dark dark:text-white">
+                            {formatCurrency(denom)}
+                          </div>
+                          <input
+                            type="number"
+                            min="0"
+                            className="input-field"
+                            value={cantidad === 0 ? '' : cantidad}
+                            onChange={(e) => handleChangeCantidad(denom, e.target.value)}
+                          />
+                          <div className="font-medium text-primary-dark dark:text-white">
+                            {formatCurrency(subtotal)}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
 
               <div className="mt-4 border-t border-primary/20 pt-4 dark:border-dark-border">
