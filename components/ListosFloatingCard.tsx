@@ -10,6 +10,7 @@ import { formatCodigoDisplay, normalizeEstado } from '@/lib/pedidos/utils';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
+import { formatNumber } from '@/lib/format';
 
 const fetchListos = async () => {
   const { data, error } = await supabase
@@ -269,7 +270,7 @@ export default function ListosFloatingCard() {
                     : 'text-emerald-700 dark:text-emerald-300'
               }`}
             >
-              {currentList.length}
+              {formatNumber(currentList.length)}
             </p>
             <div
               className={`flex flex-col justify-start text-xs ${
@@ -283,7 +284,7 @@ export default function ListosFloatingCard() {
               <span className="font-bold uppercase">
                 {currentList.length === 1 ? 'PEDIDO' : 'PEDIDOS'}
               </span>
-              <span className="font-semibold">{currentTotal.toLocaleString('es-AR')} unidades</span>
+              <span className="font-semibold">{formatNumber(currentTotal)} unidades</span>
             </div>
           </div>
           <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
@@ -339,7 +340,7 @@ export default function ListosFloatingCard() {
                             : 'text-emerald-700 dark:text-emerald-300'
                       }`}
                     >
-                      {cantidadTotal} unid.
+                      {formatNumber(cantidadTotal)} unid.
                     </span>
                   </div>
                   {isSalon && (
@@ -394,7 +395,7 @@ export default function ListosFloatingCard() {
             >
               <div className="flex flex-col items-center justify-center">
                 <span className="text-2xl font-black leading-none text-white">
-                  {listosEnSalon.length}
+                  {formatNumber(listosEnSalon.length)}
                 </span>
                 <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">En salón</span>
               </div>
@@ -408,7 +409,7 @@ export default function ListosFloatingCard() {
             >
               <div className="flex flex-col items-center justify-center">
                 <span className="text-2xl font-black leading-none text-white">
-                  {listosSenados.length}
+                  {formatNumber(listosSenados.length)}
                 </span>
                 <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y señados</span>
               </div>
@@ -422,7 +423,7 @@ export default function ListosFloatingCard() {
             >
               <div className="flex flex-col items-center justify-center">
                 <span className="text-2xl font-black leading-none text-white">
-                  {listosPagados.length}
+                  {formatNumber(listosPagados.length)}
                 </span>
                 <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y pagados</span>
               </div>

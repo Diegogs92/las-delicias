@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ChefHat, RefreshCw, Calendar } from 'lucide-react';
 import type { Pedido, Sandwich } from '@/types/database';
+import { formatNumber } from '@/lib/format';
 
 interface VariedadResumen {
   variedad: string;
@@ -105,15 +106,15 @@ export default function ProduccionPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div className="card bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20">
           <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Total Sandwiches</p>
-          <p className="text-4xl font-bold text-blue-600 dark:text-blue-400">{totalSandwiches}</p>
+          <p className="text-4xl font-bold text-blue-600 dark:text-blue-400">{formatNumber(totalSandwiches)}</p>
         </div>
         <div className="card bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20">
           <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Variedades Distintas</p>
-          <p className="text-4xl font-bold text-green-600 dark:text-green-400">{resumenPorVariedad.length}</p>
+          <p className="text-4xl font-bold text-green-600 dark:text-green-400">{formatNumber(resumenPorVariedad.length)}</p>
         </div>
         <div className="card bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20">
           <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Pedidos Totales</p>
-          <p className="text-4xl font-bold text-purple-600 dark:text-purple-400">{pedidos.length}</p>
+          <p className="text-4xl font-bold text-purple-600 dark:text-purple-400">{formatNumber(pedidos.length)}</p>
         </div>
       </div>
 
@@ -187,11 +188,11 @@ export default function ProduccionPage() {
                       </td>
                       <td className="px-6 py-4 text-center">
                         <span className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 font-bold text-lg">
-                          {item.cantidad}
+                          {formatNumber(item.cantidad)}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-center text-sm text-primary-dark dark:text-dark-text-secondary">
-                        {item.pedidos}
+                        {formatNumber(item.pedidos)}
                       </td>
                       <td className="px-6 py-4 text-right text-sm font-medium text-primary-dark dark:text-white">
                         {porcentaje}%
@@ -207,7 +208,7 @@ export default function ProduccionPage() {
                   </td>
                   <td className="px-6 py-4 text-center">
                     <span className="inline-flex items-center justify-center px-4 py-2 rounded-full bg-primary text-white font-bold text-xl">
-                      {totalSandwiches}
+                      {formatNumber(totalSandwiches)}
                     </span>
                   </td>
                   <td colSpan={2}></td>

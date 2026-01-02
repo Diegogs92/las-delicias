@@ -10,6 +10,7 @@ import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { subscribeListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
+import { formatNumber } from '@/lib/format';
 
 const STATUS_COLORS = [
   { max: 10, label: '0-10 min', className: 'bg-emerald-500', text: 'text-emerald-100' },
@@ -196,7 +197,7 @@ export default function PedidosEnEsperaPage() {
                 Pedidos en espera
               </h1>
               <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary mt-1">
-                Órdenes pendientes: {rawPedidos.length}
+                Órdenes pendientes: {formatNumber(rawPedidos.length)}
               </p>
             </div>
             <div className="flex w-full flex-col gap-3 text-right sm:w-auto sm:items-end">
@@ -290,7 +291,7 @@ export default function PedidosEnEsperaPage() {
                       className={`flex flex-col items-center rounded-2xl px-3 py-2 text-xs font-semibold text-white ${badge.className}`}
                     >
                       <AlarmClock className="mb-1 h-4 w-4" />
-                      {`${minutos} min`}
+                      {`${formatNumber(minutos)} min`}
                     </div>
                   </div>
                   <div className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
@@ -305,7 +306,7 @@ export default function PedidosEnEsperaPage() {
                       <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                         Total unidades
                       </p>
-                      <p className="text-4xl font-black leading-tight">{totalSandwiches.toLocaleString('es-AR')}</p>
+                      <p className="text-4xl font-black leading-tight">{formatNumber(totalSandwiches)}</p>
                     </div>
                   </div>
                 </article>

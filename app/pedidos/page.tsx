@@ -35,7 +35,7 @@ import { buildPedidosPdfHtml } from '@/lib/pedidos/pdf';
 import { useToast } from '@/hooks/useToast';
 import PedidoForm from '@/components/PedidoForm';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 import SkeletonLoader from '@/components/SkeletonLoader';
 import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
@@ -971,7 +971,7 @@ const handleMarcarEntregado = useCallback(
         showToast('No se pudo abrir la ventana para imprimir la comanda.', 'error');
       }
 
-      showToast(`Comanda generada para ${ids.length} pedido(s).`, 'success');
+      showToast(`Comanda generada para ${formatNumber(ids.length)} pedido(s).`, 'success');
       setSelectedPedidos([]);
       await fetchPedidos();
     } catch (err) {
@@ -1003,7 +1003,7 @@ const handleMarcarEntregado = useCallback(
 
       if (error) throw error;
 
-      showToast(`Pedidos agregados a salón: ${ids.length}.`, 'success');
+      showToast(`Pedidos agregados a salón: ${formatNumber(ids.length)}.`, 'success');
       if (pedidosYaEnSalon.length > 0) {
         showToast('Algunos pedidos ya estaban en salón.', 'info');
       }
@@ -1132,7 +1132,7 @@ const handleMarcarEntregado = useCallback(
         {/* Contador de resultados */}
         {searchTerm.trim() && (
           <div className="mb-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            <span className="font-semibold">{filteredPedidos.length}</span> resultado{filteredPedidos.length !== 1 ? 's' : ''} encontrado{filteredPedidos.length !== 1 ? 's' : ''}
+            <span className="font-semibold">{formatNumber(filteredPedidos.length)}</span> resultado{filteredPedidos.length !== 1 ? 's' : ''} encontrado{filteredPedidos.length !== 1 ? 's' : ''}
           </div>
         )}
         <div className="mt-6 space-y-3 rounded-3xl border border-primary/10 bg-white/80 p-4 shadow-sm dark:border-dark-border/60 dark:bg-dark-card/60">
@@ -1243,7 +1243,7 @@ const handleMarcarEntregado = useCallback(
                     isActive ? 'bg-white/20 text-white' : 'bg-primary-light text-primary-dark'
                   }`}
                 >
-                  {chip.count}
+                  {formatNumber(chip.count)}
                 </span>
               </button>
             );
@@ -1255,7 +1255,7 @@ const handleMarcarEntregado = useCallback(
         <h2 className="text-2xl font-bold text-primary-dark mb-4">Resumen</h2>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
           <div className="text-center">
-            <p className="text-3xl font-bold text-primary">{filteredPedidos.length}</p>
+            <p className="text-3xl font-bold text-primary">{formatNumber(filteredPedidos.length)}</p>
             <p className="text-primary-dark text-sm mt-1">Pedidos</p>
           </div>
           <div className="text-center">
@@ -1314,7 +1314,7 @@ const handleMarcarEntregado = useCallback(
                     <h2 className="text-2xl font-semibold">{section.label}</h2>
                   </div>
                   <span className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                    {section.pedidos.length}{' '}
+                    {formatNumber(section.pedidos.length)}{' '}
                     {section.pedidos.length === 1 ? 'pedido' : 'pedidos'}
                   </span>
                 </div>
@@ -1960,7 +1960,7 @@ const handleMarcarEntregado = useCallback(
               <span className="whitespace-nowrap">
                 {agregandoSalon
                   ? 'Agregando...'
-                  : `Agregar a salón (${selectedPedidos.length})`}
+                  : `Agregar a salón (${formatNumber(selectedPedidos.length)})`}
               </span>
             </button>
             {pedidosElegiblesComanda.length > 0 && (
@@ -1975,7 +1975,7 @@ const handleMarcarEntregado = useCallback(
                 <span className="whitespace-nowrap">
                   {imprimiendoComandas
                     ? 'Procesando...'
-                    : `Imprimir comanda (${pedidosElegiblesComanda.length})`}
+                    : `Imprimir comanda (${formatNumber(pedidosElegiblesComanda.length)})`}
                 </span>
               </button>
             )}

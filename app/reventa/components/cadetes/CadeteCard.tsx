@@ -1,6 +1,6 @@
 'use client';
 
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatNumber } from '@/lib/format';
 import type { ReventaCadete } from '@/types/database';
 
 interface CadeteCardProps {
@@ -66,7 +66,7 @@ export function CadeteCard({
       <div className="mb-3">
         <div className="mb-1 flex items-center justify-between text-sm">
           <span className="font-medium text-primary-dark/70 dark:text-dark-text/70">
-            Entregas ({entregas.length}):
+            Entregas ({formatNumber(entregas.length)}):
           </span>
           <span className="font-semibold text-primary-dark dark:text-dark-text">
             {formatCurrency(totalEntregas)}

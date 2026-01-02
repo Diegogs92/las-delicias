@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Timer, X, Clock, CheckCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
-import { formatCurrency } from '@/lib/format';
+import { formatNumber } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado, formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -198,7 +198,7 @@ export default function ListaEsperaGlobal() {
           {loading
             ? 'Actualizando...'
             : hayPedidosEnEspera
-              ? `Lista de espera (${pedidosEnEspera.length})`
+              ? `Lista de espera (${formatNumber(pedidosEnEspera.length)})`
               : 'No hay clientes esperando'}
         </span>
       </button>
@@ -218,7 +218,7 @@ export default function ListaEsperaGlobal() {
             <div className="sticky top-0 flex items-center justify-between bg-orange-600 px-6 py-4 text-white z-10">
               <div className="flex items-center gap-3">
                 <Timer className="w-6 h-6" />
-                <h2 className="text-xl font-bold">Lista de Espera ({pedidosEnEspera.length})</h2>
+                <h2 className="text-xl font-bold">Lista de Espera ({formatNumber(pedidosEnEspera.length)})</h2>
               </div>
               <button
                 type="button"
@@ -269,7 +269,7 @@ export default function ListaEsperaGlobal() {
                           <div className="space-y-1">
                             {pedido.sandwiches?.map((sandwich) => (
                               <p key={sandwich.id} className="text-xs text-primary-dark dark:text-dark-text-secondary">
-                                {sandwich.cantidad}x {sandwich.variedad}
+                                {formatNumber(sandwich.cantidad)}x {sandwich.variedad}
                               </p>
                             ))}
                           </div>

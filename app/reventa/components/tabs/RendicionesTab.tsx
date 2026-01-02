@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatDateDisplay } from '../../lib/dates';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatNumber } from '@/lib/format';
 import { useRendicionesCadetes } from '../../hooks/useRendicionesCadetes';
 import type { ReventaCadete } from '@/types/database';
 
@@ -336,7 +336,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             Pedidos entregados del {formatDateDisplay(fecha)}
           </h3>
           <div className="text-sm text-primary-dark/70 dark:text-white/70">
-            {pedidosConTotales.length} pedidos
+            {formatNumber(pedidosConTotales.length)} pedidos
           </div>
         </div>
         {loadingResumen ? (

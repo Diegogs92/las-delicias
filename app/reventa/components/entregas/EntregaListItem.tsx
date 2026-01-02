@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowUpDown, Ban, CheckCircle2 } from 'lucide-react';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatNumber } from '@/lib/format';
 import { formatDateDisplay } from '../../lib/dates';
 
 interface EntregaListItemProps {
@@ -102,7 +102,7 @@ export function EntregaListItem({
                       <div key={`${item.nombre}-${index}`} className="flex items-center justify-between">
                         <span>{item.nombre}</span>
                         <span className="font-semibold">
-                          {formatCurrency(item.precio)} x{item.cantidad}
+                          {formatCurrency(item.precio)} x{formatNumber(item.cantidad)}
                         </span>
                       </div>
                     ))}

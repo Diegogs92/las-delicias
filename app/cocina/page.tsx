@@ -12,6 +12,7 @@ import { ChefHat, Check, CheckCircle, TabletSmartphone } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado, stripLeadingZeros, formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
+import { formatNumber } from '@/lib/format';
 
 const contarSandwiches = (pedido: Pedido) =>
   (pedido.sandwiches ?? []).reduce((sum, item) => sum + Number(item.cantidad ?? 0), 0);
@@ -259,9 +260,9 @@ export default function CocinaPage() {
                   <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                     En preparación
                   </p>
-                  <p className="text-3xl font-black text-primary-dark dark:text-white">{resumen.totalPrep}</p>
+                  <p className="text-3xl font-black text-primary-dark dark:text-white">{formatNumber(resumen.totalPrep)}</p>
                   <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                    {resumen.sandwichesPrep.toLocaleString('es-AR')} unidades
+                    {formatNumber(resumen.sandwichesPrep)} unidades
                   </p>
                   <p className="mt-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
                     Click para gestionar
@@ -275,9 +276,9 @@ export default function CocinaPage() {
                   <p className="text-xs uppercase tracking-[0.3em] text-emerald-700 dark:text-emerald-300">
                     Listos para entregar
                   </p>
-                  <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400">{resumen.totalListos}</p>
+                  <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400">{formatNumber(resumen.totalListos)}</p>
                   <p className="text-xs text-emerald-700 dark:text-emerald-300">
-                    {resumen.sandwichesListos.toLocaleString('es-AR')} unidades
+                    {formatNumber(resumen.sandwichesListos)} unidades
                   </p>
                   <p className="mt-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
                     Click para gestionar
@@ -312,7 +313,7 @@ export default function CocinaPage() {
               </div>
             </div>
             <span className="rounded-full bg-primary-light/30 px-4 py-1 text-sm font-semibold text-primary-dark dark:bg-dark-hover dark:text-white">
-              {enPreparacion.length} pedidos
+              {formatNumber(enPreparacion.length)} pedidos
             </span>
           </div>
 
@@ -531,7 +532,7 @@ export default function CocinaPage() {
                                 {pedido.cliente?.apellido_nombre || 'Cliente'}
                               </p>
                               <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
-                                {cantidadSandwiches} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
+                                {formatNumber(cantidadSandwiches)} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
                               </p>
                             </div>
                           </div>
@@ -610,7 +611,7 @@ export default function CocinaPage() {
                                 {pedido.cliente?.apellido_nombre || 'Cliente'}
                               </p>
                               <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
-                                {cantidadSandwiches} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
+                                {formatNumber(cantidadSandwiches)} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
                               </p>
                             </div>
                           </div>

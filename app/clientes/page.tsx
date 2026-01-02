@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import type { Cliente } from '@/types/database';
 import { Phone, Search, Edit, X, Save, Trash2, ChevronRight, ChevronDown } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
-import { toTitleCase } from '@/lib/format';
+import { toTitleCase, formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function ClientesPage() {
@@ -244,7 +244,7 @@ export default function ClientesPage() {
                 >
                   <span>{letra}</span>
                   <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/50 dark:text-dark-text-secondary">
-                    {grupo.length}
+                    {formatNumber(grupo.length)}
                     {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                   </span>
                 </button>
@@ -347,7 +347,7 @@ export default function ClientesPage() {
                               <div className="flex justify-between items-center text-sm text-primary-dark dark:text-dark-text-secondary">
                                 <span>Pedidos realizados:</span>
                                 <span className="font-bold text-base text-primary dark:text-dark-accent">
-                                  {pedidosCounts[cliente.id] || 0}
+                                  {formatNumber(pedidosCounts[cliente.id] || 0)}
                                 </span>
                               </div>
                               <div className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
@@ -428,19 +428,22 @@ export default function ClientesPage() {
         <h2 className="text-2xl font-bold text-primary-dark dark:text-dark-text mb-4">Estadísticas</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="text-center">
-            <p className="text-4xl font-bold text-primary dark:text-dark-accent">{clientes.length}</p>
+            <p className="text-4xl font-bold text-primary dark:text-dark-accent">{formatNumber(clientes.length)}</p>
             <p className="text-primary-dark dark:text-dark-text-secondary mt-2">Total de Clientes</p>
           </div>
           <div className="text-center">
             <p className="text-4xl font-bold text-primary dark:text-dark-accent">
-              {Object.values(pedidosCounts).reduce((a, b) => a + b, 0)}
+              {formatNumber(Object.values(pedidosCounts).reduce((a, b) => a + b, 0))}
             </p>
             <p className="text-primary-dark dark:text-dark-text-secondary mt-2">Total de Pedidos</p>
           </div>
           <div className="text-center">
             <p className="text-4xl font-bold text-primary dark:text-dark-accent">
               {clientes.length > 0
-                ? (Object.values(pedidosCounts).reduce((a, b) => a + b, 0) / clientes.length).toFixed(1)
+                ? (Object.values(pedidosCounts).reduce((a, b) => a + b, 0) / clientes.length).toLocaleString(
+                    'es-AR',
+                    { minimumFractionDigits: 1, maximumFractionDigits: 1 }
+                  )
                 : '0'}
             </p>
             <p className="text-primary-dark dark:text-dark-text-secondary mt-2">Promedio por Cliente</p>

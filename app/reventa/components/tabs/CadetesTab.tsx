@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import type { ReventaCadete } from '@/types/database';
+import { formatNumber } from '@/lib/format';
 
 interface CadetesTabProps {
   cadetesHook: {
@@ -67,7 +68,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
               Cadetes
             </p>
             <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              {cadetes.length} {cadetes.length === 1 ? 'cadete' : 'cadetes'}
+              {formatNumber(cadetes.length)} {cadetes.length === 1 ? 'cadete' : 'cadetes'}
             </h2>
           </div>
           <div className="flex-1" />

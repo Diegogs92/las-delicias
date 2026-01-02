@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Pencil, Trash2, Plus, ChevronRight, ChevronDown } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatNumber } from '@/lib/format';
 import { formatDate, getNextMonthDates, getNextMonthLabel } from '../../lib/dates';
 import { EntregaQuickModal } from '../entregas/EntregaQuickModal';
 import type { ReventaCliente, ReventaCadete } from '@/types/database';
@@ -1083,7 +1083,7 @@ export function ClientesTab({
               Clientes
             </p>
             <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
+              {formatNumber(clientes.length)} {clientes.length === 1 ? 'cliente' : 'clientes'}
             </h2>
           </div>
           <div className="flex-1" />
@@ -1123,7 +1123,7 @@ export function ClientesTab({
                 <div className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary">
                   <span>Especiales</span>
                   <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/50 dark:text-dark-text-secondary">
-                    {clientesEspeciales.length}
+                    {formatNumber(clientesEspeciales.length)}
                   </span>
                 </div>
                 <div className="space-y-2">
@@ -1145,7 +1145,7 @@ export function ClientesTab({
                   >
                     <span>{letra}</span>
                     <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/50 dark:text-dark-text-secondary">
-                      {grupo.length}
+                      {formatNumber(grupo.length)}
                       {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                     </span>
                   </button>
@@ -1262,7 +1262,7 @@ export function ClientesTab({
                           return (
                             <tr key={item.itemId} className="border-t border-primary/10 dark:border-dark-border">
                               <td className="px-4 py-2">{item.nombre}</td>
-                              <td className="px-4 py-2">{item.cantidadOriginal}</td>
+                              <td className="px-4 py-2">{formatNumber(item.cantidadOriginal)}</td>
                               <td className="px-4 py-2">
                                 <input
                                   type="number"
