@@ -311,9 +311,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
             </div>
             {Math.abs(totalDiferencia) > 0.01 && (
               <div className="text-sm font-semibold text-primary-dark/70 dark:text-white/70">
-                Diferencia adelantos:{' '}
-                {totalDiferencia > 0 ? '+' : ''}
-                {formatCurrency(totalDiferencia)}
+                Devuelto: {formatCurrency(totalDiferencia)}
               </div>
             )}
           </div>

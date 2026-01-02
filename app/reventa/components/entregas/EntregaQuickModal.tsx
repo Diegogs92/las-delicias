@@ -196,7 +196,12 @@ export function EntregaQuickModal({
                   <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
                     Productos
                   </p>
-                  <button type="button" className="btn-secondary text-xs" onClick={onAddItem} disabled={pedidoEntregado}>
+                  <button
+                    type="button"
+                    className="btn-secondary text-xs border-primary/30 hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                    onClick={onAddItem}
+                    disabled={pedidoEntregado}
+                  >
                     Agregar producto
                   </button>
                 </div>
@@ -268,7 +273,7 @@ export function EntregaQuickModal({
                               <td className="px-3 py-2 text-right">
                                 <button
                                   type="button"
-                                  className="btn-secondary text-xs"
+                                  className="btn-secondary text-xs border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-amber-900/40 dark:hover:bg-amber-900/30 dark:hover:text-amber-100"
                                   onClick={() => onRemoveItem(index)}
                                   disabled={pedidoEntregado}
                                 >
@@ -385,12 +390,16 @@ export function EntregaQuickModal({
             </div>
 
             <div className="flex justify-end gap-3 pt-2">
-              <button type="button" className="btn-secondary" onClick={onClose}>
+              <button
+                type="button"
+                className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                onClick={onClose}
+              >
                 Cancelar
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary hover:shadow-md hover:shadow-primary/30 hover:-translate-y-px active:translate-y-0"
                 onClick={() => void handleConfirmar()}
                 disabled={(!esClienteEspecial && !pagoPreview) || submitting || !pedidoEncontrado || loadingPedido || pedidoEntregado}
               >

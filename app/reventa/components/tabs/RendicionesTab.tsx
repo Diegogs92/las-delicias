@@ -292,9 +292,8 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           </div>
           {Math.abs(totalDiferenciaAdelantos) > 0.01 && (
             <div className="mt-1 flex items-center justify-between">
-              <span>Diferencia adelantos</span>
+              <span>Devuelto</span>
               <span className="font-semibold">
-                {totalDiferenciaAdelantos > 0 ? '+' : ''}
                 {formatCurrency(totalDiferenciaAdelantos)}
               </span>
             </div>
