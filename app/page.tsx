@@ -75,6 +75,7 @@ export default function Home() {
   const [resumenHistorico, setResumenHistorico] = useState<ResumenPedidos>(resumenInicial);
   const [loadingDia, setLoadingDia] = useState(true);
   const [loadingHistorico, setLoadingHistorico] = useState(true);
+  const mostrarCapacidadEspecial = false;
   const [capacidadEspecial, setCapacidadEspecial] = useState<Record<string, number>>(() => ({
     ...CAPACIDAD_BASE,
   }));
@@ -158,7 +159,8 @@ export default function Home() {
       <ResumenCaja />
 
       {/* Capacidad especial */}
-      <section className="card mb-8">
+      {mostrarCapacidadEspecial && (
+        <section className="card mb-8">
         <div className="flex items-center justify-between mb-4">
           <div>
             <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/70 dark:text-dark-text-secondary">
@@ -245,7 +247,8 @@ export default function Home() {
             );
           })}
         </div>
-      </section>
+        </section>
+      )}
 
       {/* Resumen del día */}
       <div className="card mb-8 bg-gradient-to-r from-primary-light to-primary-medium dark:from-dark-card dark:to-dark-hover">
