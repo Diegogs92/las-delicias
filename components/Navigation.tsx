@@ -95,10 +95,10 @@ export default function Navigation() {
 
   return (
     <nav className="sticky top-0 z-40 bg-transparent">
-      <div className="px-3 sm:px-4 py-3">
+      <div className="px-3 sm:px-4 py-2">
         <div className="mx-auto w-full max-w-screen-2xl">
         <div className="rounded-2xl border border-primary-darker/70 bg-white/90 shadow-sm transition-colors duration-300 dark:border-dark-border dark:bg-dark-card/85">
-          <div className="flex min-h-16 items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5">
+          <div className="flex min-h-14 items-center gap-3 px-4 py-2 sm:gap-4 sm:px-5">
             <Link
               href="/"
               className="group flex items-center gap-2 md:gap-3"
@@ -110,7 +110,7 @@ export default function Navigation() {
                   alt="Las Delicias Logo"
                   width={100}
                   height={100}
-                  className="h-16 w-16 rounded-full bg-white p-1 transition-all duration-300 dark:bg-dark-bg group-hover:shadow-primary group-hover:scale-[1.02] group-active:scale-[0.99] sm:h-20 sm:w-20 lg:h-[100px] lg:w-[100px]"
+                  className="h-14 w-14 rounded-full bg-white p-1 transition-all duration-300 dark:bg-dark-bg group-hover:shadow-primary group-hover:scale-[1.02] group-active:scale-[0.99] sm:h-16 sm:w-16 lg:h-[72px] lg:w-[72px]"
                 />
                 <div className="absolute inset-0 rounded-full bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
               </div>
