@@ -126,8 +126,8 @@ export function CadeteCard({
                 <span
                   className={
                     egresos.diferenciaAdelantos >= 0
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-red-600 dark:text-red-400'
+                      ? 'text-green-600 dark:text-green-300'
+                      : 'text-red-600 dark:text-red-300'
                   }
                 >
                   {formatCurrency(egresos.diferenciaAdelantos)}

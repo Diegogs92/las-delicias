@@ -286,18 +286,14 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             <span>Recibido del dia</span>
             <span className="font-semibold">{formatCurrency(totalCobrado)}</span>
           </div>
-          <div className="mt-1 flex items-center justify-between">
-            <span>Egresos del dia</span>
-            <span className="font-semibold">- {formatCurrency(totalEgresos)}</span>
-          </div>
           {Math.abs(totalDiferenciaAdelantos) > 0.01 && (
             <div className="mt-1 flex items-center justify-between">
               <span>Devuelto</span>
               <span
                 className={`font-semibold ${
                   totalDiferenciaAdelantos >= 0
-                    ? 'text-green-600 dark:text-green-400'
-                    : 'text-red-600 dark:text-red-400'
+                    ? 'text-green-600 dark:text-green-300'
+                    : 'text-red-600 dark:text-red-300'
                 }`}
               >
                 {formatCurrency(totalDiferenciaAdelantos)}
@@ -307,7 +303,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
             <span className="font-semibold">Total considerado</span>
             <span className="font-semibold">
-              {formatCurrency(totalCobrado - totalEgresos + totalDiferenciaAdelantos)}
+              {formatCurrency(totalCobrado + totalDiferenciaAdelantos)}
             </span>
           </div>
           {loadingResumen && (
