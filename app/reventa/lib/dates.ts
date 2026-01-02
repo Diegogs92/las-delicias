@@ -94,7 +94,8 @@ export function getNextMonthLabel(): string {
   if (!range) return 'mes siguiente';
 
   const mes = new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(range.startDate);
-  return mes.charAt(0).toUpperCase() + mes.slice(1);
+  const mesCapitalizado = mes.charAt(0).toUpperCase() + mes.slice(1);
+  return `${mesCapitalizado} ${range.startDate.getFullYear()}`;
 }
 
 /**

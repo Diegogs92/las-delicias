@@ -1047,7 +1047,7 @@ export function ClientesTab({
                     <span className="hidden group-hover:inline">Editar mes prearmado</span>
                   </>
                 ) : (
-                  `Prearmar ${prearmMesLabel} siguiente`
+                  `Prearmar ${prearmMesLabel}`
                 )}
               </button>
               <button
@@ -1190,7 +1190,7 @@ export function ClientesTab({
       )}
 
       {devolucionModalOpen && devolucionCliente && (
-        <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-start justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <div className="space-y-1">
@@ -1319,12 +1319,12 @@ export function ClientesTab({
       )}
 
       {prearmModalOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-start justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <div className="space-y-1">
                 <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  Prearmar mes siguiente
+                  Prearmar {prearmMesLabel}
                 </p>
                 <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
                   {prearmCliente?.nombre ?? 'Cliente'} - {prearmMesLabel}
