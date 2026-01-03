@@ -73,6 +73,7 @@ export function ClientesTab({
   const [prearmSaving, setPrearmSaving] = useState(false);
   const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
   const [prearmadoLoading, setPrearmadoLoading] = useState(false);
+  const [confirmEliminarPrearmadoOpen, setConfirmEliminarPrearmadoOpen] = useState(false);
 
   // Modal de entrega rápida
   const [entregaModalOpen, setEntregaModalOpen] = useState(false);
@@ -719,11 +720,15 @@ export function ClientesTab({
     }
   }, [prearmCliente, prearmItems, prearmMesLabel, showToast, closePrearmModal]);
 
-  const handleEliminarPrearmado = useCallback(async () => {
+  const handleEliminarPrearmado = useCallback(() => {
     if (!prearmCliente) return;
     if (!prearmadoMap[prearmCliente.id]) return;
-    const confirmMessage = `Eliminar el prearmado de ${prearmCliente.nombre} para ${prearmMesLabel}?`;
-    if (!confirm(confirmMessage)) return;
+    setConfirmEliminarPrearmadoOpen(true);
+  }, [prearmCliente, prearmadoMap]);
+
+  const confirmEliminarPrearmado = useCallback(async () => {
+    if (!prearmCliente) return;
+    if (!prearmadoMap[prearmCliente.id]) return;
 
     setPrearmSaving(true);
     try {
@@ -1392,6 +1397,53 @@ export function ClientesTab({
                 </div>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {confirmEliminarPrearmadoOpen && prearmCliente && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Prearmado
+                </p>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                  Confirmar eliminacion
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmEliminarPrearmadoOpen(false)}
+                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                X
+              </button>
+            </div>
+            <p className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Se eliminara el prearmado de {prearmCliente.nombre} para {prearmMesLabel}.
+            </p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                className="btn-secondary text-sm"
+                onClick={() => setConfirmEliminarPrearmadoOpen(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                onClick={async () => {
+                  setConfirmEliminarPrearmadoOpen(false);
+                  await confirmEliminarPrearmado();
+                }}
+                disabled={prearmSaving}
+              >
+                Eliminar prearmado
+              </button>
+            </div>
           </div>
         </div>
       )}
