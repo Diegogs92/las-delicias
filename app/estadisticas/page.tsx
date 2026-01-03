@@ -580,7 +580,6 @@ export default function EstadisticasPage() {
                 {formatCurrency(ingresoPorProducto)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
-                Cancelados: {formatNumber(pedidosCancelados)}
               </p>
             </div>
           </section>
