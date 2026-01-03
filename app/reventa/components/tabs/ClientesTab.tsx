@@ -719,6 +719,76 @@ export function ClientesTab({
     }
   }, [prearmCliente, prearmItems, prearmMesLabel, showToast, closePrearmModal]);
 
+  const handleEliminarPrearmado = useCallback(async () => {
+    if (!prearmCliente) return;
+    if (!prearmadoMap[prearmCliente.id]) return;
+    const confirmMessage = `Eliminar el prearmado de ${prearmCliente.nombre} para ${prearmMesLabel}?`;
+    if (!confirm(confirmMessage)) return;
+
+    setPrearmSaving(true);
+    try {
+      const fechas = getNextMonthDates();
+      const { data: pedidosRows, error: pedidosError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select('id')
+        .eq('cliente_id', prearmCliente.id)
+        .in('fecha_entrega', fechas);
+
+      if (pedidosError) throw pedidosError;
+
+      const pedidoIds = (pedidosRows ?? []).map((row: any) => row.id);
+      if (pedidoIds.length) {
+        const { error: deleteItemsError } = await (supabase as any)
+          .from('reventa_pedido_items')
+          .delete()
+          .in('pedido_id', pedidoIds);
+
+        if (deleteItemsError) throw deleteItemsError;
+      }
+
+      const { error: deletePedidosError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .delete()
+        .eq('cliente_id', prearmCliente.id)
+        .in('fecha_entrega', fechas);
+
+      if (deletePedidosError) throw deletePedidosError;
+
+      const { data: plantillaRow, error: plantillaError } = await (supabase as any)
+        .from('reventa_plantillas')
+        .select('id')
+        .eq('cliente_id', prearmCliente.id)
+        .maybeSingle();
+
+      if (plantillaError) throw plantillaError;
+
+      if (plantillaRow?.id) {
+        const { error: deletePlantillaItemsError } = await (supabase as any)
+          .from('reventa_plantilla_items')
+          .delete()
+          .eq('plantilla_id', plantillaRow.id);
+
+        if (deletePlantillaItemsError) throw deletePlantillaItemsError;
+
+        const { error: deletePlantillaError } = await (supabase as any)
+          .from('reventa_plantillas')
+          .delete()
+          .eq('id', plantillaRow.id);
+
+        if (deletePlantillaError) throw deletePlantillaError;
+      }
+
+      showToast(`Prearmado de ${prearmMesLabel} eliminado.`, 'success');
+      setPrearmadoMap((prev) => ({ ...prev, [prearmCliente.id]: false }));
+      closePrearmModal();
+    } catch (err) {
+      console.error('Error eliminando prearmado:', err);
+      showToast('No se pudo eliminar el prearmado.', 'error');
+    } finally {
+      setPrearmSaving(false);
+    }
+  }, [prearmCliente, prearmadoMap, prearmMesLabel, showToast, closePrearmModal]);
+
   // Handlers
   const handleCrearCliente = async () => {
     if (!nuevoNombre.trim()) return;
@@ -1435,9 +1505,19 @@ export function ClientesTab({
                 </div>
 
                 <div className="mt-4 flex justify-end gap-3">
-                  <div className="mr-auto flex items-center gap-2 text-sm font-semibold text-primary-dark dark:text-white">
+                  <div className="mr-auto flex flex-wrap items-center gap-2 text-sm font-semibold text-primary-dark dark:text-white">
                     <span>Total:</span>
                     <span>{formatCurrency(prearmTotal)}</span>
+                    {prearmCliente && prearmadoMap[prearmCliente.id] && (
+                      <button
+                        type="button"
+                        className="btn-secondary border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
+                        onClick={() => void handleEliminarPrearmado()}
+                        disabled={prearmSaving}
+                      >
+                        Eliminar prearmado
+                      </button>
+                    )}
                   </div>
                   <button type="button" className="btn-secondary" onClick={closePrearmModal} disabled={prearmSaving}>
                     Cancelar
