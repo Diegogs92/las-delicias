@@ -23,6 +23,7 @@ interface RendicionesTabProps {
 interface PedidoEntregado {
   id: string;
   fecha_entrega?: string | null;
+  entregado?: boolean | null;
   cliente_id: string;
   cadete_id?: string | null;
   cliente_nombre: string;
@@ -93,16 +94,17 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     setLoadingResumen(true);
     try {
       const withPagosSelect =
-        'id, fecha_entrega, cliente_id, cadete_id, cliente:reventa_clientes(nombre), monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, fecha_entrega, entregado, cliente_id, cadete_id, cliente:reventa_clientes(nombre), monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
       const baseSelect =
-        'id, fecha_entrega, cliente_id, cadete_id, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, fecha_entrega, entregado, cliente_id, cadete_id, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio))';
       const fallbackSelect =
-        'id, fecha_entrega, cliente_id, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, fecha_entrega, entregado, cliente_id, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
 
       let { data: pedidosData, error: pedidosError } = await (supabase as any)
         .from('reventa_pedidos_dia')
         .select(withPagosSelect)
-        .eq('fecha_entrega', fecha);
+        .eq('fecha_entrega', fecha)
+        .eq('entregado', true);
 
       if (pedidosError) {
         const message = (pedidosError as any)?.message ?? '';
@@ -119,7 +121,8 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                 ? fallbackSelect
                 : baseSelect
             )
-            .eq('fecha_entrega', fecha);
+            .eq('fecha_entrega', fecha)
+            .eq('entregado', true);
           pedidosError = fallback.error;
           pedidosData = fallback.data;
         }
@@ -127,12 +130,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
       if (pedidosError) throw pedidosError;
 
-      const pedidosFiltrados = (pedidosData ?? []).filter((pedido: any) => {
-        if (pedido.entregado === true) return true;
-        if (pedido.monto_pagado !== undefined && pedido.monto_pagado !== null) return true;
-        if (pedido.entregado === undefined) return true;
-        return false;
-      });
+      const pedidosFiltrados = (pedidosData ?? []).filter((pedido: any) => pedido.entregado === true);
 
       const totalPedidos = pedidosFiltrados.reduce(
         (acc: number, pedido: any) => acc + Number(pedido.monto_pagado ?? 0),
@@ -235,15 +233,16 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     setLoadingLista(true);
     try {
       const withPagosSelect =
-        'id, fecha_entrega, cliente_id, cadete_id, cliente:reventa_clientes(nombre), monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, fecha_entrega, entregado, cliente_id, cadete_id, cliente:reventa_clientes(nombre), monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
       const baseSelect =
-        'id, fecha_entrega, cliente_id, cadete_id, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, fecha_entrega, entregado, cliente_id, cadete_id, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio))';
       const fallbackSelect =
-        'id, fecha_entrega, cliente_id, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, fecha_entrega, entregado, cliente_id, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
 
       let { data: pedidosData, error: pedidosError } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .select(withPagosSelect);
+        .select(withPagosSelect)
+        .eq('entregado', true);
 
       if (pedidosError) {
         const message = (pedidosError as any)?.message ?? '';
@@ -259,7 +258,8 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
               message.toLowerCase().includes('reventa_clientes') || message.toLowerCase().includes('relationship')
                 ? fallbackSelect
                 : baseSelect
-            );
+            )
+            .eq('entregado', true);
           pedidosError = fallback.error;
           pedidosData = fallback.data;
         }
@@ -267,12 +267,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
       if (pedidosError) throw pedidosError;
 
-      const pedidosFiltrados = (pedidosData ?? []).filter((pedido: any) => {
-        if (pedido.entregado === true) return true;
-        if (pedido.monto_pagado !== undefined && pedido.monto_pagado !== null) return true;
-        if (pedido.entregado === undefined) return true;
-        return false;
-      });
+      const pedidosFiltrados = (pedidosData ?? []).filter((pedido: any) => pedido.entregado === true);
 
       let clientesMap: Record<string, string> = {};
       const needsClienteLookup = pedidosFiltrados.some((pedido: any) => !pedido.cliente?.nombre);
