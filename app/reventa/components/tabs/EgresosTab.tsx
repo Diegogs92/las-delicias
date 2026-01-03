@@ -326,11 +326,11 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
             </div>
             <button
               type="button"
-              className="btn-secondary text-sm h-[42px]"
+              className="text-sm font-semibold text-primary hover:underline disabled:text-primary/40 disabled:no-underline"
               onClick={() => setFechaFiltro('')}
               disabled={!fechaFiltro}
             >
-              Limpiar
+              Ver todas
             </button>
             <div className="text-right">
               <div className="text-lg font-bold text-primary-dark dark:text-white">
