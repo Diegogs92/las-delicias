@@ -383,10 +383,10 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Rendiciones
+              Rendiciones del dia
             </p>
             <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              Rendiciones del dia
+              Historial de rendiciones
             </h2>
           </div>
           <div className="space-y-1">
@@ -434,19 +434,19 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       </div>
 
       <div className="card space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div>
-            <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Rendiciones del dia
-            </p>
-            <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
-              {fechaFiltro
-                ? `Rendiciones del ${formatDateDisplay(fechaFiltro)}`
-                : 'Todas las rendiciones'}
-            </h3>
-          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div>
+              <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Historial de rendiciones
+              </p>
+              <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                {fechaFiltro
+                  ? `Rendiciones del ${formatDateDisplay(fechaFiltro)}`
+                  : 'Todas las rendiciones'}
+              </h3>
+            </div>
           <div className="ml-auto flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
+            <div className="flex flex-col gap-1">
               <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
               <input
                 type="date"
@@ -457,7 +457,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             </div>
             <button
               type="button"
-              className="btn-secondary text-sm"
+              className="btn-secondary text-sm h-[42px]"
               onClick={() => setFechaFiltro('')}
               disabled={!fechaFiltro}
             >

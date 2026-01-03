@@ -308,14 +308,14 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
         <div className="flex flex-wrap items-center gap-3">
           <div>
             <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Egresos
+              Historial de egresos
             </p>
             <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
               {fechaFiltro ? `Egresos del ${formatDateDisplay(fechaFiltro)}` : 'Todos los egresos'}
             </h3>
           </div>
           <div className="ml-auto flex flex-wrap items-end gap-4">
-            <div className="space-y-1">
+            <div className="flex flex-col gap-1">
               <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
               <input
                 type="date"
@@ -326,7 +326,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
             </div>
             <button
               type="button"
-              className="btn-secondary text-sm"
+              className="btn-secondary text-sm h-[42px]"
               onClick={() => setFechaFiltro('')}
               disabled={!fechaFiltro}
             >
