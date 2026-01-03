@@ -1208,22 +1208,11 @@ export function ClientesTab({
               )}
               <button
                 type="button"
-                className={`group rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  prearmadoMap[cliente.id]
-                    ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-200'
-                    : 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100'
-                }`}
+                className="btn-secondary text-xs border-sky-200 text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-900/30"
                 onClick={() => void openPrearmModal(cliente)}
                 disabled={prearmadoLoading}
               >
-                {prearmadoMap[cliente.id] ? (
-                  <>
-                    <span className="group-hover:hidden">Mes de {prearmMesLabel} prearmado</span>
-                    <span className="hidden group-hover:inline">Editar mes prearmado</span>
-                  </>
-                ) : (
-                  `Prearmar ${prearmMesLabel}`
-                )}
+                {prearmadoMap[cliente.id] ? 'Editar' : 'Prearmar'} {prearmMesLabel}
               </button>
               <button
                 type="button"
@@ -1235,7 +1224,7 @@ export function ClientesTab({
               {mostrarDevolucion && (
                 <button
                   type="button"
-                  className="btn-secondary text-xs border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-amber-900/40 dark:hover:bg-amber-900/30 dark:hover:text-amber-100"
+                  className="btn-secondary text-xs border-purple-200 text-purple-700 hover:bg-purple-50 hover:text-purple-800 dark:border-purple-900/40 dark:text-purple-200 dark:hover:bg-purple-900/30"
                   onClick={() => openDevolucionModal(cliente)}
                 >
                   Devolver productos
