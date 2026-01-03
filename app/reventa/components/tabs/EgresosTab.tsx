@@ -305,7 +305,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       </div>
 
       <div className="card space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <div>
             <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
               Historial de egresos
@@ -314,7 +314,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               {fechaFiltro ? `Egresos del ${formatDateDisplay(fechaFiltro)}` : 'Todos los egresos'}
             </h3>
           </div>
-          <div className="ml-auto flex flex-wrap items-start gap-6">
+          <div className="ml-auto flex flex-col items-end gap-4">
             <div className="space-y-1">
               <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
               <input
@@ -331,25 +331,27 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 Ver todas
               </button>
             </div>
-            <div className="text-right">
-              <div className="text-lg font-bold text-primary-dark dark:text-white">
-                Total gastado: {formatCurrency(totalEgresos)}
-              </div>
-              {Math.abs(totalDiferencia) > 0.01 && (
-                <div className="text-sm font-semibold text-primary-dark/70 dark:text-white/70">
-                  Devuelto:{' '}
-                  <span
-                    className={`${
-                      totalDiferencia >= 0
-                        ? 'text-green-600 dark:text-green-300'
-                        : 'text-red-600 dark:text-red-300'
-                    }`}
-                  >
-                    {formatCurrency(totalDiferencia)}
-                  </span>
-                </div>
-              )}
+          </div>
+        </div>
+        <div className="flex justify-end">
+          <div className="text-right">
+            <div className="text-lg font-bold text-primary-dark dark:text-white">
+              Total gastado: {formatCurrency(totalEgresos)}
             </div>
+            {Math.abs(totalDiferencia) > 0.01 && (
+              <div className="text-sm font-semibold text-primary-dark/70 dark:text-white/70">
+                Devuelto:{' '}
+                <span
+                  className={`${
+                    totalDiferencia >= 0
+                      ? 'text-green-600 dark:text-green-300'
+                      : 'text-red-600 dark:text-red-300'
+                  }`}
+                >
+                  {formatCurrency(totalDiferencia)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
