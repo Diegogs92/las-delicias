@@ -445,8 +445,8 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                   : 'Todas las rendiciones'}
               </h3>
             </div>
-          <div className="ml-auto flex flex-wrap items-end gap-3">
-            <div className="flex flex-col gap-1">
+          <div className="ml-auto flex flex-wrap items-start gap-6">
+            <div className="space-y-1">
               <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
               <input
                 type="date"
@@ -454,15 +454,14 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                 value={fechaFiltro}
                 onChange={(e) => setFechaFiltro(e.target.value)}
               />
+              <button
+                type="button"
+                className="mt-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                onClick={() => setFechaFiltro('')}
+              >
+                Ver todas
+              </button>
             </div>
-            <button
-              type="button"
-              className="text-sm font-semibold text-primary hover:underline disabled:text-primary/40 disabled:no-underline"
-              onClick={() => setFechaFiltro('')}
-              disabled={!fechaFiltro}
-            >
-              Ver todas
-            </button>
           </div>
         </div>
 
