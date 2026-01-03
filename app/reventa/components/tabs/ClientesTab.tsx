@@ -1203,14 +1203,14 @@ export function ClientesTab({
                   `Prearmar ${prearmMesLabel}`
                 )}
               </button>
-              {!prearmadoMesActualLoading && !prearmadoMesActualMap[cliente.id] && (
+              {!prearmadoMesActualLoading && (
                 <button
                   type="button"
                   className="btn-secondary text-xs border-sky-200 text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-900/30"
                   onClick={() => void openPrearmModal(cliente, 'current')}
                   disabled={prearmadoMesActualLoading}
                 >
-                  Prearmar {prearmMesActualLabel}
+                  {prearmadoMesActualMap[cliente.id] ? 'Editar' : 'Prearmar'} {prearmMesActualLabel}
                 </button>
               )}
               <button
