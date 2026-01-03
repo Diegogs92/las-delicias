@@ -44,6 +44,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const [loading, setLoading] = useState(false);
   const [eliminarTarget, setEliminarTarget] = useState<Egreso | null>(null);
   const [eliminando, setEliminando] = useState(false);
+  const [mostrarModal, setMostrarModal] = useState(false);
 
   const cargarEgresos = useCallback(async () => {
     setLoading(true);
@@ -67,6 +68,19 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   useEffect(() => {
     void cargarEgresos();
   }, [cargarEgresos]);
+
+  useEffect(() => {
+    if (!mostrarModal) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMostrarModal(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mostrarModal]);
 
   const handleAgregarEgreso = async () => {
     if (!isValidDateString(fecha)) {
@@ -136,6 +150,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       setMontoEntregado('');
       setObservaciones('');
       await cargarEgresos();
+      setMostrarModal(false);
     } catch (err) {
       console.error('Error creando egreso:', err);
       const mensaje = (err as any)?.message ?? 'Error al registrar egreso';
@@ -189,115 +204,19 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
   return (
     <div className="space-y-6">
-      <div className="card space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Egresos
-            </p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              Registrar egreso
-            </h2>
-          </div>
-          <div className="space-y-1">
-            <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
-            <input
-              type="date"
-              className="input-field"
-              value={fecha}
-              onChange={(e) => setFecha(e.target.value)}
-            />
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
+            Egresos
+          </p>
+          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+            Registrar egreso
+          </h2>
         </div>
-
-        <div className="grid gap-3 md:grid-cols-2">
-          <div>
-            <label className="label-field">Cadete</label>
-            <select
-              className="input-field w-full"
-              value={cadeteId}
-              onChange={(e) => setCadeteId(e.target.value)}
-            >
-              <option value="">Sin cadete</option>
-              {cadetes.map((cadete) => (
-                <option key={cadete.id} value={cadete.id}>
-                  {cadete.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="label-field">Concepto</label>
-            <select
-              className="input-field w-full"
-              value={concepto}
-              onChange={(e) => setConcepto(e.target.value)}
-            >
-              {CONCEPTOS.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="label-field">Monto entregado</label>
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              className="input-field w-full"
-              value={formatNumberInput(montoEntregado)}
-              onChange={(e) => setMontoEntregado(stripNonDigits(e.target.value))}
-              placeholder="0"
-            />
-          </div>
-
-          <div>
-            <label className="label-field">Monto gastado</label>
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              className="input-field w-full"
-              value={formatNumberInput(montoGastado)}
-              onChange={(e) => setMontoGastado(stripNonDigits(e.target.value))}
-              placeholder="0"
-            />
-          </div>
-
-          <div>
-            <label className="label-field">Observaciones</label>
-            <input
-              type="text"
-              className="input-field w-full"
-              value={observaciones}
-              onChange={(e) => setObservaciones(e.target.value)}
-              placeholder="Detalle del egreso"
-            />
-          </div>
-        </div>
-
-        {mostrarPreview && (
-          <div
-            className={`rounded-md border px-3 py-2 text-sm font-semibold ${
-              diferenciaPreview > 0
-                ? 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800/40 dark:bg-blue-900/20 dark:text-blue-300'
-                : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-300'
-            }`}
-          >
-            {diferenciaPreview > 0
-              ? `Devuelve ${formatCurrency(Math.abs(diferenciaPreview))}`
-              : `Reintegro ${formatCurrency(Math.abs(diferenciaPreview))}`}
-          </div>
-        )}
-
         <button
           type="button"
           className="btn-primary flex items-center gap-2"
-          onClick={() => void handleAgregarEgreso()}
+          onClick={() => setMostrarModal(true)}
         >
           <Plus size={16} />
           Registrar egreso
@@ -456,6 +375,150 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               >
                 {eliminando ? 'Eliminando...' : 'Eliminar'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {mostrarModal && (
+        <div
+          className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setMostrarModal(false)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Egresos
+                </p>
+                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                  Registrar egreso
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMostrarModal(false)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
+                <input
+                  type="date"
+                  className="input-field"
+                  value={fecha}
+                  onChange={(e) => setFecha(e.target.value)}
+                />
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                <div>
+                  <label className="label-field">Cadete</label>
+                  <select
+                    className="input-field w-full"
+                    value={cadeteId}
+                    onChange={(e) => setCadeteId(e.target.value)}
+                  >
+                    <option value="">Sin cadete</option>
+                    {cadetes.map((cadete) => (
+                      <option key={cadete.id} value={cadete.id}>
+                        {cadete.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="label-field">Concepto</label>
+                  <select
+                    className="input-field w-full"
+                    value={concepto}
+                    onChange={(e) => setConcepto(e.target.value)}
+                  >
+                    {CONCEPTOS.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="label-field">Monto entregado</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    className="input-field w-full"
+                    value={formatNumberInput(montoEntregado)}
+                    onChange={(e) => setMontoEntregado(stripNonDigits(e.target.value))}
+                    placeholder="0"
+                  />
+                </div>
+
+                <div>
+                  <label className="label-field">Monto gastado</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    className="input-field w-full"
+                    value={formatNumberInput(montoGastado)}
+                    onChange={(e) => setMontoGastado(stripNonDigits(e.target.value))}
+                    placeholder="0"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="label-field">Observaciones</label>
+                  <input
+                    type="text"
+                    className="input-field w-full"
+                    value={observaciones}
+                    onChange={(e) => setObservaciones(e.target.value)}
+                    placeholder="Detalle del egreso"
+                  />
+                </div>
+              </div>
+
+              {mostrarPreview && (
+                <div
+                  className={`rounded-md border px-3 py-2 text-sm font-semibold ${
+                    diferenciaPreview > 0
+                      ? 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800/40 dark:bg-blue-900/20 dark:text-blue-300'
+                      : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-300'
+                  }`}
+                >
+                  {diferenciaPreview > 0
+                    ? `Devuelve ${formatCurrency(Math.abs(diferenciaPreview))}`
+                    : `Reintegro ${formatCurrency(Math.abs(diferenciaPreview))}`}
+                </div>
+              )}
+
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setMostrarModal(false)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary flex items-center gap-2"
+                  onClick={() => void handleAgregarEgreso()}
+                >
+                  <Plus size={16} />
+                  Registrar egreso
+                </button>
+              </div>
             </div>
           </div>
         </div>
