@@ -305,7 +305,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       </div>
 
       <div className="card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div>
             <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
               Egresos
@@ -314,9 +314,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               {fechaFiltro ? `Egresos del ${formatDateDisplay(fechaFiltro)}` : 'Todos los egresos'}
             </h3>
           </div>
-          <div className="flex items-end gap-3">
+          <div className="ml-auto flex items-end gap-3">
             <div className="space-y-1">
-              <label className="text-sm font-medium text-primary-dark dark:text-white">Filtrar fecha</label>
+              <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
               <input
                 type="date"
                 className="input-field"
