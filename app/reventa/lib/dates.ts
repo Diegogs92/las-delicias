@@ -69,6 +69,23 @@ export function getNextMonthDates(): string[] {
 }
 
 /**
+ * Obtiene todas las fechas del mes actual
+ */
+export function getCurrentMonthDates(): string[] {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const lastDate = new Date(year, month + 1, 0).getDate();
+
+  const dates: string[] = [];
+  for (let d = 1; d <= lastDate; d++) {
+    const date = new Date(year, month, d);
+    dates.push(formatDate(date));
+  }
+  return dates;
+}
+
+/**
  * Obtiene el rango del mes siguiente (desde, hasta, startDate)
  */
 export function getNextMonthRange(): {
@@ -87,11 +104,41 @@ export function getNextMonthRange(): {
 }
 
 /**
+ * Obtiene el rango del mes actual (desde, hasta, startDate)
+ */
+export function getCurrentMonthRange(): {
+  desde: string;
+  hasta: string;
+  startDate: Date;
+} | null {
+  const dates = getCurrentMonthDates();
+  if (!dates.length) return null;
+
+  return {
+    desde: dates[0]!,
+    hasta: dates[dates.length - 1]!,
+    startDate: parseDate(dates[0]!),
+  };
+}
+
+/**
  * Obtiene el nombre del mes siguiente en español capitalizado
  */
 export function getNextMonthLabel(): string {
   const range = getNextMonthRange();
   if (!range) return 'mes siguiente';
+
+  const mes = new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(range.startDate);
+  const mesCapitalizado = mes.charAt(0).toUpperCase() + mes.slice(1);
+  return `${mesCapitalizado} ${range.startDate.getFullYear()}`;
+}
+
+/**
+ * Obtiene el nombre del mes actual en español capitalizado
+ */
+export function getCurrentMonthLabel(): string {
+  const range = getCurrentMonthRange();
+  if (!range) return 'mes actual';
 
   const mes = new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(range.startDate);
   const mesCapitalizado = mes.charAt(0).toUpperCase() + mes.slice(1);
