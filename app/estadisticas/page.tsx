@@ -17,19 +17,10 @@ import { useAuth } from '@/contexts/AuthContext';
 type PedidoRow = {
   id: string;
   created_at?: string | null;
-  updated_at?: string | null;
   fecha_retiro?: string | null;
-  hora_retiro?: string | null;
   estado_pedido?: string | null;
   estado_pago?: string | null;
   precio_total?: number | null;
-  sena?: number | null;
-  fecha_pago_sena?: string | null;
-  fecha_pago_saldo?: string | null;
-  medio_pago_sena?: string | null;
-  medio_pago_saldo?: string | null;
-  saldo_restante_pagado?: boolean | null;
-  en_espera?: boolean | null;
   cliente?: { apellido_nombre?: string | null } | null;
   sandwiches?: Array<{ cantidad?: number | null; variedad?: string | null }> | null;
 };
@@ -57,31 +48,6 @@ const safeDate = (value?: string | null) => {
   if (!value) return null;
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
-};
-
-const toDateTime = (date?: string | null, time?: string | null) => {
-  if (!date) return null;
-  const sanitizedTime = time?.trim() ? time.trim() : '00:00:00';
-  const value = sanitizedTime.length === 5 ? `${sanitizedTime}:00` : sanitizedTime;
-  return safeDate(`${date}T${value}`);
-};
-
-const normalizeText = (value?: string | null) =>
-  (value ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-const diffMinutes = (start: Date, end: Date) =>
-  Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000));
-
-const formatDuration = (minutes: number) => {
-  if (!Number.isFinite(minutes) || minutes <= 0) return '0m';
-  const totalMinutes = Math.round(minutes);
-  const hours = Math.floor(totalMinutes / 60);
-  const remainingMinutes = totalMinutes % 60;
-  if (hours === 0) return `${remainingMinutes}m`;
-  const days = Math.floor(hours / 24);
-  const remainingHours = hours % 24;
-  if (days > 0) return `${days}d ${remainingHours}h`;
-  return `${hours}h ${remainingMinutes}m`;
 };
 
 const formatDelta = (current: number, previous: number) => {
@@ -262,7 +228,7 @@ export default function EstadisticasPage() {
       const { data, error } = await supabase
         .from('pedidos')
         .select(
-          'id, created_at, updated_at, fecha_retiro, hora_retiro, estado_pedido, estado_pago, precio_total, sena, fecha_pago_sena, fecha_pago_saldo, medio_pago_sena, medio_pago_saldo, saldo_restante_pagado, en_espera, cliente:clientes(apellido_nombre), sandwiches(cantidad, variedad)'
+          'id, created_at, fecha_retiro, estado_pedido, estado_pago, precio_total, cliente:clientes(apellido_nombre), sandwiches(cantidad, variedad)'
         )
         .gte('created_at', prevStartIso)
         .lt('created_at', rangeEndIso);
@@ -303,19 +269,11 @@ export default function EstadisticasPage() {
     totalSandwiches,
     pedidosPagados,
     pedidosSenados,
+    pedidosCancelados,
     ticketPromedio,
     promedioProductos,
     ingresoPorProducto,
     clientesUnicos,
-    saldoPendienteTotal,
-    pedidosSaldoPendiente,
-    pedidosEnEspera,
-    tiempoPreparacionPromedio,
-    tiempoEntregaPromedio,
-    tiempoEsperaPromedio,
-    tiempoAnticipacionPromedio,
-    mediosPagoMontos,
-    mediosPagoConteo,
     pedidosSerie,
     ingresosSerie,
     topProductos,
@@ -332,13 +290,6 @@ export default function EstadisticasPage() {
       (sum, pedido) => sum + Number(pedido.precio_total ?? 0),
       0
     );
-    const saldoPendienteTotal = pedidos.reduce((sum, pedido) => {
-      if (pedido.saldo_restante_pagado) return sum;
-      const sena = Number(pedido.sena ?? 0);
-      const saldo = Math.max(0, Number(pedido.precio_total ?? 0) - sena);
-      return sum + saldo;
-    }, 0);
-    const pedidosSaldoPendiente = pedidos.filter((pedido) => !pedido.saldo_restante_pagado).length;
     const totalSandwiches = pedidos.reduce((sum, pedido) => {
       const items = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
       return sum + items.reduce((acc, item) => acc + Number(item.cantidad ?? 0), 0);
@@ -349,79 +300,12 @@ export default function EstadisticasPage() {
     const pedidosSenados = pedidos.filter(
       (pedido) => (pedido.estado_pago ?? '').toLowerCase() === 'señado'
     ).length;
+    const pedidosCancelados = pedidos.filter(
+      (pedido) => (pedido.estado_pedido ?? '').toLowerCase() === 'cancelado'
+    ).length;
     const ticketPromedio = totalPedidos > 0 ? totalIngresos / totalPedidos : 0;
     const promedioProductos = totalPedidos > 0 ? totalSandwiches / totalPedidos : 0;
     const ingresoPorProducto = totalSandwiches > 0 ? totalIngresos / totalSandwiches : 0;
-
-    const medioPagoMontosMap = new Map<string, number>();
-    const medioPagoConteoMap = new Map<string, number>();
-    const addMedioPago = (medio: string | null | undefined, monto: number) => {
-      if (!Number.isFinite(monto) || monto <= 0) return;
-      const key = medio?.trim() || 'Sin medio';
-      medioPagoMontosMap.set(key, (medioPagoMontosMap.get(key) ?? 0) + monto);
-      medioPagoConteoMap.set(key, (medioPagoConteoMap.get(key) ?? 0) + 1);
-    };
-
-    const now = new Date();
-    const tiemposPreparacion: number[] = [];
-    const tiemposEntrega: number[] = [];
-    const tiemposEspera: number[] = [];
-    const tiemposAnticipacion: number[] = [];
-    let pedidosEnEspera = 0;
-
-    pedidos.forEach((pedido) => {
-      const created = safeDate(pedido.created_at);
-      const updated = safeDate(pedido.updated_at);
-      const estado = normalizeText(pedido.estado_pedido);
-      const sena = Number(pedido.sena ?? 0);
-      const saldoPagado = pedido.saldo_restante_pagado
-        ? Math.max(0, Number(pedido.precio_total ?? 0) - sena)
-        : 0;
-
-      if (sena > 0) {
-        addMedioPago(pedido.medio_pago_sena ?? null, sena);
-      }
-      if (saldoPagado > 0) {
-        addMedioPago(pedido.medio_pago_saldo ?? null, saldoPagado);
-      }
-
-      if (estado === 'en preparacion' && updated) {
-        tiemposPreparacion.push(diffMinutes(updated, now));
-      }
-
-      if (estado === 'entregado' && created && updated && updated >= created) {
-        tiemposEntrega.push(diffMinutes(created, updated));
-      }
-
-      if (pedido.en_espera) {
-        pedidosEnEspera += 1;
-        const base = safeDate(pedido.fecha_pago_sena) ?? created;
-        if (base) {
-          tiemposEspera.push(diffMinutes(base, now));
-        }
-      }
-
-      if (created) {
-        const retiro = toDateTime(pedido.fecha_retiro, pedido.hora_retiro);
-        if (retiro && retiro >= created) {
-          tiemposAnticipacion.push(diffMinutes(created, retiro));
-        }
-      }
-    });
-
-    const avg = (values: number[]) =>
-      values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
-    const tiempoPreparacionPromedio = avg(tiemposPreparacion);
-    const tiempoEntregaPromedio = avg(tiemposEntrega);
-    const tiempoEsperaPromedio = avg(tiemposEspera);
-    const tiempoAnticipacionPromedio = avg(tiemposAnticipacion);
-
-    const mediosPagoMontos = Array.from(medioPagoMontosMap.entries())
-      .map(([label, value]) => ({ label, value }))
-      .sort((a, b) => b.value - a.value);
-    const mediosPagoConteo = Array.from(medioPagoConteoMap.entries())
-      .map(([label, value]) => ({ label, value }))
-      .sort((a, b) => b.value - a.value);
 
     const pedidosPorDia = new Map<string, number>();
     const ingresosPorDia = new Map<string, number>();
@@ -508,19 +392,11 @@ export default function EstadisticasPage() {
       totalSandwiches,
       pedidosPagados,
       pedidosSenados,
+      pedidosCancelados,
       ticketPromedio,
       promedioProductos,
       ingresoPorProducto,
       clientesUnicos,
-      saldoPendienteTotal,
-      pedidosSaldoPendiente,
-      pedidosEnEspera,
-      tiempoPreparacionPromedio,
-      tiempoEntregaPromedio,
-      tiempoEsperaPromedio,
-      tiempoAnticipacionPromedio,
-      mediosPagoMontos,
-      mediosPagoConteo,
       pedidosSerie,
       ingresosSerie,
       topProductos,
@@ -706,77 +582,6 @@ export default function EstadisticasPage() {
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
               </p>
             </div>
-          </section>
-
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Preparacion
-              </p>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
-                {formatDuration(tiempoPreparacionPromedio)}
-              </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
-                Promedio actual de pedidos en preparacion
-              </p>
-            </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Espera
-              </p>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
-                {formatDuration(tiempoEsperaPromedio)}
-              </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
-                Promedio actual de lista de espera ({formatNumber(pedidosEnEspera)} pedidos)
-              </p>
-            </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Entrega
-              </p>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
-                {formatDuration(tiempoEntregaPromedio)}
-              </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
-                Tiempo hasta entrega (aprox.)
-              </p>
-            </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Anticipacion
-              </p>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
-                {formatDuration(tiempoAnticipacionPromedio)}
-              </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
-                Tiempo entre pedido y retiro programado
-              </p>
-            </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Saldo pendiente
-              </p>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
-                {formatCurrency(saldoPendienteTotal)}
-              </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
-                {formatNumber(pedidosSaldoPendiente)} pedidos con saldo
-              </p>
-            </div>
-          </section>
-
-          <section className="grid gap-4 lg:grid-cols-2">
-            <BarChart
-              title="Ingresos por medio de pago"
-              items={mediosPagoMontos}
-              formatValue={(value) => formatCurrency(value)}
-            />
-            <BarChart
-              title="Uso de medios de pago"
-              items={mediosPagoConteo}
-              formatValue={(value) => formatNumber(value)}
-            />
           </section>
 
           <section className="grid gap-4 lg:grid-cols-2">
