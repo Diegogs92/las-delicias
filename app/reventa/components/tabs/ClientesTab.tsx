@@ -204,7 +204,7 @@ export function ClientesTab({
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('cliente_id')
+          .select('cliente_id, items:reventa_pedido_items(id)')
           .gte('fecha_entrega', range.desde)
           .lte('fecha_entrega', range.hasta);
 
@@ -212,7 +212,11 @@ export function ClientesTab({
 
         const nextMap: Record<string, boolean> = {};
         (data ?? []).forEach((row: any) => {
-          if (row?.cliente_id) nextMap[row.cliente_id] = true;
+          const clienteId = row?.cliente_id;
+          if (!clienteId) return;
+          const hasItems = Array.isArray(row?.items) && row.items.length > 0;
+          if (!hasItems) return;
+          nextMap[clienteId] = true;
         });
         setPrearmadoMesActualMap(nextMap);
       } catch (err) {
