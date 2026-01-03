@@ -1196,6 +1196,15 @@ export function ClientesTab({
             )}
 
             <div className="flex flex-wrap items-center gap-2">
+              {mostrarDevolucion && (
+                <button
+                  type="button"
+                  className="btn-secondary text-xs border-purple-200 text-purple-700 hover:bg-purple-50 hover:text-purple-800 dark:border-purple-900/40 dark:text-purple-200 dark:hover:bg-purple-900/30"
+                  onClick={() => openDevolucionModal(cliente)}
+                >
+                  Devolver productos
+                </button>
+              )}
               {!prearmadoMesActualLoading && (
                 <button
                   type="button"
@@ -1221,15 +1230,6 @@ export function ClientesTab({
               >
                 Entregar pedido
               </button>
-              {mostrarDevolucion && (
-                <button
-                  type="button"
-                  className="btn-secondary text-xs border-purple-200 text-purple-700 hover:bg-purple-50 hover:text-purple-800 dark:border-purple-900/40 dark:text-purple-200 dark:hover:bg-purple-900/30"
-                  onClick={() => openDevolucionModal(cliente)}
-                >
-                  Devolver productos
-                </button>
-              )}
             </div>
           </>
         )}

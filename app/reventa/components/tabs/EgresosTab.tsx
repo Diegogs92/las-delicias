@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatDateDisplay } from '../../lib/dates';
@@ -34,6 +34,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
+  const [fechaFiltro, setFechaFiltro] = useState('');
   const [cadeteId, setCadeteId] = useState('');
   const [concepto, setConcepto] = useState(CONCEPTOS[0]);
   const [montoGastado, setMontoGastado] = useState('');
@@ -45,17 +46,12 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const [eliminando, setEliminando] = useState(false);
 
   const cargarEgresos = useCallback(async () => {
-    if (!isValidDateString(fecha)) {
-      setEgresos([]);
-      return;
-    }
-
     setLoading(true);
     try {
       const { data, error } = await (supabase as any)
         .from('reventa_egresos')
         .select('*')
-        .eq('fecha', fecha)
+        .order('fecha', { ascending: false })
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -66,7 +62,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     } finally {
       setLoading(false);
     }
-  }, [fecha, showToast, isValidDateString]);
+  }, [showToast]);
 
   useEffect(() => {
     void cargarEgresos();
@@ -165,8 +161,14 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     }
   };
 
-  const totalEgresos = egresos.reduce((acc, e) => acc + Number(e.monto ?? 0), 0);
-  const totalEntregado = egresos.reduce(
+  const egresosFiltrados = useMemo(() => {
+    if (!fechaFiltro) return egresos;
+    if (!isValidDateString(fechaFiltro)) return egresos;
+    return egresos.filter((egreso) => egreso.fecha === fechaFiltro);
+  }, [egresos, fechaFiltro, isValidDateString]);
+
+  const totalEgresos = egresosFiltrados.reduce((acc, e) => acc + Number(e.monto ?? 0), 0);
+  const totalEntregado = egresosFiltrados.reduce(
     (acc, e) => acc + Number((e as any).monto_entregado ?? e.monto ?? 0),
     0
   );
@@ -303,10 +305,34 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       </div>
 
       <div className="card space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
-            Egresos del {formatDateDisplay(fecha)}
-          </h3>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+              Egresos
+            </p>
+            <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+              {fechaFiltro ? `Egresos del ${formatDateDisplay(fechaFiltro)}` : 'Todos los egresos'}
+            </h3>
+          </div>
+          <div className="flex items-end gap-3">
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-primary-dark dark:text-white">Filtrar fecha</label>
+              <input
+                type="date"
+                className="input-field"
+                value={fechaFiltro}
+                onChange={(e) => setFechaFiltro(e.target.value)}
+              />
+            </div>
+            <button
+              type="button"
+              className="btn-secondary text-sm"
+              onClick={() => setFechaFiltro('')}
+              disabled={!fechaFiltro}
+            >
+              Limpiar
+            </button>
+          </div>
           <div className="text-right">
             <div className="text-lg font-bold text-primary-dark dark:text-white">
               Total gastado: {formatCurrency(totalEgresos)}
@@ -330,13 +356,15 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
         {loading ? (
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
-        ) : egresos.length === 0 ? (
+        ) : egresosFiltrados.length === 0 ? (
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            No hay egresos registrados para esta fecha.
+            {fechaFiltro
+              ? 'No hay egresos registrados para esta fecha.'
+              : 'No hay egresos registrados.'}
           </p>
         ) : (
           <div className="space-y-2">
-            {egresos.map((egreso) => {
+            {egresosFiltrados.map((egreso) => {
               const cadete = cadetes.find((c) => c.id === egreso.cadete_id);
               const observacion = (egreso as any).observaciones as string | null | undefined;
               const montoGastadoItem = Number(egreso.monto ?? 0);
