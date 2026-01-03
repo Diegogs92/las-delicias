@@ -386,7 +386,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
               Rendiciones
             </p>
             <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              Historial de rendiciones
+              Rendiciones del dia
             </h2>
           </div>
           <div className="space-y-1">
@@ -437,7 +437,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         <div className="flex flex-wrap items-center gap-3">
           <div>
             <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Rendiciones
+              Rendiciones del dia
             </p>
             <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
               {fechaFiltro
@@ -445,7 +445,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                 : 'Todas las rendiciones'}
             </h3>
           </div>
-          <div className="ml-auto flex items-end gap-3">
+          <div className="ml-auto flex flex-wrap items-end gap-3">
             <div className="space-y-1">
               <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
               <input
