@@ -204,19 +204,31 @@ export function ClientesTab({
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('cliente_id, items:reventa_pedido_items(id)')
+          .select('cliente_id, fecha_entrega, items:reventa_pedido_items(id)')
           .gte('fecha_entrega', range.desde)
           .lte('fecha_entrega', range.hasta);
 
         if (error) throw error;
 
-        const nextMap: Record<string, boolean> = {};
+        const daysInMonth = getCurrentMonthDates().length;
+        const clientesConDias: Record<string, Set<string>> = {};
         (data ?? []).forEach((row: any) => {
           const clienteId = row?.cliente_id;
           if (!clienteId) return;
           const hasItems = Array.isArray(row?.items) && row.items.length > 0;
           if (!hasItems) return;
-          nextMap[clienteId] = true;
+          const fechaEntrega = row?.fecha_entrega;
+          if (!fechaEntrega) return;
+          if (!clientesConDias[clienteId]) {
+            clientesConDias[clienteId] = new Set<string>();
+          }
+          clientesConDias[clienteId]!.add(fechaEntrega);
+        });
+        const nextMap: Record<string, boolean> = {};
+        Object.keys(clientesConDias).forEach((clienteId) => {
+          if (clientesConDias[clienteId]!.size >= daysInMonth) {
+            nextMap[clienteId] = true;
+          }
         });
         setPrearmadoMesActualMap(nextMap);
       } catch (err) {
@@ -1184,6 +1196,16 @@ export function ClientesTab({
             )}
 
             <div className="flex flex-wrap items-center gap-2">
+              {!prearmadoMesActualLoading && (
+                <button
+                  type="button"
+                  className="btn-secondary text-xs border-sky-200 text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-900/30"
+                  onClick={() => void openPrearmModal(cliente, 'current')}
+                  disabled={prearmadoMesActualLoading}
+                >
+                  {prearmadoMesActualMap[cliente.id] ? 'Editar' : 'Prearmar'} {prearmMesActualLabel}
+                </button>
+              )}
               <button
                 type="button"
                 className={`group rounded-full px-3 py-1 text-xs font-semibold transition ${
@@ -1203,16 +1225,6 @@ export function ClientesTab({
                   `Prearmar ${prearmMesLabel}`
                 )}
               </button>
-              {!prearmadoMesActualLoading && (
-                <button
-                  type="button"
-                  className="btn-secondary text-xs border-sky-200 text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-900/30"
-                  onClick={() => void openPrearmModal(cliente, 'current')}
-                  disabled={prearmadoMesActualLoading}
-                >
-                  {prearmadoMesActualMap[cliente.id] ? 'Editar' : 'Prearmar'} {prearmMesActualLabel}
-                </button>
-              )}
               <button
                 type="button"
                 className="btn-secondary text-xs border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-emerald-900/40 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-100"
