@@ -447,7 +447,7 @@ export default function EstadisticasPage() {
                   setDateTo(toISODate(end));
                   setDateFrom(toISODate(addDays(end, -(days - 1))));
                 }}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md ${
                   rangeDays === days
                     ? 'bg-primary text-white shadow-md'
                     : 'border border-primary/20 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover'
@@ -704,7 +704,7 @@ export default function EstadisticasPage() {
               </div>
               <Link
                 href="/reportes"
-                className="btn-primary flex items-center gap-2"
+                className="btn-primary flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-lg"
               >
                 Ver reportes
               </Link>

@@ -118,7 +118,7 @@ export default function ReportesMovimientosPage() {
               value={date}
               max={todayISO}
               onChange={(e) => setDate(e.target.value)}
-              className="rounded-xl border border-primary/20 bg-white px-4 py-3 text-primary-dark shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none dark:border-dark-border dark:bg-dark-bg dark:text-white transition-all"
+              className="rounded-xl border border-primary/20 bg-white px-4 py-3 text-primary-dark shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none dark:border-dark-border dark:bg-dark-bg dark:text-white"
             />
           </label>
         </div>
@@ -127,11 +127,11 @@ export default function ReportesMovimientosPage() {
           <p className="text-sm font-semibold text-primary-dark dark:text-white">
             Reporte de movimientos del dia
           </p>
-          <button
-            disabled={disableMovimientos}
-            onClick={() => triggerPdfDownload()}
-            className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-white shadow-lg transition-all hover:bg-primary-dark hover:shadow-xl disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
-          >
+            <button
+              disabled={disableMovimientos}
+              onClick={() => triggerPdfDownload()}
+              className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-2xl disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
+            >
             <FileText className="w-5 h-5" />
             {isWorking ? 'Generando reporte...' : 'Descargar reporte PDF'}
           </button>
@@ -151,11 +151,11 @@ export default function ReportesMovimientosPage() {
           <p className="text-sm font-semibold text-primary-dark dark:text-white">
             Reporte de entregas del dia
           </p>
-          <button
-            disabled={disableEntregas}
-            onClick={() => triggerEntregasDownload()}
-            className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-white shadow-lg transition-all hover:bg-primary-dark hover:shadow-xl disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
-          >
+            <button
+              disabled={disableEntregas}
+              onClick={() => triggerEntregasDownload()}
+              className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-2xl disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
+            >
             <FileText className="w-5 h-5" />
             {isWorkingEntregas ? 'Generando reporte...' : 'Descargar reporte PDF'}
           </button>

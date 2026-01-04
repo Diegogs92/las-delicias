@@ -87,7 +87,7 @@ export default function ReventaPage() {
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key as ActiveTab)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md ${
                 activeTab === tab.key
                   ? 'bg-primary text-white shadow'
                   : 'border border-primary/30 text-primary-dark hover:bg-primary/10 dark:text-white'
