@@ -1172,7 +1172,7 @@ const handleMarcarEntregado = useCallback(
               <button
                 type="button"
                 onClick={() => setShowFilters(true)}
-                className="flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/20 dark:border-primary/40 dark:bg-primary/20 dark:text-white"
+                className="flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/20 hover:shadow-md dark:border-primary/40 dark:bg-primary/20 dark:text-white"
               >
                 <Filter className="h-4 w-4" />
                 <span className="hidden sm:inline">Panel</span>
@@ -1205,7 +1205,7 @@ const handleMarcarEntregado = useCallback(
                     <button
                       type="button"
                       onClick={chip.onClear}
-                      className="rounded-full bg-primary/10 p-1 text-primary-dark hover:bg-primary/20 dark:bg-white/10 dark:text-white"
+                      className="rounded-full bg-primary/10 p-1 text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/20 hover:shadow-sm dark:bg-white/10 dark:text-white"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -1215,7 +1215,7 @@ const handleMarcarEntregado = useCallback(
               <button
                 type="button"
                 onClick={handleClearToolbarFilters}
-                className="text-sm font-semibold text-primary underline-offset-4 hover:underline dark:text-white"
+                className="text-sm font-semibold text-primary underline-offset-4 transition hover:text-primary-dark hover:underline dark:text-white"
               >
                 Limpiar todo
               </button>
@@ -1231,7 +1231,7 @@ const handleMarcarEntregado = useCallback(
                 type="button"
                 key={chip.value}
                 onClick={() => setActiveEstado(chip.value)}
-                className={`flex items-center gap-3 rounded-full border px-6 py-4 text-lg font-medium transition-all ${
+                className={`flex items-center gap-3 rounded-full border px-6 py-4 text-lg font-medium transition-all hover:-translate-y-0.5 hover:shadow-lg ${
                   isActive
                     ? 'bg-primary text-white border-primary shadow-md'
                     : 'bg-white border-primary/40 text-primary-dark hover:bg-primary-light/40'
@@ -1491,10 +1491,10 @@ const handleMarcarEntregado = useCallback(
                                 type="button"
                                 onClick={() => handleEditarPedido(pedido)}
                                 disabled={estaEntregado}
-                                className={`rounded-full border border-primary/40 p-1.5 text-primary-dark transition-colors dark:border-dark-border dark:text-dark-text ${
+                                className={`rounded-full border border-primary/40 p-1.5 text-primary-dark transition-all dark:border-dark-border dark:text-dark-text ${
                                   estaEntregado
                                     ? 'cursor-not-allowed opacity-40'
-                                    : 'hover:bg-primary-light/60 dark:hover:bg-dark-hover'
+                                    : 'hover:-translate-y-0.5 hover:bg-primary-light/60 hover:shadow-md dark:hover:bg-dark-hover'
                                 }`}
                                 title="Editar pedido"
                                 aria-label="Editar pedido"
@@ -1505,7 +1505,7 @@ const handleMarcarEntregado = useCallback(
                                 <button
                                   type="button"
                                   onClick={() => handleDelete(pedido.id)}
-                                  className="rounded-full border border-red-200 p-1.5 text-red-600 transition-colors hover:bg-red-50 dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
+                                  className="rounded-full border border-red-200 p-1.5 text-red-600 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-md hover:shadow-red-200/40 dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
                                   title="Eliminar pedido"
                                   aria-label="Eliminar pedido"
                                 >
@@ -1518,7 +1518,7 @@ const handleMarcarEntregado = useCallback(
                                 href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 rounded-full bg-green-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600"
+                              className="inline-flex items-center gap-2 rounded-full bg-green-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-green-700 hover:shadow-lg hover:shadow-green-400/30 dark:bg-green-500 dark:hover:bg-green-600"
                               title="Enviar mensaje de WhatsApp"
                             >
                                 <MessageCircle className="h-4 w-4" />
@@ -1610,7 +1610,7 @@ const handleMarcarEntregado = useCallback(
                             <button
                               type="button"
                               onClick={() => handleSolicitarPagoSaldo(pedido)}
-                              className="inline-flex items-center gap-2 rounded-xl bg-amber-500/90 px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
+                              className="inline-flex items-center gap-2 rounded-xl bg-amber-500/90 px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-amber-600 hover:shadow-lg hover:shadow-amber-400/30"
                               title="Completar pago del saldo pendiente"
                             >
                               <DollarSign className="h-4 w-4" />
@@ -1621,7 +1621,7 @@ const handleMarcarEntregado = useCallback(
                             <button
                               type="button"
                               onClick={() => handleToggleEspera(pedido)}
-                              className="inline-flex items-center gap-2 rounded-xl border-2 border-orange-300 bg-orange-50 px-3.5 py-1.5 text-sm font-semibold text-orange-900 transition hover:bg-orange-100"
+                              className="inline-flex items-center gap-2 rounded-xl border-2 border-orange-300 bg-orange-50 px-3.5 py-1.5 text-sm font-semibold text-orange-900 transition-all hover:-translate-y-0.5 hover:bg-orange-100 hover:shadow-md hover:shadow-orange-200/40"
                               title="Cliente llegó antes - Marcar en espera"
                             >
                               <Timer className="h-4 w-4" />
@@ -1646,7 +1646,7 @@ const handleMarcarEntregado = useCallback(
                               type="button"
                               onClick={() => handleRevertirEntrega(pedido)}
                               disabled={reversionEnProgreso}
-                              className={`inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700 ${
+                              className={`inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30 ${
                                 reversionEnProgreso ? 'cursor-not-allowed opacity-60' : ''
                               }`}
                             >
@@ -1658,7 +1658,7 @@ const handleMarcarEntregado = useCallback(
                             <button
                               type="button"
                               onClick={() => handleVerPdf(pedido)}
-                              className="inline-flex items-center gap-2 rounded-xl border border-primary/20 px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:text-white"
+                              className="inline-flex items-center gap-2 rounded-xl border border-primary/20 px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:text-white"
                             >
                               <FileText className="h-4 w-4" />
                               Ver comanda
@@ -1685,7 +1685,7 @@ const handleMarcarEntregado = useCallback(
                 <h2 className="text-lg font-semibold">
                   {paymentOnlyMode ? 'Completar pago del pedido' : 'Editar pedido'}
                 </h2>
-                <button onClick={handleCloseModal} className="p-1 transition-colors hover:text-gray-200">
+                <button onClick={handleCloseModal} className="rounded-full p-1 transition-all hover:bg-white/10 hover:text-gray-200">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1752,7 +1752,7 @@ const handleMarcarEntregado = useCallback(
                 <button
                   type="button"
                   onClick={handleConfirmarPago}
-                  className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-colors hover:bg-amber-700"
+                  className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30"
                 >
                   Registrar pago
                 </button>
@@ -1784,7 +1784,7 @@ const handleMarcarEntregado = useCallback(
                 <button
                   type="button"
                   onClick={confirmDelete}
-                  className="rounded-lg bg-red-500 px-4 py-2 text-white transition-colors hover:bg-red-600"
+                  className="rounded-lg bg-red-500 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-red-600 hover:shadow-lg hover:shadow-red-400/30"
                 >
                   Eliminar
                 </button>
@@ -1822,7 +1822,7 @@ const handleMarcarEntregado = useCallback(
                 <button
                   type="button"
                   onClick={confirmRevertirEntrega}
-                  className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-colors hover:bg-amber-700"
+                  className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30"
                 >
                   Revertir
                 </button>
@@ -1853,7 +1853,7 @@ const handleMarcarEntregado = useCallback(
               <button
                 type="button"
                 onClick={() => setShowFilters(false)}
-                className="rounded-full border border-primary/20 p-2 text-primary-dark hover:bg-primary/10 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                className="rounded-full border border-primary/20 p-2 text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:border-white/20 dark:text-white dark:hover:bg-white/10"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1914,7 +1914,7 @@ const handleMarcarEntregado = useCallback(
                       key={`drawer-${preset.key}`}
                       type="button"
                       onClick={preset.action}
-                      className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition ${preset.className}`}
+                      className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${preset.className}`}
                     >
                       {preset.label}
                     </button>
@@ -1926,14 +1926,14 @@ const handleMarcarEntregado = useCallback(
               <button
                 type="button"
                 onClick={handleResetFilterFields}
-                className="rounded-xl border border-primary/20 px-4 py-2 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                className="rounded-xl border border-primary/20 px-4 py-2 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:border-white/20 dark:text-white dark:hover:bg-white/10"
               >
                 Limpiar filtros
               </button>
               <button
                 type="button"
                 onClick={() => setShowFilters(false)}
-                className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-primary-dark"
+                className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-xl"
               >
                 Aplicar
               </button>
