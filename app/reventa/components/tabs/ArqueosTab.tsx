@@ -381,8 +381,8 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                                 src={imageSrc}
                                 alt={`Billete ${formatCurrency(denom)}`}
                                 width={72}
-                                height={36}
-                                className="h-9 w-[72px] rounded-md object-cover shadow-sm transition duration-200 ease-out group-hover:scale-125 group-hover:shadow-lg"
+                                height={30}
+                                className="h-[30px] w-[72px] rounded-md bg-white object-contain shadow-sm transition duration-200 ease-out group-hover:scale-125 group-hover:shadow-lg dark:bg-dark-card"
                               />
                             ) : (
                               <div className="h-9 w-[72px] rounded-md border border-primary/20 bg-primary/5" />
