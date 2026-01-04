@@ -1199,7 +1199,7 @@ export function ClientesTab({
               {mostrarDevolucion && (
                 <button
                   type="button"
-                  className="btn-secondary text-xs border-purple-200 text-purple-700 hover:bg-purple-50 hover:text-purple-800 dark:border-purple-900/40 dark:text-purple-200 dark:hover:bg-purple-900/30"
+                  className="btn-secondary text-xs border-purple-200 text-purple-700 hover:-translate-y-0.5 hover:border-purple-600 hover:bg-purple-600 hover:text-white hover:shadow-md hover:shadow-purple-300/40 focus-visible:ring-2 focus-visible:ring-purple-400 dark:border-purple-900/40 dark:text-purple-200 dark:hover:bg-purple-700 dark:hover:text-white dark:hover:shadow-purple-700/40"
                   onClick={() => openDevolucionModal(cliente)}
                 >
                   Devolver productos
@@ -1208,7 +1208,7 @@ export function ClientesTab({
               {!prearmadoMesActualLoading && (
                 <button
                   type="button"
-                  className="btn-secondary text-xs border-sky-200 text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-900/30"
+                  className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
                   onClick={() => void openPrearmModal(cliente, 'current')}
                   disabled={prearmadoMesActualLoading}
                 >
@@ -1217,7 +1217,7 @@ export function ClientesTab({
               )}
               <button
                 type="button"
-                className="btn-secondary text-xs border-sky-200 text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-900/30"
+                className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
                 onClick={() => void openPrearmModal(cliente)}
                 disabled={prearmadoLoading}
               >
@@ -1225,7 +1225,7 @@ export function ClientesTab({
               </button>
               <button
                 type="button"
-                className="btn-secondary text-xs border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-emerald-900/40 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-100"
+                className="btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
                 onClick={() => handleAbrirEntregaCliente(cliente.id)}
               >
                 Entregar pedido
