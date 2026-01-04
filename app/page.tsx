@@ -210,7 +210,7 @@ export default function Home() {
             return (
               <div
                 key={date}
-                className={`rounded-2xl border border-primary/15 p-4 shadow-sm dark:border-dark-border ${colors.bgLight} transition-all duration-300 hover:shadow-md`}
+                className={`rounded-2xl border border-primary/15 p-4 shadow-sm dark:border-dark-border ${colors.bgLight} transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:border-primary/30`}
               >
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   {label}
@@ -263,27 +263,27 @@ export default function Home() {
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div className="bg-gradient-to-br from-orange-50 to-white dark:from-orange-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-orange-200/50 dark:border-orange-800/30 transition-all duration-300 hover:shadow-lg hover:scale-105 group sm:p-5">
+            <div className="bg-gradient-to-br from-orange-50 to-white dark:from-orange-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-orange-200/50 dark:border-orange-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-orange-300/70 group sm:p-5">
               <Package className="w-7 h-7 text-primary dark:text-dark-accent mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
               <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Pedidos del día</p>
               <p className="text-3xl font-extrabold text-primary dark:text-dark-accent sm:text-4xl">{formatNumber(resumenDia.pedidosTotales)}</p>
             </div>
-            <div className="bg-gradient-to-br from-blue-50 to-white dark:from-blue-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-blue-200/50 dark:border-blue-800/30 transition-all duration-300 hover:shadow-lg hover:scale-105 group sm:p-5">
+            <div className="bg-gradient-to-br from-blue-50 to-white dark:from-blue-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-blue-200/50 dark:border-blue-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-blue-300/70 group sm:p-5">
               <ChefHat className="w-7 h-7 text-blue-600 dark:text-blue-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
               <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Total Sandwiches</p>
               <p className="text-3xl font-extrabold text-blue-600 dark:text-blue-400 sm:text-4xl">{formatNumber(resumenDia.totalSandwiches)}</p>
             </div>
-            <div className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-emerald-200/50 dark:border-emerald-800/30 transition-all duration-300 hover:shadow-lg hover:scale-105 group sm:p-5">
+            <div className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-emerald-200/50 dark:border-emerald-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-emerald-300/70 group sm:p-5">
               <TrendingUp className="w-7 h-7 text-emerald-600 dark:text-emerald-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
               <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Ingresos del día</p>
               <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 sm:text-3xl">{formatCurrency(resumenDia.totalIngresos)}</p>
             </div>
-            <div className="bg-gradient-to-br from-green-50 to-white dark:from-green-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-green-200/50 dark:border-green-800/30 transition-all duration-300 hover:shadow-lg hover:scale-105 group sm:p-5">
+            <div className="bg-gradient-to-br from-green-50 to-white dark:from-green-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-green-200/50 dark:border-green-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-green-300/70 group sm:p-5">
               <CheckCircle className="w-7 h-7 text-green-600 dark:text-green-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
               <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Entregados</p>
               <p className="text-3xl font-extrabold text-green-600 dark:text-green-400 sm:text-4xl">{formatNumber(resumenDia.entregados)}</p>
             </div>
-            <div className="bg-gradient-to-br from-amber-50 to-white dark:from-amber-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-amber-200/50 dark:border-amber-800/30 transition-all duration-300 hover:shadow-lg hover:scale-105 group sm:p-5">
+            <div className="bg-gradient-to-br from-amber-50 to-white dark:from-amber-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-amber-200/50 dark:border-amber-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-amber-300/70 group sm:p-5">
               <Clock className="w-7 h-7 text-amber-600 dark:text-amber-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
               <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Pendientes</p>
               <p className="text-3xl font-extrabold text-amber-600 dark:text-amber-400 sm:text-4xl">{formatNumber(resumenDia.pendientes)}</p>
@@ -307,27 +307,27 @@ export default function Home() {
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-              <div className="bg-gradient-to-br from-orange-50 to-white dark:from-orange-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-orange-200/50 dark:border-orange-800/30 transition-all duration-300 hover:shadow-lg hover:scale-105 group sm:p-5">
+              <div className="bg-gradient-to-br from-orange-50 to-white dark:from-orange-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-orange-200/50 dark:border-orange-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-orange-300/70 group sm:p-5">
                 <Package className="w-7 h-7 text-primary dark:text-dark-accent mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
                 <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Pedidos Totales</p>
                 <p className="text-3xl font-extrabold text-primary dark:text-dark-accent sm:text-4xl">{formatNumber(resumenHistorico.pedidosTotales)}</p>
               </div>
-              <div className="bg-gradient-to-br from-blue-50 to-white dark:from-blue-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-blue-200/50 dark:border-blue-800/30 transition-all duration-300 hover:shadow-lg hover:scale-105 group sm:p-5">
+              <div className="bg-gradient-to-br from-blue-50 to-white dark:from-blue-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-blue-200/50 dark:border-blue-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-blue-300/70 group sm:p-5">
                 <ChefHat className="w-7 h-7 text-blue-600 dark:text-blue-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
                 <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Sandwiches Totales</p>
                 <p className="text-3xl font-extrabold text-blue-600 dark:text-blue-400 sm:text-4xl">{formatNumber(resumenHistorico.totalSandwiches)}</p>
               </div>
-              <div className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-emerald-200/50 dark:border-emerald-800/30 transition-all duration-300 hover:shadow-lg hover:scale-105 group sm:p-5">
+              <div className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-emerald-200/50 dark:border-emerald-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-emerald-300/70 group sm:p-5">
                 <TrendingUp className="w-7 h-7 text-emerald-600 dark:text-emerald-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
                 <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Cobrado total</p>
                 <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 sm:text-3xl">{formatCurrency(resumenHistorico.totalIngresos)}</p>
               </div>
-              <div className="bg-gradient-to-br from-green-50 to-white dark:from-green-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-green-200/50 dark:border-green-800/30 transition-all duration-300 hover:shadow-lg hover:scale-105 group sm:p-5">
+              <div className="bg-gradient-to-br from-green-50 to-white dark:from-green-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-green-200/50 dark:border-green-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-green-300/70 group sm:p-5">
                 <CheckCircle className="w-7 h-7 text-green-600 dark:text-green-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
                 <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Entregados</p>
                 <p className="text-3xl font-extrabold text-green-600 dark:text-green-400 sm:text-4xl">{formatNumber(resumenHistorico.entregados)}</p>
               </div>
-              <div className="bg-gradient-to-br from-amber-50 to-white dark:from-amber-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-amber-200/50 dark:border-amber-800/30 transition-all duration-300 hover:shadow-lg hover:scale-105 group sm:p-5">
+              <div className="bg-gradient-to-br from-amber-50 to-white dark:from-amber-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-amber-200/50 dark:border-amber-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-amber-300/70 group sm:p-5">
                 <Clock className="w-7 h-7 text-amber-600 dark:text-amber-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
                 <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Pendientes</p>
                 <p className="text-3xl font-extrabold text-amber-600 dark:text-amber-400 sm:text-4xl">{formatNumber(resumenHistorico.pendientes)}</p>

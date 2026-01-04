@@ -238,7 +238,7 @@ export default function ClientesPage() {
               <div key={letra} className="space-y-4">
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between rounded-md bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary"
+                  className="flex w-full items-center justify-between rounded-md bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:bg-dark-hover dark:text-dark-text-secondary"
                   onClick={() => handleToggleGrupo(letra)}
                   aria-expanded={isExpanded}
                 >
@@ -251,7 +251,7 @@ export default function ClientesPage() {
                 {isExpanded && (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {grupo.map((cliente) => (
-                      <div key={cliente.id} className="card p-4 hover:shadow-lg transition-all duration-300 animate-fade-in">
+                      <div key={cliente.id} className="card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl animate-fade-in">
                         {editingId === cliente.id && editForm ? (
                           <div className="space-y-3">
                             <h3 className="text-lg font-bold text-primary-dark dark:text-dark-text mb-3">
@@ -288,14 +288,14 @@ export default function ClientesPage() {
                             <div className="flex gap-2 pt-3">
                               <button
                                 onClick={handleSaveEdit}
-                                className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 transition-all duration-300 hover:scale-105"
+                                className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-green-600 text-white rounded-lg transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 hover:bg-green-700 hover:shadow-lg hover:shadow-green-400/30 dark:bg-green-700 dark:hover:bg-green-800"
                               >
                                 <Save className="w-4 h-4" />
                                 Guardar
                               </button>
                               <button
                                 onClick={handleCancelEdit}
-                                className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-gray-500 text-white rounded-lg hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-700 transition-all duration-300 hover:scale-105"
+                                className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-gray-500 text-white rounded-lg transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 hover:bg-gray-600 hover:shadow-lg hover:shadow-gray-400/30 dark:bg-gray-600 dark:hover:bg-gray-700"
                               >
                                 <X className="w-4 h-4" />
                                 Cancelar
@@ -304,7 +304,7 @@ export default function ClientesPage() {
                             {isAdmin && (
                               <button
                                 onClick={() => setDeleteTarget(cliente)}
-                                className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
+                                className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 hover:bg-red-600 hover:shadow-lg hover:shadow-red-400/30"
                               >
                                 <Trash2 className="w-4 h-4" />
                                 Eliminar cliente
@@ -319,7 +319,7 @@ export default function ClientesPage() {
                               </h3>
                               <button
                                 onClick={() => handleEdit(cliente)}
-                                className="text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-110"
+                                className="rounded-full p-1 text-primary transition-all duration-300 hover:-translate-y-0.5 hover:scale-110 hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm dark:text-dark-accent dark:hover:bg-white/10 dark:hover:text-white"
                                 title="Editar cliente"
                               >
                                 <Edit className="w-4 h-4" />
@@ -335,7 +335,7 @@ export default function ClientesPage() {
                                   href={`https://wa.me/${cliente.telefono.replace(/\D/g, '')}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-primary hover:text-primary-dark dark:text-dark-accent dark:hover:text-white transition-all duration-300 hover:scale-110"
+                                  className="rounded-full p-1 text-primary transition-all duration-300 hover:-translate-y-0.5 hover:scale-110 hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm dark:text-dark-accent dark:hover:bg-white/10 dark:hover:text-white"
                                   title="Abrir WhatsApp"
                                 >
                                   <Phone className="w-4 h-4" />
@@ -357,7 +357,7 @@ export default function ClientesPage() {
                             {isAdmin && (
                               <button
                                 onClick={() => setDeleteTarget(cliente)}
-                                className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-300 hover:scale-105"
+                                className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 hover:bg-red-600 hover:shadow-lg hover:shadow-red-400/30"
                               >
                                 <Trash2 className="w-4 h-4" />
                                 Eliminar cliente
@@ -393,7 +393,7 @@ export default function ClientesPage() {
               <button
                 type="button"
                 onClick={() => !deleting && setDeleteTarget(null)}
-                className="text-primary-dark dark:text-dark-text-secondary hover:text-primary"
+                className="rounded-full p-1 text-primary-dark transition-all duration-200 hover:bg-primary/10 hover:text-primary dark:text-dark-text-secondary"
                 aria-label="Cerrar confirmación"
                 disabled={deleting}
               >
@@ -405,7 +405,7 @@ export default function ClientesPage() {
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="btn-secondary"
+                className="btn-secondary hover:-translate-y-0.5 hover:shadow-md"
                 disabled={deleting}
               >
                 Cancelar
@@ -413,7 +413,7 @@ export default function ClientesPage() {
               <button
                 type="button"
                 onClick={() => void handleDelete()}
-                className="btn-primary bg-red-600 hover:bg-red-700 text-white border-red-700"
+                className="btn-primary bg-red-600 text-white border-red-700 hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-lg hover:shadow-red-500/30"
                 disabled={deleting}
               >
                 {deleting ? 'Eliminando...' : 'Eliminar'}

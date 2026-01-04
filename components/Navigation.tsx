@@ -16,6 +16,7 @@ import {
   ChefHat,
   Repeat,
   BadgeDollarSign,
+  Users,
   Settings,
   BookOpen,
   ChevronDown,
@@ -80,6 +81,7 @@ export default function Navigation() {
   ];
   const configLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
     ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),
+    ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
     ...(isAdmin ? [{ href: '/empleados', label: 'Usuarios', icon: UserCheck }] : []),
     ...((isAdmin || isDeveloper) ? [{ href: '/reventa?tab=cadetes', label: 'Cadetes', icon: Mail }] : []),
   ];
