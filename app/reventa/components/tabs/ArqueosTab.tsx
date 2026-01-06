@@ -11,10 +11,8 @@ interface ArqueosTabProps {
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
-const DENOMINACIONES = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 10000, 20000] as const;
+const DENOMINACIONES = [10, 20, 50, 100, 200, 500, 1000, 2000, 10000, 20000] as const;
 const BILLETE_IMAGENES: Record<number, string> = {
-  2: '/2 pesos.jpg',
-  5: '/5 pesos.jpg',
   10: '/10 pesos.jpg',
   20: '/20 pesos.jpg',
   50: '/50 pesos.jpg',
@@ -42,8 +40,6 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
   const [counts, setCounts] = useState<ArqueoCounts>({
-    2: 0,
-    5: 0,
     10: 0,
     20: 0,
     50: 0,
@@ -69,8 +65,6 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
     if (!isValidDateString(fechaSeleccionada)) {
       setArqueoGuardado(null);
       setCounts({
-        2: 0,
-        5: 0,
         10: 0,
         20: 0,
         50: 0,
@@ -148,8 +142,6 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       } else {
         setArqueoGuardado(null);
         setCounts({
-          2: 0,
-          5: 0,
           10: 0,
           20: 0,
           50: 0,
@@ -271,8 +263,6 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       showToast('Arqueo eliminado.', 'success');
       setArqueoGuardado(null);
       setCounts({
-        2: 0,
-        5: 0,
         10: 0,
         20: 0,
         50: 0,
