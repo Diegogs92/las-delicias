@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpDown, Ban, CheckCircle2 } from 'lucide-react';
+import { ArrowUpDown, BadgeCheck, Ban, Bike, CheckCircle2, Package } from 'lucide-react';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { formatDateDisplay } from '../../lib/dates';
 
@@ -14,6 +14,7 @@ interface EntregaListItemProps {
   bloqueadoRazon?: string | null;
   entregado: boolean;
   mostrarPago?: boolean;
+  mostrarEstadoEnvio?: boolean;
   onEntregar?: () => void;
   onRevertir?: () => void;
   onDesbloquear?: () => void;
@@ -29,11 +30,17 @@ export function EntregaListItem({
   bloqueadoRazon,
   entregado,
   mostrarPago = true,
+  mostrarEstadoEnvio = false,
   onEntregar,
   onRevertir,
   onDesbloquear,
 }: EntregaListItemProps) {
   const pagado = entregado ? (montoPagado ?? totalPedido) : null;
+  const estadosEnvio = [
+    { label: 'Pedido enviado', Icon: Package },
+    { label: 'Pedido entregado', Icon: Bike },
+    { label: 'Pedido pagado', Icon: BadgeCheck },
+  ];
 
   return (
     <div
@@ -81,6 +88,29 @@ export function EntregaListItem({
           {fechaEntrega && (
             <div className="mb-2 text-sm text-primary-dark/60 dark:text-dark-text/60">
               Pedido: {formatDateDisplay(fechaEntrega)}
+            </div>
+          )}
+
+          {mostrarEstadoEnvio && !bloqueado && (
+            <div className="mb-3 rounded-md border border-primary/10 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
+              <div className="relative mb-3">
+                <div className="absolute left-3 right-3 top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary/15 dark:bg-dark-border" />
+                <div className="relative flex items-center justify-between">
+                  {estadosEnvio.map(({ Icon }, index) => (
+                    <div
+                      key={`estado-envio-${index}`}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/30 bg-white text-primary shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-primary-light"
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold uppercase tracking-[0.25em] text-primary-dark/70 dark:text-dark-text-secondary">
+                {estadosEnvio.map(({ label }, index) => (
+                  <span key={`estado-envio-label-${index}`}>{label}</span>
+                ))}
+              </div>
             </div>
           )}
 

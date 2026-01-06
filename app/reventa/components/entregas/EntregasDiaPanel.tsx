@@ -34,6 +34,7 @@ interface EntregasDiaPanelProps {
   titulo?: string;
   mostrarPago?: (pedido: PedidoDia, cliente: ReventaCliente) => boolean;
   mostrarTitulo?: boolean;
+  mostrarEstadoEnvio?: boolean;
 }
 
 export function EntregasDiaPanel({
@@ -44,6 +45,7 @@ export function EntregasDiaPanel({
   titulo = 'Pedidos entregados',
   mostrarPago,
   mostrarTitulo = true,
+  mostrarEstadoEnvio = false,
 }: EntregasDiaPanelProps) {
   const [busqueda, setBusqueda] = useState('');
 
@@ -134,6 +136,7 @@ export function EntregasDiaPanel({
               bloqueadoRazon={cliente.bloqueado_razon}
               entregado={true}
               mostrarPago={mostrarPagoPedido}
+              mostrarEstadoEnvio={mostrarEstadoEnvio}
               onRevertir={() => onRevertir(pedido.id, pedido.cliente_id, pedido.fecha_entrega)}
             />
           );
