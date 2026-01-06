@@ -76,7 +76,7 @@ export default function Navigation() {
     { href: '/pedidos', label: 'Pedidos', icon: Package },
     { href: '/pedidos-en-espera', label: 'Pedidos en espera', icon: Clock8 },
     { href: '/cocina', label: 'Cocina', icon: ChefHat },
-    ...(isDeveloper ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
+    ...((isAdmin || isDeveloper) ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
     ...(isAdmin ? [{ href: '/estadisticas', label: 'Estadísticas', icon: BarChart3 }] : []),
   ];
   const configLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [

@@ -87,7 +87,7 @@ export function EntregaListItem({
                       className="whitespace-nowrap rounded-xl bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                       disabled={!onRegistrarEntrega || entregado}
                     >
-                      Registrar entrega
+                      Marcar como entregado
                     </button>
                     {mostrarRegistrarPago ? (
                       <button

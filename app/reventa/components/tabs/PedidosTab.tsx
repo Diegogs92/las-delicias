@@ -373,8 +373,10 @@ export function PedidosTab({
             mostrarEstadoEnvio={!esLocal}
             filtrarEntregados={esLocal}
             obtenerEstadoEnvio={(pedido) => {
-              if (pedido.monto_pagado !== null && pedido.monto_pagado !== undefined) return 2;
-              if (pedido.entregado) return 1;
+              if (pedido.entregado) {
+                if (pedido.monto_pagado !== null && pedido.monto_pagado !== undefined) return 2;
+                return 1;
+              }
               return 0;
             }}
             obtenerPagoEstado={(pedido) => getPagoEstado(pedido)}
