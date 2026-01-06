@@ -37,6 +37,7 @@ interface EntregasDiaPanelProps {
   mostrarEstadoEnvio?: boolean;
   filtrarEntregados?: boolean;
   obtenerEstadoEnvio?: (pedido: PedidoDia) => number;
+  obtenerPagoEstado?: (pedido: PedidoDia) => { texto: string; completo: boolean } | null;
   onRegistrarEntrega?: (pedido: PedidoDia) => void;
   onRegistrarPago?: (pedido: PedidoDia) => void;
 }
@@ -52,6 +53,7 @@ export function EntregasDiaPanel({
   mostrarEstadoEnvio = false,
   filtrarEntregados = true,
   obtenerEstadoEnvio,
+  obtenerPagoEstado,
   onRegistrarEntrega,
   onRegistrarPago,
 }: EntregasDiaPanelProps) {
@@ -133,6 +135,7 @@ export function EntregasDiaPanel({
           const mostrarPagoPedido = mostrarPago ? mostrarPago(pedido, cliente) : !esEspecial;
 
           const estadoEnvio = obtenerEstadoEnvio ? obtenerEstadoEnvio(pedido) : 0;
+          const pagoEstado = obtenerPagoEstado ? obtenerPagoEstado(pedido) : null;
 
           return (
             <EntregaListItem
@@ -153,6 +156,8 @@ export function EntregasDiaPanel({
               mostrarEstadoEnvio={mostrarEstadoEnvio}
               estadoEnvio={estadoEnvio}
               mostrarAccionesEnvio={mostrarEstadoEnvio}
+              pagoEstadoTexto={pagoEstado?.texto ?? null}
+              mostrarRegistrarPago={!pagoEstado}
               onRegistrarEntrega={onRegistrarEntrega ? () => onRegistrarEntrega(pedido) : undefined}
               onRegistrarPago={onRegistrarPago ? () => onRegistrarPago(pedido) : undefined}
               onRevertir={() => onRevertir(pedido.id, pedido.cliente_id, pedido.fecha_entrega)}

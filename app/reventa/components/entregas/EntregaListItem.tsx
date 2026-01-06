@@ -17,6 +17,8 @@ interface EntregaListItemProps {
   mostrarEstadoEnvio?: boolean;
   estadoEnvio?: number;
   mostrarAccionesEnvio?: boolean;
+  pagoEstadoTexto?: string | null;
+  mostrarRegistrarPago?: boolean;
   onRegistrarEntrega?: () => void;
   onRegistrarPago?: () => void;
   onEntregar?: () => void;
@@ -37,6 +39,8 @@ export function EntregaListItem({
   mostrarEstadoEnvio = false,
   estadoEnvio = 0,
   mostrarAccionesEnvio = false,
+  pagoEstadoTexto = null,
+  mostrarRegistrarPago = true,
   onRegistrarEntrega,
   onRegistrarPago,
   onEntregar,
@@ -47,7 +51,7 @@ export function EntregaListItem({
   const estadosEnvio = [
     { label: 'Pedido enviado', Icon: Package },
     { label: 'Pedido entregado', Icon: Bike },
-    { label: 'Pedido pagado', Icon: BadgeCheck },
+    { label: pagoEstadoTexto ?? 'Pedido pagado', Icon: BadgeCheck },
   ];
   const estadoActual = mostrarEstadoEnvio ? Math.max(0, Math.min(estadoEnvio, estadosEnvio.length - 1)) : -1;
   const progresoEnvio =
@@ -97,14 +101,20 @@ export function EntregaListItem({
                         Revertir entrega
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={onRegistrarPago}
-                      className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
-                      disabled={!entregado || !onRegistrarPago}
-                    >
-                      Registrar pago
-                    </button>
+                    {mostrarRegistrarPago ? (
+                      <button
+                        type="button"
+                        onClick={onRegistrarPago}
+                        className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                        disabled={!entregado || !onRegistrarPago}
+                      >
+                        Registrar pago
+                      </button>
+                    ) : (
+                      <span className="text-xs font-semibold uppercase tracking-[0.25em] text-primary-dark/70 dark:text-dark-text-secondary">
+                        {pagoEstadoTexto ?? 'Pagado'}
+                      </span>
+                    )}
                   </div>
                 ) : (
                   <>

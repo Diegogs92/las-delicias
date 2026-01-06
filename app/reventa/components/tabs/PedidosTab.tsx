@@ -235,6 +235,23 @@ export function PedidosTab({
     }
   };
 
+  const getPagoEstado = useCallback(
+    (pedido: PedidoDia & { totalPedido: number }) => {
+      if (pedido.monto_pagado === null || pedido.monto_pagado === undefined) {
+        return null;
+      }
+      const saldoPrevio = pedido.saldo_previo ?? (saldosMap[pedido.cliente_id] ?? 0);
+      const totalEsperado = pedido.totalPedido - saldoPrevio;
+      const diferencia = Number(pedido.monto_pagado) - totalEsperado;
+      const completo = Math.abs(diferencia) < 0.01;
+      return {
+        texto: completo ? 'Pagado completamente' : 'Pagado parcialmente',
+        completo,
+      };
+    },
+    [saldosMap]
+  );
+
   const handleRevertirEntrega = async () => {
     if (!revertirTarget) return;
     try {
@@ -360,6 +377,7 @@ export function PedidosTab({
               if (pedido.entregado) return 1;
               return 0;
             }}
+            obtenerPagoEstado={(pedido) => getPagoEstado(pedido)}
             onRegistrarEntrega={!esLocal ? handleRegistrarEntrega : undefined}
             onRegistrarPago={!esLocal ? handleAbrirPago : undefined}
             onRevertir={(pedidoId, clienteId, pedidoFecha) => {
