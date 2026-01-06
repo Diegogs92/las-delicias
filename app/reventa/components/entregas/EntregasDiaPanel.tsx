@@ -155,9 +155,10 @@ export function EntregasDiaPanel({
               mostrarPago={mostrarPagoPedido}
               mostrarEstadoEnvio={mostrarEstadoEnvio}
               estadoEnvio={estadoEnvio}
-              mostrarAccionesEnvio={mostrarEstadoEnvio}
-              pagoEstadoTexto={pagoEstado?.texto ?? null}
-              mostrarRegistrarPago={!pagoEstado}
+  mostrarAccionesEnvio={mostrarEstadoEnvio}
+  pagoEstadoTexto={pagoEstado?.texto ?? null}
+  pagoEstadoCompleto={pagoEstado?.completo ?? false}
+  mostrarRegistrarPago={!pagoEstado}
               onRegistrarEntrega={onRegistrarEntrega ? () => onRegistrarEntrega(pedido) : undefined}
               onRegistrarPago={onRegistrarPago ? () => onRegistrarPago(pedido) : undefined}
               onRevertir={() => onRevertir(pedido.id, pedido.cliente_id, pedido.fecha_entrega)}

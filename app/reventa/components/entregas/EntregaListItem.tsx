@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpDown, BadgeCheck, Ban, Bike, CheckCircle2, Package } from 'lucide-react';
+import { ArrowUpDown, BadgeCheck, Ban, Bike, CheckCheck, CheckCircle2, DollarSign, Package } from 'lucide-react';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { formatDateDisplay } from '../../lib/dates';
 
@@ -18,6 +18,7 @@ interface EntregaListItemProps {
   estadoEnvio?: number;
   mostrarAccionesEnvio?: boolean;
   pagoEstadoTexto?: string | null;
+  pagoEstadoCompleto?: boolean;
   mostrarRegistrarPago?: boolean;
   onRegistrarEntrega?: () => void;
   onRegistrarPago?: () => void;
@@ -40,6 +41,7 @@ export function EntregaListItem({
   estadoEnvio = 0,
   mostrarAccionesEnvio = false,
   pagoEstadoTexto = null,
+  pagoEstadoCompleto = false,
   mostrarRegistrarPago = true,
   onRegistrarEntrega,
   onRegistrarPago,
@@ -82,7 +84,8 @@ export function EntregaListItem({
                 {mostrarAccionesEnvio ? (
                   <div className="flex flex-wrap items-center gap-2">
                     {entregado ? (
-                      <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-sm font-semibold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-900/30 dark:text-emerald-100">
+                      <span className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-100">
+                        <CheckCheck className="h-4 w-4" />
                         Entregado
                       </span>
                     ) : (
@@ -105,7 +108,14 @@ export function EntregaListItem({
                         Registrar pago
                       </button>
                     ) : (
-                      <span className="text-xs font-semibold uppercase tracking-[0.25em] text-primary-dark/70 dark:text-dark-text-secondary">
+                      <span
+                        className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ${
+                          pagoEstadoCompleto
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-100'
+                            : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-100'
+                        }`}
+                      >
+                        <DollarSign className="h-4 w-4" />
                         {pagoEstadoTexto ?? 'Pagado'}
                       </span>
                     )}
