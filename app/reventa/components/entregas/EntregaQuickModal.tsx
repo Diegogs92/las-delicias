@@ -4,7 +4,6 @@ import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpDown, X } from 'lucide-react';
 import { formatCurrency, formatNumberInput, stripNonDigits } from '@/lib/format';
-import type { ReventaCadete } from '@/types/database';
 import { calcularDiferenciaPago } from '../../lib/calculations';
 
 interface EntregaQuickModalProps {
@@ -14,7 +13,8 @@ interface EntregaQuickModalProps {
   esClienteEspecial?: boolean;
   totalPedido: number;
   saldoPrevio: number;
-  cadetes: ReventaCadete[];
+  entregaModo: 'local' | 'cadete';
+  cadeteId?: string;
   fecha: string;
   onFechaChange: (value: string) => void;
   items: Array<{ producto_id: string; cantidad: number | ''; precio: number }>;
@@ -30,6 +30,7 @@ interface EntregaQuickModalProps {
     montoPagado: number;
     cadeteId: string;
     nota?: string;
+    entregaModo: 'local' | 'cadete';
     fecha: string;
     items: Array<{ producto_id: string; cantidad: number; precioUnitario: number }>;
   }) => Promise<void>;
@@ -42,7 +43,8 @@ export function EntregaQuickModal({
   esClienteEspecial = false,
   totalPedido,
   saldoPrevio,
-  cadetes,
+  entregaModo,
+  cadeteId = '',
   fecha,
   onFechaChange,
   items,
@@ -57,11 +59,12 @@ export function EntregaQuickModal({
   onConfirmar,
 }: EntregaQuickModalProps) {
   const [montoPagado, setMontoPagado] = useState('');
-  const [cadeteId, setCadeteId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
   const [confirmRevertOpen, setConfirmRevertOpen] = useState(false);
   const mostrarPrecios = !esClienteEspecial;
+  const esEntregaCadete = entregaModo === 'cadete';
+  const mostrarPago = !esClienteEspecial && !esEntregaCadete;
 
   useEffect(() => {
     setPortalReady(true);
@@ -70,7 +73,7 @@ export function EntregaQuickModal({
   const totalEsperado = totalPedido - saldoPrevio;
 
   const pagoPreview = useMemo(() => {
-    if (esClienteEspecial) return null;
+    if (!mostrarPago) return null;
     const monto = Number(montoPagado);
     if (!Number.isFinite(monto) || monto <= 0) {
       return null;
@@ -80,12 +83,15 @@ export function EntregaQuickModal({
   }, [esClienteEspecial, montoPagado, totalEsperado]);
 
   const handleConfirmar = async () => {
-    const monto = esClienteEspecial ? 0 : Number(montoPagado);
-    if (!esClienteEspecial && (!Number.isFinite(monto) || monto <= 0)) {
+    const monto = esClienteEspecial || esEntregaCadete ? 0 : Number(montoPagado);
+    if (!esClienteEspecial && !esEntregaCadete && (!Number.isFinite(monto) || monto <= 0)) {
       return;
     }
 
     if (!pedidoEncontrado || pedidoEntregado) {
+      return;
+    }
+    if (esEntregaCadete && !cadeteId) {
       return;
     }
 
@@ -107,6 +113,7 @@ export function EntregaQuickModal({
         montoPagado: monto,
         cadeteId,
         nota: '',
+        entregaModo,
         fecha,
         items: cleanItems,
       });
@@ -295,43 +302,45 @@ export function EntregaQuickModal({
 
           <div className="space-y-4">
             {!esClienteEspecial && (
-              <>
-                <div className="space-y-2 rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
-                  <div className="flex items-center justify-between">
-                    <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del dia:</span>
-                    <span className="font-semibold text-primary-dark dark:text-dark-text">
-                      {formatCurrency(totalPedido)}
-                    </span>
-                  </div>
-
-                  {Math.abs(saldoPrevio) > 0.01 && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-primary-dark/70 dark:text-dark-text/70">
-                        {saldoPrevio > 0 ? 'Saldo a favor:' : 'Deuda anterior:'}
-                      </span>
-                      <span
-                        className={`font-semibold ${
-                          saldoPrevio > 0
-                            ? 'text-green-600 dark:text-green-400'
-                            : 'text-red-600 dark:text-red-400'
-                        }`}
-                      >
-                        {saldoPrevio > 0 ? '-' : ''}
-                        {formatCurrency(Math.abs(saldoPrevio))}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="border-t border-primary/20 pt-2 dark:border-dark-border">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-primary-dark dark:text-dark-text">Total a cobrar:</span>
-                      <span className="text-lg font-bold text-primary dark:text-primary-light">
-                        {formatCurrency(totalEsperado)}
-                      </span>
-                    </div>
-                  </div>
+              <div className="space-y-2 rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
+                <div className="flex items-center justify-between">
+                  <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del dia:</span>
+                  <span className="font-semibold text-primary-dark dark:text-dark-text">
+                    {formatCurrency(totalPedido)}
+                  </span>
                 </div>
 
+                {Math.abs(saldoPrevio) > 0.01 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-primary-dark/70 dark:text-dark-text/70">
+                      {saldoPrevio > 0 ? 'Saldo a favor:' : 'Deuda anterior:'}
+                    </span>
+                    <span
+                      className={`font-semibold ${
+                        saldoPrevio > 0
+                          ? 'text-green-600 dark:text-green-400'
+                          : 'text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      {saldoPrevio > 0 ? '-' : ''}
+                      {formatCurrency(Math.abs(saldoPrevio))}
+                    </span>
+                  </div>
+                )}
+
+                <div className="border-t border-primary/20 pt-2 dark:border-dark-border">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-primary-dark dark:text-dark-text">Total a cobrar:</span>
+                    <span className="text-lg font-bold text-primary dark:text-primary-light">
+                      {formatCurrency(totalEsperado)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {mostrarPago && (
+              <>
                 <div>
                   <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
                     Monto recibido
@@ -378,20 +387,6 @@ export function EntregaQuickModal({
               </>
             )}
 
-            <div>
-              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
-                Cadete (opcional)
-              </label>
-              <select className="input-field w-full" value={cadeteId} onChange={(e) => setCadeteId(e.target.value)}>
-                <option value="">Sin cadete (retiro en local)</option>
-                {cadetes.map((cadete) => (
-                  <option key={cadete.id} value={cadete.id}>
-                    {cadete.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
@@ -404,7 +399,13 @@ export function EntregaQuickModal({
                 type="button"
                 className="btn-primary hover:shadow-md hover:shadow-primary/30 hover:-translate-y-px active:translate-y-0"
                 onClick={() => void handleConfirmar()}
-                disabled={(!esClienteEspecial && !pagoPreview) || submitting || !pedidoEncontrado || loadingPedido || pedidoEntregado}
+                disabled={
+                  (!esClienteEspecial && !esEntregaCadete && !pagoPreview) ||
+                  submitting ||
+                  !pedidoEncontrado ||
+                  loadingPedido ||
+                  pedidoEntregado
+                }
               >
                 {submitting ? 'Registrando...' : 'Confirmar entrega'}
               </button>

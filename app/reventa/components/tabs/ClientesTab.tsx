@@ -87,6 +87,10 @@ export function ClientesTab({
 
   // Modal de entrega rápida
   const [entregaModalOpen, setEntregaModalOpen] = useState(false);
+  const [entregaTipoModalOpen, setEntregaTipoModalOpen] = useState(false);
+  const [entregaPaso, setEntregaPaso] = useState<'inicio' | 'cadete'>('inicio');
+  const [entregaModo, setEntregaModo] = useState<'local' | 'cadete' | null>(null);
+  const [entregaCadeteId, setEntregaCadeteId] = useState('');
   const [entregaSeleccionada, setEntregaSeleccionada] = useState<{
     clienteId: string;
     clienteNombre: string;
@@ -930,6 +934,32 @@ export function ClientesTab({
     }
   };
 
+  const resetEntregaData = useCallback(() => {
+    setEntregaPedidoId(null);
+    setEntregaPedidoEncontrado(false);
+    setEntregaPedidoEntregado(false);
+    setEntregaItems([]);
+    setEntregaLoadingPedido(false);
+  }, []);
+
+  const closeEntregaTipoModal = useCallback(() => {
+    setEntregaTipoModalOpen(false);
+    setEntregaModalOpen(false);
+    setEntregaPaso('inicio');
+    setEntregaModo(null);
+    setEntregaCadeteId('');
+    setEntregaSeleccionada(null);
+    resetEntregaData();
+  }, [resetEntregaData]);
+
+  const closeEntregaModal = useCallback(() => {
+    setEntregaModalOpen(false);
+    setEntregaModo(null);
+    setEntregaCadeteId('');
+    setEntregaSeleccionada(null);
+    resetEntregaData();
+  }, [resetEntregaData]);
+
   const handleAbrirEntregaCliente = (clienteId: string) => {
     const cliente = clientes.find((c) => c.id === clienteId);
     if (!cliente) return;
@@ -942,6 +972,24 @@ export function ClientesTab({
       esEspecial,
     });
     setEntregaFecha(formatDate(new Date()));
+    resetEntregaData();
+    setEntregaModo(null);
+    setEntregaCadeteId('');
+    setEntregaPaso('inicio');
+    setEntregaTipoModalOpen(true);
+  };
+
+  const abrirEntregaLocal = () => {
+    setEntregaModo('local');
+    setEntregaCadeteId('');
+    setEntregaTipoModalOpen(false);
+    setEntregaModalOpen(true);
+  };
+
+  const abrirEntregaCadete = () => {
+    if (!entregaCadeteId) return;
+    setEntregaModo('cadete');
+    setEntregaTipoModalOpen(false);
     setEntregaModalOpen(true);
   };
 
@@ -951,16 +999,18 @@ export function ClientesTab({
     montoPagado: number;
     cadeteId: string;
     nota: string;
+    entregaModo: 'local' | 'cadete';
     fecha: string;
     items: Array<{ producto_id: string; cantidad: number; precioUnitario: number }>;
   }) => {
-    if (!entregaSeleccionada || !entregaPedidoId) return;
+    if (!entregaSeleccionada || !entregaPedidoId || !entregaModo) return;
     if (entregaPedidoEntregado) {
       showToast('El pedido ya fue entregado. Reverti la entrega para cargarlo de nuevo.', 'info');
       return;
     }
 
-    const montoPagado = entregaSeleccionada.esEspecial ? 0 : params.montoPagado;
+    const registrarPago = !entregaSeleccionada.esEspecial && entregaModo !== 'cadete';
+    const montoPagado = registrarPago ? params.montoPagado : 0;
 
     try {
       const { error: deleteItemsError } = await (supabase as any)
@@ -986,8 +1036,8 @@ export function ClientesTab({
       const updatePayload: Record<string, any> = {
         entregado: true,
         cadete_id: params.cadeteId || null,
-        monto_pagado: entregaSeleccionada.esEspecial ? null : montoPagado,
-        saldo_previo: entregaSeleccionada.esEspecial ? null : entregaSeleccionada.saldoPrevio,
+        monto_pagado: registrarPago ? montoPagado : null,
+        saldo_previo: registrarPago ? entregaSeleccionada.saldoPrevio : null,
       };
       let { error: updateError } = await (supabase as any)
         .from('reventa_pedidos_dia')
@@ -1011,15 +1061,7 @@ export function ClientesTab({
       if (updateError) throw updateError;
 
       // 2. Registrar ajuste de saldo
-      if (!entregaSeleccionada.esEspecial) {
-        await registrarAjusteEntrega({
-          clienteId: entregaSeleccionada.clienteId,
-          fechaPedido: params.fecha,
-          montoPagado,
-          totalPedido: entregaTotalPedido,
-          saldoPrevio: entregaSeleccionada.saldoPrevio,
-        });
-      } else {
+      if (entregaSeleccionada.esEspecial) {
         const movimientosPayload = params.items.map((item) => ({
           pedido_id: entregaPedidoId,
           cliente_id: entregaSeleccionada.clienteId,
@@ -1038,11 +1080,18 @@ export function ClientesTab({
 
           if (movimientosError) throw movimientosError;
         }
+      } else if (registrarPago) {
+        await registrarAjusteEntrega({
+          clienteId: entregaSeleccionada.clienteId,
+          fechaPedido: params.fecha,
+          montoPagado,
+          totalPedido: entregaTotalPedido,
+          saldoPrevio: entregaSeleccionada.saldoPrevio,
+        });
       }
 
       showToast('Entrega registrada exitosamente', 'success');
-      setEntregaModalOpen(false);
-      setEntregaSeleccionada(null);
+      closeEntregaModal();
     } catch (err) {
       console.error('Error confirmando entrega:', err);
       showToast('Error al confirmar entrega', 'error');
@@ -1321,23 +1370,91 @@ export function ClientesTab({
         )}
       </div>
 
-      {/* Modal de entrega rápida */}
-      {entregaSeleccionada && (
+      {/* Modal de entrega rapida */}
+      {entregaTipoModalOpen && entregaSeleccionada && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Entrega - {entregaSeleccionada.clienteNombre}
+              </h3>
+              <button
+                type="button"
+                onClick={closeEntregaTipoModal}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+
+            {entregaPaso === 'inicio' ? (
+              <div className="space-y-4">
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                  Como se entregara el pedido?
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button type="button" className="btn-primary" onClick={abrirEntregaLocal}>
+                    En local
+                  </button>
+                  <button type="button" className="btn-secondary" onClick={() => setEntregaPaso('cadete')}>
+                    Con cadete
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+                    Cadete
+                  </label>
+                  <select
+                    className="input-field w-full"
+                    value={entregaCadeteId}
+                    onChange={(e) => setEntregaCadeteId(e.target.value)}
+                    disabled={cadetes.length === 0}
+                  >
+                    <option value="">Selecciona un cadete</option>
+                    {cadetes.map((cadete) => (
+                      <option key={cadete.id} value={cadete.id}>
+                        {cadete.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  {cadetes.length === 0 && (
+                    <p className="mt-2 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                      No hay cadetes cargados.
+                    </p>
+                  )}
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button type="button" className="btn-secondary" onClick={() => setEntregaPaso('inicio')}>
+                    Volver
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={abrirEntregaCadete}
+                    disabled={!entregaCadeteId}
+                  >
+                    Continuar
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {entregaSeleccionada && entregaModo && (
         <EntregaQuickModal
           isOpen={entregaModalOpen}
-          onClose={() => {
-            setEntregaModalOpen(false);
-            setEntregaSeleccionada(null);
-            setEntregaPedidoId(null);
-            setEntregaPedidoEncontrado(false);
-            setEntregaPedidoEntregado(false);
-            setEntregaItems([]);
-          }}
+          onClose={closeEntregaModal}
           clienteNombre={entregaSeleccionada.clienteNombre}
           esClienteEspecial={entregaSeleccionada.esEspecial}
           totalPedido={entregaTotalPedido}
           saldoPrevio={entregaSeleccionada.saldoPrevio}
-          cadetes={cadetes}
+          entregaModo={entregaModo}
+          cadeteId={entregaCadeteId}
           fecha={entregaFecha}
           onFechaChange={setEntregaFecha}
           items={entregaItems}
@@ -1353,7 +1470,7 @@ export function ClientesTab({
         />
       )}
 
-      {devolucionModalOpen && devolucionCliente && (
+{devolucionModalOpen && devolucionCliente && (
         <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-start justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex flex-wrap items-center gap-3">
