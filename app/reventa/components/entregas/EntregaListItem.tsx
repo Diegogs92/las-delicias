@@ -81,15 +81,27 @@ export function EntregaListItem({
               <>
                 {mostrarAccionesEnvio ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    {!entregado && (
+                    <button
+                      type="button"
+                      onClick={onRegistrarEntrega}
+                      className="whitespace-nowrap rounded-xl bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      disabled={!onRegistrarEntrega || entregado}
+                    >
+                      Registrar entrega
+                    </button>
+                    {mostrarRegistrarPago ? (
                       <button
                         type="button"
-                        onClick={onRegistrarEntrega}
-                        className="whitespace-nowrap rounded-xl bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                        disabled={!onRegistrarEntrega}
+                        onClick={onRegistrarPago}
+                        className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                      disabled={!entregado || !onRegistrarPago}
                       >
-                        Registrar entrega
+                        Registrar pago
                       </button>
+                    ) : (
+                      <span className="text-xs font-semibold uppercase tracking-[0.25em] text-primary-dark/70 dark:text-dark-text-secondary">
+                        {pagoEstadoTexto ?? 'Pagado'}
+                      </span>
                     )}
                     {entregado && (
                       <button
@@ -100,20 +112,6 @@ export function EntregaListItem({
                         <ArrowUpDown className="h-4 w-4" />
                         Revertir entrega
                       </button>
-                    )}
-                    {mostrarRegistrarPago ? (
-                      <button
-                        type="button"
-                        onClick={onRegistrarPago}
-                        className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
-                        disabled={!entregado || !onRegistrarPago}
-                      >
-                        Registrar pago
-                      </button>
-                    ) : (
-                      <span className="text-xs font-semibold uppercase tracking-[0.25em] text-primary-dark/70 dark:text-dark-text-secondary">
-                        {pagoEstadoTexto ?? 'Pagado'}
-                      </span>
                     )}
                   </div>
                 ) : (
