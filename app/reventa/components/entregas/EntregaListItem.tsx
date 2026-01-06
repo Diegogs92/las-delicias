@@ -81,14 +81,20 @@ export function EntregaListItem({
               <>
                 {mostrarAccionesEnvio ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={onRegistrarEntrega}
-                      className="whitespace-nowrap rounded-xl bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                      disabled={!onRegistrarEntrega || entregado}
-                    >
-                      Marcar como entregado
-                    </button>
+                    {entregado ? (
+                      <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-sm font-semibold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-900/30 dark:text-emerald-100">
+                        Entregado
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={onRegistrarEntrega}
+                        className="whitespace-nowrap rounded-xl bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        disabled={!onRegistrarEntrega}
+                      >
+                        Marcar como entregado
+                      </button>
+                    )}
                     {mostrarRegistrarPago ? (
                       <button
                         type="button"
