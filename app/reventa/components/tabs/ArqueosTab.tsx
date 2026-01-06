@@ -12,6 +12,10 @@ interface ArqueosTabProps {
 }
 
 const DENOMINACIONES = [10, 20, 50, 100, 200, 500, 1000, 2000, 10000, 20000] as const;
+const DENOMINACIONES_COLUMNAS: number[][] = [
+  [10, 20, 50, 100, 200],
+  [500, 1000, 2000, 10000, 20000],
+];
 const BILLETE_IMAGENES: Record<number, string> = {
   10: '/10 pesos.jpg',
   20: '/20 pesos.jpg',
@@ -347,7 +351,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                 Billetes
               </h3>
               <div className="grid gap-4 md:grid-cols-2">
-                {[DENOMINACIONES.slice(0, 6), DENOMINACIONES.slice(6)].map((colDenoms, columnIndex) => (
+                {DENOMINACIONES_COLUMNAS.map((colDenoms, columnIndex) => (
                   <div key={`col-${columnIndex}`} className="space-y-2">
                     <div className="grid grid-cols-[74px_110px_80px_100px] items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary">
                       <span />
