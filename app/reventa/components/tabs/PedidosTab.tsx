@@ -220,6 +220,7 @@ export function PedidosTab({
             pedidos={pedidosMostrar}
             clientes={clientes}
             titulo={tituloPanel}
+            mostrarTitulo={false}
             mostrarPago={esLocal ? undefined : () => false}
             onRevertir={(pedidoId, clienteId, pedidoFecha) => {
               const cliente = clientes.find((c) => c.id === clienteId);

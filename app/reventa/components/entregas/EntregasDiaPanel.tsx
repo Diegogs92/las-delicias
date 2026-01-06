@@ -33,6 +33,7 @@ interface EntregasDiaPanelProps {
   onRevertir: (pedidoId: string, clienteId: string, pedidoFecha: string) => void;
   titulo?: string;
   mostrarPago?: (pedido: PedidoDia, cliente: ReventaCliente) => boolean;
+  mostrarTitulo?: boolean;
 }
 
 export function EntregasDiaPanel({
@@ -42,6 +43,7 @@ export function EntregasDiaPanel({
   onRevertir,
   titulo = 'Pedidos entregados',
   mostrarPago,
+  mostrarTitulo = true,
 }: EntregasDiaPanelProps) {
   const [busqueda, setBusqueda] = useState('');
 
@@ -81,7 +83,7 @@ export function EntregasDiaPanel({
       <div className="mb-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-bold text-primary-dark dark:text-dark-text">
-            {titulo} - {tituloFecha}
+            {mostrarTitulo ? `${titulo} - ${tituloFecha}` : tituloFecha}
           </h2>
           <div className="text-sm text-primary-dark/70 dark:text-dark-text/70">
             Total: {totalCompletados}
