@@ -766,19 +766,36 @@ export function ClientesTab({
       if (insertPlantillaItemsError) throw insertPlantillaItemsError;
 
       const fechas = prearmTarget === 'current' ? getCurrentMonthDates() : getNextMonthDates();
-      const pedidosPayload = fechas.map((fecha) => ({
-        cliente_id: prearmCliente.id,
-        fecha_entrega: fecha,
-      }));
-
-      const { data: pedidosRows, error: pedidosError } = await (supabase as any)
+      const { data: existentesData, error: existentesError } = await (supabase as any)
         .from('reventa_pedidos_dia')
-        .upsert(pedidosPayload, { onConflict: 'cliente_id,fecha_entrega' })
-        .select('id, fecha_entrega');
+        .select('id, fecha_entrega')
+        .eq('cliente_id', prearmCliente.id)
+        .eq('entregado', false)
+        .in('fecha_entrega', fechas);
 
-      if (pedidosError) throw pedidosError;
+      if (existentesError) throw existentesError;
 
-      const pedidos = pedidosRows ?? [];
+      const existentes = existentesData ?? [];
+      const existentesMap = new Map(existentes.map((row: any) => [row.fecha_entrega, row]));
+      const fechasFaltantes = fechas.filter((fecha) => !existentesMap.has(fecha));
+      let nuevos: any[] = [];
+
+      if (fechasFaltantes.length) {
+        const pedidosPayload = fechasFaltantes.map((fecha) => ({
+          cliente_id: prearmCliente.id,
+          fecha_entrega: fecha,
+        }));
+
+        const { data: pedidosRows, error: pedidosError } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .insert(pedidosPayload)
+          .select('id, fecha_entrega');
+
+        if (pedidosError) throw pedidosError;
+        nuevos = pedidosRows ?? [];
+      }
+
+      const pedidos = [...existentes, ...nuevos];
       const pedidoIds = pedidos.map((row: any) => row.id);
 
       if (pedidoIds.length) {
