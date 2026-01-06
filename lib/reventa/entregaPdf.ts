@@ -17,9 +17,9 @@ const buildItemsRows = (items: ReventaEntregaPdfItem[]) => {
       return `
         <tr>
           <td class="item-nombre">${item.nombre}</td>
-          <td class="item-cantidad">${item.cantidad}</td>
-          <td class="item-precio">${formatCurrency(item.precioUnitario)}</td>
-          <td class="item-precio">${formatCurrency(subtotal)}</td>
+          <td class="col-cant item-cantidad">${item.cantidad}</td>
+          <td class="col-precio item-precio">${formatCurrency(item.precioUnitario)}</td>
+          <td class="col-subtotal item-precio">${formatCurrency(subtotal)}</td>
         </tr>
       `;
     })
@@ -97,6 +97,15 @@ const wrapHtml = (bodyContent: string) => `
         text-transform: uppercase;
       }
 
+      .pedido-meta {
+        text-align: right;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--accent-warm);
+      }
+
       .info-table {
         border-collapse: collapse;
         width: 100%;
@@ -140,6 +149,7 @@ const wrapHtml = (bodyContent: string) => `
 
       .detalle-table {
         border-collapse: collapse;
+        table-layout: fixed;
         width: 100%;
       }
 
@@ -156,6 +166,24 @@ const wrapHtml = (bodyContent: string) => `
         letter-spacing: 0.2em;
         color: var(--accent-warm);
         text-align: left;
+      }
+
+      .detalle-table th.col-cant,
+      .detalle-table td.col-cant {
+        width: 12%;
+        text-align: right;
+      }
+
+      .detalle-table th.col-precio,
+      .detalle-table td.col-precio {
+        width: 18%;
+        text-align: right;
+      }
+
+      .detalle-table th.col-subtotal,
+      .detalle-table td.col-subtotal {
+        width: 20%;
+        text-align: right;
       }
 
       .item-cantidad,
@@ -201,6 +229,8 @@ const wrapHtml = (bodyContent: string) => `
 `;
 
 const buildEntregaSection = (params: {
+  pedidoId?: string | null;
+  fecha: string;
   clienteNombre: string;
   saldoAnterior: number;
   totalPedido: number;
@@ -208,11 +238,21 @@ const buildEntregaSection = (params: {
 }) => {
   const totalPagar = Number(params.totalPedido) + Number(params.saldoAnterior);
   const itemsRows = buildItemsRows(params.items);
+  const pedidoLabel = params.pedidoId ? `Pedido ${params.pedidoId.slice(0, 6).toUpperCase()}` : 'Pedido';
+  const fechaLabel = params.fecha
+    ? params.fecha.split('-').reverse().join('/')
+    : '';
 
   return `
     <section class="pedido">
       <header class="pedido-header">
-        <span class="pedido-title">Entrega reventa</span>
+        <div>
+          <div class="pedido-title">${pedidoLabel}</div>
+          <div class="info-table">
+            <div class="pedido-meta">Cliente: ${params.clienteNombre}</div>
+          </div>
+        </div>
+        <div class="pedido-meta">${fechaLabel}</div>
       </header>
       <table class="info-table">
         <tbody>
@@ -235,9 +275,9 @@ const buildEntregaSection = (params: {
         <thead>
           <tr>
             <th>Producto</th>
-            <th class="item-cantidad">Cant.</th>
-            <th class="item-precio">Precio</th>
-            <th class="item-precio">Subtotal</th>
+            <th class="col-cant">Cant.</th>
+            <th class="col-precio">Precio</th>
+            <th class="col-subtotal">Subtotal</th>
           </tr>
         </thead>
         <tbody>
@@ -257,6 +297,8 @@ const buildEntregaSection = (params: {
 };
 
 export const buildReventaEntregaPdfHtml = (params: {
+  pedidoId?: string | null;
+  fecha: string;
   clienteNombre: string;
   saldoAnterior: number;
   totalPedido: number;

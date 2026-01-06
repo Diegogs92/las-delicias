@@ -16,6 +16,7 @@ interface EntregaQuickModalProps {
   saldoPrevio: number;
   entregaModo: 'local' | 'cadete';
   cadeteId?: string;
+  pedidoId?: string | null;
   fecha: string;
   onFechaChange: (value: string) => void;
   items: Array<{ producto_id: string; cantidad: number | ''; precio: number }>;
@@ -46,6 +47,7 @@ export function EntregaQuickModal({
   saldoPrevio,
   entregaModo,
   cadeteId = '',
+  pedidoId,
   fecha,
   onFechaChange,
   items,
@@ -147,6 +149,8 @@ export function EntregaQuickModal({
     }
 
     const html = buildReventaEntregaPdfHtml({
+      pedidoId,
+      fecha,
       clienteNombre,
       saldoAnterior: saldoPrevio,
       totalPedido,

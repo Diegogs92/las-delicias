@@ -1455,6 +1455,7 @@ export function ClientesTab({
           saldoPrevio={entregaSeleccionada.saldoPrevio}
           entregaModo={entregaModo}
           cadeteId={entregaCadeteId}
+          pedidoId={entregaPedidoId}
           fecha={entregaFecha}
           onFechaChange={setEntregaFecha}
           items={entregaItems}
