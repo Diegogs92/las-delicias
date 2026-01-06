@@ -1003,6 +1003,7 @@ export function ClientesTab({
     }
 
     const registrarPago = !entregaSeleccionada.esEspecial && entregaModo !== 'cadete';
+    const marcarEntregado = entregaModo !== 'cadete';
     const montoPagado = registrarPago ? params.montoPagado : 0;
 
     try {
@@ -1027,7 +1028,7 @@ export function ClientesTab({
 
       // 1. Marcar pedido como entregado
       const updatePayload: Record<string, any> = {
-        entregado: true,
+        entregado: marcarEntregado,
         cadete_id: params.cadeteId || null,
         monto_pagado: registrarPago ? montoPagado : null,
         saldo_previo: registrarPago ? entregaSeleccionada.saldoPrevio : null,
@@ -1043,7 +1044,7 @@ export function ClientesTab({
           const retry = await (supabase as any)
             .from('reventa_pedidos_dia')
             .update({
-              entregado: true,
+              entregado: marcarEntregado,
               cadete_id: params.cadeteId || null,
             })
             .eq('id', entregaPedidoId);
