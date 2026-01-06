@@ -155,11 +155,32 @@ export function PedidosTab({
 
       if (updateError) throw updateError;
 
-      const { error: deleteError } = await (supabase as any)
-        .from('reventa_pagos_ajustes')
-        .delete()
-        .eq('cliente_id', revertirTarget.clienteId)
-        .eq('pedido_fecha', revertirTarget.pedidoFecha);
+      let deleteError = null;
+      if (revertirTarget.pedidoId) {
+        const deleteResponse = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .delete()
+          .eq('pedido_id', revertirTarget.pedidoId);
+        deleteError = deleteResponse.error;
+        if (deleteError) {
+          const message = (deleteError as any)?.message ?? '';
+          if (message.toLowerCase().includes('pedido_id')) {
+            const fallback = await (supabase as any)
+              .from('reventa_pagos_ajustes')
+              .delete()
+              .eq('cliente_id', revertirTarget.clienteId)
+              .eq('pedido_fecha', revertirTarget.pedidoFecha);
+            deleteError = fallback.error;
+          }
+        }
+      } else {
+        const fallback = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .delete()
+          .eq('cliente_id', revertirTarget.clienteId)
+          .eq('pedido_fecha', revertirTarget.pedidoFecha);
+        deleteError = fallback.error;
+      }
 
       if (deleteError) throw deleteError;
 

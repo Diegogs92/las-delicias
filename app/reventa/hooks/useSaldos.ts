@@ -133,13 +133,14 @@ export function useSaldos() {
    */
   const registrarAjusteEntrega = useCallback(
     async (params: {
+      pedidoId?: string | null;
       clienteId: string;
       fechaPedido: string;
       montoPagado: number;
       totalPedido: number;
       saldoPrevio: number;
     }) => {
-      const { clienteId, fechaPedido, montoPagado, totalPedido, saldoPrevio } = params;
+      const { pedidoId, clienteId, fechaPedido, montoPagado, totalPedido, saldoPrevio } = params;
 
       // Calcular el total esperado (pedido - saldo a favor)
       const totalEsperado = totalPedido - saldoPrevio;
@@ -168,6 +169,7 @@ export function useSaldos() {
         const { error: insertError } = await (supabase as any)
           .from('reventa_pagos_ajustes')
           .insert({
+            pedido_id: pedidoId ?? null,
             cliente_id: clienteId,
             monto: diferencia,
             nota,

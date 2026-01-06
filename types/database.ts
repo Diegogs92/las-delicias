@@ -114,6 +114,7 @@ export interface ReventaPedidoItem {
 export interface ReventaPagoAjuste {
   id: string;
   cliente_id: string;
+  pedido_id?: string | null;
   pedido_fecha: string; // fecha en la que retiró y se registró el ajuste
   alertar_en_fecha: string; // fecha en la que debe mostrarse la alerta (día siguiente)
   monto: number; // positivo: a favor, negativo: deuda
