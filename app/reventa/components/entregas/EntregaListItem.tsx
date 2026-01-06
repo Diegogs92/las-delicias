@@ -15,6 +15,10 @@ interface EntregaListItemProps {
   entregado: boolean;
   mostrarPago?: boolean;
   mostrarEstadoEnvio?: boolean;
+  estadoEnvio?: number;
+  mostrarAccionesEnvio?: boolean;
+  onRegistrarEntrega?: () => void;
+  onRegistrarPago?: () => void;
   onEntregar?: () => void;
   onRevertir?: () => void;
   onDesbloquear?: () => void;
@@ -31,6 +35,10 @@ export function EntregaListItem({
   entregado,
   mostrarPago = true,
   mostrarEstadoEnvio = false,
+  estadoEnvio = 0,
+  mostrarAccionesEnvio = false,
+  onRegistrarEntrega,
+  onRegistrarPago,
   onEntregar,
   onRevertir,
   onDesbloquear,
@@ -41,7 +49,7 @@ export function EntregaListItem({
     { label: 'Pedido entregado', Icon: Bike },
     { label: 'Pedido pagado', Icon: BadgeCheck },
   ];
-  const estadoActual = mostrarEstadoEnvio ? 0 : -1;
+  const estadoActual = mostrarEstadoEnvio ? Math.max(0, Math.min(estadoEnvio, estadosEnvio.length - 1)) : -1;
   const progresoEnvio =
     estadosEnvio.length > 1 && estadoActual >= 0
       ? (estadoActual / (estadosEnvio.length - 1)) * 100
@@ -67,24 +75,59 @@ export function EntregaListItem({
             </h4>
             {!bloqueado && (
               <>
-                {!entregado ? (
-                  <button
-                    type="button"
-                    onClick={onEntregar}
-                    className="whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
-                    disabled={!onEntregar}
-                  >
-                    Entregar
-                  </button>
+                {mostrarAccionesEnvio ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!entregado && (
+                      <button
+                        type="button"
+                        onClick={onRegistrarEntrega}
+                        className="whitespace-nowrap rounded-xl bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        disabled={!onRegistrarEntrega}
+                      >
+                        Registrar entrega
+                      </button>
+                    )}
+                    {entregado && (
+                      <button
+                        type="button"
+                        onClick={onRevertir}
+                        className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
+                      >
+                        <ArrowUpDown className="h-4 w-4" />
+                        Revertir entrega
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={onRegistrarPago}
+                      className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                      disabled={!entregado || !onRegistrarPago}
+                    >
+                      Registrar pago
+                    </button>
+                  </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={onRevertir}
-                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
-                  >
-                    <ArrowUpDown className="h-4 w-4" />
-                    Revertir entrega
-                  </button>
+                  <>
+                    {!entregado ? (
+                      <button
+                        type="button"
+                        onClick={onEntregar}
+                        className="whitespace-nowrap rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+                        disabled={!onEntregar}
+                      >
+                        Entregar
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={onRevertir}
+                        className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
+                      >
+                        <ArrowUpDown className="h-4 w-4" />
+                        Revertir entrega
+                      </button>
+                    )}
+                  </>
                 )}
               </>
             )}

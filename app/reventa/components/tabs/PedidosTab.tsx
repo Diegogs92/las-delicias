@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { formatCurrency, formatNumberInput, stripNonDigits } from '@/lib/format';
+import { calcularDiferenciaPago } from '../../lib/calculations';
 import { EntregasDiaPanel } from '../entregas/EntregasDiaPanel';
 import type { ReventaCliente } from '@/types/database';
 
@@ -10,6 +12,15 @@ interface PedidosTabProps {
     clientes: ReventaCliente[];
   };
   saldosHook: {
+    saldosMap: Record<string, number>;
+    registrarAjusteEntrega: (params: {
+      pedidoId?: string | null;
+      clienteId: string;
+      fechaPedido: string;
+      montoPagado: number;
+      totalPedido: number;
+      saldoPrevio: number;
+    }) => Promise<{ success: boolean; error?: string }>;
     refetch: () => Promise<void>;
   };
   tipo: 'local' | 'enviados';
@@ -37,11 +48,21 @@ export function PedidosTab({
   showToast,
 }: PedidosTabProps) {
   const { clientes } = clientesHook;
-  const { refetch } = saldosHook;
+  const { refetch, saldosMap, registrarAjusteEntrega } = saldosHook;
 
   const [fechaEntregas, setFechaEntregas] = useState('');
   const [pedidosDia, setPedidosDia] = useState<PedidoDia[]>([]);
   const [loadingPedidos, setLoadingPedidos] = useState(false);
+  const [pagoModalOpen, setPagoModalOpen] = useState(false);
+  const [pagoTarget, setPagoTarget] = useState<{
+    pedidoId: string;
+    clienteId: string;
+    clienteNombre: string;
+    pedidoFecha: string;
+    totalPedido: number;
+  } | null>(null);
+  const [pagoMonto, setPagoMonto] = useState('');
+  const [pagoSaving, setPagoSaving] = useState(false);
 
   const [revertirTarget, setRevertirTarget] = useState<{
     pedidoId: string;
@@ -62,8 +83,7 @@ export function PedidosTab({
 
       let query = (supabase as any)
         .from('reventa_pedidos_dia')
-        .select(withPagosSelect)
-        .eq('entregado', true);
+        .select(withPagosSelect);
 
       if (fechaEntregas && isValidDateString(fechaEntregas)) {
         query = query.eq('fecha_entrega', fechaEntregas);
@@ -76,8 +96,7 @@ export function PedidosTab({
         if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
           let fallbackQuery = (supabase as any)
             .from('reventa_pedidos_dia')
-            .select(baseSelect)
-            .eq('entregado', true);
+            .select(baseSelect);
 
           if (fechaEntregas && isValidDateString(fechaEntregas)) {
             fallbackQuery = fallbackQuery.eq('fecha_entrega', fechaEntregas);
@@ -118,12 +137,103 @@ export function PedidosTab({
     [pedidosConTotal]
   );
   const pedidosCadete = useMemo(
-    () => pedidosConTotal.filter((pedido) => pedido.entregado && pedido.cadete_id),
+    () => pedidosConTotal.filter((pedido) => pedido.cadete_id),
     [pedidosConTotal]
   );
   const esLocal = tipo === 'local';
   const pedidosMostrar = esLocal ? pedidosLocal : pedidosCadete;
   const tituloPanel = esLocal ? 'Pedidos entregados en local' : 'Pedidos enviados';
+  const saldoPrevioPago = pagoTarget ? (saldosMap[pagoTarget.clienteId] ?? 0) : 0;
+  const totalEsperadoPago = pagoTarget ? pagoTarget.totalPedido - saldoPrevioPago : 0;
+  const pagoPreview = useMemo(() => {
+    const monto = Number(pagoMonto);
+    if (!pagoTarget || !Number.isFinite(monto) || monto <= 0) {
+      return null;
+    }
+
+    return calcularDiferenciaPago(monto, totalEsperadoPago);
+  }, [pagoMonto, pagoTarget, totalEsperadoPago]);
+
+  const handleRegistrarEntrega = async (pedido: PedidoDia & { totalPedido: number }) => {
+    if (pedido.entregado) return;
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .update({ entregado: true })
+        .eq('id', pedido.id);
+
+      if (error) throw error;
+      await cargarPedidosDia();
+      showToast('Entrega registrada.', 'success');
+    } catch (err) {
+      console.error('Error registrando entrega:', err);
+      showToast('No se pudo registrar la entrega.', 'error');
+    }
+  };
+
+  const handleAbrirPago = (pedido: PedidoDia & { totalPedido: number }) => {
+    if (!pedido.entregado) {
+      showToast('Primero registra la entrega.', 'info');
+      return;
+    }
+
+    const cliente = clientes.find((c) => c.id === pedido.cliente_id);
+    setPagoTarget({
+      pedidoId: pedido.id,
+      clienteId: pedido.cliente_id,
+      clienteNombre: cliente?.nombre ?? 'cliente',
+      pedidoFecha: pedido.fecha_entrega,
+      totalPedido: pedido.totalPedido,
+    });
+    setPagoMonto('');
+    setPagoModalOpen(true);
+  };
+
+  const handleConfirmarPago = async () => {
+    if (!pagoTarget) return;
+    const monto = Number(pagoMonto);
+    if (!Number.isFinite(monto) || monto <= 0) {
+      showToast('Ingresa un monto valido.', 'info');
+      return;
+    }
+
+    setPagoSaving(true);
+    try {
+      const resultado = await registrarAjusteEntrega({
+        pedidoId: pagoTarget.pedidoId,
+        clienteId: pagoTarget.clienteId,
+        fechaPedido: pagoTarget.pedidoFecha,
+        montoPagado: monto,
+        totalPedido: pagoTarget.totalPedido,
+        saldoPrevio: saldoPrevioPago,
+      });
+
+      if (!resultado.success) {
+        throw new Error(resultado.error ?? 'No se pudo registrar el pago.');
+      }
+
+      const { error: updateError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .update({
+          monto_pagado: monto,
+          saldo_previo: saldoPrevioPago,
+        })
+        .eq('id', pagoTarget.pedidoId);
+
+      if (updateError) throw updateError;
+
+      await refetch();
+      await cargarPedidosDia();
+      showToast('Pago registrado.', 'success');
+      setPagoModalOpen(false);
+      setPagoTarget(null);
+    } catch (err) {
+      console.error('Error registrando pago:', err);
+      showToast('No se pudo registrar el pago.', 'error');
+    } finally {
+      setPagoSaving(false);
+    }
+  };
 
   const handleRevertirEntrega = async () => {
     if (!revertirTarget) return;
@@ -244,6 +354,14 @@ export function PedidosTab({
             mostrarTitulo={false}
             mostrarPago={esLocal ? undefined : () => false}
             mostrarEstadoEnvio={!esLocal}
+            filtrarEntregados={esLocal}
+            obtenerEstadoEnvio={(pedido) => {
+              if (pedido.monto_pagado !== null && pedido.monto_pagado !== undefined) return 2;
+              if (pedido.entregado) return 1;
+              return 0;
+            }}
+            onRegistrarEntrega={!esLocal ? handleRegistrarEntrega : undefined}
+            onRegistrarPago={!esLocal ? handleAbrirPago : undefined}
             onRevertir={(pedidoId, clienteId, pedidoFecha) => {
               const cliente = clientes.find((c) => c.id === clienteId);
               setRevertirTarget({
@@ -281,6 +399,113 @@ export function PedidosTab({
               </button>
               <button type="button" className="btn-primary" onClick={() => void handleRevertirEntrega()}>
                 Revertir entrega
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pagoModalOpen && pagoTarget && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Registrar pago
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setPagoModalOpen(false);
+                  setPagoTarget(null);
+                }}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+
+            <div className="space-y-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Cliente:</span>{' '}
+                {pagoTarget.clienteNombre}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Total pedido:</span>{' '}
+                {formatCurrency(pagoTarget.totalPedido)}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Saldo previo:</span>{' '}
+                {formatCurrency(saldoPrevioPago)}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Total a cobrar:</span>{' '}
+                {formatCurrency(totalEsperadoPago)}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-white">
+                Monto recibido
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                className="input-field w-full"
+                value={formatNumberInput(pagoMonto)}
+                onChange={(e) => setPagoMonto(stripNonDigits(e.target.value))}
+                placeholder="0"
+                autoFocus
+              />
+            </div>
+
+            {pagoPreview && (
+              <div
+                className={`mt-3 rounded-md border p-3 text-sm ${
+                  pagoPreview.estado === 'completo'
+                    ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
+                    : pagoPreview.estado === 'a_favor'
+                      ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
+                      : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
+                }`}
+              >
+                {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
+                {pagoPreview.estado === 'a_favor' && (
+                  <>
+                    <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
+                    <div className="mt-1 text-xs">
+                      Se acreditara como saldo a favor para la proxima entrega
+                    </div>
+                  </>
+                )}
+                {pagoPreview.estado === 'falta' && (
+                  <>
+                    <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
+                    <div className="mt-1 text-xs">Se registrara como deuda para la proxima entrega</div>
+                  </>
+                )}
+              </div>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setPagoModalOpen(false);
+                  setPagoTarget(null);
+                }}
+                disabled={pagoSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleConfirmarPago()}
+                disabled={pagoSaving || !pagoPreview}
+              >
+                {pagoSaving ? 'Registrando...' : 'Registrar pago'}
               </button>
             </div>
           </div>

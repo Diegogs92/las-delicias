@@ -35,6 +35,10 @@ interface EntregasDiaPanelProps {
   mostrarPago?: (pedido: PedidoDia, cliente: ReventaCliente) => boolean;
   mostrarTitulo?: boolean;
   mostrarEstadoEnvio?: boolean;
+  filtrarEntregados?: boolean;
+  obtenerEstadoEnvio?: (pedido: PedidoDia) => number;
+  onRegistrarEntrega?: (pedido: PedidoDia) => void;
+  onRegistrarPago?: (pedido: PedidoDia) => void;
 }
 
 export function EntregasDiaPanel({
@@ -46,13 +50,19 @@ export function EntregasDiaPanel({
   mostrarPago,
   mostrarTitulo = true,
   mostrarEstadoEnvio = false,
+  filtrarEntregados = true,
+  obtenerEstadoEnvio,
+  onRegistrarEntrega,
+  onRegistrarPago,
 }: EntregasDiaPanelProps) {
   const [busqueda, setBusqueda] = useState('');
 
   const pedidosFiltrados = useMemo(() => {
     let resultado = pedidos;
 
-    resultado = resultado.filter((p) => p.entregado);
+    if (filtrarEntregados) {
+      resultado = resultado.filter((p) => p.entregado);
+    }
 
     if (busqueda.trim()) {
       const termino = busqueda.toLowerCase();
@@ -75,9 +85,11 @@ export function EntregasDiaPanel({
     return resultado;
   }, [pedidos, busqueda, clientes]);
 
-  const completados = pedidosFiltrados.filter((p) => p.entregado);
+  const completados = filtrarEntregados ? pedidosFiltrados.filter((p) => p.entregado) : pedidosFiltrados;
 
-  const totalCompletados = pedidos.filter((p) => p.entregado).length;
+  const totalCompletados = filtrarEntregados
+    ? pedidos.filter((p) => p.entregado).length
+    : pedidos.length;
   const tituloFecha = fecha ? formatDateDisplay(fecha) : 'Todas las fechas';
 
   return (
@@ -120,6 +132,8 @@ export function EntregasDiaPanel({
           const esEspecial = isSpecialCliente(cliente.nombre);
           const mostrarPagoPedido = mostrarPago ? mostrarPago(pedido, cliente) : !esEspecial;
 
+          const estadoEnvio = obtenerEstadoEnvio ? obtenerEstadoEnvio(pedido) : 0;
+
           return (
             <EntregaListItem
               key={pedido.id}
@@ -134,9 +148,13 @@ export function EntregasDiaPanel({
               }))}
               bloqueado={cliente.bloqueado}
               bloqueadoRazon={cliente.bloqueado_razon}
-              entregado={true}
+              entregado={pedido.entregado}
               mostrarPago={mostrarPagoPedido}
               mostrarEstadoEnvio={mostrarEstadoEnvio}
+              estadoEnvio={estadoEnvio}
+              mostrarAccionesEnvio={mostrarEstadoEnvio}
+              onRegistrarEntrega={onRegistrarEntrega ? () => onRegistrarEntrega(pedido) : undefined}
+              onRegistrarPago={onRegistrarPago ? () => onRegistrarPago(pedido) : undefined}
               onRevertir={() => onRevertir(pedido.id, pedido.cliente_id, pedido.fecha_entrega)}
             />
           );
