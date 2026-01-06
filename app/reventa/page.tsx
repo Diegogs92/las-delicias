@@ -20,7 +20,7 @@ import { EgresosTab } from './components/tabs/EgresosTab';
 import { RendicionesTab } from './components/tabs/RendicionesTab';
 import { ArqueosTab } from './components/tabs/ArqueosTab';
 
-type ActiveTab = 'clientes' | 'pedidos' | 'cadetes' | 'egresos' | 'rendiciones' | 'arqueos';
+type ActiveTab = 'clientes' | 'pedidos' | 'enviados' | 'cadetes' | 'egresos' | 'rendiciones' | 'arqueos';
 
 export default function ReventaPage() {
   const { isDeveloper, isAdmin } = useAuth();
@@ -39,7 +39,7 @@ export default function ReventaPage() {
   useEffect(() => {
     const tab = searchParams.get('tab')?.toLowerCase();
     if (!tab) return;
-    const allowedTabs: ActiveTab[] = ['clientes', 'pedidos', 'cadetes', 'egresos', 'rendiciones', 'arqueos'];
+    const allowedTabs: ActiveTab[] = ['clientes', 'pedidos', 'enviados', 'cadetes', 'egresos', 'rendiciones', 'arqueos'];
     if (allowedTabs.includes(tab as ActiveTab)) {
       setActiveTab(tab as ActiveTab);
     }
@@ -78,7 +78,8 @@ export default function ReventaPage() {
         <div className="flex flex-wrap gap-3 pt-2">
           {[
             { key: 'clientes', label: 'Clientes' },
-            { key: 'pedidos', label: 'Pedidos entregados' },
+            { key: 'pedidos', label: 'Pedidos entregados en local' },
+            { key: 'enviados', label: 'Pedidos enviados' },
             { key: 'egresos', label: 'Egresos' },
             { key: 'rendiciones', label: 'Rendiciones' },
             { key: 'arqueos', label: 'Arqueo de caja' },
@@ -115,6 +116,16 @@ export default function ReventaPage() {
           <PedidosTab
             clientesHook={clientesHook}
             saldosHook={saldosHook}
+            tipo="local"
+            showToast={showToast}
+          />
+        )}
+
+        {activeTab === 'enviados' && (
+          <PedidosTab
+            clientesHook={clientesHook}
+            saldosHook={saldosHook}
+            tipo="enviados"
             showToast={showToast}
           />
         )}

@@ -12,6 +12,7 @@ interface PedidosTabProps {
   saldosHook: {
     refetch: () => Promise<void>;
   };
+  tipo: 'local' | 'enviados';
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
@@ -32,6 +33,7 @@ interface PedidoDia {
 export function PedidosTab({
   clientesHook,
   saldosHook,
+  tipo,
   showToast,
 }: PedidosTabProps) {
   const { clientes } = clientesHook;
@@ -119,6 +121,9 @@ export function PedidosTab({
     () => pedidosConTotal.filter((pedido) => pedido.entregado && pedido.cadete_id),
     [pedidosConTotal]
   );
+  const esLocal = tipo === 'local';
+  const pedidosMostrar = esLocal ? pedidosLocal : pedidosCadete;
+  const tituloPanel = esLocal ? 'Pedidos entregados en local' : 'Pedidos enviados';
 
   const handleRevertirEntrega = async () => {
     if (!revertirTarget) return;
@@ -181,10 +186,10 @@ export function PedidosTab({
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Pedidos entregados en local
+              {tituloPanel}
             </p>
             <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              Pedidos entregados en local
+              {tituloPanel}
             </h2>
           </div>
           <div className="space-y-1">
@@ -210,39 +215,22 @@ export function PedidosTab({
             Cargando pedidos...
           </p>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
-            <EntregasDiaPanel
-              fecha={fechaEntregas}
-              pedidos={pedidosLocal}
-              clientes={clientes}
-              titulo="Pedidos entregados en local"
-              onRevertir={(pedidoId, clienteId, pedidoFecha) => {
-                const cliente = clientes.find((c) => c.id === clienteId);
-                setRevertirTarget({
-                  pedidoId,
-                  clienteId,
-                  clienteNombre: cliente?.nombre ?? 'cliente',
-                  pedidoFecha,
-                });
-              }}
-            />
-            <EntregasDiaPanel
-              fecha={fechaEntregas}
-              pedidos={pedidosCadete}
-              clientes={clientes}
-              titulo="Pedidos enviados"
-              mostrarPago={() => false}
-              onRevertir={(pedidoId, clienteId, pedidoFecha) => {
-                const cliente = clientes.find((c) => c.id === clienteId);
-                setRevertirTarget({
-                  pedidoId,
-                  clienteId,
-                  clienteNombre: cliente?.nombre ?? 'cliente',
-                  pedidoFecha,
-                });
-              }}
-            />
-          </div>
+          <EntregasDiaPanel
+            fecha={fechaEntregas}
+            pedidos={pedidosMostrar}
+            clientes={clientes}
+            titulo={tituloPanel}
+            mostrarPago={esLocal ? undefined : () => false}
+            onRevertir={(pedidoId, clienteId, pedidoFecha) => {
+              const cliente = clientes.find((c) => c.id === clienteId);
+              setRevertirTarget({
+                pedidoId,
+                clienteId,
+                clienteNombre: cliente?.nombre ?? 'cliente',
+                pedidoFecha,
+              });
+            }}
+          />
         )}
       </div>
 
