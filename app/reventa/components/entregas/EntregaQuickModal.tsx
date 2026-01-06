@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpDown, X } from 'lucide-react';
 import { formatCurrency, formatNumberInput, stripNonDigits } from '@/lib/format';
+import { buildReventaEntregaPdfHtml } from '@/lib/reventa/entregaPdf';
 import { calcularDiferenciaPago } from '../../lib/calculations';
 
 interface EntregaQuickModalProps {
@@ -122,6 +123,39 @@ export function EntregaQuickModal({
       onClose();
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleImprimirPedido = () => {
+    if (!pedidoEncontrado || pedidoEntregado) {
+      return;
+    }
+
+    const detalleItems = items
+      .filter((item) => item.producto_id && Number(item.cantidad) > 0)
+      .map((item) => {
+        const producto = productos.find((prod) => prod.id === item.producto_id);
+        return {
+          nombre: producto?.nombre ?? 'Producto',
+          cantidad: Number(item.cantidad),
+          precioUnitario: Number(producto?.precio ?? 0),
+        };
+      });
+
+    if (!detalleItems.length) {
+      return;
+    }
+
+    const html = buildReventaEntregaPdfHtml({
+      clienteNombre,
+      saldoAnterior: saldoPrevio,
+      totalPedido,
+      items: detalleItems,
+    });
+    const ventanaImpresion = window.open('', '_blank');
+    if (ventanaImpresion) {
+      ventanaImpresion.document.write(html);
+      ventanaImpresion.document.close();
     }
   };
 
@@ -390,6 +424,16 @@ export function EntregaQuickModal({
             )}
 
             <div className="flex justify-end gap-3 pt-2">
+              {esEntregaCadete && (
+                <button
+                  type="button"
+                  className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                  onClick={handleImprimirPedido}
+                  disabled={loadingPedido || !pedidoEncontrado || pedidoEntregado}
+                >
+                  Imprimir pedido
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
