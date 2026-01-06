@@ -331,7 +331,39 @@ export function ClientesTab({
           .select('id, entregado')
           .single();
 
-        if (pedidoError) throw pedidoError;
+        if (pedidoError) {
+          const errorMessage = (pedidoError as any)?.message ?? '';
+          const errorCode = (pedidoError as any)?.code ?? '';
+          const isDuplicate =
+            errorCode === '23505' || errorMessage.toLowerCase().includes('duplicate');
+          if (isDuplicate) {
+            const { data: existingRow, error: existingError } = await (supabase as any)
+              .from('reventa_pedidos_dia')
+              .select('id, entregado, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
+              .eq('cliente_id', clienteId)
+              .eq('fecha_entrega', fecha)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            if (existingError) throw existingError;
+
+            if (existingRow?.id) {
+              const items = (existingRow.items ?? []).map((item: any) => ({
+                producto_id: item.producto_id,
+                cantidad: item.cantidad,
+                precio: Number(item.reventa_productos?.precio ?? 0),
+              }));
+              setEntregaPedidoId(existingRow.id);
+              setEntregaPedidoEncontrado(true);
+              setEntregaPedidoEntregado(Boolean(existingRow.entregado));
+              setEntregaItems(items);
+              showToast('Ya existe un pedido para esa fecha.', 'info');
+              return;
+            }
+          }
+          throw pedidoError;
+        }
 
         const pedidoId = pedidoRow?.id;
         if (!pedidoId) throw new Error('No se pudo crear el pedido');
