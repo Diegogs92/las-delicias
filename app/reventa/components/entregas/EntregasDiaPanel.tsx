@@ -14,6 +14,7 @@ const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeCl
 interface PedidoDia {
   id: string;
   cliente_id: string;
+  pedido_reventa?: number | null;
   fecha_entrega: string;
   entregado: boolean;
   cadete_id?: string | null;
@@ -140,6 +141,7 @@ export function EntregasDiaPanel({
           return (
             <EntregaListItem
               key={pedido.id}
+              pedidoReventa={pedido.pedido_reventa ?? null}
               clienteNombre={cliente.nombre}
               totalPedido={pedido.totalPedido}
               montoPagado={pedido.monto_pagado}

@@ -5,6 +5,7 @@ import { formatCurrency, formatNumber } from '@/lib/format';
 import { formatDateDisplay } from '../../lib/dates';
 
 interface EntregaListItemProps {
+  pedidoReventa?: number | null;
   clienteNombre: string;
   totalPedido: number;
   montoPagado?: number | null;
@@ -28,6 +29,7 @@ interface EntregaListItemProps {
 }
 
 export function EntregaListItem({
+  pedidoReventa,
   clienteNombre,
   totalPedido,
   montoPagado,
@@ -76,6 +78,11 @@ export function EntregaListItem({
           <div className="mb-2 flex flex-wrap items-center gap-2">
             {bloqueado && <Ban className="h-4 w-4 text-red-600 dark:text-red-400" />}
             {entregado && <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />}
+            {pedidoReventa ? (
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark dark:bg-primary/20 dark:text-white">
+                R{pedidoReventa}
+              </span>
+            ) : null}
             <h4 className="font-semibold text-primary-dark dark:text-dark-text">
               {clienteNombre}
             </h4>

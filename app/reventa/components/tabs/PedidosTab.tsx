@@ -30,6 +30,7 @@ interface PedidosTabProps {
 interface PedidoDia {
   id: string;
   cliente_id: string;
+  pedido_reventa?: number | null;
   fecha_entrega: string;
   entregado: boolean;
   cadete_id?: string | null;
@@ -77,9 +78,9 @@ export function PedidosTab({
     setLoadingPedidos(true);
     try {
       const baseSelect =
-        'id, cliente_id, fecha_entrega, entregado, cadete_id, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
+        'id, cliente_id, pedido_reventa, fecha_entrega, entregado, cadete_id, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
       const withPagosSelect =
-        'id, cliente_id, fecha_entrega, entregado, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
+        'id, cliente_id, pedido_reventa, fecha_entrega, entregado, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
 
       let query = (supabase as any)
         .from('reventa_pedidos_dia')

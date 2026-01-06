@@ -93,6 +93,7 @@ export interface ReventaPlantillaItem {
 export interface ReventaPedidoDia {
   id: string;
   cliente_id: string;
+  pedido_reventa?: number;
   fecha_entrega: string; // date
   entregado?: boolean;
   cadete_id?: string | null;
