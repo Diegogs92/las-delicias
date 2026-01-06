@@ -20,6 +20,7 @@ interface PedidoDia {
   cliente_id: string;
   fecha_entrega: string;
   entregado: boolean;
+  cadete_id?: string | null;
   monto_pagado?: number | null;
   saldo_previo?: number | null;
   items: Array<{
@@ -53,9 +54,9 @@ export function PedidosTab({
     setLoadingPedidos(true);
     try {
       const baseSelect =
-        'id, cliente_id, fecha_entrega, entregado, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
+        'id, cliente_id, fecha_entrega, entregado, cadete_id, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
       const withPagosSelect =
-        'id, cliente_id, fecha_entrega, entregado, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
+        'id, cliente_id, fecha_entrega, entregado, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
 
       let query = (supabase as any)
         .from('reventa_pedidos_dia')
@@ -109,6 +110,15 @@ export function PedidosTab({
       ),
     }));
   }, [pedidosDia]);
+
+  const pedidosLocal = useMemo(
+    () => pedidosConTotal.filter((pedido) => pedido.entregado && !pedido.cadete_id),
+    [pedidosConTotal]
+  );
+  const pedidosCadete = useMemo(
+    () => pedidosConTotal.filter((pedido) => pedido.entregado && pedido.cadete_id),
+    [pedidosConTotal]
+  );
 
   const handleRevertirEntrega = async () => {
     if (!revertirTarget) return;
@@ -171,10 +181,10 @@ export function PedidosTab({
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Pedidos entregados
+              Pedidos entregados en local
             </p>
             <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              Pedidos entregados
+              Pedidos entregados en local
             </h2>
           </div>
           <div className="space-y-1">
@@ -200,20 +210,39 @@ export function PedidosTab({
             Cargando pedidos...
           </p>
         ) : (
-          <EntregasDiaPanel
-            fecha={fechaEntregas}
-            pedidos={pedidosConTotal}
-            clientes={clientes}
-            onRevertir={(pedidoId, clienteId, pedidoFecha) => {
-              const cliente = clientes.find((c) => c.id === clienteId);
-              setRevertirTarget({
-                pedidoId,
-                clienteId,
-                clienteNombre: cliente?.nombre ?? 'cliente',
-                pedidoFecha,
-              });
-            }}
-          />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <EntregasDiaPanel
+              fecha={fechaEntregas}
+              pedidos={pedidosLocal}
+              clientes={clientes}
+              titulo="Pedidos entregados en local"
+              onRevertir={(pedidoId, clienteId, pedidoFecha) => {
+                const cliente = clientes.find((c) => c.id === clienteId);
+                setRevertirTarget({
+                  pedidoId,
+                  clienteId,
+                  clienteNombre: cliente?.nombre ?? 'cliente',
+                  pedidoFecha,
+                });
+              }}
+            />
+            <EntregasDiaPanel
+              fecha={fechaEntregas}
+              pedidos={pedidosCadete}
+              clientes={clientes}
+              titulo="Pedidos enviados"
+              mostrarPago={() => false}
+              onRevertir={(pedidoId, clienteId, pedidoFecha) => {
+                const cliente = clientes.find((c) => c.id === clienteId);
+                setRevertirTarget({
+                  pedidoId,
+                  clienteId,
+                  clienteNombre: cliente?.nombre ?? 'cliente',
+                  pedidoFecha,
+                });
+              }}
+            />
+          </div>
         )}
       </div>
 

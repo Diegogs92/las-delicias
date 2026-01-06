@@ -65,6 +65,8 @@ export function EntregaQuickModal({
   const mostrarPrecios = !esClienteEspecial;
   const esEntregaCadete = entregaModo === 'cadete';
   const mostrarPago = !esClienteEspecial && !esEntregaCadete;
+  const confirmLabel = esEntregaCadete ? 'Enviar pedido' : 'Confirmar entrega';
+  const submittingLabel = esEntregaCadete ? 'Enviando...' : 'Registrando...';
 
   useEffect(() => {
     setPortalReady(true);
@@ -407,7 +409,7 @@ export function EntregaQuickModal({
                   pedidoEntregado
                 }
               >
-                {submitting ? 'Registrando...' : 'Confirmar entrega'}
+                {submitting ? submittingLabel : confirmLabel}
               </button>
             </div>
           </div>

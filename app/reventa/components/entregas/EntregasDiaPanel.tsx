@@ -16,6 +16,7 @@ interface PedidoDia {
   cliente_id: string;
   fecha_entrega: string;
   entregado: boolean;
+  cadete_id?: string | null;
   totalPedido: number;
   monto_pagado?: number | null;
   saldo_previo?: number | null;
@@ -30,6 +31,8 @@ interface EntregasDiaPanelProps {
   pedidos: PedidoDia[];
   clientes: ReventaCliente[];
   onRevertir: (pedidoId: string, clienteId: string, pedidoFecha: string) => void;
+  titulo?: string;
+  mostrarPago?: (pedido: PedidoDia, cliente: ReventaCliente) => boolean;
 }
 
 export function EntregasDiaPanel({
@@ -37,6 +40,8 @@ export function EntregasDiaPanel({
   pedidos,
   clientes,
   onRevertir,
+  titulo = 'Pedidos entregados',
+  mostrarPago,
 }: EntregasDiaPanelProps) {
   const [busqueda, setBusqueda] = useState('');
 
@@ -76,7 +81,7 @@ export function EntregasDiaPanel({
       <div className="mb-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-bold text-primary-dark dark:text-dark-text">
-            Pedidos entregados - {tituloFecha}
+            {titulo} - {tituloFecha}
           </h2>
           <div className="text-sm text-primary-dark/70 dark:text-dark-text/70">
             Total: {totalCompletados}
@@ -109,6 +114,7 @@ export function EntregasDiaPanel({
           const cliente = clientes.find((c) => c.id === pedido.cliente_id);
           if (!cliente) return null;
           const esEspecial = isSpecialCliente(cliente.nombre);
+          const mostrarPagoPedido = mostrarPago ? mostrarPago(pedido, cliente) : !esEspecial;
 
           return (
             <EntregaListItem
@@ -125,7 +131,7 @@ export function EntregasDiaPanel({
               bloqueado={cliente.bloqueado}
               bloqueadoRazon={cliente.bloqueado_razon}
               entregado={true}
-              mostrarPago={!esEspecial}
+              mostrarPago={mostrarPagoPedido}
               onRevertir={() => onRevertir(pedido.id, pedido.cliente_id, pedido.fecha_entrega)}
             />
           );
