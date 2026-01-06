@@ -428,16 +428,14 @@ export function EntregaQuickModal({
             )}
 
             <div className="flex justify-end gap-3 pt-2">
-              {esEntregaCadete && (
-                <button
-                  type="button"
-                  className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
-                  onClick={handleImprimirPedido}
-                  disabled={loadingPedido || !pedidoEncontrado || pedidoEntregado}
-                >
-                  Imprimir pedido
-                </button>
-              )}
+              <button
+                type="button"
+                className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                onClick={handleImprimirPedido}
+                disabled={loadingPedido || !pedidoEncontrado || pedidoEntregado}
+              >
+                Imprimir pedido
+              </button>
               <button
                 type="button"
                 className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
