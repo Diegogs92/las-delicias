@@ -1983,6 +1983,7 @@ export function ClientesTab({
                   );
                 })}
                 </div>
+              </div>
             )}
           </div>
         </div>
