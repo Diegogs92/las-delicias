@@ -72,6 +72,43 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
     return historialEgresos.filter((egreso) => egreso.fecha === historialFechaFiltro);
   }, [historialEgresos, historialFechaFiltro, isValidDateString]);
 
+  const historialMovimientos = useMemo(() => {
+    const movimientos: Array<{
+      tipo: 'pedido' | 'egreso';
+      fecha: string;
+      created_at?: string;
+      pedido?: (typeof historialPedidosFiltrados)[number];
+      egreso?: (typeof historialEgresosFiltrados)[number];
+    }> = [];
+
+    historialPedidosFiltrados.forEach((pedido) => {
+      movimientos.push({
+        tipo: 'pedido',
+        fecha: pedido.fecha_entrega,
+        created_at: (pedido as any).created_at ?? '',
+        pedido,
+      });
+    });
+
+    historialEgresosFiltrados.forEach((egreso) => {
+      movimientos.push({
+        tipo: 'egreso',
+        fecha: egreso.fecha,
+        created_at: egreso.created_at,
+        egreso,
+      });
+    });
+
+    movimientos.sort((a, b) => {
+      if (a.fecha !== b.fecha) {
+        return a.fecha > b.fecha ? -1 : 1;
+      }
+      return (a.created_at ?? '') > (b.created_at ?? '') ? -1 : 1;
+    });
+
+    return movimientos;
+  }, [historialPedidosFiltrados, historialEgresosFiltrados]);
+
   const cargarEnviosEnCurso = useCallback(async () => {
     setEnviosLoading(true);
     try {
@@ -434,102 +471,100 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
 
             {historialLoading ? (
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando historial...</p>
-            ) : historialPedidosFiltrados.length === 0 && historialEgresosFiltrados.length === 0 ? (
+            ) : historialMovimientos.length === 0 ? (
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                 No hay movimientos registrados.
               </p>
             ) : (
               <div className="flex-1 overflow-y-auto pr-1">
                 <div className="space-y-2">
-                  {historialPedidosFiltrados.map((pedido) => {
-                    const totalPedido = (pedido.items ?? []).reduce(
-                      (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
-                      0
-                    );
-                    const saldoPrevio = Number(pedido.saldo_previo ?? 0);
-                    const totalEsperado = totalPedido - saldoPrevio;
-                    const montoPagado = pedido.monto_pagado;
-                    const diferencia =
-                      montoPagado !== null && montoPagado !== undefined ? montoPagado - totalEsperado : null;
-                    const estadoPago =
-                      diferencia === null
-                        ? 'Sin pago'
-                        : Math.abs(diferencia) < 0.01
-                          ? 'Al dia'
-                          : diferencia < 0
-                            ? 'Con deuda'
-                            : 'A favor';
-                    const clienteNombre = pedido.cliente?.nombre ?? 'Cliente';
+                  {historialMovimientos.map((movimiento) => {
+                    if (movimiento.tipo === 'pedido' && movimiento.pedido) {
+                      const pedido = movimiento.pedido;
+                      const totalPedido = (pedido.items ?? []).reduce(
+                        (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
+                        0
+                      );
+                      const saldoPrevio = Number(pedido.saldo_previo ?? 0);
+                      const totalEsperado = totalPedido - saldoPrevio;
+                      const montoPagado = pedido.monto_pagado;
+                      const diferencia =
+                        montoPagado !== null && montoPagado !== undefined ? montoPagado - totalEsperado : null;
+                      const estadoPago =
+                        diferencia === null
+                          ? 'Sin pago'
+                          : Math.abs(diferencia) < 0.01
+                            ? 'Al dia'
+                            : diferencia < 0
+                              ? 'Con deuda'
+                              : 'A favor';
+                      const clienteNombre = pedido.cliente?.nombre ?? 'Cliente';
 
-                    return (
-                      <div key={pedido.id} className="rounded-xl border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                          <div className="space-y-1">
-                            <div className="text-sm font-semibold text-primary-dark dark:text-white">
-                              {pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido'}
-                            </div>
-                            <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                              Fecha: {formatDateDisplay(pedido.fecha_entrega)}
-                            </div>
-                            <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                              Cliente: {clienteNombre}
-                            </div>
-                          </div>
-                          <div className="text-right text-xs">
-                            <div className="text-primary-dark/70 dark:text-dark-text-secondary">
-                              Total pedido: {formatCurrency(totalPedido)}
-                            </div>
-                            <div className="text-primary-dark/70 dark:text-dark-text-secondary">
-                              Saldo previo: {formatCurrency(saldoPrevio)}
-                            </div>
-                            <div className="font-semibold text-primary-dark dark:text-white">
-                              Total esperado: {formatCurrency(totalEsperado)}
-                            </div>
-                          </div>
-                          <div className="text-right text-xs">
-                            <div className="text-primary-dark/70 dark:text-dark-text-secondary">
-                              Pagado: {montoPagado !== null && montoPagado !== undefined ? formatCurrency(montoPagado) : '--'}
-                            </div>
-                            <div className="font-semibold text-primary-dark dark:text-white">
-                              Estado: {estadoPago}
-                            </div>
-                          </div>
-                        </div>
-
-                        {pedido.items?.length ? (
-                          <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
-                            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                              Detalle
-                            </p>
+                      return (
+                        <div key={`pedido-${pedido.id}`} className="rounded-xl border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                             <div className="space-y-1">
-                              {pedido.items.map((item, index) => (
-                                <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
-                                  <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
-                                  <span className="font-semibold">
-                                    {formatCurrency(item.reventa_productos?.precio ?? 0)} x{formatNumber(item.cantidad)}
-                                  </span>
-                                </div>
-                              ))}
+                              <div className="text-sm font-semibold text-primary-dark dark:text-white">
+                                {pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido'}
+                              </div>
+                              <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                Fecha: {formatDateDisplay(pedido.fecha_entrega)}
+                              </div>
+                              <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                Cliente: {clienteNombre}
+                              </div>
+                            </div>
+                            <div className="text-right text-xs">
+                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                                Total pedido: {formatCurrency(totalPedido)}
+                              </div>
+                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                                Saldo previo: {formatCurrency(saldoPrevio)}
+                              </div>
+                              <div className="font-semibold text-primary-dark dark:text-white">
+                                Total esperado: {formatCurrency(totalEsperado)}
+                              </div>
+                            </div>
+                            <div className="text-right text-xs">
+                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                                Pagado: {montoPagado !== null && montoPagado !== undefined ? formatCurrency(montoPagado) : '--'}
+                              </div>
+                              <div className="font-semibold text-primary-dark dark:text-white">
+                                Estado: {estadoPago}
+                              </div>
                             </div>
                           </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="mt-3 space-y-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                    Egresos
-                  </p>
-                  {historialEgresosFiltrados.length === 0 ? (
-                    <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                      No hay egresos registrados.
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {historialEgresosFiltrados.map((egreso) => (
+
+                          {pedido.items?.length ? (
+                            <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                                Detalle
+                              </p>
+                              <div className="space-y-1">
+                                {pedido.items.map((item, index) => (
+                                  <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
+                                    <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
+                                    <span className="font-semibold">
+                                      {formatCurrency(item.reventa_productos?.precio ?? 0)} x{formatNumber(item.cantidad)}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    }
+
+                    if (movimiento.tipo === 'egreso' && movimiento.egreso) {
+                      const egreso = movimiento.egreso;
+                      const montoEntregado = Number(egreso.monto_entregado ?? 0);
+                      const montoGastado = Number(egreso.monto ?? 0);
+                      const diferencia = montoEntregado - montoGastado;
+
+                      return (
                         <div
-                          key={egreso.id}
+                          key={`egreso-${egreso.id}`}
                           className="rounded-xl border border-primary/15 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -562,17 +597,24 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                             </div>
                             <div className="text-right">
                               <div className="text-primary-dark/70 dark:text-dark-text-secondary">
-                                Monto: {formatCurrency(egreso.monto)}
+                                Entregado: {formatCurrency(montoEntregado)}
                               </div>
-                              <div className="font-semibold text-primary-dark dark:text-white">
-                                Entregado: {formatCurrency(egreso.monto_entregado ?? egreso.monto)}
+                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                                Gastado: {formatCurrency(montoGastado)}
                               </div>
+                              {egreso.egreso_realizado && Math.abs(diferencia) > 0.01 ? (
+                                <div className="font-semibold text-primary-dark dark:text-white">
+                                  {diferencia > 0 ? 'Devuelve' : 'Reintegro'}: {formatCurrency(Math.abs(diferencia))}
+                                </div>
+                              ) : null}
                             </div>
                           </div>
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      );
+                    }
+
+                    return null;
+                  })}
                 </div>
               </div>
             )}
