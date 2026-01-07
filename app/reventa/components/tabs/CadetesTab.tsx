@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, History } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { ReventaCadete } from '@/types/database';
@@ -39,6 +39,19 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
     }>
   >([]);
   const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
+  const [historialEgresos, setHistorialEgresos] = useState<
+    Array<{
+      id: string;
+      fecha: string;
+      concepto: string;
+      monto: number;
+      monto_entregado?: number | null;
+      observaciones?: string | null;
+      created_at: string;
+    }>
+  >([]);
+  const [enviosEnCursoMap, setEnviosEnCursoMap] = useState<Record<string, boolean>>({});
+  const [enviosLoading, setEnviosLoading] = useState(false);
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
@@ -49,25 +62,70 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
     return historialPedidos.filter((pedido) => pedido.fecha_entrega === historialFechaFiltro);
   }, [historialFechaFiltro, historialPedidos, isValidDateString]);
 
+  const historialEgresosFiltrados = useMemo(() => {
+    if (!historialFechaFiltro || !isValidDateString(historialFechaFiltro)) {
+      return historialEgresos;
+    }
+    return historialEgresos.filter((egreso) => egreso.fecha === historialFechaFiltro);
+  }, [historialEgresos, historialFechaFiltro, isValidDateString]);
+
+  const cargarEnviosEnCurso = useCallback(async () => {
+    setEnviosLoading(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select('cadete_id')
+        .not('cadete_id', 'is', null)
+        .eq('entregado', false);
+
+      if (error) throw error;
+      const nextMap: Record<string, boolean> = {};
+      (data ?? []).forEach((row: any) => {
+        if (row?.cadete_id) nextMap[row.cadete_id] = true;
+      });
+      setEnviosEnCursoMap(nextMap);
+    } catch (err) {
+      console.error('Error cargando envios en curso:', err);
+      setEnviosEnCursoMap({});
+    } finally {
+      setEnviosLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargarEnviosEnCurso();
+  }, [cargarEnviosEnCurso, cadetes.length]);
+
   const openHistorialCadete = useCallback(
     async (cadete: ReventaCadete) => {
       setHistorialCadete(cadete);
       setHistorialLoading(true);
       setHistorialFechaFiltro('');
       try {
-        const { data, error } = await (supabase as any)
-          .from('reventa_pedidos_dia')
-          .select('id, pedido_reventa, fecha_entrega, cliente_id, monto_pagado, saldo_previo, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
-          .eq('cadete_id', cadete.id)
-          .eq('entregado', true)
-          .order('fecha_entrega', { ascending: false });
+        const [pedidosResponse, egresosResponse] = await Promise.all([
+          (supabase as any)
+            .from('reventa_pedidos_dia')
+            .select('id, pedido_reventa, fecha_entrega, cliente_id, monto_pagado, saldo_previo, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
+            .eq('cadete_id', cadete.id)
+            .eq('entregado', true)
+            .order('fecha_entrega', { ascending: false }),
+          (supabase as any)
+            .from('reventa_egresos')
+            .select('id, fecha, concepto, monto, monto_entregado, observaciones, created_at')
+            .eq('cadete_id', cadete.id)
+            .order('fecha', { ascending: false })
+            .order('created_at', { ascending: false }),
+        ]);
 
-        if (error) throw error;
-        setHistorialPedidos(data ?? []);
+        if (pedidosResponse.error) throw pedidosResponse.error;
+        if (egresosResponse.error) throw egresosResponse.error;
+        setHistorialPedidos(pedidosResponse.data ?? []);
+        setHistorialEgresos(egresosResponse.data ?? []);
       } catch (err) {
         console.error('Error cargando historial de cadetes:', err);
         showToast('No se pudo cargar el historial.', 'error');
         setHistorialPedidos([]);
+        setHistorialEgresos([]);
       } finally {
         setHistorialLoading(false);
       }
@@ -150,6 +208,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
           <div className="space-y-2">
             {cadetes.map((cadete) => {
               const esEdicion = editandoId === cadete.id;
+              const tieneEnvioEnCurso = enviosEnCursoMap[cadete.id] ?? false;
 
               return (
                 <div
@@ -186,9 +245,6 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                     </>
                   ) : (
                     <>
-                      <span className="flex-1 font-medium text-primary-dark dark:text-white">
-                        {cadete.nombre}
-                      </span>
                       <button
                         type="button"
                         onClick={() => {
@@ -196,8 +252,17 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                           setEditandoNombre(cadete.nombre);
                         }}
                         className="rounded p-1 hover:bg-primary/10"
+                        title="Editar"
                       >
                         <Pencil size={16} className="text-primary" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleEliminarCadete(cadete.id, cadete.nombre)}
+                        className="rounded p-1 hover:bg-red-100"
+                        title="Eliminar"
+                      >
+                        <Trash2 size={16} className="text-red-600" />
                       </button>
                       <button
                         type="button"
@@ -208,13 +273,24 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                       >
                         <History size={16} />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleEliminarCadete(cadete.id, cadete.nombre)}
-                        className="rounded p-1 hover:bg-red-100"
+                      <span className="flex-1 font-medium text-primary-dark dark:text-white">
+                        {cadete.nombre}
+                      </span>
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                          enviosLoading
+                            ? 'bg-primary/10 text-primary-dark dark:text-white'
+                            : tieneEnvioEnCurso
+                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                              : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                        }`}
                       >
-                        <Trash2 size={16} className="text-red-600" />
-                      </button>
+                        {enviosLoading
+                          ? 'Verificando envios'
+                          : tieneEnvioEnCurso
+                            ? 'Con envio en curso'
+                            : 'Sin envios en curso'}
+                      </span>
                     </>
                   )}
                 </div>
@@ -268,9 +344,9 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
 
             {historialLoading ? (
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando historial...</p>
-            ) : historialPedidosFiltrados.length === 0 ? (
+            ) : historialPedidosFiltrados.length === 0 && historialEgresosFiltrados.length === 0 ? (
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                No hay entregas registradas.
+                No hay movimientos registrados.
               </p>
             ) : (
               <div className="flex-1 overflow-y-auto pr-1">
@@ -350,6 +426,47 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                       </div>
                     );
                   })}
+                </div>
+                <div className="mt-3 space-y-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    Egresos
+                  </p>
+                  {historialEgresosFiltrados.length === 0 ? (
+                    <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                      No hay egresos registrados.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {historialEgresosFiltrados.map((egreso) => (
+                        <div
+                          key={egreso.id}
+                          className="rounded-xl border border-primary/15 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <div className="font-semibold">{egreso.concepto}</div>
+                              <div className="text-primary-dark/60 dark:text-dark-text-secondary">
+                                Fecha: {formatDateDisplay(egreso.fecha)}
+                              </div>
+                              {egreso.observaciones ? (
+                                <div className="text-primary-dark/60 dark:text-dark-text-secondary">
+                                  {egreso.observaciones}
+                                </div>
+                              ) : null}
+                            </div>
+                            <div className="text-right">
+                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                                Monto: {formatCurrency(egreso.monto)}
+                              </div>
+                              <div className="font-semibold text-primary-dark dark:text-white">
+                                Entregado: {formatCurrency(egreso.monto_entregado ?? egreso.monto)}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
