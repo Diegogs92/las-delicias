@@ -1235,8 +1235,27 @@ export function ClientesTab({
           .delete()
           .eq('pedido_id', entregaPedidoId);
         deleteError = deleteResponse.error;
-        if (deleteError) {
-          const message = (deleteError as any)?.message ?? '';
+      }
+
+      if (deleteError) {
+        const message = (deleteError as any)?.message ?? '';
+        if (message.toLowerCase().includes('pedido_id')) {
+          const fallback = await (supabase as any)
+            .from('reventa_pagos_ajustes')
+            .delete()
+            .eq('cliente_id', entregaSeleccionada.clienteId)
+            .eq('pedido_fecha', entregaFecha);
+          deleteError = fallback.error;
+        }
+      } else {
+        const legacyDelete = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .delete()
+          .eq('cliente_id', entregaSeleccionada.clienteId)
+          .eq('pedido_fecha', entregaFecha)
+          .is('pedido_id', null);
+        if (legacyDelete.error) {
+          const message = (legacyDelete.error as any)?.message ?? '';
           if (message.toLowerCase().includes('pedido_id')) {
             const fallback = await (supabase as any)
               .from('reventa_pagos_ajustes')
@@ -1244,15 +1263,10 @@ export function ClientesTab({
               .eq('cliente_id', entregaSeleccionada.clienteId)
               .eq('pedido_fecha', entregaFecha);
             deleteError = fallback.error;
+          } else {
+            deleteError = legacyDelete.error;
           }
         }
-      } else {
-        const fallback = await (supabase as any)
-          .from('reventa_pagos_ajustes')
-          .delete()
-          .eq('cliente_id', entregaSeleccionada.clienteId)
-          .eq('pedido_fecha', entregaFecha);
-        deleteError = fallback.error;
       }
 
       if (deleteError) throw deleteError;
