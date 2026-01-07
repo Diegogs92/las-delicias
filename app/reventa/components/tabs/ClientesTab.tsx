@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber, formatNumberInput, stripNonDigits } from '@/lib/format';
 import {
   formatDate,
+  formatDateDisplay,
   getCurrentMonthDates,
   getCurrentMonthLabel,
   getCurrentMonthRange,
