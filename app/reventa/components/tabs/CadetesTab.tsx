@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { Plus, Pencil, Trash2, History } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import type { ReventaCadete } from '@/types/database';
-import { formatNumber } from '@/lib/format';
+import { formatCurrency, formatNumber } from '@/lib/format';
+import { formatDateDisplay } from '../../lib/dates';
 
 interface CadetesTabProps {
   cadetesHook: {
@@ -22,6 +24,56 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [editandoNombre, setEditandoNombre] = useState('');
+  const [historialCadete, setHistorialCadete] = useState<ReventaCadete | null>(null);
+  const [historialLoading, setHistorialLoading] = useState(false);
+  const [historialPedidos, setHistorialPedidos] = useState<
+    Array<{
+      id: string;
+      pedido_reventa?: number | null;
+      fecha_entrega: string;
+      cliente_id: string;
+      monto_pagado?: number | null;
+      saldo_previo?: number | null;
+      cliente?: { nombre?: string | null } | null;
+      items: Array<{ cantidad: number; reventa_productos: { nombre: string; precio: number } }>;
+    }>
+  >([]);
+  const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
+
+  const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
+
+  const historialPedidosFiltrados = useMemo(() => {
+    if (!historialFechaFiltro || !isValidDateString(historialFechaFiltro)) {
+      return historialPedidos;
+    }
+    return historialPedidos.filter((pedido) => pedido.fecha_entrega === historialFechaFiltro);
+  }, [historialFechaFiltro, historialPedidos, isValidDateString]);
+
+  const openHistorialCadete = useCallback(
+    async (cadete: ReventaCadete) => {
+      setHistorialCadete(cadete);
+      setHistorialLoading(true);
+      setHistorialFechaFiltro('');
+      try {
+        const { data, error } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('id, pedido_reventa, fecha_entrega, cliente_id, monto_pagado, saldo_previo, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
+          .eq('cadete_id', cadete.id)
+          .eq('entregado', true)
+          .order('fecha_entrega', { ascending: false });
+
+        if (error) throw error;
+        setHistorialPedidos(data ?? []);
+      } catch (err) {
+        console.error('Error cargando historial de cadetes:', err);
+        showToast('No se pudo cargar el historial.', 'error');
+        setHistorialPedidos([]);
+      } finally {
+        setHistorialLoading(false);
+      }
+    },
+    [showToast]
+  );
 
   const handleCrearCadete = async () => {
     if (!nuevoNombre.trim()) return;
@@ -149,6 +201,15 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                       </button>
                       <button
                         type="button"
+                        onClick={() => void openHistorialCadete(cadete)}
+                        className="rounded p-1 text-primary-dark hover:bg-primary/10"
+                        title="Historial"
+                        aria-label="Historial"
+                      >
+                        <History size={16} />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => void handleEliminarCadete(cadete.id, cadete.nombre)}
                         className="rounded p-1 hover:bg-red-100"
                       >
@@ -162,6 +223,139 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
           </div>
         )}
       </div>
+
+      {historialCadete && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-start justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+          <div className="flex w-full max-w-5xl max-h-[90vh] flex-col rounded-2xl bg-white p-3 shadow-2xl dark:bg-dark-card">
+            <div className="mb-2 flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Historial de entregas
+                </p>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                  {historialCadete.nombre}
+                </h3>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-primary-dark dark:text-white">Fecha</label>
+                  <input
+                    type="date"
+                    className="input-field text-sm"
+                    value={historialFechaFiltro}
+                    onChange={(e) => setHistorialFechaFiltro(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="mt-1 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    onClick={() => setHistorialFechaFiltro('')}
+                  >
+                    Ver todas
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHistorialCadete(null);
+                    setHistorialPedidos([]);
+                  }}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  X
+                </button>
+              </div>
+            </div>
+
+            {historialLoading ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando historial...</p>
+            ) : historialPedidosFiltrados.length === 0 ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                No hay entregas registradas.
+              </p>
+            ) : (
+              <div className="flex-1 overflow-y-auto pr-1">
+                <div className="space-y-2">
+                  {historialPedidosFiltrados.map((pedido) => {
+                    const totalPedido = (pedido.items ?? []).reduce(
+                      (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
+                      0
+                    );
+                    const saldoPrevio = Number(pedido.saldo_previo ?? 0);
+                    const totalEsperado = totalPedido - saldoPrevio;
+                    const montoPagado = pedido.monto_pagado;
+                    const diferencia =
+                      montoPagado !== null && montoPagado !== undefined ? montoPagado - totalEsperado : null;
+                    const estadoPago =
+                      diferencia === null
+                        ? 'Sin pago'
+                        : Math.abs(diferencia) < 0.01
+                          ? 'Al dia'
+                          : diferencia < 0
+                            ? 'Con deuda'
+                            : 'A favor';
+                    const clienteNombre = pedido.cliente?.nombre ?? 'Cliente';
+
+                    return (
+                      <div key={pedido.id} className="rounded-xl border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                          <div className="space-y-1">
+                            <div className="text-sm font-semibold text-primary-dark dark:text-white">
+                              {pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido'}
+                            </div>
+                            <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                              Fecha: {formatDateDisplay(pedido.fecha_entrega)}
+                            </div>
+                            <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                              Cliente: {clienteNombre}
+                            </div>
+                          </div>
+                          <div className="text-right text-xs">
+                            <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                              Total pedido: {formatCurrency(totalPedido)}
+                            </div>
+                            <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                              Saldo previo: {formatCurrency(saldoPrevio)}
+                            </div>
+                            <div className="font-semibold text-primary-dark dark:text-white">
+                              Total esperado: {formatCurrency(totalEsperado)}
+                            </div>
+                          </div>
+                          <div className="text-right text-xs">
+                            <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                              Pagado: {montoPagado !== null && montoPagado !== undefined ? formatCurrency(montoPagado) : '--'}
+                            </div>
+                            <div className="font-semibold text-primary-dark dark:text-white">
+                              Estado: {estadoPago}
+                            </div>
+                          </div>
+                        </div>
+
+                        {pedido.items?.length ? (
+                          <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                              Detalle
+                            </p>
+                            <div className="space-y-1">
+                              {pedido.items.map((item, index) => (
+                                <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
+                                  <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
+                                  <span className="font-semibold">
+                                    {formatCurrency(item.reventa_productos?.precio ?? 0)} x{formatNumber(item.cantidad)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

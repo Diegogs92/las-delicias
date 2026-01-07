@@ -20,7 +20,6 @@ import {
   Settings,
   BookOpen,
   ChevronDown,
-  Mail,
   BarChart3,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -83,7 +82,6 @@ export default function Navigation() {
     ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),
     ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
     ...(isAdmin ? [{ href: '/empleados', label: 'Usuarios', icon: UserCheck }] : []),
-    ...((isAdmin || isDeveloper) ? [{ href: '/reventa?tab=cadetes', label: 'Cadetes', icon: Mail }] : []),
   ];
   const tabParam = searchParams.get('tab') ?? '';
   const isConfigRoute = configLinks.some((link) => {

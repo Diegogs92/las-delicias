@@ -78,6 +78,7 @@ export default function ReventaPage() {
         <div className="flex flex-wrap gap-3 pt-2">
           {[
             { key: 'clientes', label: 'Clientes' },
+            { key: 'cadetes', label: 'Cadetes' },
             { key: 'pedidos', label: 'Pedidos entregados en local' },
             { key: 'enviados', label: 'Pedidos enviados' },
             { key: 'egresos', label: 'Egresos' },
