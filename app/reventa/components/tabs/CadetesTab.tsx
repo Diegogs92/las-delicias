@@ -102,25 +102,56 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
       setHistorialLoading(true);
       setHistorialFechaFiltro('');
       try {
-        const [pedidosResponse, egresosResponse] = await Promise.all([
-          (supabase as any)
-            .from('reventa_pedidos_dia')
-            .select('id, pedido_reventa, fecha_entrega, cliente_id, monto_pagado, saldo_previo, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
-            .eq('cadete_id', cadete.id)
-            .eq('entregado', true)
-            .order('fecha_entrega', { ascending: false }),
-          (supabase as any)
-            .from('reventa_egresos')
-            .select('id, fecha, concepto, monto, monto_entregado, observaciones, created_at')
-            .eq('cadete_id', cadete.id)
-            .order('fecha', { ascending: false })
-            .order('created_at', { ascending: false }),
-        ]);
+        const pedidosResponse = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('id, pedido_reventa, fecha_entrega, cliente_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
+          .eq('cadete_id', cadete.id)
+          .eq('entregado', true)
+          .order('fecha_entrega', { ascending: false });
 
         if (pedidosResponse.error) throw pedidosResponse.error;
-        if (egresosResponse.error) throw egresosResponse.error;
-        setHistorialPedidos(pedidosResponse.data ?? []);
-        setHistorialEgresos(egresosResponse.data ?? []);
+
+        const pedidos = pedidosResponse.data ?? [];
+        const clienteIds = Array.from(
+          new Set((pedidos ?? []).map((pedido: any) => pedido?.cliente_id).filter(Boolean))
+        );
+        let clientesMap: Record<string, string> = {};
+
+        if (clienteIds.length > 0) {
+          const clientesResponse = await (supabase as any)
+            .from('reventa_clientes')
+            .select('id, nombre')
+            .in('id', clienteIds);
+
+          if (clientesResponse.error) {
+            console.error('Error cargando clientes del cadete:', clientesResponse.error);
+          } else {
+            clientesMap = (clientesResponse.data ?? []).reduce((acc: Record<string, string>, row: any) => {
+              if (row?.id) acc[row.id] = row?.nombre ?? '';
+              return acc;
+            }, {});
+          }
+        }
+
+        const pedidosConCliente = pedidos.map((pedido: any) => ({
+          ...pedido,
+          cliente: { nombre: clientesMap[pedido.cliente_id] ?? 'Cliente' },
+        }));
+        setHistorialPedidos(pedidosConCliente);
+
+        const egresosResponse = await (supabase as any)
+          .from('reventa_egresos')
+          .select('id, fecha, concepto, monto, monto_entregado, observaciones, created_at')
+          .eq('cadete_id', cadete.id)
+          .order('fecha', { ascending: false })
+          .order('created_at', { ascending: false });
+
+        if (egresosResponse.error) {
+          console.error('Error cargando egresos del cadete:', egresosResponse.error);
+          setHistorialEgresos([]);
+        } else {
+          setHistorialEgresos(egresosResponse.data ?? []);
+        }
       } catch (err) {
         console.error('Error cargando historial de cadetes:', err);
         showToast('No se pudo cargar el historial.', 'error');
