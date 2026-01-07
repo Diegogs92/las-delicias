@@ -100,6 +100,7 @@ export function ClientesTab({
   const [entregaFecha, setEntregaFecha] = useState(() => formatDate(new Date()));
   const [entregaPedidoId, setEntregaPedidoId] = useState<string | null>(null);
   const [entregaPedidoEntregado, setEntregaPedidoEntregado] = useState(false);
+  const [entregaPedidoReventa, setEntregaPedidoReventa] = useState<number | null>(null);
   const [entregaItems, setEntregaItems] = useState<Array<{ producto_id: string; cantidad: number | ''; precio: number }>>([]);
   const [entregaLoadingPedido, setEntregaLoadingPedido] = useState(false);
   const [entregaPedidoEncontrado, setEntregaPedidoEncontrado] = useState(false);
@@ -286,7 +287,7 @@ export function ClientesTab({
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('id, entregado, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
+          .select('id, entregado, pedido_reventa, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
           .eq('cliente_id', clienteId)
           .eq('fecha_entrega', fecha)
           .eq('entregado', false)
@@ -306,6 +307,7 @@ export function ClientesTab({
           setEntregaPedidoId(data.id);
           setEntregaPedidoEncontrado(true);
           setEntregaPedidoEntregado(Boolean(data.entregado));
+          setEntregaPedidoReventa(data.pedido_reventa ?? null);
           setEntregaItems(items);
           return;
         }
@@ -328,7 +330,7 @@ export function ClientesTab({
         const { data: pedidoRow, error: pedidoError } = await (supabase as any)
           .from('reventa_pedidos_dia')
           .insert({ cliente_id: clienteId, fecha_entrega: fecha })
-          .select('id, entregado')
+          .select('id, entregado, pedido_reventa')
           .single();
 
         if (pedidoError) {
@@ -339,7 +341,7 @@ export function ClientesTab({
           if (isDuplicate) {
             const { data: existingRow, error: existingError } = await (supabase as any)
               .from('reventa_pedidos_dia')
-              .select('id, entregado, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
+              .select('id, entregado, pedido_reventa, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
               .eq('cliente_id', clienteId)
               .eq('fecha_entrega', fecha)
               .order('created_at', { ascending: false })
@@ -357,6 +359,7 @@ export function ClientesTab({
               setEntregaPedidoId(existingRow.id);
               setEntregaPedidoEncontrado(true);
               setEntregaPedidoEntregado(Boolean(existingRow.entregado));
+              setEntregaPedidoReventa(existingRow.pedido_reventa ?? null);
               setEntregaItems(items);
               showToast('Ya existe un pedido para esa fecha.', 'info');
               return;
@@ -391,6 +394,7 @@ export function ClientesTab({
         setEntregaPedidoId(pedidoId);
         setEntregaPedidoEncontrado(true);
         setEntregaPedidoEntregado(Boolean(pedidoRow?.entregado));
+        setEntregaPedidoReventa(pedidoRow?.pedido_reventa ?? null);
         setEntregaItems(items);
       } catch (err) {
         console.error('Error cargando pedido para entrega:', err);
@@ -398,6 +402,7 @@ export function ClientesTab({
         setEntregaPedidoId(null);
         setEntregaPedidoEncontrado(false);
         setEntregaPedidoEntregado(false);
+        setEntregaPedidoReventa(null);
         setEntregaItems([]);
       } finally {
         setEntregaLoadingPedido(false);
@@ -1521,6 +1526,7 @@ export function ClientesTab({
           entregaModo={entregaModo}
           cadeteId={entregaCadeteId}
           pedidoId={entregaPedidoId}
+          pedidoReventa={entregaPedidoReventa}
           fecha={entregaFecha}
           onFechaChange={setEntregaFecha}
           items={entregaItems}

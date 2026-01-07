@@ -230,6 +230,7 @@ const wrapHtml = (bodyContent: string) => `
 
 const buildEntregaSection = (params: {
   pedidoId?: string | null;
+  pedidoReventa?: number | null;
   fecha: string;
   clienteNombre: string;
   saldoAnterior: number;
@@ -238,7 +239,11 @@ const buildEntregaSection = (params: {
 }) => {
   const totalPagar = Number(params.totalPedido) + Number(params.saldoAnterior);
   const itemsRows = buildItemsRows(params.items);
-  const pedidoLabel = params.pedidoId ? `Pedido ${params.pedidoId.slice(0, 6).toUpperCase()}` : 'Pedido';
+  const pedidoLabel = params.pedidoReventa
+    ? `Pedido R${params.pedidoReventa}`
+    : params.pedidoId
+      ? `Pedido ${params.pedidoId.slice(0, 6).toUpperCase()}`
+      : 'Pedido';
   const fechaLabel = params.fecha
     ? params.fecha.split('-').reverse().join('/')
     : '';
@@ -298,6 +303,7 @@ const buildEntregaSection = (params: {
 
 export const buildReventaEntregaPdfHtml = (params: {
   pedidoId?: string | null;
+  pedidoReventa?: number | null;
   fecha: string;
   clienteNombre: string;
   saldoAnterior: number;
