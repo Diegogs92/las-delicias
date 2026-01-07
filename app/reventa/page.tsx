@@ -116,7 +116,6 @@ export default function ReventaPage() {
         {activeTab === 'pedidos' && (
           <PedidosTab
             clientesHook={clientesHook}
-            cadetesHook={cadetesHook}
             saldosHook={saldosHook}
             tipo="local"
             showToast={showToast}
@@ -126,7 +125,6 @@ export default function ReventaPage() {
         {activeTab === 'enviados' && (
           <PedidosTab
             clientesHook={clientesHook}
-            cadetesHook={cadetesHook}
             saldosHook={saldosHook}
             tipo="enviados"
             showToast={showToast}

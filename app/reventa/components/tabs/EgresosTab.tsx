@@ -46,6 +46,10 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const [eliminarTarget, setEliminarTarget] = useState<Egreso | null>(null);
   const [eliminando, setEliminando] = useState(false);
   const [mostrarModal, setMostrarModal] = useState(false);
+  const [gastoModalOpen, setGastoModalOpen] = useState(false);
+  const [gastoTarget, setGastoTarget] = useState<Egreso | null>(null);
+  const [gastoMonto, setGastoMonto] = useState('');
+  const [gastoSaving, setGastoSaving] = useState(false);
 
   const cargarEgresos = useCallback(async () => {
     setLoading(true);
@@ -170,6 +174,57 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       showToast('Error al eliminar egreso', 'error');
     } finally {
       setEliminando(false);
+    }
+  };
+
+  const gastoPreview = useMemo(() => {
+    if (!gastoTarget) return null;
+    const monto = parseNumberInput(gastoMonto);
+    if (!Number.isFinite(monto) || monto < 0) {
+      return null;
+    }
+    const entregado = Number((gastoTarget as any).monto_entregado ?? 0);
+    const diferencia = entregado - monto;
+    return {
+      diferencia,
+      estado: Math.abs(diferencia) < 0.01 ? 'completo' : diferencia > 0 ? 'devuelve' : 'reintegro',
+    };
+  }, [gastoMonto, gastoTarget]);
+
+  const handleAbrirGasto = (egreso: Egreso) => {
+    setGastoTarget(egreso);
+    setGastoMonto('');
+    setGastoModalOpen(true);
+  };
+
+  const handleConfirmarGasto = async () => {
+    if (!gastoTarget) return;
+    const monto = parseNumberInput(gastoMonto);
+    if (!Number.isFinite(monto) || monto < 0) {
+      showToast('Monto gastado invalido', 'error');
+      return;
+    }
+
+    setGastoSaving(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_egresos')
+        .update({
+          monto,
+          egreso_realizado: true,
+        })
+        .eq('id', gastoTarget.id);
+
+      if (error) throw error;
+      showToast('Gasto registrado.', 'success');
+      setGastoModalOpen(false);
+      setGastoTarget(null);
+      await cargarEgresos();
+    } catch (err) {
+      console.error('Error registrando gasto:', err);
+      showToast('No se pudo registrar el gasto.', 'error');
+    } finally {
+      setGastoSaving(false);
     }
   };
 
@@ -330,6 +385,15 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                   <div className="font-semibold text-primary-dark dark:text-white">
                     {formatCurrency(montoGastadoItem)}
                   </div>
+                  {!realizado && (
+                    <button
+                      type="button"
+                      onClick={() => handleAbrirGasto(egreso)}
+                      className="rounded px-3 py-1 text-xs font-semibold text-primary-dark hover:bg-primary/10"
+                    >
+                      Registrar gasto
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setEliminarTarget(egreso)}
@@ -343,6 +407,107 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           </div>
         )}
       </div>
+
+      {gastoModalOpen && gastoTarget && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Registrar gasto
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setGastoModalOpen(false);
+                  setGastoTarget(null);
+                }}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+
+            <div className="space-y-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Concepto:</span>{' '}
+                {NORMALIZE_CONCEPTO(gastoTarget.concepto)}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Fecha:</span>{' '}
+                {formatDateDisplay(gastoTarget.fecha)}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Monto entregado:</span>{' '}
+                {formatCurrency((gastoTarget as any).monto_entregado ?? 0)}
+              </div>
+              {gastoTarget.egreso_reventa ? (
+                <div>
+                  <span className="font-semibold text-primary-dark dark:text-white">Egreso:</span>{' '}
+                  E{gastoTarget.egreso_reventa}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="mt-4">
+              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-white">
+                Monto gastado
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                className="input-field w-full"
+                value={formatNumberInput(gastoMonto)}
+                onChange={(e) => setGastoMonto(stripNonDigits(e.target.value))}
+                placeholder="0"
+                autoFocus
+              />
+            </div>
+
+            {gastoPreview && (
+              <div
+                className={`mt-3 rounded-md border p-3 text-sm ${
+                  gastoPreview.estado === 'completo'
+                    ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
+                    : gastoPreview.estado === 'devuelve'
+                      ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
+                      : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
+                }`}
+              >
+                {gastoPreview.estado === 'completo' && <div className="font-semibold">Sin devolucion</div>}
+                {gastoPreview.estado === 'devuelve' && (
+                  <div className="font-semibold">Devuelve: {formatCurrency(gastoPreview.diferencia)}</div>
+                )}
+                {gastoPreview.estado === 'reintegro' && (
+                  <div className="font-semibold">Reintegro: {formatCurrency(Math.abs(gastoPreview.diferencia))}</div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setGastoModalOpen(false);
+                  setGastoTarget(null);
+                }}
+                disabled={gastoSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleConfirmarGasto()}
+                disabled={gastoSaving || !gastoPreview}
+              >
+                {gastoSaving ? 'Registrando...' : 'Registrar gasto'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {eliminarTarget && (
         <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
