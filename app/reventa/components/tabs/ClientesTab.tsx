@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useMemo } from 'react';
-import { Pencil, Trash2, Plus, ChevronRight, ChevronDown } from 'lucide-react';
+import { Pencil, Trash2, Plus, ChevronRight, ChevronDown, History } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber, formatNumberInput, stripNonDigits } from '@/lib/format';
 import {
@@ -131,6 +131,7 @@ export function ClientesTab({
       items: Array<{ cantidad: number; reventa_productos: { nombre: string; precio: number } }>;
     }>
   >([]);
+  const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
   const mostrarPreciosDevolucion = devolucionCliente
     ? !isSpecialCliente(devolucionCliente.nombre)
     : true;
@@ -266,6 +267,13 @@ export function ClientesTab({
   }, [clientes, showToast]);
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
+
+  const historialPedidosFiltrados = useMemo(() => {
+    if (!historialFechaFiltro || !isValidDateString(historialFechaFiltro)) {
+      return historialPedidos;
+    }
+    return historialPedidos.filter((pedido) => pedido.fecha_entrega === historialFechaFiltro);
+  }, [historialFechaFiltro, historialPedidos, isValidDateString]);
 
   const entregaTotalPedido = useMemo(
     () =>
@@ -1004,6 +1012,7 @@ export function ClientesTab({
     async (cliente: ReventaCliente) => {
       setHistorialCliente(cliente);
       setHistorialLoading(true);
+      setHistorialFechaFiltro('');
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
@@ -1332,10 +1341,11 @@ export function ClientesTab({
               <button
                 type="button"
                 onClick={() => void openHistorialCliente(cliente)}
-                className="rounded px-2 py-1 text-xs font-semibold text-primary-dark hover:bg-primary/10"
+                className="rounded p-1 text-primary-dark hover:bg-primary/10"
                 title="Historial"
+                aria-label="Historial"
               >
-                Historial
+                <History size={16} />
               </button>
             </div>
             <span className="flex-1 font-medium text-primary-dark dark:text-white">
@@ -1823,37 +1833,79 @@ export function ClientesTab({
 
       {historialCliente && (
         <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-start justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
-            <div className="mb-4 flex items-start justify-between gap-4">
-              <div>
+          <div className="w-full max-w-5xl rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Historial de entregas
                 </p>
-                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-                  {historialCliente.nombre}
-                </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                    {historialCliente.nombre}
+                  </h3>
+                  {(() => {
+                    const saldoActual = saldosMap[historialCliente.id] ?? 0;
+                    if (Math.abs(saldoActual) < 0.01) {
+                      return (
+                        <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                          Al dia
+                        </span>
+                      );
+                    }
+                    if (saldoActual > 0) {
+                      return (
+                        <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                          A favor: {formatCurrency(saldoActual)}
+                        </span>
+                      );
+                    }
+                    return (
+                      <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                        Deuda: {formatCurrency(Math.abs(saldoActual))}
+                      </span>
+                    );
+                  })()}
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setHistorialCliente(null);
-                  setHistorialPedidos([]);
-                }}
-                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
-              >
-                X
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-primary-dark dark:text-white">Fecha</label>
+                  <input
+                    type="date"
+                    className="input-field text-sm"
+                    value={historialFechaFiltro}
+                    onChange={(e) => setHistorialFechaFiltro(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="mt-1 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    onClick={() => setHistorialFechaFiltro('')}
+                  >
+                    Ver todas
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHistorialCliente(null);
+                    setHistorialPedidos([]);
+                  }}
+                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  X
+                </button>
+              </div>
             </div>
 
             {historialLoading ? (
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando historial...</p>
-            ) : historialPedidos.length === 0 ? (
+            ) : historialPedidosFiltrados.length === 0 ? (
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                 No hay entregas registradas.
               </p>
             ) : (
-              <div className="space-y-4">
-                {historialPedidos.map((pedido) => {
+              <div className="space-y-3">
+                {historialPedidosFiltrados.map((pedido) => {
                   const totalPedido = (pedido.items ?? []).reduce(
                     (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
                     0
@@ -1866,7 +1918,7 @@ export function ClientesTab({
                     diferencia === null
                       ? 'Sin pago'
                       : Math.abs(diferencia) < 0.01
-                        ? 'Al día'
+                        ? 'Al dia'
                         : diferencia < 0
                           ? 'Con deuda'
                           : 'A favor';
@@ -1875,8 +1927,8 @@ export function ClientesTab({
                     : 'En local';
 
                   return (
-                    <div key={pedido.id} className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-bg">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div key={pedido.id} className="rounded-xl border border-primary/15 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-bg">
+                      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                         <div className="space-y-1">
                           <div className="text-sm font-semibold text-primary-dark dark:text-white">
                             {pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido'}
@@ -1910,7 +1962,7 @@ export function ClientesTab({
                       </div>
 
                       {pedido.items?.length ? (
-                        <div className="mt-3 rounded-lg border border-primary/10 bg-white p-3 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                        <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
                           <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                             Detalle
                           </p>
