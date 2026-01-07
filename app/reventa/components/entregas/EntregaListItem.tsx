@@ -21,6 +21,8 @@ interface EntregaListItemProps {
   pagoEstadoTexto?: string | null;
   pagoEstadoCompleto?: boolean;
   mostrarRegistrarPago?: boolean;
+  registrarPagoLabel?: string;
+  estadoEnvioFinalLabel?: string;
   onRegistrarEntrega?: () => void;
   onRegistrarPago?: () => void;
   onEntregar?: () => void;
@@ -45,6 +47,8 @@ export function EntregaListItem({
   pagoEstadoTexto = null,
   pagoEstadoCompleto = false,
   mostrarRegistrarPago = true,
+  registrarPagoLabel = 'Registrar pago',
+  estadoEnvioFinalLabel,
   onRegistrarEntrega,
   onRegistrarPago,
   onEntregar,
@@ -55,7 +59,7 @@ export function EntregaListItem({
   const estadosEnvio = [
     { label: 'Pedido enviado', Icon: Package },
     { label: 'Pedido entregado', Icon: Bike },
-    { label: pagoEstadoTexto ?? 'Pedido pagado', Icon: BadgeCheck },
+    { label: estadoEnvioFinalLabel ?? pagoEstadoTexto ?? 'Pedido pagado', Icon: BadgeCheck },
   ];
   const estadoActual = mostrarEstadoEnvio ? Math.max(0, Math.min(estadoEnvio, estadosEnvio.length - 1)) : -1;
   const progresoEnvio =
@@ -112,7 +116,7 @@ export function EntregaListItem({
                         className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
                       disabled={!entregado || !onRegistrarPago}
                       >
-                        Registrar pago
+                        {registrarPagoLabel}
                       </button>
                     ) : (
                       <span

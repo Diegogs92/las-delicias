@@ -80,7 +80,7 @@ export default function ReventaPage() {
             { key: 'clientes', label: 'Clientes' },
             { key: 'cadetes', label: 'Cadetes' },
             { key: 'pedidos', label: 'Pedidos entregados en local' },
-            { key: 'enviados', label: 'Pedidos enviados' },
+            { key: 'enviados', label: 'Envios' },
             { key: 'egresos', label: 'Egresos' },
             { key: 'rendiciones', label: 'Rendiciones' },
             { key: 'arqueos', label: 'Arqueo de caja' },
@@ -116,6 +116,7 @@ export default function ReventaPage() {
         {activeTab === 'pedidos' && (
           <PedidosTab
             clientesHook={clientesHook}
+            cadetesHook={cadetesHook}
             saldosHook={saldosHook}
             tipo="local"
             showToast={showToast}
@@ -125,6 +126,7 @@ export default function ReventaPage() {
         {activeTab === 'enviados' && (
           <PedidosTab
             clientesHook={clientesHook}
+            cadetesHook={cadetesHook}
             saldosHook={saldosHook}
             tipo="enviados"
             showToast={showToast}

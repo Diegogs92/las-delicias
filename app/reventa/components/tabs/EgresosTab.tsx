@@ -19,6 +19,7 @@ interface Egreso {
   fecha: string;
   cadete_id: string | null;
   egreso_reventa?: number | null;
+  egreso_realizado?: boolean | null;
   concepto: string;
   monto: number;
   monto_entregado?: number | null;
@@ -38,7 +39,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const [fechaFiltro, setFechaFiltro] = useState('');
   const [cadeteId, setCadeteId] = useState('');
   const [concepto, setConcepto] = useState(CONCEPTOS[0]);
-  const [montoGastado, setMontoGastado] = useState('');
   const [montoEntregado, setMontoEntregado] = useState('');
   const [observaciones, setObservaciones] = useState('');
   const [egresos, setEgresos] = useState<Egreso[]>([]);
@@ -88,16 +88,12 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       showToast('Fecha invalida', 'error');
       return;
     }
-
-    const montoGastadoNum = parseNumberInput(montoGastado);
-    if (!montoGastadoNum || montoGastadoNum <= 0) {
-      showToast('Monto gastado invalido', 'error');
+    if (!cadeteId) {
+      showToast('Selecciona un cadete', 'error');
       return;
     }
 
-    const montoEntregadoNum = montoEntregado.trim()
-      ? parseNumberInput(montoEntregado)
-      : montoGastadoNum;
+    const montoEntregadoNum = parseNumberInput(montoEntregado);
 
     if (!montoEntregadoNum || montoEntregadoNum <= 0) {
       showToast('Monto entregado invalido', 'error');
@@ -109,8 +105,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
         fecha,
         cadete_id: cadeteId || null,
         concepto: conceptoValue,
-        monto: montoGastadoNum,
+        monto: 0,
         monto_entregado: montoEntregadoNum,
+        egreso_realizado: false,
       };
 
       if (withObservaciones && observaciones.trim()) {
@@ -189,19 +186,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     0
   );
   const totalDiferencia = totalEntregado - totalEgresos;
-
-  const montoGastadoPreview = parseNumberInput(montoGastado);
-  const montoEntregadoPreview = montoEntregado.trim()
-    ? parseNumberInput(montoEntregado)
-    : montoGastadoPreview;
-  const diferenciaPreview =
-    Number.isFinite(montoGastadoPreview) && Number.isFinite(montoEntregadoPreview)
-      ? montoEntregadoPreview - montoGastadoPreview
-      : 0;
-  const mostrarPreview =
-    montoGastadoPreview > 0 &&
-    montoEntregadoPreview > 0 &&
-    Math.abs(diferenciaPreview) > 0.009;
 
   return (
     <div className="space-y-6">
@@ -291,6 +275,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               const montoGastadoItem = Number(egreso.monto ?? 0);
               const montoEntregadoItem = Number((egreso as any).monto_entregado ?? egreso.monto ?? 0);
               const diferencia = montoEntregadoItem - montoGastadoItem;
+              const realizado = Boolean((egreso as any).egreso_realizado);
 
               return (
                 <div
@@ -307,6 +292,15 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                           E{egreso.egreso_reventa}
                         </span>
                       ) : null}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          realizado
+                            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                            : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                        }`}
+                      >
+                        {realizado ? 'Realizado' : 'Pendiente'}
+                      </span>
                       {cadete && (
                         <span className="text-sm text-primary-dark/60 dark:text-white/60">
                           Cadete: {cadete.nombre}
@@ -316,10 +310,15 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                     <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-primary-dark/70 dark:text-white/70">
                       <span>Entregado: {formatCurrency(montoEntregadoItem)}</span>
                       <span>Gastado: {formatCurrency(montoGastadoItem)}</span>
-                      {Math.abs(diferencia) > 0.01 && (
+                      {realizado && Math.abs(diferencia) > 0.01 && (
                         <span>
                           {diferencia > 0 ? 'Devuelve' : 'Reintegro'}:{' '}
                           {formatCurrency(Math.abs(diferencia))}
+                        </span>
+                      )}
+                      {!realizado && (
+                        <span className="font-semibold text-amber-700 dark:text-amber-300">
+                          Pendiente de rendicion
                         </span>
                       )}
                     </div>
@@ -469,19 +468,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                   />
                 </div>
 
-                <div>
-                  <label className="label-field">Monto gastado</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    className="input-field w-full"
-                    value={formatNumberInput(montoGastado)}
-                    onChange={(e) => setMontoGastado(stripNonDigits(e.target.value))}
-                    placeholder="0"
-                  />
-                </div>
-
                 <div className="md:col-span-2">
                   <label className="label-field">Observaciones</label>
                   <input
@@ -493,20 +479,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                   />
                 </div>
               </div>
-
-              {mostrarPreview && (
-                <div
-                  className={`rounded-md border px-3 py-2 text-sm font-semibold ${
-                    diferenciaPreview > 0
-                      ? 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800/40 dark:bg-blue-900/20 dark:text-blue-300'
-                      : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-300'
-                  }`}
-                >
-                  {diferenciaPreview > 0
-                    ? `Devuelve ${formatCurrency(Math.abs(diferenciaPreview))}`
-                    : `Reintegro ${formatCurrency(Math.abs(diferenciaPreview))}`}
-                </div>
-              )}
 
               <div className="flex flex-wrap justify-end gap-2">
                 <button

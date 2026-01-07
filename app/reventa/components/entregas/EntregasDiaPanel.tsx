@@ -41,6 +41,8 @@ interface EntregasDiaPanelProps {
   obtenerPagoEstado?: (pedido: PedidoDia) => { texto: string; completo: boolean } | null;
   onRegistrarEntrega?: (pedido: PedidoDia) => void;
   onRegistrarPago?: (pedido: PedidoDia) => void;
+  registrarPagoLabel?: string;
+  estadoEnvioFinalLabel?: string;
 }
 
 export function EntregasDiaPanel({
@@ -57,6 +59,8 @@ export function EntregasDiaPanel({
   obtenerPagoEstado,
   onRegistrarEntrega,
   onRegistrarPago,
+  registrarPagoLabel,
+  estadoEnvioFinalLabel,
 }: EntregasDiaPanelProps) {
   const [busqueda, setBusqueda] = useState('');
 
@@ -157,10 +161,12 @@ export function EntregasDiaPanel({
               mostrarPago={mostrarPagoPedido}
               mostrarEstadoEnvio={mostrarEstadoEnvio}
               estadoEnvio={estadoEnvio}
-  mostrarAccionesEnvio={mostrarEstadoEnvio}
-  pagoEstadoTexto={pagoEstado?.texto ?? null}
-  pagoEstadoCompleto={pagoEstado?.completo ?? false}
-  mostrarRegistrarPago={!pagoEstado}
+              mostrarAccionesEnvio={mostrarEstadoEnvio}
+              pagoEstadoTexto={pagoEstado?.texto ?? null}
+              pagoEstadoCompleto={pagoEstado?.completo ?? false}
+              mostrarRegistrarPago={!pagoEstado}
+              registrarPagoLabel={registrarPagoLabel}
+              estadoEnvioFinalLabel={estadoEnvioFinalLabel}
               onRegistrarEntrega={onRegistrarEntrega ? () => onRegistrarEntrega(pedido) : undefined}
               onRegistrarPago={onRegistrarPago ? () => onRegistrarPago(pedido) : undefined}
               onRevertir={() => onRevertir(pedido.id, pedido.cliente_id, pedido.fecha_entrega)}

@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumberInput, stripNonDigits } from '@/lib/format';
-import { calcularDiferenciaPago } from '../../lib/calculations';
 import { EntregasDiaPanel } from '../entregas/EntregasDiaPanel';
-import type { ReventaCliente } from '@/types/database';
+import type { ReventaCadete, ReventaCliente } from '@/types/database';
 
 interface PedidosTabProps {
   clientesHook: {
     clientes: ReventaCliente[];
+  };
+  cadetesHook: {
+    cadetes: ReventaCadete[];
   };
   saldosHook: {
     saldosMap: Record<string, number>;
@@ -42,28 +44,45 @@ interface PedidoDia {
   }>;
 }
 
+interface EgresoCadete {
+  id: string;
+  egreso_reventa?: number | null;
+  cadete_id: string;
+  fecha: string;
+  monto: number;
+  monto_entregado?: number | null;
+  egreso_realizado?: boolean | null;
+  created_at: string;
+}
+
 export function PedidosTab({
   clientesHook,
+  cadetesHook,
   saldosHook,
   tipo,
   showToast,
 }: PedidosTabProps) {
   const { clientes } = clientesHook;
-  const { refetch, saldosMap, registrarAjusteEntrega } = saldosHook;
+  const { cadetes } = cadetesHook;
+  const { refetch, saldosMap } = saldosHook;
+  const esLocal = tipo === 'local';
 
   const [fechaEntregas, setFechaEntregas] = useState('');
   const [pedidosDia, setPedidosDia] = useState<PedidoDia[]>([]);
+  const [egresosDia, setEgresosDia] = useState<EgresoCadete[]>([]);
   const [loadingPedidos, setLoadingPedidos] = useState(false);
-  const [pagoModalOpen, setPagoModalOpen] = useState(false);
-  const [pagoTarget, setPagoTarget] = useState<{
-    pedidoId: string;
-    clienteId: string;
-    clienteNombre: string;
-    pedidoFecha: string;
-    totalPedido: number;
+  const [egresoModalOpen, setEgresoModalOpen] = useState(false);
+  const [egresoTarget, setEgresoTarget] = useState<{
+    egresoId: string;
+    egresoNumero?: number | null;
+    cadeteId: string;
+    cadeteNombre: string;
+    fecha: string;
+    montoEntregado: number;
+    egresoRealizado: boolean;
   } | null>(null);
-  const [pagoMonto, setPagoMonto] = useState('');
-  const [pagoSaving, setPagoSaving] = useState(false);
+  const [egresoMontoGastado, setEgresoMontoGastado] = useState('');
+  const [egresoSaving, setEgresoSaving] = useState(false);
 
   const [revertirTarget, setRevertirTarget] = useState<{
     pedidoId: string;
@@ -111,13 +130,34 @@ export function PedidosTab({
 
       if (error) throw error;
       setPedidosDia(data ?? []);
+
+      if (!esLocal) {
+        let egresosQuery = (supabase as any)
+          .from('reventa_egresos')
+          .select('id, egreso_reventa, cadete_id, fecha, monto, monto_entregado, egreso_realizado, created_at')
+          .not('cadete_id', 'is', null);
+
+        if (fechaEntregas && isValidDateString(fechaEntregas)) {
+          egresosQuery = egresosQuery.eq('fecha', fechaEntregas);
+        }
+
+        const { data: egresosData, error: egresosError } = await egresosQuery;
+        if (egresosError) {
+          console.error('Error cargando egresos:', egresosError);
+          setEgresosDia([]);
+        } else {
+          setEgresosDia(egresosData ?? []);
+        }
+      } else {
+        setEgresosDia([]);
+      }
     } catch (err) {
       console.error('Error cargando pedidos:', err);
       showToast('Error al cargar pedidos del dia', 'error');
     } finally {
       setLoadingPedidos(false);
     }
-  }, [fechaEntregas, isValidDateString, showToast]);
+  }, [esLocal, fechaEntregas, isValidDateString, showToast]);
 
   useEffect(() => {
     void cargarPedidosDia();
@@ -133,6 +173,32 @@ export function PedidosTab({
     }));
   }, [pedidosDia]);
 
+  const egresosPorCadeteFecha = useMemo(() => {
+    const map: Record<string, EgresoCadete> = {};
+    egresosDia.forEach((egreso) => {
+      if (!egreso.cadete_id || !egreso.fecha) return;
+      const key = `${egreso.cadete_id}-${egreso.fecha}`;
+      const actual = map[key];
+      if (!actual) {
+        map[key] = egreso;
+        return;
+      }
+      const actualPendiente = !actual.egreso_realizado;
+      const nuevoPendiente = !egreso.egreso_realizado;
+      if (nuevoPendiente && !actualPendiente) {
+        map[key] = egreso;
+        return;
+      }
+      if (actualPendiente && !nuevoPendiente) {
+        return;
+      }
+      if ((egreso.created_at ?? '') > (actual.created_at ?? '')) {
+        map[key] = egreso;
+      }
+    });
+    return map;
+  }, [egresosDia]);
+
   const pedidosLocal = useMemo(
     () => pedidosConTotal.filter((pedido) => pedido.entregado && !pedido.cadete_id),
     [pedidosConTotal]
@@ -141,19 +207,19 @@ export function PedidosTab({
     () => pedidosConTotal.filter((pedido) => pedido.cadete_id),
     [pedidosConTotal]
   );
-  const esLocal = tipo === 'local';
   const pedidosMostrar = esLocal ? pedidosLocal : pedidosCadete;
-  const tituloPanel = esLocal ? 'Pedidos entregados en local' : 'Pedidos enviados';
-  const saldoPrevioPago = pagoTarget ? (saldosMap[pagoTarget.clienteId] ?? 0) : 0;
-  const totalEsperadoPago = pagoTarget ? pagoTarget.totalPedido - saldoPrevioPago : 0;
-  const pagoPreview = useMemo(() => {
-    const monto = Number(pagoMonto);
-    if (!pagoTarget || !Number.isFinite(monto) || monto <= 0) {
+  const tituloPanel = esLocal ? 'Pedidos entregados en local' : 'Envios';
+  const egresoPreview = useMemo(() => {
+    const monto = Number(egresoMontoGastado);
+    if (!egresoTarget || !Number.isFinite(monto) || monto < 0) {
       return null;
     }
-
-    return calcularDiferenciaPago(monto, totalEsperadoPago);
-  }, [pagoMonto, pagoTarget, totalEsperadoPago]);
+    const diferencia = egresoTarget.montoEntregado - monto;
+    return {
+      diferencia,
+      estado: Math.abs(diferencia) < 0.01 ? 'completo' : diferencia > 0 ? 'devuelve' : 'reintegro',
+    };
+  }, [egresoMontoGastado, egresoTarget]);
 
   const handleRegistrarEntrega = async (pedido: PedidoDia & { totalPedido: number }) => {
     if (pedido.entregado) return;
@@ -172,67 +238,69 @@ export function PedidosTab({
     }
   };
 
-  const handleAbrirPago = (pedido: PedidoDia & { totalPedido: number }) => {
+  const handleAbrirEgreso = (pedido: PedidoDia & { totalPedido: number }) => {
     if (!pedido.entregado) {
       showToast('Primero registra la entrega.', 'info');
       return;
     }
+    if (!pedido.cadete_id) {
+      showToast('El pedido no tiene cadete asignado.', 'info');
+      return;
+    }
+    const key = `${pedido.cadete_id}-${pedido.fecha_entrega}`;
+    const egreso = egresosPorCadeteFecha[key];
+    if (!egreso) {
+      showToast('No hay egresos pendientes para este cadete en esa fecha.', 'info');
+      return;
+    }
+    if (egreso.egreso_realizado) {
+      showToast('El egreso ya fue realizado.', 'info');
+      return;
+    }
 
-    const cliente = clientes.find((c) => c.id === pedido.cliente_id);
-    setPagoTarget({
-      pedidoId: pedido.id,
-      clienteId: pedido.cliente_id,
-      clienteNombre: cliente?.nombre ?? 'cliente',
-      pedidoFecha: pedido.fecha_entrega,
-      totalPedido: pedido.totalPedido,
+    const cadete = cadetes.find((c) => c.id === pedido.cadete_id);
+    setEgresoTarget({
+      egresoId: egreso.id,
+      egresoNumero: egreso.egreso_reventa ?? null,
+      cadeteId: egreso.cadete_id,
+      cadeteNombre: cadete?.nombre ?? 'Cadete',
+      fecha: egreso.fecha,
+      montoEntregado: Number(egreso.monto_entregado ?? 0),
+      egresoRealizado: Boolean(egreso.egreso_realizado),
     });
-    setPagoMonto('');
-    setPagoModalOpen(true);
+    setEgresoMontoGastado('');
+    setEgresoModalOpen(true);
   };
 
-  const handleConfirmarPago = async () => {
-    if (!pagoTarget) return;
-    const monto = Number(pagoMonto);
-    if (!Number.isFinite(monto) || monto <= 0) {
+  const handleConfirmarEgreso = async () => {
+    if (!egresoTarget) return;
+    const monto = Number(egresoMontoGastado);
+    if (!Number.isFinite(monto) || monto < 0) {
       showToast('Ingresa un monto valido.', 'info');
       return;
     }
 
-    setPagoSaving(true);
+    setEgresoSaving(true);
     try {
-      const resultado = await registrarAjusteEntrega({
-        pedidoId: pagoTarget.pedidoId,
-        clienteId: pagoTarget.clienteId,
-        fechaPedido: pagoTarget.pedidoFecha,
-        montoPagado: monto,
-        totalPedido: pagoTarget.totalPedido,
-        saldoPrevio: saldoPrevioPago,
-      });
-
-      if (!resultado.success) {
-        throw new Error(resultado.error ?? 'No se pudo registrar el pago.');
-      }
-
       const { error: updateError } = await (supabase as any)
-        .from('reventa_pedidos_dia')
+        .from('reventa_egresos')
         .update({
-          monto_pagado: monto,
-          saldo_previo: saldoPrevioPago,
+          monto,
+          egreso_realizado: true,
         })
-        .eq('id', pagoTarget.pedidoId);
+        .eq('id', egresoTarget.egresoId);
 
       if (updateError) throw updateError;
 
-      await refetch();
       await cargarPedidosDia();
-      showToast('Pago registrado.', 'success');
-      setPagoModalOpen(false);
-      setPagoTarget(null);
+      showToast('Egreso registrado.', 'success');
+      setEgresoModalOpen(false);
+      setEgresoTarget(null);
     } catch (err) {
-      console.error('Error registrando pago:', err);
-      showToast('No se pudo registrar el pago.', 'error');
+      console.error('Error registrando egreso:', err);
+      showToast('No se pudo registrar el egreso.', 'error');
     } finally {
-      setPagoSaving(false);
+      setEgresoSaving(false);
     }
   };
 
@@ -251,6 +319,17 @@ export function PedidosTab({
       };
     },
     [saldosMap]
+  );
+
+  const getEgresoEstado = useCallback(
+    (pedido: PedidoDia) => {
+      if (!pedido.cadete_id) return null;
+      const key = `${pedido.cadete_id}-${pedido.fecha_entrega}`;
+      const egreso = egresosPorCadeteFecha[key];
+      if (!egreso || !egreso.egreso_realizado) return null;
+      return { texto: 'Egreso realizado', completo: true };
+    },
+    [egresosPorCadeteFecha]
   );
 
   const handleRevertirEntrega = async () => {
@@ -374,15 +453,23 @@ export function PedidosTab({
             mostrarEstadoEnvio={!esLocal}
             filtrarEntregados={esLocal}
             obtenerEstadoEnvio={(pedido) => {
-              if (pedido.entregado) {
+              if (!pedido.entregado) return 0;
+              if (esLocal) {
                 if (pedido.monto_pagado !== null && pedido.monto_pagado !== undefined) return 2;
                 return 1;
               }
-              return 0;
+              if (pedido.cadete_id) {
+                const key = `${pedido.cadete_id}-${pedido.fecha_entrega}`;
+                const egreso = egresosPorCadeteFecha[key];
+                if (egreso?.egreso_realizado) return 2;
+              }
+              return 1;
             }}
-            obtenerPagoEstado={(pedido) => getPagoEstado(pedido)}
+            obtenerPagoEstado={(pedido) => (esLocal ? getPagoEstado(pedido) : getEgresoEstado(pedido))}
             onRegistrarEntrega={!esLocal ? handleRegistrarEntrega : undefined}
-            onRegistrarPago={!esLocal ? handleAbrirPago : undefined}
+            onRegistrarPago={!esLocal ? handleAbrirEgreso : undefined}
+            registrarPagoLabel={!esLocal ? 'Registrar gasto' : undefined}
+            estadoEnvioFinalLabel={!esLocal ? 'Egreso realizado' : undefined}
             onRevertir={(pedidoId, clienteId, pedidoFecha) => {
               const cliente = clientes.find((c) => c.id === clienteId);
               setRevertirTarget({
@@ -426,18 +513,18 @@ export function PedidosTab({
         </div>
       )}
 
-      {pagoModalOpen && pagoTarget && (
+      {egresoModalOpen && egresoTarget && (
         <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-                Registrar pago
+                Registrar gasto
               </h3>
               <button
                 type="button"
                 onClick={() => {
-                  setPagoModalOpen(false);
-                  setPagoTarget(null);
+                  setEgresoModalOpen(false);
+                  setEgresoTarget(null);
                 }}
                 className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
               >
@@ -447,63 +534,57 @@ export function PedidosTab({
 
             <div className="space-y-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
               <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Cliente:</span>{' '}
-                {pagoTarget.clienteNombre}
+                <span className="font-semibold text-primary-dark dark:text-white">Cadete:</span>{' '}
+                {egresoTarget.cadeteNombre}
               </div>
               <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Total pedido:</span>{' '}
-                {formatCurrency(pagoTarget.totalPedido)}
+                <span className="font-semibold text-primary-dark dark:text-white">Fecha:</span>{' '}
+                {egresoTarget.fecha}
               </div>
               <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Saldo previo:</span>{' '}
-                {formatCurrency(saldoPrevioPago)}
+                <span className="font-semibold text-primary-dark dark:text-white">Monto entregado:</span>{' '}
+                {formatCurrency(egresoTarget.montoEntregado)}
               </div>
-              <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Total a cobrar:</span>{' '}
-                {formatCurrency(totalEsperadoPago)}
-              </div>
+              {egresoTarget.egresoNumero ? (
+                <div>
+                  <span className="font-semibold text-primary-dark dark:text-white">Egreso:</span>{' '}
+                  E{egresoTarget.egresoNumero}
+                </div>
+              ) : null}
             </div>
 
             <div className="mt-4">
               <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-white">
-                Monto recibido
+                Monto gastado
               </label>
               <input
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
                 className="input-field w-full"
-                value={formatNumberInput(pagoMonto)}
-                onChange={(e) => setPagoMonto(stripNonDigits(e.target.value))}
+                value={formatNumberInput(egresoMontoGastado)}
+                onChange={(e) => setEgresoMontoGastado(stripNonDigits(e.target.value))}
                 placeholder="0"
                 autoFocus
               />
             </div>
 
-            {pagoPreview && (
+            {egresoPreview && (
               <div
                 className={`mt-3 rounded-md border p-3 text-sm ${
-                  pagoPreview.estado === 'completo'
+                  egresoPreview.estado === 'completo'
                     ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
-                    : pagoPreview.estado === 'a_favor'
+                    : egresoPreview.estado === 'devuelve'
                       ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
                       : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
                 }`}
               >
-                {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
-                {pagoPreview.estado === 'a_favor' && (
-                  <>
-                    <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
-                    <div className="mt-1 text-xs">
-                      Se acreditara como saldo a favor para la proxima entrega
-                    </div>
-                  </>
+                {egresoPreview.estado === 'completo' && <div className="font-semibold">Sin devolucion</div>}
+                {egresoPreview.estado === 'devuelve' && (
+                  <div className="font-semibold">Devuelve: {formatCurrency(egresoPreview.diferencia)}</div>
                 )}
-                {pagoPreview.estado === 'falta' && (
-                  <>
-                    <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
-                    <div className="mt-1 text-xs">Se registrara como deuda para la proxima entrega</div>
-                  </>
+                {egresoPreview.estado === 'reintegro' && (
+                  <div className="font-semibold">Reintegro: {formatCurrency(Math.abs(egresoPreview.diferencia))}</div>
                 )}
               </div>
             )}
@@ -513,20 +594,20 @@ export function PedidosTab({
                 type="button"
                 className="btn-secondary"
                 onClick={() => {
-                  setPagoModalOpen(false);
-                  setPagoTarget(null);
+                  setEgresoModalOpen(false);
+                  setEgresoTarget(null);
                 }}
-                disabled={pagoSaving}
+                disabled={egresoSaving}
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => void handleConfirmarPago()}
-                disabled={pagoSaving || !pagoPreview}
+                onClick={() => void handleConfirmarEgreso()}
+                disabled={egresoSaving || !egresoPreview}
               >
-                {pagoSaving ? 'Registrando...' : 'Registrar pago'}
+                {egresoSaving ? 'Registrando...' : 'Registrar gasto'}
               </button>
             </div>
           </div>
