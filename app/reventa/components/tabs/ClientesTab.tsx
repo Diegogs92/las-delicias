@@ -1833,8 +1833,8 @@ export function ClientesTab({
 
       {historialCliente && (
         <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-start justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-5xl rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
-            <div className="mb-3 flex flex-wrap items-start justify-between gap-4">
+          <div className="flex w-full max-w-5xl max-h-[90vh] flex-col rounded-2xl bg-white p-3 shadow-2xl dark:bg-dark-card">
+            <div className="mb-2 flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Historial de entregas
@@ -1867,7 +1867,7 @@ export function ClientesTab({
                   })()}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-primary-dark dark:text-white">Fecha</label>
                   <input
@@ -1904,7 +1904,8 @@ export function ClientesTab({
                 No hay entregas registradas.
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="flex-1 overflow-y-auto pr-1">
+                <div className="space-y-2">
                 {historialPedidosFiltrados.map((pedido) => {
                   const totalPedido = (pedido.items ?? []).reduce(
                     (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
@@ -1927,8 +1928,8 @@ export function ClientesTab({
                     : 'En local';
 
                   return (
-                    <div key={pedido.id} className="rounded-xl border border-primary/15 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-bg">
-                      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                    <div key={pedido.id} className="rounded-xl border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                         <div className="space-y-1">
                           <div className="text-sm font-semibold text-primary-dark dark:text-white">
                             {pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido'}
@@ -1940,7 +1941,7 @@ export function ClientesTab({
                             Entrega: {cadeteNombre}
                           </div>
                         </div>
-                        <div className="text-right text-sm">
+                        <div className="text-right text-xs">
                           <div className="text-primary-dark/70 dark:text-dark-text-secondary">
                             Total pedido: {formatCurrency(totalPedido)}
                           </div>
@@ -1951,7 +1952,7 @@ export function ClientesTab({
                             Total esperado: {formatCurrency(totalEsperado)}
                           </div>
                         </div>
-                        <div className="text-right text-sm">
+                        <div className="text-right text-xs">
                           <div className="text-primary-dark/70 dark:text-dark-text-secondary">
                             Pagado: {montoPagado !== null && montoPagado !== undefined ? formatCurrency(montoPagado) : '--'}
                           </div>
@@ -1963,7 +1964,7 @@ export function ClientesTab({
 
                       {pedido.items?.length ? (
                         <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
-                          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                             Detalle
                           </p>
                           <div className="space-y-1">
@@ -1981,7 +1982,7 @@ export function ClientesTab({
                     </div>
                   );
                 })}
-              </div>
+                </div>
             )}
           </div>
         </div>
