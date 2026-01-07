@@ -144,7 +144,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       if (error) throw error;
 
       showToast('Egreso registrado', 'success');
-      setMontoGastado('');
       setMontoEntregado('');
       setObservaciones('');
       await cargarEgresos();
