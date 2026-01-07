@@ -170,7 +170,7 @@ export function EntregaListItem({
 
           {fechaEntrega && (
             <div className="mb-2 text-sm text-primary-dark/60 dark:text-dark-text/60">
-              Pedido: {formatDateDisplay(fechaEntrega)}
+              Fecha: {formatDateDisplay(fechaEntrega)}
             </div>
           )}
 

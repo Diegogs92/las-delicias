@@ -143,7 +143,7 @@ export function PedidosTab({
     [pedidosConTotal]
   );
   const pedidosMostrar = esLocal ? pedidosLocal : pedidosCadete;
-  const tituloPanel = esLocal ? 'Pedidos entregados en local' : 'Envios';
+  const tituloPanel = esLocal ? 'Pedidos entregados en local' : 'Envíos';
   const saldoPrevioPago = pagoTarget ? (saldosMap[pagoTarget.clienteId] ?? 0) : 0;
   const totalEsperadoPago = pagoTarget ? pagoTarget.totalPedido - saldoPrevioPago : 0;
   const pagoPreview = useMemo(() => {

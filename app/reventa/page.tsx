@@ -80,7 +80,7 @@ export default function ReventaPage() {
             { key: 'clientes', label: 'Clientes' },
             { key: 'cadetes', label: 'Cadetes' },
             { key: 'pedidos', label: 'Pedidos entregados en local' },
-            { key: 'enviados', label: 'Envios' },
+            { key: 'enviados', label: 'Envíos' },
             { key: 'egresos', label: 'Egresos' },
             { key: 'rendiciones', label: 'Rendiciones' },
             { key: 'arqueos', label: 'Arqueo de caja' },

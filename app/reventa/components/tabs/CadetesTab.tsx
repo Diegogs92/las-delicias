@@ -47,11 +47,13 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
       concepto: string;
       monto: number;
       monto_entregado?: number | null;
+      egreso_realizado?: boolean | null;
       observaciones?: string | null;
       created_at: string;
     }>
   >([]);
   const [enviosEnCursoMap, setEnviosEnCursoMap] = useState<Record<string, boolean>>({});
+  const [egresosEnCursoMap, setEgresosEnCursoMap] = useState<Record<string, boolean>>({});
   const [enviosLoading, setEnviosLoading] = useState(false);
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
@@ -73,21 +75,36 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
   const cargarEnviosEnCurso = useCallback(async () => {
     setEnviosLoading(true);
     try {
-      const { data, error } = await (supabase as any)
-        .from('reventa_pedidos_dia')
-        .select('cadete_id')
-        .not('cadete_id', 'is', null)
-        .eq('entregado', false);
+      const [enviosResponse, egresosResponse] = await Promise.all([
+        (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('cadete_id')
+          .not('cadete_id', 'is', null)
+          .eq('entregado', false),
+        (supabase as any)
+          .from('reventa_egresos')
+          .select('cadete_id')
+          .not('cadete_id', 'is', null)
+          .eq('egreso_realizado', false),
+      ]);
 
-      if (error) throw error;
-      const nextMap: Record<string, boolean> = {};
-      (data ?? []).forEach((row: any) => {
-        if (row?.cadete_id) nextMap[row.cadete_id] = true;
+      if (enviosResponse.error) throw enviosResponse.error;
+      const nextEnvios: Record<string, boolean> = {};
+      (enviosResponse.data ?? []).forEach((row: any) => {
+        if (row?.cadete_id) nextEnvios[row.cadete_id] = true;
       });
-      setEnviosEnCursoMap(nextMap);
+      setEnviosEnCursoMap(nextEnvios);
+
+      if (egresosResponse.error) throw egresosResponse.error;
+      const nextEgresos: Record<string, boolean> = {};
+      (egresosResponse.data ?? []).forEach((row: any) => {
+        if (row?.cadete_id) nextEgresos[row.cadete_id] = true;
+      });
+      setEgresosEnCursoMap(nextEgresos);
     } catch (err) {
       console.error('Error cargando envios en curso:', err);
       setEnviosEnCursoMap({});
+      setEgresosEnCursoMap({});
     } finally {
       setEnviosLoading(false);
     }
@@ -142,7 +159,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
 
         const egresosResponse = await (supabase as any)
           .from('reventa_egresos')
-          .select('id, egreso_reventa, fecha, concepto, monto, monto_entregado, observaciones, created_at')
+          .select('id, egreso_reventa, fecha, concepto, monto, monto_entregado, egreso_realizado, observaciones, created_at')
           .eq('cadete_id', cadete.id)
           .order('fecha', { ascending: false })
           .order('created_at', { ascending: false });
@@ -241,6 +258,8 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
             {cadetes.map((cadete) => {
               const esEdicion = editandoId === cadete.id;
               const tieneEnvioEnCurso = enviosEnCursoMap[cadete.id] ?? false;
+              const tieneEgresoEnCurso = egresosEnCursoMap[cadete.id] ?? false;
+              const tieneActividadEnCurso = tieneEnvioEnCurso || tieneEgresoEnCurso;
 
               return (
                 <div
@@ -312,16 +331,16 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                         className={`rounded-full px-3 py-1 text-xs font-semibold ${
                           enviosLoading
                             ? 'bg-primary/10 text-primary-dark dark:text-white'
-                            : tieneEnvioEnCurso
+                            : tieneActividadEnCurso
                               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
                               : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                         }`}
                       >
                         {enviosLoading
-                          ? 'Verificando envios'
-                          : tieneEnvioEnCurso
-                            ? 'Con envio en curso'
-                            : 'Sin envios en curso'}
+                          ? 'Verificando envíos'
+                          : tieneActividadEnCurso
+                            ? 'Con envíos o egresos en curso'
+                            : 'Sin envíos ni egresos en curso'}
                       </span>
                     </>
                   )}
@@ -483,6 +502,15 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                                     E{egreso.egreso_reventa}
                                   </span>
                                 ) : null}
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                    egreso.egreso_realizado
+                                      ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                      : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                                  }`}
+                                >
+                                  {egreso.egreso_realizado ? 'Realizado' : 'Pendiente'}
+                                </span>
                               </div>
                               <div className="text-primary-dark/60 dark:text-dark-text-secondary">
                                 Fecha: {formatDateDisplay(egreso.fecha)}
