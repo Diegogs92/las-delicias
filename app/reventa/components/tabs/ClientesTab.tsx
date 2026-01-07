@@ -113,6 +113,10 @@ export function ClientesTab({
   const [devolucionItems, setDevolucionItems] = useState<DevolucionItem[]>([]);
   const [devolucionLoading, setDevolucionLoading] = useState(false);
   const [devolucionSaving, setDevolucionSaving] = useState(false);
+  const [deleteClienteTarget, setDeleteClienteTarget] = useState<{
+    id: string;
+    nombre: string;
+  } | null>(null);
   const mostrarPreciosDevolucion = devolucionCliente
     ? !isSpecialCliente(devolucionCliente.nombre)
     : true;
@@ -961,15 +965,16 @@ export function ClientesTab({
     }
   };
 
-  const handleEliminarCliente = async (id: string, nombre: string) => {
-    if (!confirm(`Eliminar al cliente "${nombre}"?`)) return;
+  const handleEliminarCliente = async () => {
+    if (!deleteClienteTarget) return;
 
-    const result = await eliminarCliente(id);
+    const result = await eliminarCliente(deleteClienteTarget.id);
     if (result.success) {
       showToast('Cliente eliminado', 'success');
     } else {
       showToast(result.error ?? 'Error al eliminar cliente', 'error');
     }
+    setDeleteClienteTarget(null);
   };
 
   const handleDesbloquearCliente = async (id: string) => {
@@ -1279,7 +1284,7 @@ export function ClientesTab({
               </button>
               <button
                 type="button"
-                onClick={() => void handleEliminarCliente(cliente.id, cliente.nombre)}
+                onClick={() => setDeleteClienteTarget({ id: cliente.id, nombre: cliente.nombre })}
                 className="rounded p-1 hover:bg-red-100"
                 title="Eliminar"
               >
@@ -1720,6 +1725,49 @@ export function ClientesTab({
                 disabled={prearmSaving}
               >
                 Eliminar prearmado
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteClienteTarget && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Clientes
+                </p>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                  Confirmar eliminación
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteClienteTarget(null)}
+                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                X
+              </button>
+            </div>
+            <p className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Eliminar al cliente &quot;{deleteClienteTarget.nombre}&quot;?
+            </p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                className="btn-secondary text-sm"
+                onClick={() => setDeleteClienteTarget(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                onClick={() => void handleEliminarCliente()}
+              >
+                Eliminar cliente
               </button>
             </div>
           </div>
