@@ -18,6 +18,7 @@ interface Egreso {
   id: string;
   fecha: string;
   cadete_id: string | null;
+  egreso_reventa?: number | null;
   concepto: string;
   monto: number;
   monto_entregado?: number | null;
@@ -301,6 +302,11 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                       <span className="font-semibold text-primary-dark dark:text-white">
                         {NORMALIZE_CONCEPTO(egreso.concepto)}
                       </span>
+                      {egreso.egreso_reventa ? (
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark dark:text-white">
+                          E{egreso.egreso_reventa}
+                        </span>
+                      ) : null}
                       {cadete && (
                         <span className="text-sm text-primary-dark/60 dark:text-white/60">
                           Cadete: {cadete.nombre}

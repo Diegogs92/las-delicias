@@ -43,6 +43,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
     Array<{
       id: string;
       fecha: string;
+      egreso_reventa?: number | null;
       concepto: string;
       monto: number;
       monto_entregado?: number | null;
@@ -141,7 +142,7 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
 
         const egresosResponse = await (supabase as any)
           .from('reventa_egresos')
-          .select('id, fecha, concepto, monto, monto_entregado, observaciones, created_at')
+          .select('id, egreso_reventa, fecha, concepto, monto, monto_entregado, observaciones, created_at')
           .eq('cadete_id', cadete.id)
           .order('fecha', { ascending: false })
           .order('created_at', { ascending: false });
@@ -475,7 +476,14 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                              <div className="font-semibold">{egreso.concepto}</div>
+                              <div className="flex flex-wrap items-center gap-2 font-semibold">
+                                <span>{egreso.concepto}</span>
+                                {egreso.egreso_reventa ? (
+                                  <span className="text-[11px] font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                                    E{egreso.egreso_reventa}
+                                  </span>
+                                ) : null}
+                              </div>
                               <div className="text-primary-dark/60 dark:text-dark-text-secondary">
                                 Fecha: {formatDateDisplay(egreso.fecha)}
                               </div>
