@@ -95,12 +95,31 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
       });
       setEnviosEnCursoMap(nextEnvios);
 
-      if (egresosResponse.error) throw egresosResponse.error;
-      const nextEgresos: Record<string, boolean> = {};
-      (egresosResponse.data ?? []).forEach((row: any) => {
-        if (row?.cadete_id) nextEgresos[row.cadete_id] = true;
-      });
-      setEgresosEnCursoMap(nextEgresos);
+      if (egresosResponse.error) {
+        const message = (egresosResponse.error as any)?.message ?? '';
+        if (message.toLowerCase().includes('egreso_realizado')) {
+          const fallback = await (supabase as any)
+            .from('reventa_egresos')
+            .select('cadete_id, monto')
+            .not('cadete_id', 'is', null);
+          if (fallback.error) throw fallback.error;
+          const nextEgresos: Record<string, boolean> = {};
+          (fallback.data ?? []).forEach((row: any) => {
+            if (!row?.cadete_id) return;
+            const monto = Number(row?.monto ?? 0);
+            if (monto <= 0) nextEgresos[row.cadete_id] = true;
+          });
+          setEgresosEnCursoMap(nextEgresos);
+        } else {
+          throw egresosResponse.error;
+        }
+      } else {
+        const nextEgresos: Record<string, boolean> = {};
+        (egresosResponse.data ?? []).forEach((row: any) => {
+          if (row?.cadete_id) nextEgresos[row.cadete_id] = true;
+        });
+        setEgresosEnCursoMap(nextEgresos);
+      }
     } catch (err) {
       console.error('Error cargando envios en curso:', err);
       setEnviosEnCursoMap({});
@@ -165,8 +184,28 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
           .order('created_at', { ascending: false });
 
         if (egresosResponse.error) {
-          console.error('Error cargando egresos del cadete:', egresosResponse.error);
-          setHistorialEgresos([]);
+          const message = (egresosResponse.error as any)?.message ?? '';
+          if (message.toLowerCase().includes('egreso_realizado') || message.toLowerCase().includes('egreso_reventa')) {
+            const fallback = await (supabase as any)
+              .from('reventa_egresos')
+              .select('id, fecha, concepto, monto, monto_entregado, observaciones, created_at')
+              .eq('cadete_id', cadete.id)
+              .order('fecha', { ascending: false })
+              .order('created_at', { ascending: false });
+            if (fallback.error) {
+              console.error('Error cargando egresos del cadete:', fallback.error);
+              setHistorialEgresos([]);
+            } else {
+              const normalizados = (fallback.data ?? []).map((row: any) => ({
+                ...row,
+                egreso_realizado: Number(row?.monto ?? 0) > 0,
+              }));
+              setHistorialEgresos(normalizados);
+            }
+          } else {
+            console.error('Error cargando egresos del cadete:', egresosResponse.error);
+            setHistorialEgresos([]);
+          }
         } else {
           setHistorialEgresos(egresosResponse.data ?? []);
         }
