@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpDown, BadgeCheck, Ban, Bike, CheckCheck, CheckCircle2, DollarSign, Package } from 'lucide-react';
+import { ArrowUpDown, BadgeCheck, Ban, Bike, CheckCheck, CheckCircle2, DollarSign, Package, Trash2 } from 'lucide-react';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { formatDateDisplay } from '../../lib/dates';
 
@@ -71,7 +71,7 @@ export function EntregaListItem({
 
   return (
     <div
-      className={`rounded-lg border p-4 ${
+      className={`relative rounded-lg border p-4 ${
         entregado
           ? 'border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-900/10'
           : bloqueado
@@ -79,6 +79,17 @@ export function EntregaListItem({
             : 'border-primary/15 bg-white dark:border-dark-border dark:bg-dark-card'
       }`}
     >
+      {onEliminar && (
+        <button
+          type="button"
+          onClick={onEliminar}
+          className="absolute right-3 top-3 rounded-full border border-red-200 p-1.5 text-red-600 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-md hover:shadow-red-200/40 dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
+          title="Eliminar pedido"
+          aria-label="Eliminar pedido"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      )}
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
           <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -131,15 +142,6 @@ export function EntregaListItem({
                       >
                         <ArrowUpDown className="h-4 w-4" />
                         Revertir entrega
-                      </button>
-                    )}
-                    {onEliminar && (
-                      <button
-                        type="button"
-                        onClick={onEliminar}
-                        className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl border border-red-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50"
-                      >
-                        Eliminar pedido
                       </button>
                     )}
                   </div>
