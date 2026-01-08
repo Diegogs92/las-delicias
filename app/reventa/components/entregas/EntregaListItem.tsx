@@ -99,22 +99,13 @@ export function EntregaListItem({
                         <CheckCheck className="h-4 w-4" />
                         Entregado
                       </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={onRegistrarEntrega}
-                        className="whitespace-nowrap rounded-xl bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                        disabled={!onRegistrarEntrega}
-                      >
-                        Marcar como entregado
-                      </button>
-                    )}
+                    ) : null}
                     {mostrarRegistrarPago ? (
                       <button
                         type="button"
                         onClick={onRegistrarPago}
                         className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
-                      disabled={!entregado || !onRegistrarPago}
+                        disabled={!onRegistrarPago}
                       >
                         {registrarPagoLabel}
                       </button>
@@ -185,17 +176,27 @@ export function EntregaListItem({
                 <div className="relative flex items-center justify-between">
                   {estadosEnvio.map(({ Icon }, index) => {
                     const esActivo = index <= estadoActual;
+                    const activeClasses = [
+                      'border-sky-500 bg-sky-500 text-white',
+                      'border-amber-500 bg-amber-500 text-white',
+                      'border-emerald-500 bg-emerald-500 text-white',
+                    ];
+                    const inactiveClasses = [
+                      'border-sky-200 bg-sky-50 text-sky-400',
+                      'border-amber-200 bg-amber-50 text-amber-400',
+                      'border-emerald-200 bg-emerald-50 text-emerald-400',
+                    ];
                     return (
-                    <div
-                      key={`estado-envio-${index}`}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-sm ${
-                        esActivo
-                          ? 'border-primary bg-primary text-white'
-                          : 'border-primary/30 bg-white text-primary dark:border-dark-border dark:bg-dark-card dark:text-primary-light'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
+                      <div
+                        key={`estado-envio-${index}`}
+                        className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-sm ${
+                          esActivo
+                            ? activeClasses[index] ?? 'border-primary bg-primary text-white'
+                            : inactiveClasses[index] ?? 'border-primary/30 bg-white text-primary dark:border-dark-border dark:bg-dark-card dark:text-primary-light'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </div>
                     );
                   })}
                 </div>

@@ -172,10 +172,20 @@ export function PedidosTab({
     }
   };
 
-  const handleAbrirPago = (pedido: PedidoDia & { totalPedido: number }) => {
+  const handleAbrirPago = async (pedido: PedidoDia & { totalPedido: number }) => {
     if (!pedido.entregado) {
-      showToast('Primero registra la entrega.', 'info');
-      return;
+      try {
+        const { error } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .update({ entregado: true })
+          .eq('id', pedido.id);
+        if (error) throw error;
+        await cargarPedidosDia();
+      } catch (err) {
+        console.error('Error marcando entrega:', err);
+        showToast('No se pudo marcar la entrega.', 'error');
+        return;
+      }
     }
     const cliente = clientes.find((c) => c.id === pedido.cliente_id);
     setPagoTarget({
@@ -393,7 +403,7 @@ export function PedidosTab({
             }}
             obtenerPagoEstado={(pedido) => getPagoEstado(pedido)}
             onRegistrarEntrega={!esLocal ? handleRegistrarEntrega : undefined}
-            onRegistrarPago={!esLocal ? handleAbrirPago : undefined}
+            onRegistrarPago={!esLocal ? (pedido) => void handleAbrirPago(pedido) : undefined}
             onRevertir={(pedidoId, clienteId, pedidoFecha) => {
               const cliente = clientes.find((c) => c.id === clienteId);
               setRevertirTarget({

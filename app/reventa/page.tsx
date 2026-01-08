@@ -20,7 +20,7 @@ import { EgresosTab } from './components/tabs/EgresosTab';
 import { RendicionesTab } from './components/tabs/RendicionesTab';
 import { ArqueosTab } from './components/tabs/ArqueosTab';
 
-type ActiveTab = 'clientes' | 'pedidos' | 'enviados' | 'cadetes' | 'egresos' | 'rendiciones' | 'arqueos';
+type ActiveTab = 'clientes' | 'pedidos' | 'cadetes' | 'egresos' | 'rendiciones' | 'arqueos';
 
 export default function ReventaPage() {
   const { isDeveloper, isAdmin } = useAuth();
@@ -39,7 +39,7 @@ export default function ReventaPage() {
   useEffect(() => {
     const tab = searchParams.get('tab')?.toLowerCase();
     if (!tab) return;
-    const allowedTabs: ActiveTab[] = ['clientes', 'pedidos', 'enviados', 'cadetes', 'egresos', 'rendiciones', 'arqueos'];
+    const allowedTabs: ActiveTab[] = ['clientes', 'pedidos', 'cadetes', 'egresos', 'rendiciones', 'arqueos'];
     if (allowedTabs.includes(tab as ActiveTab)) {
       setActiveTab(tab as ActiveTab);
     }
@@ -80,7 +80,6 @@ export default function ReventaPage() {
             { key: 'clientes', label: 'Clientes' },
             { key: 'cadetes', label: 'Cadetes' },
             { key: 'pedidos', label: 'Pedidos entregados en local' },
-            { key: 'enviados', label: 'Envíos' },
             { key: 'egresos', label: 'Egresos' },
             { key: 'rendiciones', label: 'Rendiciones' },
             { key: 'arqueos', label: 'Arqueo de caja' },
@@ -122,20 +121,19 @@ export default function ReventaPage() {
           />
         )}
 
-        {activeTab === 'enviados' && (
-          <PedidosTab
-            clientesHook={clientesHook}
-            saldosHook={saldosHook}
-            tipo="enviados"
-            showToast={showToast}
-          />
-        )}
-
         {activeTab === 'cadetes' && (
-          <CadetesTab
-            cadetesHook={cadetesHook}
-            showToast={showToast}
-          />
+          <div className="space-y-6">
+            <CadetesTab
+              cadetesHook={cadetesHook}
+              showToast={showToast}
+            />
+            <PedidosTab
+              clientesHook={clientesHook}
+              saldosHook={saldosHook}
+              tipo="enviados"
+              showToast={showToast}
+            />
+          </div>
         )}
 
         {activeTab === 'egresos' && (
