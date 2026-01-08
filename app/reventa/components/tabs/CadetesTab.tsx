@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Pencil, Trash2, History } from 'lucide-react';
+import { ChevronDown, ChevronRight, History, Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { ReventaCadete, ReventaCliente } from '@/types/database';
 import { formatCurrency, formatNumber, formatNumberInput, parseNumberInput, stripNonDigits } from '@/lib/format';
@@ -111,6 +111,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
   const [enviosCadetesLoading, setEnviosCadetesLoading] = useState(false);
   const [egresosCadetes, setEgresosCadetes] = useState<EgresoCadete[]>([]);
   const [egresosCadetesLoading, setEgresosCadetesLoading] = useState(false);
+  const [expandedCadetes, setExpandedCadetes] = useState<Record<string, boolean>>({});
   const [pagoModalOpen, setPagoModalOpen] = useState(false);
   const [pagoTarget, setPagoTarget] = useState<{
     pedidoId: string;
@@ -361,6 +362,17 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
           error = fallback.error;
           data = fallback.data;
         }
+      }
+
+      if (error) {
+        const fallbackAll = await (supabase as any)
+          .from('reventa_egresos')
+          .select('*')
+          .not('cadete_id', 'is', null)
+          .order('fecha', { ascending: false })
+          .order('created_at', { ascending: false });
+        error = fallbackAll.error;
+        data = fallbackAll.data;
       }
 
       if (error) throw error;
@@ -828,6 +840,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               const tieneActividadEnCurso = tieneEnvioEnCurso || tieneEgresoEnCurso;
               const enviosCadete = enviosConTotal.filter((pedido) => pedido.cadete_id === cadete.id);
               const egresosCadete = egresosCadetes.filter((egreso) => egreso.cadete_id === cadete.id);
+              const expanded = expandedCadetes[cadete.id] ?? false;
 
               return (
                 <div key={cadete.id} className="space-y-2">
@@ -862,6 +875,20 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                       </>
                     ) : (
                       <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedCadetes((prev) => ({
+                              ...prev,
+                              [cadete.id]: !expanded,
+                            }))
+                          }
+                          className="rounded p-1 text-primary-dark hover:bg-primary/10"
+                          title={expanded ? 'Contraer' : 'Expandir'}
+                          aria-label={expanded ? 'Contraer' : 'Expandir'}
+                        >
+                          {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -912,7 +939,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                     )}
                   </div>
 
-                  {!esEdicion && (
+                  {!esEdicion && expanded && (
                     <div className="grid gap-3 lg:grid-cols-2">
                       <div className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
                         <div className="mb-2 flex items-center justify-between">
