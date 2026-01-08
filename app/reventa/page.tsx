@@ -122,18 +122,12 @@ export default function ReventaPage() {
         )}
 
         {activeTab === 'cadetes' && (
-          <div className="space-y-6">
-            <CadetesTab
-              cadetesHook={cadetesHook}
-              showToast={showToast}
-            />
-            <PedidosTab
-              clientesHook={clientesHook}
-              saldosHook={saldosHook}
-              tipo="enviados"
-              showToast={showToast}
-            />
-          </div>
+          <CadetesTab
+            cadetesHook={cadetesHook}
+            clientesHook={clientesHook}
+            saldosHook={saldosHook}
+            showToast={showToast}
+          />
         )}
 
         {activeTab === 'egresos' && (

@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, History } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import type { ReventaCadete } from '@/types/database';
-import { formatCurrency, formatNumber } from '@/lib/format';
+import type { ReventaCadete, ReventaCliente } from '@/types/database';
+import { formatCurrency, formatNumber, formatNumberInput, parseNumberInput, stripNonDigits } from '@/lib/format';
+import { calcularDiferenciaPago } from '../../lib/calculations';
 import { formatDateDisplay } from '../../lib/dates';
+import { EntregaListItem } from '../entregas/EntregaListItem';
 
 interface CadetesTabProps {
   cadetesHook: {
@@ -15,11 +17,61 @@ interface CadetesTabProps {
     actualizarCadete: (id: string, nombre: string) => Promise<{ success: boolean; error?: string }>;
     eliminarCadete: (id: string) => Promise<{ success: boolean; error?: string }>;
   };
+  clientesHook: {
+    clientes: ReventaCliente[];
+  };
+  saldosHook: {
+    saldosMap: Record<string, number>;
+    registrarAjusteEntrega: (params: {
+      pedidoId?: string | null;
+      clienteId: string;
+      fechaPedido: string;
+      montoPagado: number;
+      totalPedido: number;
+      saldoPrevio: number;
+    }) => Promise<{ success: boolean; error?: string }>;
+    refetch: () => Promise<void>;
+  };
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
-export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
+const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
+const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
+const SPECIAL_CLIENTE_SET = new Set(SPECIAL_CLIENTE_NAMES.map(normalizeClienteNombre));
+const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeClienteNombre(nombre));
+
+interface PedidoCadete {
+  id: string;
+  cliente_id: string;
+  pedido_reventa?: number | null;
+  fecha_entrega: string;
+  entregado: boolean;
+  cadete_id?: string | null;
+  monto_pagado?: number | null;
+  saldo_previo?: number | null;
+  items: Array<{
+    cantidad: number;
+    reventa_productos: { nombre: string; precio: number };
+  }>;
+}
+
+interface EgresoCadete {
+  id: string;
+  fecha: string;
+  cadete_id: string | null;
+  egreso_reventa?: number | null;
+  egreso_realizado?: boolean | null;
+  concepto: string;
+  monto: number;
+  monto_entregado?: number | null;
+  observaciones?: string | null;
+  created_at: string;
+}
+
+export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }: CadetesTabProps) {
   const { cadetes, loading, crearCadete, actualizarCadete, eliminarCadete } = cadetesHook;
+  const { clientes } = clientesHook;
+  const { saldosMap, registrarAjusteEntrega, refetch } = saldosHook;
 
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [editandoId, setEditandoId] = useState<string | null>(null);
@@ -55,6 +107,37 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
   const [enviosEnCursoMap, setEnviosEnCursoMap] = useState<Record<string, boolean>>({});
   const [egresosEnCursoMap, setEgresosEnCursoMap] = useState<Record<string, boolean>>({});
   const [enviosLoading, setEnviosLoading] = useState(false);
+  const [enviosCadetes, setEnviosCadetes] = useState<PedidoCadete[]>([]);
+  const [enviosCadetesLoading, setEnviosCadetesLoading] = useState(false);
+  const [egresosCadetes, setEgresosCadetes] = useState<EgresoCadete[]>([]);
+  const [egresosCadetesLoading, setEgresosCadetesLoading] = useState(false);
+  const [pagoModalOpen, setPagoModalOpen] = useState(false);
+  const [pagoTarget, setPagoTarget] = useState<{
+    pedidoId: string;
+    clienteId: string;
+    clienteNombre: string;
+    pedidoFecha: string;
+    totalPedido: number;
+  } | null>(null);
+  const [pagoMonto, setPagoMonto] = useState('');
+  const [pagoSaving, setPagoSaving] = useState(false);
+  const [revertirTarget, setRevertirTarget] = useState<{
+    pedidoId: string;
+    clienteId: string;
+    clienteNombre: string;
+    pedidoFecha: string;
+  } | null>(null);
+  const [eliminarTarget, setEliminarTarget] = useState<{
+    pedidoId: string;
+    clienteId: string;
+    clienteNombre: string;
+    pedidoFecha: string;
+  } | null>(null);
+  const [eliminarSaving, setEliminarSaving] = useState(false);
+  const [gastoModalOpen, setGastoModalOpen] = useState(false);
+  const [gastoTarget, setGastoTarget] = useState<EgresoCadete | null>(null);
+  const [gastoMonto, setGastoMonto] = useState('');
+  const [gastoSaving, setGastoSaving] = useState(false);
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
@@ -109,6 +192,58 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
     return movimientos;
   }, [historialPedidosFiltrados, historialEgresosFiltrados]);
 
+  const enviosConTotal = useMemo(() => {
+    return enviosCadetes.map((pedido) => ({
+      ...pedido,
+      totalPedido: pedido.items.reduce(
+        (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
+        0
+      ),
+    }));
+  }, [enviosCadetes]);
+
+  const saldoPrevioPago = pagoTarget ? (saldosMap[pagoTarget.clienteId] ?? 0) : 0;
+  const totalEsperadoPago = pagoTarget ? pagoTarget.totalPedido - saldoPrevioPago : 0;
+  const pagoPreview = useMemo(() => {
+    const monto = Number(pagoMonto);
+    if (!pagoTarget || !Number.isFinite(monto) || monto <= 0) {
+      return null;
+    }
+
+    return calcularDiferenciaPago(monto, totalEsperadoPago);
+  }, [pagoMonto, pagoTarget, totalEsperadoPago]);
+
+  const getPagoEstado = useCallback(
+    (pedido: PedidoCadete & { totalPedido: number }) => {
+      if (pedido.monto_pagado === null || pedido.monto_pagado === undefined) {
+        return null;
+      }
+      const saldoPrevio = pedido.saldo_previo ?? (saldosMap[pedido.cliente_id] ?? 0);
+      const totalEsperado = pedido.totalPedido - saldoPrevio;
+      const diferencia = Number(pedido.monto_pagado) - totalEsperado;
+      const completo = Math.abs(diferencia) < 0.01;
+      return {
+        texto: completo ? 'Pagado completamente' : 'Pagado parcialmente',
+        completo,
+      };
+    },
+    [saldosMap]
+  );
+
+  const gastoPreview = useMemo(() => {
+    if (!gastoTarget) return null;
+    const monto = parseNumberInput(gastoMonto);
+    if (!Number.isFinite(monto) || monto < 0) {
+      return null;
+    }
+    const entregado = Number((gastoTarget as any).monto_entregado ?? 0);
+    const diferencia = entregado - monto;
+    return {
+      diferencia,
+      estado: Math.abs(diferencia) < 0.01 ? 'completo' : diferencia > 0 ? 'devuelve' : 'reintegro',
+    };
+  }, [gastoMonto, gastoTarget]);
+
   const cargarEnviosEnCurso = useCallback(async () => {
     setEnviosLoading(true);
     try {
@@ -161,9 +296,93 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
     }
   }, []);
 
+  const cargarEnviosCadetes = useCallback(async () => {
+    setEnviosCadetesLoading(true);
+    try {
+      const baseSelect =
+        'id, cliente_id, pedido_reventa, fecha_entrega, entregado, cadete_id, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
+      const withPagosSelect =
+        'id, cliente_id, pedido_reventa, fecha_entrega, entregado, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
+
+      let { data, error } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select(withPagosSelect)
+        .not('cadete_id', 'is', null)
+        .order('fecha_entrega', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        const message = (error as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
+          const fallback = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .select(baseSelect)
+            .not('cadete_id', 'is', null)
+            .order('fecha_entrega', { ascending: false })
+            .order('created_at', { ascending: false });
+          error = fallback.error;
+          data = fallback.data;
+        }
+      }
+
+      if (error) throw error;
+      setEnviosCadetes(data ?? []);
+    } catch (err) {
+      console.error('Error cargando envios por cadete:', err);
+      showToast('No se pudieron cargar los envios.', 'error');
+    } finally {
+      setEnviosCadetesLoading(false);
+    }
+  }, [showToast]);
+
+  const cargarEgresosCadetes = useCallback(async () => {
+    setEgresosCadetesLoading(true);
+    try {
+      let { data, error } = await (supabase as any)
+        .from('reventa_egresos')
+        .select('id, fecha, cadete_id, egreso_reventa, egreso_realizado, concepto, monto, monto_entregado, observaciones, created_at')
+        .not('cadete_id', 'is', null)
+        .order('fecha', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        const message = (error as any)?.message ?? '';
+        if (
+          message.toLowerCase().includes('egreso_realizado') ||
+          message.toLowerCase().includes('monto_entregado') ||
+          message.toLowerCase().includes('egreso_reventa')
+        ) {
+          const fallback = await (supabase as any)
+            .from('reventa_egresos')
+            .select('id, fecha, cadete_id, concepto, monto, observaciones, created_at')
+            .not('cadete_id', 'is', null)
+            .order('fecha', { ascending: false })
+            .order('created_at', { ascending: false });
+          error = fallback.error;
+          data = fallback.data;
+        }
+      }
+
+      if (error) throw error;
+      const normalizados = (data ?? []).map((row: any) => ({
+        ...row,
+        monto_entregado: row?.monto_entregado ?? row?.monto ?? 0,
+        egreso_realizado: row?.egreso_realizado ?? Number(row?.monto ?? 0) > 0,
+      }));
+      setEgresosCadetes(normalizados);
+    } catch (err) {
+      console.error('Error cargando egresos por cadete:', err);
+      showToast('No se pudieron cargar los egresos.', 'error');
+    } finally {
+      setEgresosCadetesLoading(false);
+    }
+  }, [showToast]);
+
   useEffect(() => {
     void cargarEnviosEnCurso();
-  }, [cargarEnviosEnCurso, cadetes.length]);
+    void cargarEnviosCadetes();
+    void cargarEgresosCadetes();
+  }, [cargarEnviosEnCurso, cargarEnviosCadetes, cargarEgresosCadetes, cadetes.length]);
 
   const openHistorialCadete = useCallback(
     async (cadete: ReventaCadete) => {
@@ -247,6 +466,288 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
     [showToast]
   );
 
+  const handleAbrirPago = async (pedido: PedidoCadete & { totalPedido: number }) => {
+    if (!pedido.entregado) {
+      try {
+        const { error } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .update({ entregado: true })
+          .eq('id', pedido.id);
+        if (error) throw error;
+        await cargarEnviosCadetes();
+        await cargarEnviosEnCurso();
+      } catch (err) {
+        console.error('Error marcando entrega:', err);
+        showToast('No se pudo marcar la entrega.', 'error');
+        return;
+      }
+    }
+    const cliente = clientes.find((c) => c.id === pedido.cliente_id);
+    setPagoTarget({
+      pedidoId: pedido.id,
+      clienteId: pedido.cliente_id,
+      clienteNombre: cliente?.nombre ?? 'cliente',
+      pedidoFecha: pedido.fecha_entrega,
+      totalPedido: pedido.totalPedido,
+    });
+    setPagoMonto('');
+    setPagoModalOpen(true);
+  };
+
+  const handleConfirmarPago = async () => {
+    if (!pagoTarget) return;
+    const monto = Number(pagoMonto);
+    if (!Number.isFinite(monto) || monto <= 0) {
+      showToast('Ingresa un monto valido.', 'info');
+      return;
+    }
+
+    setPagoSaving(true);
+    try {
+      const resultado = await registrarAjusteEntrega({
+        pedidoId: pagoTarget.pedidoId,
+        clienteId: pagoTarget.clienteId,
+        fechaPedido: pagoTarget.pedidoFecha,
+        montoPagado: monto,
+        totalPedido: pagoTarget.totalPedido,
+        saldoPrevio: saldoPrevioPago,
+      });
+
+      if (!resultado.success) {
+        throw new Error(resultado.error ?? 'No se pudo registrar el pago.');
+      }
+
+      const { error: updateError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .update({
+          monto_pagado: monto,
+          saldo_previo: saldoPrevioPago,
+        })
+        .eq('id', pagoTarget.pedidoId);
+
+      if (updateError) throw updateError;
+
+      await refetch();
+      await cargarEnviosCadetes();
+      await cargarEnviosEnCurso();
+      showToast('Pago registrado.', 'success');
+      setPagoModalOpen(false);
+      setPagoTarget(null);
+    } catch (err) {
+      console.error('Error registrando pago:', err);
+      showToast('No se pudo registrar el pago.', 'error');
+    } finally {
+      setPagoSaving(false);
+    }
+  };
+
+  const handleRevertirEntrega = async () => {
+    if (!revertirTarget) return;
+    try {
+      const revertPayload: Record<string, any> = {
+        entregado: false,
+        cadete_id: null,
+        monto_pagado: null,
+        saldo_previo: null,
+      };
+      let { error: updateError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .update(revertPayload)
+        .eq('id', revertirTarget.pedidoId);
+
+      if (updateError) {
+        const message = (updateError as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
+          const retry = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .update({
+              entregado: false,
+              cadete_id: null,
+            })
+            .eq('id', revertirTarget.pedidoId);
+          updateError = retry.error;
+        }
+      }
+
+      if (updateError) throw updateError;
+
+      let deleteError = null;
+      if (revertirTarget.pedidoId) {
+        const deleteResponse = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .delete()
+          .eq('pedido_id', revertirTarget.pedidoId);
+        deleteError = deleteResponse.error;
+      }
+
+      if (deleteError) {
+        const message = (deleteError as any)?.message ?? '';
+        if (message.toLowerCase().includes('pedido_id')) {
+          const fallback = await (supabase as any)
+            .from('reventa_pagos_ajustes')
+            .delete()
+            .eq('cliente_id', revertirTarget.clienteId)
+            .eq('pedido_fecha', revertirTarget.pedidoFecha);
+          deleteError = fallback.error;
+        }
+      } else {
+        const legacyDelete = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .delete()
+          .eq('cliente_id', revertirTarget.clienteId)
+          .eq('pedido_fecha', revertirTarget.pedidoFecha)
+          .is('pedido_id', null);
+        if (legacyDelete.error) {
+          const message = (legacyDelete.error as any)?.message ?? '';
+          if (message.toLowerCase().includes('pedido_id')) {
+            const fallback = await (supabase as any)
+              .from('reventa_pagos_ajustes')
+              .delete()
+              .eq('cliente_id', revertirTarget.clienteId)
+              .eq('pedido_fecha', revertirTarget.pedidoFecha);
+            deleteError = fallback.error;
+          } else {
+            deleteError = legacyDelete.error;
+          }
+        }
+      }
+
+      if (deleteError) throw deleteError;
+
+      const { error: deleteMovimientosError } = await (supabase as any)
+        .from('reventa_pedido_movimientos')
+        .delete()
+        .eq('pedido_id', revertirTarget.pedidoId);
+
+      if (deleteMovimientosError) throw deleteMovimientosError;
+
+      await refetch();
+      await cargarEnviosCadetes();
+      await cargarEnviosEnCurso();
+      showToast('Entrega revertida.', 'success');
+      setRevertirTarget(null);
+    } catch (err) {
+      console.error('Error revirtiendo entrega:', err);
+      showToast('No se pudo revertir la entrega.', 'error');
+    }
+  };
+
+  const handleEliminarPedido = async () => {
+    if (!eliminarTarget) return;
+    setEliminarSaving(true);
+    try {
+      const { error: deleteItemsError } = await (supabase as any)
+        .from('reventa_pedido_items')
+        .delete()
+        .eq('pedido_id', eliminarTarget.pedidoId);
+      if (deleteItemsError) throw deleteItemsError;
+
+      const { error: deleteMovimientosError } = await (supabase as any)
+        .from('reventa_pedido_movimientos')
+        .delete()
+        .eq('pedido_id', eliminarTarget.pedidoId);
+      if (deleteMovimientosError) throw deleteMovimientosError;
+
+      let deletePagosError: any = null;
+      if (eliminarTarget.pedidoId) {
+        const deleteResponse = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .delete()
+          .eq('pedido_id', eliminarTarget.pedidoId);
+        deletePagosError = deleteResponse.error;
+      }
+
+      if (deletePagosError) {
+        const message = (deletePagosError as any)?.message ?? '';
+        if (message.toLowerCase().includes('pedido_id')) {
+          const fallback = await (supabase as any)
+            .from('reventa_pagos_ajustes')
+            .delete()
+            .eq('cliente_id', eliminarTarget.clienteId)
+            .eq('pedido_fecha', eliminarTarget.pedidoFecha);
+          deletePagosError = fallback.error;
+        }
+      } else {
+        const legacyDelete = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .delete()
+          .eq('cliente_id', eliminarTarget.clienteId)
+          .eq('pedido_fecha', eliminarTarget.pedidoFecha)
+          .is('pedido_id', null);
+        if (legacyDelete.error) {
+          const message = (legacyDelete.error as any)?.message ?? '';
+          if (message.toLowerCase().includes('pedido_id')) {
+            const fallback = await (supabase as any)
+              .from('reventa_pagos_ajustes')
+              .delete()
+              .eq('cliente_id', eliminarTarget.clienteId)
+              .eq('pedido_fecha', eliminarTarget.pedidoFecha);
+            deletePagosError = fallback.error;
+          } else {
+            deletePagosError = legacyDelete.error;
+          }
+        }
+      }
+
+      if (deletePagosError) throw deletePagosError;
+
+      const { error: deletePedidoError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .delete()
+        .eq('id', eliminarTarget.pedidoId);
+      if (deletePedidoError) throw deletePedidoError;
+
+      await refetch();
+      await cargarEnviosCadetes();
+      await cargarEnviosEnCurso();
+      showToast('Pedido eliminado.', 'success');
+      setEliminarTarget(null);
+    } catch (err) {
+      console.error('Error eliminando pedido:', err);
+      showToast('No se pudo eliminar el pedido.', 'error');
+    } finally {
+      setEliminarSaving(false);
+    }
+  };
+
+  const handleAbrirGasto = (egreso: EgresoCadete) => {
+    setGastoTarget(egreso);
+    setGastoMonto('');
+    setGastoModalOpen(true);
+  };
+
+  const handleConfirmarGasto = async () => {
+    if (!gastoTarget) return;
+    const monto = parseNumberInput(gastoMonto);
+    if (!Number.isFinite(monto) || monto < 0) {
+      showToast('Monto gastado invalido', 'error');
+      return;
+    }
+
+    setGastoSaving(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_egresos')
+        .update({
+          monto,
+          egreso_realizado: true,
+        })
+        .eq('id', gastoTarget.id);
+
+      if (error) throw error;
+      showToast('Gasto registrado.', 'success');
+      setGastoModalOpen(false);
+      setGastoTarget(null);
+      await cargarEgresosCadetes();
+      await cargarEnviosEnCurso();
+    } catch (err) {
+      console.error('Error registrando gasto:', err);
+      showToast('No se pudo registrar el gasto.', 'error');
+    } finally {
+      setGastoSaving(false);
+    }
+  };
+
   const handleCrearCadete = async () => {
     if (!nuevoNombre.trim()) return;
 
@@ -325,89 +826,266 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
               const tieneEnvioEnCurso = enviosEnCursoMap[cadete.id] ?? false;
               const tieneEgresoEnCurso = egresosEnCursoMap[cadete.id] ?? false;
               const tieneActividadEnCurso = tieneEnvioEnCurso || tieneEgresoEnCurso;
+              const enviosCadete = enviosConTotal.filter((pedido) => pedido.cadete_id === cadete.id);
+              const egresosCadete = egresosCadetes.filter((egreso) => egreso.cadete_id === cadete.id);
 
               return (
-                <div
-                  key={cadete.id}
-                  className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
-                >
-                  {esEdicion ? (
-                    <>
-                      <input
-                        type="text"
-                        className="input-field flex-1"
-                        value={editandoNombre}
-                        onChange={(e) => setEditandoNombre(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && void handleActualizarCadete()}
-                        autoFocus
-                      />
-                      <button
-                        type="button"
-                        className="btn-primary text-sm"
-                        onClick={() => void handleActualizarCadete()}
-                      >
-                        Guardar
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secondary text-sm"
-                        onClick={() => {
-                          setEditandoId(null);
-                          setEditandoNombre('');
-                        }}
-                      >
-                        Cancelar
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditandoId(cadete.id);
-                          setEditandoNombre(cadete.nombre);
-                        }}
-                        className="rounded p-1 hover:bg-primary/10"
-                        title="Editar"
-                      >
-                        <Pencil size={16} className="text-primary" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleEliminarCadete(cadete.id, cadete.nombre)}
-                        className="rounded p-1 hover:bg-red-100"
-                        title="Eliminar"
-                      >
-                        <Trash2 size={16} className="text-red-600" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void openHistorialCadete(cadete)}
-                        className="rounded p-1 text-primary-dark hover:bg-primary/10"
-                        title="Historial"
-                        aria-label="Historial"
-                      >
-                        <History size={16} />
-                      </button>
-                      <span className="flex-1 font-medium text-primary-dark dark:text-white">
-                        {cadete.nombre}
-                      </span>
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                          enviosLoading
-                            ? 'bg-primary/10 text-primary-dark dark:text-white'
+                <div key={cadete.id} className="space-y-2">
+                  <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
+                    {esEdicion ? (
+                      <>
+                        <input
+                          type="text"
+                          className="input-field flex-1"
+                          value={editandoNombre}
+                          onChange={(e) => setEditandoNombre(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && void handleActualizarCadete()}
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          className="btn-primary text-sm"
+                          onClick={() => void handleActualizarCadete()}
+                        >
+                          Guardar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary text-sm"
+                          onClick={() => {
+                            setEditandoId(null);
+                            setEditandoNombre('');
+                          }}
+                        >
+                          Cancelar
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditandoId(cadete.id);
+                            setEditandoNombre(cadete.nombre);
+                          }}
+                          className="rounded p-1 hover:bg-primary/10"
+                          title="Editar"
+                        >
+                          <Pencil size={16} className="text-primary" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleEliminarCadete(cadete.id, cadete.nombre)}
+                          className="rounded p-1 hover:bg-red-100"
+                          title="Eliminar"
+                        >
+                          <Trash2 size={16} className="text-red-600" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void openHistorialCadete(cadete)}
+                          className="rounded p-1 text-primary-dark hover:bg-primary/10"
+                          title="Historial"
+                          aria-label="Historial"
+                        >
+                          <History size={16} />
+                        </button>
+                        <span className="flex-1 font-medium text-primary-dark dark:text-white">
+                          {cadete.nombre}
+                        </span>
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                            enviosLoading
+                              ? 'bg-primary/10 text-primary-dark dark:text-white'
+                              : tieneActividadEnCurso
+                                ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                                : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                          }`}
+                        >
+                          {enviosLoading
+                            ? 'Verificando envíos'
                             : tieneActividadEnCurso
-                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-                              : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                        }`}
-                      >
-                        {enviosLoading
-                          ? 'Verificando envíos'
-                          : tieneActividadEnCurso
-                            ? 'Con envíos o egresos en curso'
-                            : 'Sin envíos ni egresos en curso'}
-                      </span>
-                    </>
+                              ? 'Con envíos o egresos en curso'
+                              : 'Sin envíos ni egresos en curso'}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {!esEdicion && (
+                    <div className="grid gap-3 lg:grid-cols-2">
+                      <div className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
+                        <div className="mb-2 flex items-center justify-between">
+                          <div>
+                            <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                              Envíos
+                            </p>
+                            <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
+                              {enviosCadete.length} {enviosCadete.length === 1 ? 'envío' : 'envíos'}
+                            </h4>
+                          </div>
+                          {enviosCadetesLoading && (
+                            <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                              Cargando...
+                            </span>
+                          )}
+                        </div>
+                        {enviosCadete.length === 0 ? (
+                          <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
+                            Sin envíos asignados.
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {enviosCadete.map((pedido) => {
+                              const cliente = clientes.find((c) => c.id === pedido.cliente_id);
+                              if (!cliente) return null;
+                              const esEspecial = isSpecialCliente(cliente.nombre);
+                              const pagoEstado = getPagoEstado(pedido);
+                              const estadoEnvio = !pedido.entregado
+                                ? 0
+                                : pedido.monto_pagado !== null && pedido.monto_pagado !== undefined
+                                  ? 2
+                                  : 1;
+
+                              return (
+                                <EntregaListItem
+                                  key={pedido.id}
+                                  pedidoReventa={pedido.pedido_reventa ?? null}
+                                  clienteNombre={cliente.nombre}
+                                  totalPedido={pedido.totalPedido}
+                                  montoPagado={pedido.monto_pagado}
+                                  fechaEntrega={pedido.fecha_entrega}
+                                  items={(pedido.items ?? []).map((item) => ({
+                                    nombre: item.reventa_productos?.nombre ?? 'Producto',
+                                    cantidad: item.cantidad,
+                                    precio: Number(item.reventa_productos?.precio ?? 0),
+                                  }))}
+                                  bloqueado={cliente.bloqueado}
+                                  bloqueadoRazon={cliente.bloqueado_razon}
+                                  entregado={pedido.entregado}
+                                  mostrarPago={false}
+                                  mostrarEstadoEnvio
+                                  estadoEnvio={estadoEnvio}
+                                  mostrarAccionesEnvio
+                                  pagoEstadoTexto={pagoEstado?.texto ?? null}
+                                  pagoEstadoCompleto={pagoEstado?.completo ?? false}
+                                  mostrarRegistrarPago={!pagoEstado && !esEspecial}
+                                  onRegistrarPago={() => void handleAbrirPago(pedido)}
+                                  onEliminar={() => {
+                                    setEliminarTarget({
+                                      pedidoId: pedido.id,
+                                      clienteId: pedido.cliente_id,
+                                      clienteNombre: cliente.nombre,
+                                      pedidoFecha: pedido.fecha_entrega,
+                                    });
+                                  }}
+                                  onRevertir={() => {
+                                    setRevertirTarget({
+                                      pedidoId: pedido.id,
+                                      clienteId: pedido.cliente_id,
+                                      clienteNombre: cliente.nombre,
+                                      pedidoFecha: pedido.fecha_entrega,
+                                    });
+                                  }}
+                                />
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
+                        <div className="mb-2 flex items-center justify-between">
+                          <div>
+                            <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                              Egresos
+                            </p>
+                            <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
+                              {egresosCadete.length} {egresosCadete.length === 1 ? 'egreso' : 'egresos'}
+                            </h4>
+                          </div>
+                          {egresosCadetesLoading && (
+                            <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                              Cargando...
+                            </span>
+                          )}
+                        </div>
+                        {egresosCadete.length === 0 ? (
+                          <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
+                            Sin egresos registrados.
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {egresosCadete.map((egreso) => {
+                              const realizado = Boolean((egreso as any).egreso_realizado);
+                              const montoGastado = Number(egreso.monto ?? 0);
+                              const montoEntregado = Number((egreso as any).monto_entregado ?? egreso.monto ?? 0);
+                              const diferencia = montoEntregado - montoGastado;
+
+                              return (
+                                <div
+                                  key={egreso.id}
+                                  className="rounded-xl border border-primary/10 bg-primary/5 p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text"
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                      <div className="flex flex-wrap items-center gap-2 font-semibold">
+                                        <span>{egreso.concepto}</span>
+                                        {egreso.egreso_reventa ? (
+                                          <span className="text-[11px] font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                                            E{egreso.egreso_reventa}
+                                          </span>
+                                        ) : null}
+                                        <span
+                                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                            realizado
+                                              ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                              : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                                          }`}
+                                        >
+                                          {realizado ? 'Realizado' : 'Pendiente'}
+                                        </span>
+                                      </div>
+                                      <div className="text-primary-dark/60 dark:text-dark-text-secondary">
+                                        Fecha: {formatDateDisplay(egreso.fecha)}
+                                      </div>
+                                      {egreso.observaciones ? (
+                                        <div className="text-primary-dark/60 dark:text-dark-text-secondary">
+                                          {egreso.observaciones}
+                                        </div>
+                                      ) : null}
+                                    </div>
+                                    <div className="text-right">
+                                      <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                                        Entregado: {formatCurrency(montoEntregado)}
+                                      </div>
+                                      <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                                        Gastado: {formatCurrency(montoGastado)}
+                                      </div>
+                                      {realizado && Math.abs(diferencia) > 0.01 ? (
+                                        <div className="font-semibold text-primary-dark dark:text-white">
+                                          {diferencia > 0 ? 'Devuelve' : 'Reintegro'}:{' '}
+                                          {formatCurrency(Math.abs(diferencia))}
+                                        </div>
+                                      ) : null}
+                                      {!realizado && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleAbrirGasto(egreso)}
+                                          className="mt-2 whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                                        >
+                                          Registrar gasto
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   )}
                 </div>
               );
@@ -607,6 +1285,284 @@ export function CadetesTab({ cadetesHook, showToast }: CadetesTabProps) {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {revertirTarget && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Revertir entrega
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRevertirTarget(null)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Revertir entrega del pedido de &quot;{revertirTarget.clienteNombre}&quot;?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" className="btn-secondary" onClick={() => setRevertirTarget(null)}>
+                Cancelar
+              </button>
+              <button type="button" className="btn-primary" onClick={() => void handleRevertirEntrega()}>
+                Revertir entrega
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {eliminarTarget && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Eliminar pedido
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEliminarTarget(null)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Eliminar el pedido de &quot;{eliminarTarget.clienteNombre}&quot;?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setEliminarTarget(null)}
+                disabled={eliminarSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary bg-red-600 hover:bg-red-700"
+                onClick={() => void handleEliminarPedido()}
+                disabled={eliminarSaving}
+              >
+                {eliminarSaving ? 'Eliminando...' : 'Eliminar pedido'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pagoModalOpen && pagoTarget && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Registrar pago
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setPagoModalOpen(false);
+                  setPagoTarget(null);
+                }}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+
+            <div className="space-y-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Cliente:</span>{' '}
+                {pagoTarget.clienteNombre}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Total pedido:</span>{' '}
+                {formatCurrency(pagoTarget.totalPedido)}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Saldo previo:</span>{' '}
+                {formatCurrency(saldoPrevioPago)}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Total a cobrar:</span>{' '}
+                {formatCurrency(totalEsperadoPago)}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-white">
+                Monto recibido
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                className="input-field w-full"
+                value={formatNumberInput(pagoMonto)}
+                onChange={(e) => setPagoMonto(stripNonDigits(e.target.value))}
+                placeholder="0"
+                autoFocus
+              />
+            </div>
+
+            {pagoPreview && (
+              <div
+                className={`mt-3 rounded-md border p-3 text-sm ${
+                  pagoPreview.estado === 'completo'
+                    ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
+                    : pagoPreview.estado === 'a_favor'
+                      ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
+                      : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
+                }`}
+              >
+                {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
+                {pagoPreview.estado === 'a_favor' && (
+                  <>
+                    <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
+                    <div className="mt-1 text-xs">
+                      Se acreditara como saldo a favor para la proxima entrega
+                    </div>
+                  </>
+                )}
+                {pagoPreview.estado === 'falta' && (
+                  <>
+                    <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
+                    <div className="mt-1 text-xs">Se registrara como deuda para la proxima entrega</div>
+                  </>
+                )}
+              </div>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setPagoModalOpen(false);
+                  setPagoTarget(null);
+                }}
+                disabled={pagoSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleConfirmarPago()}
+                disabled={pagoSaving || !pagoPreview}
+              >
+                {pagoSaving ? 'Registrando...' : 'Registrar pago'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {gastoModalOpen && gastoTarget && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Registrar gasto
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setGastoModalOpen(false);
+                  setGastoTarget(null);
+                }}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+
+            <div className="space-y-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Concepto:</span>{' '}
+                {gastoTarget.concepto}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Fecha:</span>{' '}
+                {formatDateDisplay(gastoTarget.fecha)}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Monto entregado:</span>{' '}
+                {formatCurrency((gastoTarget as any).monto_entregado ?? 0)}
+              </div>
+              {gastoTarget.egreso_reventa ? (
+                <div>
+                  <span className="font-semibold text-primary-dark dark:text-white">Egreso:</span>{' '}
+                  E{gastoTarget.egreso_reventa}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="mt-4">
+              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-white">
+                Monto gastado
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                className="input-field w-full"
+                value={formatNumberInput(gastoMonto)}
+                onChange={(e) => setGastoMonto(stripNonDigits(e.target.value))}
+                placeholder="0"
+                autoFocus
+              />
+            </div>
+
+            {gastoPreview && (
+              <div
+                className={`mt-3 rounded-md border p-3 text-sm ${
+                  gastoPreview.estado === 'completo'
+                    ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
+                    : gastoPreview.estado === 'devuelve'
+                      ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
+                      : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
+                }`}
+              >
+                {gastoPreview.estado === 'completo' && <div className="font-semibold">Sin devolucion</div>}
+                {gastoPreview.estado === 'devuelve' && (
+                  <div className="font-semibold">Devuelve: {formatCurrency(gastoPreview.diferencia)}</div>
+                )}
+                {gastoPreview.estado === 'reintegro' && (
+                  <div className="font-semibold">Reintegro: {formatCurrency(Math.abs(gastoPreview.diferencia))}</div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setGastoModalOpen(false);
+                  setGastoTarget(null);
+                }}
+                disabled={gastoSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleConfirmarGasto()}
+                disabled={gastoSaving || !gastoPreview}
+              >
+                {gastoSaving ? 'Registrando...' : 'Registrar gasto'}
+              </button>
+            </div>
           </div>
         </div>
       )}
