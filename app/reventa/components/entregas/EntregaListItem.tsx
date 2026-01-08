@@ -27,6 +27,7 @@ interface EntregaListItemProps {
   onRegistrarPago?: () => void;
   onEntregar?: () => void;
   onRevertir?: () => void;
+  onEliminar?: () => void;
   onDesbloquear?: () => void;
 }
 
@@ -53,6 +54,7 @@ export function EntregaListItem({
   onRegistrarPago,
   onEntregar,
   onRevertir,
+  onEliminar,
   onDesbloquear,
 }: EntregaListItemProps) {
   const pagado = entregado ? (montoPagado ?? totalPedido) : null;
@@ -129,6 +131,15 @@ export function EntregaListItem({
                       >
                         <ArrowUpDown className="h-4 w-4" />
                         Revertir entrega
+                      </button>
+                    )}
+                    {onEliminar && (
+                      <button
+                        type="button"
+                        onClick={onEliminar}
+                        className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl border border-red-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50"
+                      >
+                        Eliminar pedido
                       </button>
                     )}
                   </div>

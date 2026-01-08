@@ -72,6 +72,13 @@ export function PedidosTab({
     clienteNombre: string;
     pedidoFecha: string;
   } | null>(null);
+  const [eliminarTarget, setEliminarTarget] = useState<{
+    pedidoId: string;
+    clienteId: string;
+    clienteNombre: string;
+    pedidoFecha: string;
+  } | null>(null);
+  const [eliminarSaving, setEliminarSaving] = useState(false);
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
@@ -139,7 +146,7 @@ export function PedidosTab({
     [pedidosConTotal]
   );
   const pedidosCadete = useMemo(
-    () => pedidosConTotal.filter((pedido) => pedido.cadete_id),
+    () => pedidosConTotal.filter((pedido) => pedido.cadete_id !== null && pedido.cadete_id !== undefined),
     [pedidosConTotal]
   );
   const pedidosMostrar = esLocal ? pedidosLocal : pedidosCadete;
@@ -352,6 +359,83 @@ export function PedidosTab({
     }
   };
 
+  const handleEliminarPedido = async () => {
+    if (!eliminarTarget) return;
+    setEliminarSaving(true);
+    try {
+      const { error: deleteItemsError } = await (supabase as any)
+        .from('reventa_pedido_items')
+        .delete()
+        .eq('pedido_id', eliminarTarget.pedidoId);
+      if (deleteItemsError) throw deleteItemsError;
+
+      const { error: deleteMovimientosError } = await (supabase as any)
+        .from('reventa_pedido_movimientos')
+        .delete()
+        .eq('pedido_id', eliminarTarget.pedidoId);
+      if (deleteMovimientosError) throw deleteMovimientosError;
+
+      let deletePagosError: any = null;
+      if (eliminarTarget.pedidoId) {
+        const deleteResponse = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .delete()
+          .eq('pedido_id', eliminarTarget.pedidoId);
+        deletePagosError = deleteResponse.error;
+      }
+
+      if (deletePagosError) {
+        const message = (deletePagosError as any)?.message ?? '';
+        if (message.toLowerCase().includes('pedido_id')) {
+          const fallback = await (supabase as any)
+            .from('reventa_pagos_ajustes')
+            .delete()
+            .eq('cliente_id', eliminarTarget.clienteId)
+            .eq('pedido_fecha', eliminarTarget.pedidoFecha);
+          deletePagosError = fallback.error;
+        }
+      } else {
+        const legacyDelete = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .delete()
+          .eq('cliente_id', eliminarTarget.clienteId)
+          .eq('pedido_fecha', eliminarTarget.pedidoFecha)
+          .is('pedido_id', null);
+        if (legacyDelete.error) {
+          const message = (legacyDelete.error as any)?.message ?? '';
+          if (message.toLowerCase().includes('pedido_id')) {
+            const fallback = await (supabase as any)
+              .from('reventa_pagos_ajustes')
+              .delete()
+              .eq('cliente_id', eliminarTarget.clienteId)
+              .eq('pedido_fecha', eliminarTarget.pedidoFecha);
+            deletePagosError = fallback.error;
+          } else {
+            deletePagosError = legacyDelete.error;
+          }
+        }
+      }
+
+      if (deletePagosError) throw deletePagosError;
+
+      const { error: deletePedidoError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .delete()
+        .eq('id', eliminarTarget.pedidoId);
+      if (deletePedidoError) throw deletePedidoError;
+
+      await refetch();
+      await cargarPedidosDia();
+      showToast('Pedido eliminado.', 'success');
+      setEliminarTarget(null);
+    } catch (err) {
+      console.error('Error eliminando pedido:', err);
+      showToast('No se pudo eliminar el pedido.', 'error');
+    } finally {
+      setEliminarSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="card space-y-4">
@@ -404,6 +488,19 @@ export function PedidosTab({
             obtenerPagoEstado={(pedido) => getPagoEstado(pedido)}
             onRegistrarEntrega={!esLocal ? handleRegistrarEntrega : undefined}
             onRegistrarPago={!esLocal ? (pedido) => void handleAbrirPago(pedido) : undefined}
+            onEliminar={
+              !esLocal
+                ? (pedido) => {
+                    const cliente = clientes.find((c) => c.id === pedido.cliente_id);
+                    setEliminarTarget({
+                      pedidoId: pedido.id,
+                      clienteId: pedido.cliente_id,
+                      clienteNombre: cliente?.nombre ?? 'cliente',
+                      pedidoFecha: pedido.fecha_entrega,
+                    });
+                  }
+                : undefined
+            }
             onRevertir={(pedidoId, clienteId, pedidoFecha) => {
               const cliente = clientes.find((c) => c.id === clienteId);
               setRevertirTarget({
@@ -548,6 +645,46 @@ export function PedidosTab({
                 disabled={pagoSaving || !pagoPreview}
               >
                 {pagoSaving ? 'Registrando...' : 'Registrar pago'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {eliminarTarget && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Eliminar pedido
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEliminarTarget(null)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Eliminar el pedido de &quot;{eliminarTarget.clienteNombre}&quot;?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setEliminarTarget(null)}
+                disabled={eliminarSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary bg-red-600 hover:bg-red-700"
+                onClick={() => void handleEliminarPedido()}
+                disabled={eliminarSaving}
+              >
+                {eliminarSaving ? 'Eliminando...' : 'Eliminar pedido'}
               </button>
             </div>
           </div>

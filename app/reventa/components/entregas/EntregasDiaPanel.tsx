@@ -41,6 +41,7 @@ interface EntregasDiaPanelProps {
   obtenerPagoEstado?: (pedido: PedidoDia) => { texto: string; completo: boolean } | null;
   onRegistrarEntrega?: (pedido: PedidoDia) => void;
   onRegistrarPago?: (pedido: PedidoDia) => void;
+  onEliminar?: (pedido: PedidoDia) => void;
   registrarPagoLabel?: string;
   estadoEnvioFinalLabel?: string;
 }
@@ -59,6 +60,7 @@ export function EntregasDiaPanel({
   obtenerPagoEstado,
   onRegistrarEntrega,
   onRegistrarPago,
+  onEliminar,
   registrarPagoLabel,
   estadoEnvioFinalLabel,
 }: EntregasDiaPanelProps) {
@@ -169,6 +171,7 @@ export function EntregasDiaPanel({
               estadoEnvioFinalLabel={estadoEnvioFinalLabel}
               onRegistrarEntrega={onRegistrarEntrega ? () => onRegistrarEntrega(pedido) : undefined}
               onRegistrarPago={onRegistrarPago ? () => onRegistrarPago(pedido) : undefined}
+              onEliminar={onEliminar ? () => onEliminar(pedido) : undefined}
               onRevertir={() => onRevertir(pedido.id, pedido.cliente_id, pedido.fecha_entrega)}
             />
           );
