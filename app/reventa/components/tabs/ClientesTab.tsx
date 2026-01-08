@@ -7,11 +7,6 @@ import { formatCurrency, formatNumber, formatNumberInput, stripNonDigits } from 
 import {
   formatDate,
   formatDateDisplay,
-  getCurrentMonthDates,
-  getCurrentMonthLabel,
-  getCurrentMonthRange,
-  getNextMonthDates,
-  getNextMonthLabel,
 } from '../../lib/dates';
 import { EntregaQuickModal } from '../entregas/EntregaQuickModal';
 import type { ReventaCliente, ReventaCadete } from '@/types/database';
@@ -82,9 +77,6 @@ export function ClientesTab({
   const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
   const [prearmadoLoading, setPrearmadoLoading] = useState(false);
   const [confirmEliminarPrearmadoOpen, setConfirmEliminarPrearmadoOpen] = useState(false);
-  const [prearmadoMesActualMap, setPrearmadoMesActualMap] = useState<Record<string, boolean>>({});
-  const [prearmadoMesActualLoading, setPrearmadoMesActualLoading] = useState(false);
-  const [prearmTarget, setPrearmTarget] = useState<'current' | 'next'>('next');
 
   // Modal de entrega rápida
   const [entregaModalOpen, setEntregaModalOpen] = useState(false);
@@ -136,9 +128,6 @@ export function ClientesTab({
     ? !isSpecialCliente(devolucionCliente.nombre)
     : true;
 
-  const prearmMesLabel = useMemo(() => getNextMonthLabel(), []);
-  const prearmMesActualLabel = useMemo(() => getCurrentMonthLabel(), []);
-  const prearmTargetLabel = prearmTarget === 'current' ? prearmMesActualLabel : prearmMesLabel;
   const productosOrdenados = useMemo(
     () => productosActivos.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     [productosActivos]
@@ -211,59 +200,6 @@ export function ClientesTab({
     };
 
     void fetchPrearmado();
-  }, [clientes, showToast]);
-
-  useEffect(() => {
-    const fetchPrearmadoMesActual = async () => {
-      if (!clientes.length) {
-        setPrearmadoMesActualMap({});
-        return;
-      }
-      const range = getCurrentMonthRange();
-      if (!range) {
-        setPrearmadoMesActualMap({});
-        return;
-      }
-      setPrearmadoMesActualLoading(true);
-      try {
-        const { data, error } = await (supabase as any)
-          .from('reventa_pedidos_dia')
-          .select('cliente_id, fecha_entrega, items:reventa_pedido_items(id)')
-          .gte('fecha_entrega', range.desde)
-          .lte('fecha_entrega', range.hasta);
-
-        if (error) throw error;
-
-        const daysInMonth = getCurrentMonthDates().length;
-        const clientesConDias: Record<string, Set<string>> = {};
-        (data ?? []).forEach((row: any) => {
-          const clienteId = row?.cliente_id;
-          if (!clienteId) return;
-          const hasItems = Array.isArray(row?.items) && row.items.length > 0;
-          if (!hasItems) return;
-          const fechaEntrega = row?.fecha_entrega;
-          if (!fechaEntrega) return;
-          if (!clientesConDias[clienteId]) {
-            clientesConDias[clienteId] = new Set<string>();
-          }
-          clientesConDias[clienteId]!.add(fechaEntrega);
-        });
-        const nextMap: Record<string, boolean> = {};
-        Object.keys(clientesConDias).forEach((clienteId) => {
-          if (clientesConDias[clienteId]!.size >= daysInMonth) {
-            nextMap[clienteId] = true;
-          }
-        });
-        setPrearmadoMesActualMap(nextMap);
-      } catch (err) {
-        console.error('Error cargando prearmado mes actual:', err);
-        showToast('No se pudo cargar el estado del mes actual.', 'error');
-      } finally {
-        setPrearmadoMesActualLoading(false);
-      }
-    };
-
-    void fetchPrearmadoMesActual();
   }, [clientes, showToast]);
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
@@ -688,13 +624,12 @@ export function ClientesTab({
   );
 
   const openPrearmModal = useCallback(
-    async (cliente: ReventaCliente, target: 'current' | 'next' = 'next') => {
+    async (cliente: ReventaCliente) => {
       if (!productosOrdenados.length) {
         showToast('No hay productos activos para prearmar.', 'info');
         return;
       }
 
-      setPrearmTarget(target);
       setPrearmCliente(cliente);
       setPrearmItems([]);
       setPrearmModalOpen(true);
@@ -717,7 +652,7 @@ export function ClientesTab({
         setPrearmItems(items);
       } catch (err) {
         console.error('Error cargando prearmado:', err);
-        showToast('No se pudo cargar el prearmado.', 'error');
+        showToast('No se pudo cargar el pedido.', 'error');
       } finally {
         setPrearmLoading(false);
       }
@@ -796,79 +731,18 @@ export function ClientesTab({
 
       if (insertPlantillaItemsError) throw insertPlantillaItemsError;
 
-      const fechas = prearmTarget === 'current' ? getCurrentMonthDates() : getNextMonthDates();
-      const { data: existentesData, error: existentesError } = await (supabase as any)
-        .from('reventa_pedidos_dia')
-        .select('id, fecha_entrega')
-        .eq('cliente_id', prearmCliente.id)
-        .eq('entregado', false)
-        .in('fecha_entrega', fechas);
-
-      if (existentesError) throw existentesError;
-
-      const existentes = existentesData ?? [];
-      const existentesMap = new Map(existentes.map((row: any) => [row.fecha_entrega, row]));
-      const fechasFaltantes = fechas.filter((fecha) => !existentesMap.has(fecha));
-      let nuevos: any[] = [];
-
-      if (fechasFaltantes.length) {
-        const pedidosPayload = fechasFaltantes.map((fecha) => ({
-          cliente_id: prearmCliente.id,
-          fecha_entrega: fecha,
-        }));
-
-        const { data: pedidosRows, error: pedidosError } = await (supabase as any)
-          .from('reventa_pedidos_dia')
-          .insert(pedidosPayload)
-          .select('id, fecha_entrega');
-
-        if (pedidosError) throw pedidosError;
-        nuevos = pedidosRows ?? [];
-      }
-
-      const pedidos = [...existentes, ...nuevos];
-      const pedidoIds = pedidos.map((row: any) => row.id);
-
-      if (pedidoIds.length) {
-        const { error: deleteItemsError } = await (supabase as any)
-          .from('reventa_pedido_items')
-          .delete()
-          .in('pedido_id', pedidoIds);
-
-        if (deleteItemsError) throw deleteItemsError;
-
-        const pedidosItemsPayload = pedidos.flatMap((pedido: any) =>
-          cleanItems.map((item) => ({
-            pedido_id: pedido.id,
-            producto_id: item.producto_id,
-            cantidad: item.cantidad,
-          }))
-        );
-
-        const { error: insertItemsError } = await (supabase as any)
-          .from('reventa_pedido_items')
-          .insert(pedidosItemsPayload);
-
-        if (insertItemsError) throw insertItemsError;
-      }
-
-      showToast(`Prearmado guardado para ${prearmTargetLabel}.`, 'success');
+      showToast('Pedido guardado.', 'success');
       setPrearmadoMap((prev) => ({ ...prev, [prearmCliente.id]: true }));
-      if (prearmTarget === 'current') {
-        setPrearmadoMesActualMap((prev) => ({ ...prev, [prearmCliente.id]: true }));
-      }
       closePrearmModal();
     } catch (err) {
       console.error('Error guardando prearmado:', err);
-      showToast('No se pudo guardar el prearmado.', 'error');
+      showToast('No se pudo guardar el pedido.', 'error');
     } finally {
       setPrearmSaving(false);
     }
   }, [
     prearmCliente,
     prearmItems,
-    prearmTarget,
-    prearmTargetLabel,
     showToast,
     closePrearmModal,
   ]);
@@ -885,78 +759,42 @@ export function ClientesTab({
 
     setPrearmSaving(true);
     try {
-    const fechas = prearmTarget === 'current' ? getCurrentMonthDates() : getNextMonthDates();
-      const { data: pedidosRows, error: pedidosError } = await (supabase as any)
-        .from('reventa_pedidos_dia')
+      const { data: plantillaRow, error: plantillaError } = await (supabase as any)
+        .from('reventa_plantillas')
         .select('id')
         .eq('cliente_id', prearmCliente.id)
-        .in('fecha_entrega', fechas);
+        .maybeSingle();
 
-      if (pedidosError) throw pedidosError;
+      if (plantillaError) throw plantillaError;
 
-      const pedidoIds = (pedidosRows ?? []).map((row: any) => row.id);
-      if (pedidoIds.length) {
-        const { error: deleteItemsError } = await (supabase as any)
-          .from('reventa_pedido_items')
+      if (plantillaRow?.id) {
+        const { error: deletePlantillaItemsError } = await (supabase as any)
+          .from('reventa_plantilla_items')
           .delete()
-          .in('pedido_id', pedidoIds);
+          .eq('plantilla_id', plantillaRow.id);
 
-        if (deleteItemsError) throw deleteItemsError;
-      }
+        if (deletePlantillaItemsError) throw deletePlantillaItemsError;
 
-      const { error: deletePedidosError } = await (supabase as any)
-        .from('reventa_pedidos_dia')
-        .delete()
-        .eq('cliente_id', prearmCliente.id)
-        .in('fecha_entrega', fechas);
-
-      if (deletePedidosError) throw deletePedidosError;
-
-      if (prearmTarget === 'next') {
-        const { data: plantillaRow, error: plantillaError } = await (supabase as any)
+        const { error: deletePlantillaError } = await (supabase as any)
           .from('reventa_plantillas')
-          .select('id')
-          .eq('cliente_id', prearmCliente.id)
-          .maybeSingle();
+          .delete()
+          .eq('id', plantillaRow.id);
 
-        if (plantillaError) throw plantillaError;
-
-        if (plantillaRow?.id) {
-          const { error: deletePlantillaItemsError } = await (supabase as any)
-            .from('reventa_plantilla_items')
-            .delete()
-            .eq('plantilla_id', plantillaRow.id);
-
-          if (deletePlantillaItemsError) throw deletePlantillaItemsError;
-
-          const { error: deletePlantillaError } = await (supabase as any)
-            .from('reventa_plantillas')
-            .delete()
-            .eq('id', plantillaRow.id);
-
-          if (deletePlantillaError) throw deletePlantillaError;
-        }
+        if (deletePlantillaError) throw deletePlantillaError;
       }
 
-      showToast(`Prearmado de ${prearmTargetLabel} eliminado.`, 'success');
-      if (prearmTarget === 'next') {
-        setPrearmadoMap((prev) => ({ ...prev, [prearmCliente.id]: false }));
-      }
-      if (prearmTarget === 'current') {
-        setPrearmadoMesActualMap((prev) => ({ ...prev, [prearmCliente.id]: false }));
-      }
+      showToast('Pedido eliminado.', 'success');
+      setPrearmadoMap((prev) => ({ ...prev, [prearmCliente.id]: false }));
       closePrearmModal();
     } catch (err) {
       console.error('Error eliminando prearmado:', err);
-      showToast('No se pudo eliminar el prearmado.', 'error');
+      showToast('No se pudo eliminar el pedido.', 'error');
     } finally {
       setPrearmSaving(false);
     }
   }, [
     prearmCliente,
     prearmadoMap,
-    prearmTarget,
-    prearmTargetLabel,
     showToast,
     closePrearmModal,
   ]);
@@ -1400,23 +1238,13 @@ export function ClientesTab({
                   Devolver productos
                 </button>
               )}
-              {!prearmadoMesActualLoading && (
-                <button
-                  type="button"
-                  className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
-                  onClick={() => void openPrearmModal(cliente, 'current')}
-                  disabled={prearmadoMesActualLoading}
-                >
-                  {prearmadoMesActualMap[cliente.id] ? 'Editar' : 'Prearmar'} {prearmMesActualLabel}
-                </button>
-              )}
               <button
                 type="button"
                 className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
                 onClick={() => void openPrearmModal(cliente)}
                 disabled={prearmadoLoading}
               >
-                {prearmadoMap[cliente.id] ? 'Editar' : 'Prearmar'} {prearmMesLabel}
+                {prearmadoMap[cliente.id] ? 'Editar pedido' : 'Pedido'}
               </button>
               <button
                 type="button"
@@ -1761,7 +1589,7 @@ export function ClientesTab({
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  Prearmado
+                  Pedido
                 </p>
                 <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
                   Confirmar eliminacion
@@ -1776,7 +1604,7 @@ export function ClientesTab({
               </button>
             </div>
             <p className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              Se eliminara el prearmado de {prearmCliente.nombre} para {prearmTargetLabel}.
+              Se eliminara el pedido prearmado de {prearmCliente.nombre}.
             </p>
             <div className="mt-5 flex justify-end gap-3">
               <button
@@ -1786,17 +1614,17 @@ export function ClientesTab({
               >
                 Cancelar
               </button>
-              <button
-                type="button"
-                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
-                onClick={async () => {
-                  setConfirmEliminarPrearmadoOpen(false);
-                  await confirmEliminarPrearmado();
-                }}
-                disabled={prearmSaving}
-              >
-                Eliminar prearmado
-              </button>
+                <button
+                  type="button"
+                  className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                  onClick={async () => {
+                    setConfirmEliminarPrearmadoOpen(false);
+                    await confirmEliminarPrearmado();
+                  }}
+                  disabled={prearmSaving}
+                >
+                  Eliminar pedido
+                </button>
             </div>
           </div>
         </div>
@@ -2009,10 +1837,10 @@ export function ClientesTab({
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <div className="space-y-1">
                 <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  Prearmar {prearmTargetLabel}
+                  Pedido
                 </p>
                 <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
-                  {prearmCliente?.nombre ?? 'Cliente'} - {prearmTargetLabel}
+                  {prearmCliente?.nombre ?? 'Cliente'}
                 </h3>
               </div>
               <div className="flex-1" />
@@ -2122,7 +1950,7 @@ export function ClientesTab({
                         onClick={() => void handleEliminarPrearmado()}
                         disabled={prearmSaving}
                       >
-                        Eliminar prearmado
+                        Eliminar pedido
                       </button>
                     )}
                   </div>
@@ -2130,7 +1958,7 @@ export function ClientesTab({
                     Cancelar
                   </button>
                   <button type="button" className="btn-primary" onClick={() => void handleGuardarPrearmado()} disabled={prearmSaving}>
-                    {prearmSaving ? 'Guardando...' : 'Guardar prearmado'}
+                    {prearmSaving ? 'Guardando...' : 'Guardar pedido'}
                   </button>
                 </div>
               </>
