@@ -198,7 +198,10 @@ export default function ListosFloatingCard() {
   }, []);
 
   // No mostrar en las paginas de cocina
-  const shouldHide = pathname === '/cocina' || pathname === '/pedidos-en-espera';
+  const shouldHide =
+    pathname === '/cocina' ||
+    pathname === '/pedidos-en-espera' ||
+    pathname.startsWith('/reventa');
 
   if (shouldHide) {
     return null;

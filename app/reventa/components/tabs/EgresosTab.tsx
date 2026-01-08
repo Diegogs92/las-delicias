@@ -360,15 +360,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                           Cadete: {cadete.nombre}
                         </span>
                       )}
-                      {!realizado && (
-                        <button
-                          type="button"
-                          onClick={() => handleAbrirGasto(egreso)}
-                          className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
-                        >
-                          Registrar gasto
-                        </button>
-                      )}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-primary-dark/70 dark:text-white/70">
                       <span>Entregado: {formatCurrency(montoEntregadoItem)}</span>
