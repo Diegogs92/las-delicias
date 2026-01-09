@@ -201,7 +201,8 @@ export default function ListosFloatingCard() {
   const shouldHide =
     pathname === '/cocina' ||
     pathname === '/pedidos-en-espera' ||
-    pathname.startsWith('/reventa');
+    pathname.startsWith('/reventa') ||
+    pathname.startsWith('/estadisticas');
 
   if (shouldHide) {
     return null;

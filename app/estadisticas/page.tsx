@@ -50,6 +50,12 @@ const safeDate = (value?: string | null) => {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
+const isHolidayDate = (date: Date) => {
+  const month = date.getMonth();
+  const day = date.getDate();
+  return month === 11 && day >= 20 && day <= 31;
+};
+
 const formatDelta = (current: number, previous: number) => {
   if (previous <= 0) {
     return { value: '—', trend: 'flat' as const };
@@ -189,6 +195,159 @@ const BarChart = ({
   );
 };
 
+type StatsData = {
+  totalPedidos: number;
+  totalIngresos: number;
+  totalSandwiches: number;
+  pedidosPagados: number;
+  pedidosSenados: number;
+  pedidosCancelados: number;
+  ticketPromedio: number;
+  promedioProductos: number;
+  ingresoPorProducto: number;
+  clientesUnicos: number;
+  pedidosSerie: SeriePoint[];
+  ingresosSerie: SeriePoint[];
+  topProductos: Array<{ nombre: string; cantidad: number }>;
+  topClientes: Array<{ nombre: string; cantidad: number }>;
+  estacionalidad: Array<{ mes: string; cantidad: number }>;
+  weekdaySerie: SeriePoint[];
+  estadosSerie: SeriePoint[];
+  estados: Array<{ estado: string; cantidad: number }>;
+  deltaPedidos: { value: string; trend: 'up' | 'down' | 'flat' };
+  deltaIngresos: { value: string; trend: 'up' | 'down' | 'flat' };
+};
+
+const computeStats = (
+  sourcePedidos: PedidoRow[],
+  sourcePrevios: PedidoRow[],
+  labels: string[]
+): StatsData => {
+  const totalPedidos = sourcePedidos.length;
+  const totalIngresos = sourcePedidos.reduce(
+    (sum, pedido) => sum + Number(pedido.precio_total ?? 0),
+    0
+  );
+  const totalSandwiches = sourcePedidos.reduce((sum, pedido) => {
+    const items = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
+    return sum + items.reduce((acc, item) => acc + Number(item.cantidad ?? 0), 0);
+  }, 0);
+  const pedidosPagados = sourcePedidos.filter(
+    (pedido) => (pedido.estado_pago ?? '').toLowerCase() === 'pagado totalmente'
+  ).length;
+  const pedidosSenados = sourcePedidos.filter(
+    (pedido) => (pedido.estado_pago ?? '').toLowerCase() === 'señado'
+  ).length;
+  const pedidosCancelados = sourcePedidos.filter(
+    (pedido) => (pedido.estado_pedido ?? '').toLowerCase() === 'cancelado'
+  ).length;
+  const ticketPromedio = totalPedidos > 0 ? totalIngresos / totalPedidos : 0;
+  const promedioProductos = totalPedidos > 0 ? totalSandwiches / totalPedidos : 0;
+  const ingresoPorProducto = totalSandwiches > 0 ? totalIngresos / totalSandwiches : 0;
+
+  const pedidosPorDia = new Map<string, number>();
+  const ingresosPorDia = new Map<string, number>();
+  sourcePedidos.forEach((pedido) => {
+    const date = safeDate(pedido.created_at);
+    if (!date) return;
+    const key = toISODate(date);
+    pedidosPorDia.set(key, (pedidosPorDia.get(key) ?? 0) + 1);
+    ingresosPorDia.set(key, (ingresosPorDia.get(key) ?? 0) + Number(pedido.precio_total ?? 0));
+  });
+
+  const pedidosSerie = buildSerie(labels, pedidosPorDia);
+  const ingresosSerie = buildSerie(labels, ingresosPorDia);
+
+  const productosMap = new Map<string, number>();
+  sourcePedidos.forEach((pedido) => {
+    (pedido.sandwiches ?? []).forEach((item) => {
+      const key = item.variedad ?? 'Sin variedad';
+      productosMap.set(key, (productosMap.get(key) ?? 0) + Number(item.cantidad ?? 0));
+    });
+  });
+
+  const topProductos = Array.from(productosMap.entries())
+    .map(([nombre, cantidad]) => ({ nombre, cantidad }))
+    .sort((a, b) => b.cantidad - a.cantidad)
+    .slice(0, 6);
+
+  const clientesMap = new Map<string, number>();
+  sourcePedidos.forEach((pedido) => {
+    const cliente = pedido.cliente?.apellido_nombre || 'Sin cliente';
+    clientesMap.set(cliente, (clientesMap.get(cliente) ?? 0) + 1);
+  });
+  const clientesUnicos = clientesMap.size;
+  const topClientes = Array.from(clientesMap.entries())
+    .map(([nombre, cantidad]) => ({ nombre, cantidad }))
+    .sort((a, b) => b.cantidad - a.cantidad)
+    .slice(0, 6);
+
+  const mesesMap = new Map<string, number>();
+  sourcePedidos.forEach((pedido) => {
+    const base = pedido.fecha_retiro ? `${pedido.fecha_retiro}T00:00:00` : pedido.created_at;
+    const date = safeDate(base ?? undefined);
+    if (!date) return;
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    mesesMap.set(key, (mesesMap.get(key) ?? 0) + 1);
+  });
+  const estacionalidad = Array.from(mesesMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-6)
+    .map(([mes, cantidad]) => ({ mes, cantidad }));
+
+  const estadosMap = new Map<string, number>();
+  sourcePedidos.forEach((pedido) => {
+    const estado = pedido.estado_pedido || 'Sin estado';
+    estadosMap.set(estado, (estadosMap.get(estado) ?? 0) + 1);
+  });
+  const estados = Array.from(estadosMap.entries())
+    .map(([estado, cantidad]) => ({ estado, cantidad }))
+    .sort((a, b) => b.cantidad - a.cantidad);
+  const estadosSerie = estados.map((item) => ({ label: item.estado, value: item.cantidad }));
+
+  const weekdayMap = new Map<string, number>();
+  sourcePedidos.forEach((pedido) => {
+    const date = safeDate(pedido.created_at);
+    if (!date) return;
+    const label = date.toLocaleDateString('es-AR', { weekday: 'short' });
+    weekdayMap.set(label, (weekdayMap.get(label) ?? 0) + 1);
+  });
+  const weekdaySerie = Array.from(weekdayMap.entries()).map(([label, value]) => ({
+    label,
+    value,
+  }));
+
+  const totalIngresosPrev = sourcePrevios.reduce(
+    (sum, pedido) => sum + Number(pedido.precio_total ?? 0),
+    0
+  );
+  const deltaPedidos = formatDelta(totalPedidos, sourcePrevios.length);
+  const deltaIngresos = formatDelta(totalIngresos, totalIngresosPrev);
+
+  return {
+    totalPedidos,
+    totalIngresos,
+    totalSandwiches,
+    pedidosPagados,
+    pedidosSenados,
+    pedidosCancelados,
+    ticketPromedio,
+    promedioProductos,
+    ingresoPorProducto,
+    clientesUnicos,
+    pedidosSerie,
+    ingresosSerie,
+    topProductos,
+    topClientes,
+    estacionalidad,
+    weekdaySerie,
+    estadosSerie,
+    estados,
+    deltaPedidos,
+    deltaIngresos,
+  };
+};
+
 export default function EstadisticasPage() {
   const { isAdmin } = useAuth();
   const [rangeDays, setRangeDays] = useState(30);
@@ -263,152 +422,56 @@ export default function EstadisticasPage() {
 
   const dayLabels = useMemo(() => buildDateRange(rangeStart, rangeEnd), [rangeStart, rangeEnd]);
 
-  const {
-    totalPedidos,
-    totalIngresos,
-    totalSandwiches,
-    pedidosPagados,
-    pedidosSenados,
-    pedidosCancelados,
-    ticketPromedio,
-    promedioProductos,
-    ingresoPorProducto,
-    clientesUnicos,
-    pedidosSerie,
-    ingresosSerie,
-    topProductos,
-    topClientes,
-    estacionalidad,
-    weekdaySerie,
-    estadosSerie,
-    estados,
-    deltaPedidos,
-    deltaIngresos,
-  } = useMemo(() => {
-    const totalPedidos = pedidos.length;
-    const totalIngresos = pedidos.reduce(
-      (sum, pedido) => sum + Number(pedido.precio_total ?? 0),
-      0
-    );
-    const totalSandwiches = pedidos.reduce((sum, pedido) => {
-      const items = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
-      return sum + items.reduce((acc, item) => acc + Number(item.cantidad ?? 0), 0);
-    }, 0);
-    const pedidosPagados = pedidos.filter(
-      (pedido) => (pedido.estado_pago ?? '').toLowerCase() === 'pagado totalmente'
-    ).length;
-    const pedidosSenados = pedidos.filter(
-      (pedido) => (pedido.estado_pago ?? '').toLowerCase() === 'señado'
-    ).length;
-    const pedidosCancelados = pedidos.filter(
-      (pedido) => (pedido.estado_pedido ?? '').toLowerCase() === 'cancelado'
-    ).length;
-    const ticketPromedio = totalPedidos > 0 ? totalIngresos / totalPedidos : 0;
-    const promedioProductos = totalPedidos > 0 ? totalSandwiches / totalPedidos : 0;
-    const ingresoPorProducto = totalSandwiches > 0 ? totalIngresos / totalSandwiches : 0;
+  const holidayLabels = useMemo(
+    () => dayLabels.filter((label) => isHolidayDate(new Date(`${label}T00:00:00`))),
+    [dayLabels]
+  );
+  const regularLabels = useMemo(
+    () => dayLabels.filter((label) => !isHolidayDate(new Date(`${label}T00:00:00`))),
+    [dayLabels]
+  );
 
-    const pedidosPorDia = new Map<string, number>();
-    const ingresosPorDia = new Map<string, number>();
-    pedidos.forEach((pedido) => {
-      const date = safeDate(pedido.created_at);
-      if (!date) return;
-      const key = toISODate(date);
-      pedidosPorDia.set(key, (pedidosPorDia.get(key) ?? 0) + 1);
-      ingresosPorDia.set(key, (ingresosPorDia.get(key) ?? 0) + Number(pedido.precio_total ?? 0));
-    });
+  const holidayPedidos = useMemo(
+    () =>
+      pedidos.filter((pedido) => {
+        const date = safeDate(pedido.created_at);
+        return date ? isHolidayDate(date) : false;
+      }),
+    [pedidos]
+  );
+  const regularPedidos = useMemo(
+    () =>
+      pedidos.filter((pedido) => {
+        const date = safeDate(pedido.created_at);
+        return date ? !isHolidayDate(date) : false;
+      }),
+    [pedidos]
+  );
+  const holidayPrevios = useMemo(
+    () =>
+      pedidosPrevios.filter((pedido) => {
+        const date = safeDate(pedido.created_at);
+        return date ? isHolidayDate(date) : false;
+      }),
+    [pedidosPrevios]
+  );
+  const regularPrevios = useMemo(
+    () =>
+      pedidosPrevios.filter((pedido) => {
+        const date = safeDate(pedido.created_at);
+        return date ? !isHolidayDate(date) : false;
+      }),
+    [pedidosPrevios]
+  );
 
-    const pedidosSerie = buildSerie(dayLabels, pedidosPorDia);
-    const ingresosSerie = buildSerie(dayLabels, ingresosPorDia);
-
-    const productosMap = new Map<string, number>();
-    pedidos.forEach((pedido) => {
-      (pedido.sandwiches ?? []).forEach((item) => {
-        const key = item.variedad ?? 'Sin variedad';
-        productosMap.set(key, (productosMap.get(key) ?? 0) + Number(item.cantidad ?? 0));
-      });
-    });
-
-    const topProductos = Array.from(productosMap.entries())
-      .map(([nombre, cantidad]) => ({ nombre, cantidad }))
-      .sort((a, b) => b.cantidad - a.cantidad)
-      .slice(0, 6);
-
-    const clientesMap = new Map<string, number>();
-    pedidos.forEach((pedido) => {
-      const cliente = pedido.cliente?.apellido_nombre || 'Sin cliente';
-      clientesMap.set(cliente, (clientesMap.get(cliente) ?? 0) + 1);
-    });
-    const clientesUnicos = clientesMap.size;
-    const topClientes = Array.from(clientesMap.entries())
-      .map(([nombre, cantidad]) => ({ nombre, cantidad }))
-      .sort((a, b) => b.cantidad - a.cantidad)
-      .slice(0, 6);
-
-    const mesesMap = new Map<string, number>();
-    pedidos.forEach((pedido) => {
-      const base = pedido.fecha_retiro ? `${pedido.fecha_retiro}T00:00:00` : pedido.created_at;
-      const date = safeDate(base ?? undefined);
-      if (!date) return;
-      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      mesesMap.set(key, (mesesMap.get(key) ?? 0) + 1);
-    });
-    const estacionalidad = Array.from(mesesMap.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-6)
-      .map(([mes, cantidad]) => ({ mes, cantidad }));
-
-    const estadosMap = new Map<string, number>();
-    pedidos.forEach((pedido) => {
-      const estado = pedido.estado_pedido || 'Sin estado';
-      estadosMap.set(estado, (estadosMap.get(estado) ?? 0) + 1);
-    });
-    const estados = Array.from(estadosMap.entries())
-      .map(([estado, cantidad]) => ({ estado, cantidad }))
-      .sort((a, b) => b.cantidad - a.cantidad);
-    const estadosSerie = estados.map((item) => ({ label: item.estado, value: item.cantidad }));
-
-    const weekdayMap = new Map<string, number>();
-    pedidos.forEach((pedido) => {
-      const date = safeDate(pedido.created_at);
-      if (!date) return;
-      const label = date.toLocaleDateString('es-AR', { weekday: 'short' });
-      weekdayMap.set(label, (weekdayMap.get(label) ?? 0) + 1);
-    });
-    const weekdaySerie = Array.from(weekdayMap.entries()).map(([label, value]) => ({
-      label,
-      value,
-    }));
-
-    const totalIngresosPrev = pedidosPrevios.reduce(
-      (sum, pedido) => sum + Number(pedido.precio_total ?? 0),
-      0
-    );
-    const deltaPedidos = formatDelta(totalPedidos, pedidosPrevios.length);
-    const deltaIngresos = formatDelta(totalIngresos, totalIngresosPrev);
-
-    return {
-      totalPedidos,
-      totalIngresos,
-      totalSandwiches,
-      pedidosPagados,
-      pedidosSenados,
-      pedidosCancelados,
-      ticketPromedio,
-      promedioProductos,
-      ingresoPorProducto,
-      clientesUnicos,
-      pedidosSerie,
-      ingresosSerie,
-      topProductos,
-      topClientes,
-      estacionalidad,
-      weekdaySerie,
-      estadosSerie,
-      estados,
-      deltaPedidos,
-      deltaIngresos,
-    };
-  }, [dayLabels, pedidos, pedidosPrevios]);
+  const statsRegular = useMemo(
+    () => computeStats(regularPedidos, regularPrevios, regularLabels),
+    [regularLabels, regularPedidos, regularPrevios]
+  );
+  const statsHoliday = useMemo(
+    () => computeStats(holidayPedidos, holidayPrevios, holidayLabels),
+    [holidayLabels, holidayPedidos, holidayPrevios]
+  );
 
   if (!isAdmin) {
     return (
@@ -486,6 +549,20 @@ export default function EstadisticasPage() {
         </div>
       ) : (
         <>
+          <section className="card flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Estadisticas generales
+              </p>
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+                Periodo regular
+              </h2>
+            </div>
+            <p className="text-xs font-semibold text-primary-dark/60 dark:text-dark-text-secondary">
+              Excluye 20 al 31 de diciembre
+            </p>
+          </section>
+
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
             <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
               <div className="flex items-center justify-between">
@@ -495,18 +572,18 @@ export default function EstadisticasPage() {
                 <BarChart3 className="h-5 w-5 text-primary" />
               </div>
               <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
-                {formatNumber(totalPedidos)}
+                {formatNumber(statsRegular.totalPedidos)}
               </p>
               <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
-                {deltaPedidos.trend === 'up' ? (
+                {statsRegular.deltaPedidos.trend === 'up' ? (
                   <ArrowUpRight className="h-4 w-4 text-emerald-600" />
-                ) : deltaPedidos.trend === 'down' ? (
+                ) : statsRegular.deltaPedidos.trend === 'down' ? (
                   <ArrowDownRight className="h-4 w-4 text-red-600" />
                 ) : (
                   <span className="h-4 w-4" />
                 )}
                 <span className="text-primary-dark/70 dark:text-dark-text-secondary">
-                  {deltaPedidos.value} vs periodo anterior
+                  {statsRegular.deltaPedidos.value} vs periodo anterior
                 </span>
               </div>
             </div>
@@ -518,18 +595,18 @@ export default function EstadisticasPage() {
                 <TrendingUp className="h-5 w-5 text-primary" />
               </div>
               <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
-                {formatCurrency(totalIngresos)}
+                {formatCurrency(statsRegular.totalIngresos)}
               </p>
               <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
-                {deltaIngresos.trend === 'up' ? (
+                {statsRegular.deltaIngresos.trend === 'up' ? (
                   <ArrowUpRight className="h-4 w-4 text-emerald-600" />
-                ) : deltaIngresos.trend === 'down' ? (
+                ) : statsRegular.deltaIngresos.trend === 'down' ? (
                   <ArrowDownRight className="h-4 w-4 text-red-600" />
                 ) : (
                   <span className="h-4 w-4" />
                 )}
                 <span className="text-primary-dark/70 dark:text-dark-text-secondary">
-                  {deltaIngresos.value} vs periodo anterior
+                  {statsRegular.deltaIngresos.value} vs periodo anterior
                 </span>
               </div>
             </div>
@@ -538,10 +615,10 @@ export default function EstadisticasPage() {
                 Productos
               </p>
               <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
-                {formatNumber(totalSandwiches)}
+                {formatNumber(statsRegular.totalSandwiches)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
-                Promedio: {formatNumber(Math.round(promedioProductos))} por pedido
+                Promedio: {formatNumber(Math.round(statsRegular.promedioProductos))} por pedido
               </p>
             </div>
             <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
@@ -552,10 +629,10 @@ export default function EstadisticasPage() {
                 <Users className="h-5 w-5 text-primary" />
               </div>
               <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
-                {formatNumber(clientesUnicos)}
+                {formatNumber(statsRegular.clientesUnicos)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
-                Pedidos señados: {formatNumber(pedidosSenados)}
+                Pedidos señados: {formatNumber(statsRegular.pedidosSenados)}
               </p>
             </div>
             <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
@@ -563,10 +640,10 @@ export default function EstadisticasPage() {
                 Ticket promedio
               </p>
               <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
-                {formatCurrency(ticketPromedio)}
+                {formatCurrency(statsRegular.ticketPromedio)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
-                Pagados: {formatNumber(pedidosPagados)} pedidos
+                Pagados: {formatNumber(statsRegular.pedidosPagados)} pedidos
               </p>
             </div>
             <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
@@ -577,7 +654,7 @@ export default function EstadisticasPage() {
                 <ShoppingBag className="h-5 w-5 text-primary" />
               </div>
               <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
-                {formatCurrency(ingresoPorProducto)}
+                {formatCurrency(statsRegular.ingresoPorProducto)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
               </p>
@@ -587,14 +664,14 @@ export default function EstadisticasPage() {
           <section className="grid gap-4 lg:grid-cols-2">
             <SerieChart
               title="Tendencia de pedidos"
-              series={pedidosSerie}
+              series={statsRegular.pedidosSerie}
               activeIndex={activeSerieIndex}
               onHover={setActiveSerieIndex}
               formatValue={(value) => `${formatNumber(value)} pedidos`}
             />
             <SerieChart
               title="Ingresos por día"
-              series={ingresosSerie}
+              series={statsRegular.ingresosSerie}
               activeIndex={activeRevenueIndex}
               onHover={setActiveRevenueIndex}
               formatValue={(value) => formatCurrency(value)}
@@ -605,7 +682,7 @@ export default function EstadisticasPage() {
             <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Top productos</h3>
               <div className="mt-3 space-y-2">
-                {topProductos.map((item) => (
+                {statsRegular.topProductos.map((item) => (
                   <div key={item.nombre} className="flex items-center justify-between text-sm">
                     <span className="text-primary-dark/80 dark:text-dark-text-secondary">{item.nombre}</span>
                     <span className="font-semibold text-primary-dark dark:text-white">
@@ -618,7 +695,7 @@ export default function EstadisticasPage() {
             <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Pedidos por cliente</h3>
               <div className="mt-3 space-y-2">
-                {topClientes.map((item) => (
+                {statsRegular.topClientes.map((item) => (
                   <div key={item.nombre} className="flex items-center justify-between text-sm">
                     <span className="text-primary-dark/80 dark:text-dark-text-secondary">{item.nombre}</span>
                     <span className="font-semibold text-primary-dark dark:text-white">
@@ -631,10 +708,10 @@ export default function EstadisticasPage() {
             <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estacionalidad</h3>
               {(() => {
-                const maxValue = Math.max(...estacionalidad.map((item) => item.cantidad), 1);
+                const maxValue = Math.max(...statsRegular.estacionalidad.map((item) => item.cantidad), 1);
                 return (
               <div className="mt-3 space-y-3">
-                {estacionalidad.map((item) => (
+                {statsRegular.estacionalidad.map((item) => (
                   <div key={item.mes} className="space-y-1">
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-primary-dark/70 dark:text-dark-text-secondary">
@@ -663,12 +740,12 @@ export default function EstadisticasPage() {
           <section className="grid gap-4 lg:grid-cols-2">
             <BarChart
               title="Pedidos por estado"
-              items={estadosSerie}
+              items={statsRegular.estadosSerie}
               formatValue={(value) => formatNumber(value)}
             />
             <BarChart
               title="Pedidos por día de la semana"
-              items={weekdaySerie}
+              items={statsRegular.weekdaySerie}
               formatValue={(value) => formatNumber(value)}
             />
           </section>
@@ -676,7 +753,226 @@ export default function EstadisticasPage() {
           <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
             <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estado de pedidos</h3>
             <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              {estados.map((estado) => (
+              {statsRegular.estados.map((estado) => (
+                <div key={estado.estado} className="rounded-xl border border-primary/10 bg-primary/5 p-3">
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    {estado.estado}
+                  </p>
+                  <p className="text-2xl font-bold text-primary-dark dark:text-white">
+                    {formatNumber(estado.cantidad)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="card flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Epoca de fiestas
+              </p>
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+                20 al 31 de diciembre
+              </h2>
+            </div>
+            {statsHoliday.totalPedidos === 0 && (
+              <p className="text-xs font-semibold text-primary-dark/60 dark:text-dark-text-secondary">
+                Sin datos en el periodo seleccionado
+              </p>
+            )}
+          </section>
+
+          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+              <div className="flex items-center justify-between">
+                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Pedidos
+                </p>
+                <BarChart3 className="h-5 w-5 text-primary" />
+              </div>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatNumber(statsHoliday.totalPedidos)}
+              </p>
+              <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+                {statsHoliday.deltaPedidos.trend === 'up' ? (
+                  <ArrowUpRight className="h-4 w-4 text-emerald-600" />
+                ) : statsHoliday.deltaPedidos.trend === 'down' ? (
+                  <ArrowDownRight className="h-4 w-4 text-red-600" />
+                ) : (
+                  <span className="h-4 w-4" />
+                )}
+                <span className="text-primary-dark/70 dark:text-dark-text-secondary">
+                  {statsHoliday.deltaPedidos.value} vs periodo anterior
+                </span>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+              <div className="flex items-center justify-between">
+                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Ingresos
+                </p>
+                <TrendingUp className="h-5 w-5 text-primary" />
+              </div>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatCurrency(statsHoliday.totalIngresos)}
+              </p>
+              <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+                {statsHoliday.deltaIngresos.trend === 'up' ? (
+                  <ArrowUpRight className="h-4 w-4 text-emerald-600" />
+                ) : statsHoliday.deltaIngresos.trend === 'down' ? (
+                  <ArrowDownRight className="h-4 w-4 text-red-600" />
+                ) : (
+                  <span className="h-4 w-4" />
+                )}
+                <span className="text-primary-dark/70 dark:text-dark-text-secondary">
+                  {statsHoliday.deltaIngresos.value} vs periodo anterior
+                </span>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Productos
+              </p>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatNumber(statsHoliday.totalSandwiches)}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                Promedio: {formatNumber(Math.round(statsHoliday.promedioProductos))} por pedido
+              </p>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+              <div className="flex items-center justify-between">
+                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Clientes
+                </p>
+                <Users className="h-5 w-5 text-primary" />
+              </div>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatNumber(statsHoliday.clientesUnicos)}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                Pedidos señados: {formatNumber(statsHoliday.pedidosSenados)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Ticket promedio
+              </p>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatCurrency(statsHoliday.ticketPromedio)}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                Pagados: {formatNumber(statsHoliday.pedidosPagados)} pedidos
+              </p>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+              <div className="flex items-center justify-between">
+                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Ingreso por producto
+                </p>
+                <ShoppingBag className="h-5 w-5 text-primary" />
+              </div>
+              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+                {formatCurrency(statsHoliday.ingresoPorProducto)}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+              </p>
+            </div>
+          </section>
+
+          <section className="grid gap-4 lg:grid-cols-2">
+            <SerieChart
+              title="Tendencia de pedidos"
+              series={statsHoliday.pedidosSerie}
+              activeIndex={activeSerieIndexHoliday}
+              onHover={setActiveSerieIndexHoliday}
+              formatValue={(value) => `${formatNumber(value)} pedidos`}
+            />
+            <SerieChart
+              title="Ingresos por día"
+              series={statsHoliday.ingresosSerie}
+              activeIndex={activeRevenueIndexHoliday}
+              onHover={setActiveRevenueIndexHoliday}
+              formatValue={(value) => formatCurrency(value)}
+            />
+          </section>
+
+          <section className="grid gap-4 lg:grid-cols-3">
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">Top productos</h3>
+              <div className="mt-3 space-y-2">
+                {statsHoliday.topProductos.map((item) => (
+                  <div key={item.nombre} className="flex items-center justify-between text-sm">
+                    <span className="text-primary-dark/80 dark:text-dark-text-secondary">{item.nombre}</span>
+                    <span className="font-semibold text-primary-dark dark:text-white">
+                      {formatNumber(item.cantidad)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">Pedidos por cliente</h3>
+              <div className="mt-3 space-y-2">
+                {statsHoliday.topClientes.map((item) => (
+                  <div key={item.nombre} className="flex items-center justify-between text-sm">
+                    <span className="text-primary-dark/80 dark:text-dark-text-secondary">{item.nombre}</span>
+                    <span className="font-semibold text-primary-dark dark:text-white">
+                      {formatNumber(item.cantidad)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estacionalidad</h3>
+              {(() => {
+                const maxValue = Math.max(...statsHoliday.estacionalidad.map((item) => item.cantidad), 1);
+                return (
+              <div className="mt-3 space-y-3">
+                {statsHoliday.estacionalidad.map((item) => (
+                  <div key={item.mes} className="space-y-1">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-primary-dark/70 dark:text-dark-text-secondary">
+                        {getMonthLabel(item.mes)}
+                      </span>
+                      <span className="font-semibold text-primary-dark dark:text-white">
+                        {formatNumber(item.cantidad)}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-primary/10">
+                      <div
+                        className="h-2 rounded-full bg-primary"
+                        style={{
+                          width: `${Math.min(100, (item.cantidad / maxValue) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+                );
+              })()}
+            </div>
+          </section>
+
+          <section className="grid gap-4 lg:grid-cols-2">
+            <BarChart
+              title="Pedidos por estado"
+              items={statsHoliday.estadosSerie}
+              formatValue={(value) => formatNumber(value)}
+            />
+            <BarChart
+              title="Pedidos por día de la semana"
+              items={statsHoliday.weekdaySerie}
+              formatValue={(value) => formatNumber(value)}
+            />
+          </section>
+
+          <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estado de pedidos</h3>
+            <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              {statsHoliday.estados.map((estado) => (
                 <div key={estado.estado} className="rounded-xl border border-primary/10 bg-primary/5 p-3">
                   <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                     {estado.estado}
