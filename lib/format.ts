@@ -33,9 +33,34 @@ export function formatNumber(value: number | null | undefined): string {
 }
 
 const NON_DIGIT_PATTERN = /[^\d]/g;
+const NON_DECIMAL_PATTERN = /[^\d.,]/g;
 
 export function stripNonDigits(value: string): string {
   return value.replace(NON_DIGIT_PATTERN, '');
+}
+
+export function stripNonDigitsAllowDecimal(value: string): string {
+  const normalized = value.replace(',', '.');
+  const cleaned = normalized.replace(NON_DECIMAL_PATTERN, '');
+  let result = '';
+  let hasDot = false;
+
+  for (const char of cleaned) {
+    if (char >= '0' && char <= '9') {
+      result += char;
+      continue;
+    }
+    if (char === '.' && !hasDot) {
+      result += '.';
+      hasDot = true;
+    }
+  }
+
+  if (result.startsWith('.')) {
+    return `0${result}`;
+  }
+
+  return result;
 }
 
 export function parseNumberInput(value: string): number {

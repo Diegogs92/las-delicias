@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpDown, X } from 'lucide-react';
-import { formatCurrency, formatNumberInput, stripNonDigits } from '@/lib/format';
+import { formatCurrency, formatNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
 import { buildReventaEntregaPdfHtml } from '@/lib/reventa/entregaPdf';
 import { calcularDiferenciaPago } from '../../lib/calculations';
 
@@ -20,7 +20,7 @@ interface EntregaQuickModalProps {
   pedidoReventa?: number | null;
   fecha: string;
   onFechaChange: (value: string) => void;
-  items: Array<{ producto_id: string; cantidad: number | ''; precio: number }>;
+  items: Array<{ producto_id: string; cantidad: number | string | ''; precio: number }>;
   productos: Array<{ id: string; nombre: string; precio: number }>;
   loadingPedido: boolean;
   pedidoEncontrado: boolean;
@@ -38,6 +38,8 @@ interface EntregaQuickModalProps {
     items: Array<{ producto_id: string; cantidad: number; precioUnitario: number }>;
   }) => Promise<void>;
 }
+
+const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
 
 export function EntregaQuickModal({
   isOpen,
@@ -280,6 +282,7 @@ export function EntregaQuickModal({
                       ) : (
                         items.map((item, index) => {
                           const producto = productos.find((p) => p.id === item.producto_id);
+                          const permiteDecimal = Boolean(producto?.nombre && KILO_PATTERN.test(producto.nombre));
                           const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
                           const subtotal = (producto ? Number(producto.precio ?? 0) : 0) * cantidad;
                           return (
@@ -302,12 +305,24 @@ export function EntregaQuickModal({
                               <td className="px-3 py-2">
                                 <input
                                   type="text"
-                                  inputMode="numeric"
-                                  pattern="[0-9]*"
+                                  inputMode={permiteDecimal ? 'decimal' : 'numeric'}
+                                  pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
                                   className="input-field"
-                                  value={item.cantidad === '' ? '' : formatNumberInput(item.cantidad)}
+                                  value={
+                                    item.cantidad === ''
+                                      ? ''
+                                      : permiteDecimal
+                                        ? String(item.cantidad)
+                                        : formatNumberInput(item.cantidad)
+                                  }
                                   onChange={(e) =>
-                                    onUpdateItem(index, 'cantidad', stripNonDigits(e.target.value))
+                                    onUpdateItem(
+                                      index,
+                                      'cantidad',
+                                      permiteDecimal
+                                        ? stripNonDigitsAllowDecimal(e.target.value)
+                                        : stripNonDigits(e.target.value)
+                                    )
                                   }
                                   disabled={pedidoEntregado}
                                 />

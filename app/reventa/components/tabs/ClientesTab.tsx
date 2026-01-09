@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Pencil, Trash2, Plus, ChevronRight, ChevronDown, History } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { formatCurrency, formatNumber, formatNumberInput, stripNonDigits } from '@/lib/format';
+import { formatCurrency, formatNumber, formatNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
 import {
   formatDate,
   formatDateDisplay,
@@ -16,6 +16,7 @@ const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
 const SPECIAL_CLIENTE_SET = new Set(SPECIAL_CLIENTE_NAMES.map(normalizeClienteNombre));
 const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeClienteNombre(nombre));
 const isFanzolato = (nombre: string) => normalizeClienteNombre(nombre) === 'fanzolato';
+const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
 
 interface DevolucionItem {
   itemId: string;
@@ -71,7 +72,7 @@ export function ClientesTab({
   const [expandedLetters, setExpandedLetters] = useState<Record<string, boolean>>({});
   const [prearmModalOpen, setPrearmModalOpen] = useState(false);
   const [prearmCliente, setPrearmCliente] = useState<ReventaCliente | null>(null);
-  const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | '' }>>([]);
+  const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | string | '' }>>([]);
   const [prearmLoading, setPrearmLoading] = useState(false);
   const [prearmSaving, setPrearmSaving] = useState(false);
   const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
@@ -94,7 +95,7 @@ export function ClientesTab({
   const [entregaPedidoId, setEntregaPedidoId] = useState<string | null>(null);
   const [entregaPedidoEntregado, setEntregaPedidoEntregado] = useState(false);
   const [entregaPedidoReventa, setEntregaPedidoReventa] = useState<number | null>(null);
-  const [entregaItems, setEntregaItems] = useState<Array<{ producto_id: string; cantidad: number | ''; precio: number }>>([]);
+  const [entregaItems, setEntregaItems] = useState<Array<{ producto_id: string; cantidad: number | string | ''; precio: number }>>([]);
   const [entregaLoadingPedido, setEntregaLoadingPedido] = useState(false);
   const [entregaPedidoEncontrado, setEntregaPedidoEncontrado] = useState(false);
   const [devolucionModalOpen, setDevolucionModalOpen] = useState(false);
@@ -615,7 +616,7 @@ export function ClientesTab({
           }
           return {
             ...item,
-            cantidad: value === '' ? '' : Number(value),
+            cantidad: value === '' ? '' : value,
           };
         })
       );
@@ -681,7 +682,7 @@ export function ClientesTab({
           i === index
             ? {
                 ...item,
-                [field]: field === 'cantidad' ? (value === '' ? '' : Number(value)) : value,
+                [field]: field === 'cantidad' ? (value === '' ? '' : value) : value,
               }
             : item
         )
@@ -1883,6 +1884,7 @@ export function ClientesTab({
                       ) : (
                         prearmItems.map((item, index) => {
                           const producto = productosOrdenados.find((p) => p.id === item.producto_id);
+                          const permiteDecimal = Boolean(producto?.nombre && KILO_PATTERN.test(producto.nombre));
                           const subtotal =
                             (producto ? Number(producto.precio ?? 0) : 0) *
                             (item.cantidad === '' ? 0 : Number(item.cantidad));
@@ -1906,13 +1908,25 @@ export function ClientesTab({
                                 <input
                                   type="text"
                                   min={0}
-                                  step="1"
-                                  inputMode="numeric"
-                                  pattern="[0-9]*"
+                                  step={permiteDecimal ? '0.01' : '1'}
+                                  inputMode={permiteDecimal ? 'decimal' : 'numeric'}
+                                  pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
                                   className="input-field"
-                                  value={item.cantidad === '' ? '' : formatNumberInput(item.cantidad)}
+                                  value={
+                                    item.cantidad === ''
+                                      ? ''
+                                      : permiteDecimal
+                                        ? String(item.cantidad)
+                                        : formatNumberInput(item.cantidad)
+                                  }
                                   onChange={(e) =>
-                                    updatePrearmItem(index, 'cantidad', stripNonDigits(e.target.value))
+                                    updatePrearmItem(
+                                      index,
+                                      'cantidad',
+                                      permiteDecimal
+                                        ? stripNonDigitsAllowDecimal(e.target.value)
+                                        : stripNonDigits(e.target.value)
+                                    )
                                   }
                                 />
                               </td>
