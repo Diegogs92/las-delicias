@@ -56,15 +56,19 @@ const isHolidayDate = (date: Date) => {
   return month === 11 && day >= 20 && day <= 31;
 };
 
-const formatDelta = (current: number, previous: number) => {
+const formatDelta = (
+  current: number,
+  previous: number
+): { value: string; trend: 'up' | 'down' | 'flat' } => {
   if (previous <= 0) {
     return { value: '—', trend: 'flat' as const };
   }
   const delta = ((current - previous) / previous) * 100;
   const rounded = Math.round(delta * 10) / 10;
+  const trend: 'up' | 'down' | 'flat' = rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
   return {
     value: `${rounded > 0 ? '+' : ''}${rounded.toLocaleString('es-AR')}%`,
-    trend: rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat',
+    trend,
   };
 };
 
@@ -361,6 +365,8 @@ export default function EstadisticasPage() {
   const [pedidosPrevios, setPedidosPrevios] = useState<PedidoRow[]>([]);
   const [activeSerieIndex, setActiveSerieIndex] = useState<number | null>(null);
   const [activeRevenueIndex, setActiveRevenueIndex] = useState<number | null>(null);
+  const [activeSerieIndexHoliday, setActiveSerieIndexHoliday] = useState<number | null>(null);
+  const [activeRevenueIndexHoliday, setActiveRevenueIndexHoliday] = useState<number | null>(null);
 
   const rangeStart = useMemo(() => safeDate(`${dateFrom}T00:00:00`) ?? addDays(new Date(), -29), [dateFrom]);
   const rangeEnd = useMemo(() => safeDate(`${dateTo}T00:00:00`) ?? new Date(), [dateTo]);
