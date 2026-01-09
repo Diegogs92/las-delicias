@@ -38,6 +38,14 @@ interface Arqueo {
   created_at: string;
 }
 
+interface ArqueoResumen {
+  id: string;
+  fecha: string;
+  totalRendir: number;
+  totalCaja: number;
+  diferencia: number;
+}
+
 export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -62,6 +70,8 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const [sinMovimientos, setSinMovimientos] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+  const [historial, setHistorial] = useState<ArqueoResumen[]>([]);
+  const [loadingHistorial, setLoadingHistorial] = useState(false);
 
   // Cargar arqueo del día
   const cargarArqueo = useCallback(async (fechaTarget?: string) => {
@@ -177,6 +187,98 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   useEffect(() => {
     void cargarArqueo();
   }, [cargarArqueo]);
+
+  const calcularTotalConteos = useCallback((conteos: ArqueoCounts) => {
+    return DENOMINACIONES.reduce((acc, denom) => acc + denom * (conteos[denom] ?? 0), 0);
+  }, []);
+
+  const cargarHistorial = useCallback(async () => {
+    setLoadingHistorial(true);
+    try {
+      const { data: arqueosData, error: arqueosError } = await (supabase as any)
+        .from('reventa_arqueos')
+        .select('id, fecha, conteos, created_at')
+        .order('fecha', { ascending: false });
+
+      if (arqueosError) throw arqueosError;
+
+      const arqueos = (arqueosData ?? []) as Arqueo[];
+      if (!arqueos.length) {
+        setHistorial([]);
+        return;
+      }
+
+      const fechas = arqueos.map((row) => row.fecha).filter(Boolean);
+
+      const { data: pedidosData, error: pedidosError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select('fecha_entrega, monto_pagado')
+        .in('fecha_entrega', fechas);
+
+      if (pedidosError) throw pedidosError;
+
+      let { data: egresosData, error: egresosError } = await (supabase as any)
+        .from('reventa_egresos')
+        .select('fecha, monto, monto_entregado')
+        .in('fecha', fechas);
+
+      if (egresosError) {
+        const message = (egresosError as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_entregado')) {
+          const retry = await (supabase as any)
+            .from('reventa_egresos')
+            .select('fecha, monto')
+            .in('fecha', fechas);
+          egresosError = retry.error;
+          egresosData = retry.data;
+        }
+      }
+
+      if (egresosError) throw egresosError;
+
+      const totalRendirMap = new Map<string, number>();
+      (pedidosData ?? []).forEach((row: any) => {
+        const key = row.fecha_entrega;
+        if (!key) return;
+        totalRendirMap.set(key, (totalRendirMap.get(key) ?? 0) + Number(row.monto_pagado ?? 0));
+      });
+
+      const diferenciaEgresosMap = new Map<string, number>();
+      (egresosData ?? []).forEach((row: any) => {
+        const key = row.fecha;
+        if (!key) return;
+        const entregado = Number(row.monto_entregado ?? row.monto ?? 0);
+        const gastado = Number(row.monto ?? 0);
+        diferenciaEgresosMap.set(key, (diferenciaEgresosMap.get(key) ?? 0) + (entregado - gastado));
+      });
+
+      const resumen = arqueos.map((arqueo) => {
+        const totalCobrado = totalRendirMap.get(arqueo.fecha) ?? 0;
+        const diferenciaEgresos = diferenciaEgresosMap.get(arqueo.fecha) ?? 0;
+        const totalRendir = totalCobrado + diferenciaEgresos;
+        const totalCaja = calcularTotalConteos(arqueo.conteos ?? {});
+        return {
+          id: arqueo.id,
+          fecha: arqueo.fecha,
+          totalRendir,
+          totalCaja,
+          diferencia: totalCaja - totalRendir,
+        };
+      });
+
+      setHistorial(resumen);
+    } catch (err) {
+      console.error('Error cargando historial de arqueos:', err);
+      showToast('Error al cargar historial de arqueos', 'error');
+      setHistorial([]);
+    } finally {
+      setLoadingHistorial(false);
+    }
+  }, [calcularTotalConteos, showToast]);
+
+  useEffect(() => {
+    void cargarHistorial();
+  }, [cargarHistorial, arqueoGuardado]);
 
   const handleChangeFecha = (value: string) => {
     setFecha(value);
@@ -552,6 +654,59 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               </div>
             )}
           </>
+        )}
+      </div>
+
+      <div className="card space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+              Historial de arqueos
+            </p>
+            <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+              Arqueos registrados
+            </h3>
+          </div>
+        </div>
+
+        {loadingHistorial ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            Cargando arqueos...
+          </p>
+        ) : historial.length === 0 ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            No hay arqueos registrados.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {historial.map((row) => (
+              <div
+                key={row.id}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
+              >
+                <div className="font-semibold text-primary-dark dark:text-white">
+                  {formatDateDisplay(row.fecha)}
+                </div>
+                <div className="flex flex-wrap items-center gap-4 text-primary-dark/70 dark:text-dark-text-secondary">
+                  <span>
+                    Total a rendir: <strong className="text-primary-dark dark:text-white">{formatCurrency(row.totalRendir)}</strong>
+                  </span>
+                  <span>
+                    Total en caja: <strong className="text-primary-dark dark:text-white">{formatCurrency(row.totalCaja)}</strong>
+                  </span>
+                  <span
+                    className={
+                      row.diferencia >= 0
+                        ? 'text-green-600 dark:text-green-300'
+                        : 'text-red-600 dark:text-red-300'
+                    }
+                  >
+                    Diferencia: {formatCurrency(row.diferencia)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </div>
