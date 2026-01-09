@@ -53,7 +53,7 @@ const safeDate = (value?: string | null) => {
 const isHolidayDate = (date: Date) => {
   const month = date.getMonth();
   const day = date.getDate();
-  return month === 11 && day >= 20 && day <= 31;
+  return month === 11 && day >= 16 && day <= 31;
 };
 
 const formatDelta = (
@@ -367,6 +367,7 @@ export default function EstadisticasPage() {
   const [activeRevenueIndex, setActiveRevenueIndex] = useState<number | null>(null);
   const [activeSerieIndexHoliday, setActiveSerieIndexHoliday] = useState<number | null>(null);
   const [activeRevenueIndexHoliday, setActiveRevenueIndexHoliday] = useState<number | null>(null);
+  const [includeHoliday, setIncludeHoliday] = useState(false);
 
   const rangeStart = useMemo(() => safeDate(`${dateFrom}T00:00:00`) ?? addDays(new Date(), -29), [dateFrom]);
   const rangeEnd = useMemo(() => safeDate(`${dateTo}T00:00:00`) ?? new Date(), [dateTo]);
@@ -470,10 +471,12 @@ export default function EstadisticasPage() {
     [pedidosPrevios]
   );
 
-  const statsRegular = useMemo(
-    () => computeStats(regularPedidos, regularPrevios, regularLabels),
-    [regularLabels, regularPedidos, regularPrevios]
-  );
+  const statsRegular = useMemo(() => {
+    if (includeHoliday) {
+      return computeStats(pedidos, pedidosPrevios, dayLabels);
+    }
+    return computeStats(regularPedidos, regularPrevios, regularLabels);
+  }, [dayLabels, includeHoliday, pedidos, pedidosPrevios, regularLabels, regularPedidos, regularPrevios]);
   const statsHoliday = useMemo(
     () => computeStats(holidayPedidos, holidayPrevios, holidayLabels),
     [holidayLabels, holidayPedidos, holidayPrevios]
@@ -546,6 +549,15 @@ export default function EstadisticasPage() {
               />
             </div>
           </div>
+          <label className="flex items-center gap-2 rounded-full border border-primary/20 px-4 py-2 text-xs font-semibold text-primary-dark dark:border-dark-border dark:text-white">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-primary"
+              checked={includeHoliday}
+              onChange={(event) => setIncludeHoliday(event.target.checked)}
+            />
+            Incluir período de fiestas (16-31 de diciembre)
+          </label>
         </div>
       </header>
 
@@ -555,20 +567,6 @@ export default function EstadisticasPage() {
         </div>
       ) : (
         <>
-          <section className="card flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Estadisticas generales
-              </p>
-              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-                Periodo regular
-              </h2>
-            </div>
-            <p className="text-xs font-semibold text-primary-dark/60 dark:text-dark-text-secondary">
-              Excluye 20 al 31 de diciembre
-            </p>
-          </section>
-
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
             <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
               <div className="flex items-center justify-between">
