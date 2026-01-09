@@ -40,6 +40,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const [cadeteId, setCadeteId] = useState('');
   const [concepto, setConcepto] = useState(CONCEPTOS[0]);
   const [montoEntregado, setMontoEntregado] = useState('');
+  const [montoGastado, setMontoGastado] = useState('');
   const [observaciones, setObservaciones] = useState('');
   const [egresos, setEgresos] = useState<Egreso[]>([]);
   const [loading, setLoading] = useState(false);
@@ -148,6 +149,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       if (error) throw error;
 
       showToast('Egreso registrado', 'success');
+      setMontoGastado('');
       setMontoEntregado('');
       setObservaciones('');
       await cargarEgresos();
