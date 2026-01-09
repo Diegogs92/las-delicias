@@ -66,6 +66,7 @@ export function EntregaQuickModal({
   onConfirmar,
 }: EntregaQuickModalProps) {
   const [montoPagado, setMontoPagado] = useState('');
+  const [noPagaNada, setNoPagaNada] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
   const [confirmRevertOpen, setConfirmRevertOpen] = useState(false);
@@ -79,22 +80,34 @@ export function EntregaQuickModal({
     setPortalReady(true);
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setMontoPagado('');
+    setNoPagaNada(false);
+  }, [isOpen]);
+
   const totalEsperado = totalPedido - saldoPrevio;
 
   const pagoPreview = useMemo(() => {
     if (!mostrarPago) return null;
     const monto = Number(montoPagado);
+    if (noPagaNada) {
+      return calcularDiferenciaPago(0, totalEsperado);
+    }
     if (!Number.isFinite(monto) || monto <= 0) {
       return null;
     }
 
     return calcularDiferenciaPago(monto, totalEsperado);
-  }, [esClienteEspecial, montoPagado, totalEsperado]);
+  }, [esClienteEspecial, montoPagado, noPagaNada, totalEsperado]);
 
   const handleConfirmar = async () => {
     const monto = esClienteEspecial || esEntregaCadete ? 0 : Number(montoPagado);
-    if (!esClienteEspecial && !esEntregaCadete && (!Number.isFinite(monto) || monto <= 0)) {
-      return;
+    if (!esClienteEspecial && !esEntregaCadete) {
+      const montoValido = Number.isFinite(monto) && (noPagaNada || monto > 0);
+      if (!montoValido) {
+        return;
+      }
     }
 
     if (!pedidoEncontrado || pedidoEntregado) {
@@ -409,10 +422,26 @@ export function EntregaQuickModal({
                     pattern="[0-9]*"
                     className="input-field w-full"
                     value={formatNumberInput(montoPagado)}
-                    onChange={(e) => setMontoPagado(stripNonDigits(e.target.value))}
+                    onChange={(e) => {
+                      setMontoPagado(stripNonDigits(e.target.value));
+                      setNoPagaNada(false);
+                    }}
                     placeholder="0"
                     autoFocus
+                    disabled={noPagaNada}
                   />
+                  <label className="mt-2 flex items-center gap-2 text-sm text-primary-dark/80 dark:text-dark-text/80">
+                    <input
+                      type="checkbox"
+                      checked={noPagaNada}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setNoPagaNada(checked);
+                        setMontoPagado(checked ? '0' : '');
+                      }}
+                    />
+                    No paga nada
+                  </label>
                 </div>
 
                 {pagoPreview && (

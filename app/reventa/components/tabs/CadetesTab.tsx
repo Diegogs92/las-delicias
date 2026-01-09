@@ -9,6 +9,18 @@ import { calcularDiferenciaPago } from '../../lib/calculations';
 import { formatDateDisplay } from '../../lib/dates';
 import { EntregaListItem } from '../entregas/EntregaListItem';
 
+const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
+const formatCantidadReventa = (nombre: string, cantidad: number) => {
+  if (!Number.isFinite(cantidad)) return '0';
+  if (KILO_PATTERN.test(nombre)) {
+    return cantidad.toLocaleString('es-AR', {
+      minimumFractionDigits: cantidad % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+  }
+  return formatNumber(cantidad);
+};
+
 interface CadetesTabProps {
   cadetesHook: {
     cadetes: ReventaCadete[];
@@ -1239,7 +1251,8 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                   <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
                                     <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
                                     <span className="font-semibold">
-                                      {formatCurrency(item.reventa_productos?.precio ?? 0)} x{formatNumber(item.cantidad)}
+                                      {formatCurrency(item.reventa_productos?.precio ?? 0)} x
+                                      {formatCantidadReventa(item.reventa_productos?.nombre ?? '', Number(item.cantidad))}
                                     </span>
                                   </div>
                                 ))}

@@ -4,6 +4,19 @@ import { ArrowUpDown, BadgeCheck, Ban, Bike, CheckCheck, CheckCircle2, DollarSig
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { formatDateDisplay } from '../../lib/dates';
 
+const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
+
+const formatCantidad = (nombre: string, cantidad: number) => {
+  if (!Number.isFinite(cantidad)) return '0';
+  if (KILO_PATTERN.test(nombre)) {
+    return cantidad.toLocaleString('es-AR', {
+      minimumFractionDigits: cantidad % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+  }
+  return formatNumber(cantidad);
+};
+
 interface EntregaListItemProps {
   pedidoReventa?: number | null;
   clienteNombre: string;
@@ -248,7 +261,7 @@ export function EntregaListItem({
                       <div key={`${item.nombre}-${index}`} className="flex items-center justify-between">
                         <span>{item.nombre}</span>
                         <span className="font-semibold">
-                          {formatCurrency(item.precio)} x{formatNumber(item.cantidad)}
+                          {formatCurrency(item.precio)} x{formatCantidad(item.nombre, item.cantidad)}
                         </span>
                       </div>
                     ))}
