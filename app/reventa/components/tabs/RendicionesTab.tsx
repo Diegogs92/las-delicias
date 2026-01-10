@@ -55,7 +55,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const [fechaFiltro, setFechaFiltro] = useState('');
   const [totalCobrado, setTotalCobrado] = useState(0);
-  const [totalDiferenciaAdelantos, setTotalDiferenciaAdelantos] = useState(0);
+  const [totalEgresos, setTotalEgresos] = useState(0);
   const [loadingResumen, setLoadingResumen] = useState(false);
   const [pedidosAll, setPedidosAll] = useState<PedidoEntregado[]>([]);
   const [egresosAll, setEgresosAll] = useState<EgresoDia[]>([]);
@@ -85,7 +85,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
   const cargarResumen = useCallback(async () => {
     if (!isValidDateString(fecha)) {
       setTotalCobrado(0);
-      setTotalDiferenciaAdelantos(0);
+      setTotalEgresos(0);
       setMontoRendirPorCadete({});
       setArqueoRegistrado(null);
       return;
@@ -178,11 +178,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         setArqueoRegistrado(Boolean(arqueoData?.id));
       }
 
-      const totalDiferenciaAdelantos = (egresosData ?? []).reduce(
-        (acc: number, row: any) =>
-          acc + (Number(row.monto_entregado ?? row.monto ?? 0) - Number(row.monto ?? 0)),
-        0
-      );
+      const totalEgresos = (egresosData ?? []).reduce((acc: number, row: any) => acc + Number(row.monto ?? 0), 0);
 
       const pagosPorCadete: Record<string, number> = {};
       pedidosFiltrados.forEach((pedido: any) => {
@@ -216,7 +212,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
       setMontoRendirPorCadete(montoRendirPorCadete);
       setTotalCobrado(totalPedidos);
-      setTotalDiferenciaAdelantos(totalDiferenciaAdelantos);
+      setTotalEgresos(totalEgresos);
     } catch (err) {
       console.error('Error cargando resumen de rendiciones:', err);
       showToast('Error al cargar resumen de rendiciones', 'error');
@@ -400,24 +396,16 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             <span>ENTRADA</span>
             <span className="font-semibold">{formatCurrency(totalCobrado)}</span>
           </div>
-          {Math.abs(totalDiferenciaAdelantos) > 0.01 && (
-            <div className="mt-1 flex items-center justify-between">
-              <span>SALIDA</span>
-              <span
-                className={`font-semibold ${
-                  totalDiferenciaAdelantos >= 0
-                    ? 'text-green-600 dark:text-green-300'
-                    : 'text-red-600 dark:text-red-300'
-                }`}
-              >
-                {formatCurrency(totalDiferenciaAdelantos)}
-              </span>
-            </div>
-          )}
+          <div className="mt-1 flex items-center justify-between">
+            <span>SALIDA</span>
+            <span className="font-semibold text-red-600 dark:text-red-300">
+              {formatCurrency(totalEgresos)}
+            </span>
+          </div>
           <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
             <span className="font-semibold">Total a rendir</span>
             <span className="font-semibold">
-              {formatCurrency(totalCobrado + totalDiferenciaAdelantos)}
+              {formatCurrency(totalCobrado - totalEgresos)}
             </span>
           </div>
           {loadingResumen && (
