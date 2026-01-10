@@ -394,7 +394,9 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
           <div className="flex items-center justify-between">
             <span>ENTRADA</span>
-            <span className="font-semibold">{formatCurrency(totalCobrado)}</span>
+            <span className="font-semibold text-green-600 dark:text-green-300">
+              {formatCurrency(totalCobrado)}
+            </span>
           </div>
           <div className="mt-1 flex items-center justify-between">
             <span>SALIDA</span>
