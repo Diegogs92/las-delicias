@@ -342,6 +342,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-primary-dark dark:text-white">
                         {NORMALIZE_CONCEPTO(egreso.concepto)}
+                        {observacion ? ` (${observacion})` : ''}
                       </span>
                       {egreso.egreso_reventa ? (
                         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark dark:text-white">
