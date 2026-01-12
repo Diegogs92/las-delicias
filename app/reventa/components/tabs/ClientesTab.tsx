@@ -742,6 +742,38 @@ export function ClientesTab({
 
       if (insertPlantillaItemsError) throw insertPlantillaItemsError;
 
+      const today = formatDate(new Date());
+      try {
+        const { data: pendingPedido, error: pendingError } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('id')
+          .eq('cliente_id', prearmCliente.id)
+          .eq('fecha_entrega', today)
+          .eq('entregado', false)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (pendingError) throw pendingError;
+
+        if (pendingPedido?.id) {
+          const { error: deleteItemsError } = await (supabase as any)
+            .from('reventa_pedido_items')
+            .delete()
+            .eq('pedido_id', pendingPedido.id);
+
+          if (deleteItemsError) throw deleteItemsError;
+
+          const { error: insertItemsError } = await (supabase as any)
+            .from('reventa_pedido_items')
+            .insert(cleanItems.map((item) => ({ ...item, pedido_id: pendingPedido.id })));
+
+          if (insertItemsError) throw insertItemsError;
+        }
+      } catch (err) {
+        console.error('Error sincronizando pedido pendiente:', err);
+      }
+
       showToast('Pedido guardado.', 'success');
       setPrearmadoMap((prev) => ({ ...prev, [prearmCliente.id]: true }));
       closePrearmModal();
