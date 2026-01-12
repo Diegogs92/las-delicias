@@ -431,21 +431,22 @@ export default function PreciosPage() {
           <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
             <h3 className="text-sm font-semibold text-primary-dark dark:text-white">Nuevo producto</h3>
             <div className="grid gap-3 md:grid-cols-3">
-              <div className="space-y-1">
-                <label className="label-field">Categoria</label>
-                <select
-                  className="input-field"
-                  value={nuevaCategoria}
-                  onChange={(e) => setNuevaCategoria(e.target.value as VariedadCategoria)}
-                  disabled={nuevoDestino === 'reventa'}
-                >
-                  {VARIEDADES_CATEGORIZADAS.map((categoria) => (
-                    <option key={categoria.label} value={categoria.label}>
-                      {categoria.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {nuevoDestino !== 'reventa' && (
+                <div className="space-y-1">
+                  <label className="label-field">Categoria</label>
+                  <select
+                    className="input-field"
+                    value={nuevaCategoria}
+                    onChange={(e) => setNuevaCategoria(e.target.value as VariedadCategoria)}
+                  >
+                    {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                      <option key={categoria.label} value={categoria.label}>
+                        {categoria.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="space-y-1">
                 <label className="label-field">Producto</label>
                 <input
@@ -495,7 +496,7 @@ export default function PreciosPage() {
                 </select>
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="btn-primary hover:-translate-y-0.5 hover:shadow-lg"
                   onClick={() => void crearProducto()}
                   disabled={saving}
                 >
@@ -541,7 +542,7 @@ export default function PreciosPage() {
                     <td className="px-4 py-2 text-right space-x-2">
                       <button
                         type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                        className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
                         onClick={() =>
                           abrirEdicion({
                             tipo: 'variedad',
@@ -557,7 +558,7 @@ export default function PreciosPage() {
                       </button>
                       <button
                         type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
                         onClick={() =>
                           setConfirmDelete({
                             label: row.variedad,
@@ -612,7 +613,7 @@ export default function PreciosPage() {
                     <td className="px-4 py-2 text-right space-x-2">
                       <button
                         type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition hover:bg-primary/10 hover:border-primary dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                        className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
                         onClick={() =>
                           abrirEdicion({
                             tipo: 'reventa',
@@ -628,7 +629,7 @@ export default function PreciosPage() {
                       </button>
                       <button
                         type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:border-red-600 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
                         onClick={() =>
                           setConfirmDelete({
                             label: row.nombre,
@@ -704,14 +705,14 @@ export default function PreciosPage() {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(null)}
-                className="btn-secondary text-sm"
+                className="btn-secondary text-sm hover:-translate-y-0.5 hover:shadow-md"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={() => void confirmDelete.onConfirm()}
-                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                className="btn-primary text-sm bg-red-600 hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-lg hover:shadow-red-500/30"
                 disabled={saving}
               >
                 <Trash2 className="h-4 w-4" />
@@ -736,7 +737,7 @@ export default function PreciosPage() {
               </div>
               <button
                 type="button"
-                className="rounded-md p-2 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-2 text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:text-white dark:hover:bg-white/10"
                 onClick={() => !saving && cerrarEdicion()}
               >
                 X
@@ -806,7 +807,7 @@ export default function PreciosPage() {
               <div className="flex justify-end gap-3">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="btn-secondary hover:-translate-y-0.5 hover:shadow-md"
                   onClick={() => cerrarEdicion()}
                   disabled={saving}
                 >
@@ -814,7 +815,7 @@ export default function PreciosPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="btn-primary hover:-translate-y-0.5 hover:shadow-lg"
                   onClick={() => void guardarPrecio()}
                   disabled={saving}
                 >
