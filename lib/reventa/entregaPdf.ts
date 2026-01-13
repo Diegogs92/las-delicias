@@ -233,11 +233,8 @@ const buildEntregaSection = (params: {
   pedidoReventa?: number | null;
   fecha: string;
   clienteNombre: string;
-  saldoAnterior: number;
-  totalPedido: number;
   items: ReventaEntregaPdfItem[];
 }) => {
-  const totalPagar = Number(params.totalPedido) + Number(params.saldoAnterior);
   const itemsRows = buildItemsRows(params.items);
   const pedidoLabel = params.pedidoReventa
     ? `Pedido R${params.pedidoReventa}`
@@ -253,29 +250,11 @@ const buildEntregaSection = (params: {
       <header class="pedido-header">
         <div>
           <div class="pedido-title">${pedidoLabel}</div>
-          <div class="info-table">
-            <div class="pedido-meta">Cliente: ${params.clienteNombre}</div>
-          </div>
+          <div class="pedido-meta">Cliente: ${params.clienteNombre}</div>
         </div>
-        <div class="pedido-meta">${fechaLabel}</div>
+        <div class="pedido-meta">Fecha: ${fechaLabel}</div>
       </header>
-      <table class="info-table">
-        <tbody>
-          <tr>
-            <td class="label">Cliente:</td>
-            <td class="value">${params.clienteNombre}</td>
-          </tr>
-          <tr>
-            <td class="label">Saldo anterior:</td>
-            <td class="value">${formatCurrency(params.saldoAnterior)}</td>
-          </tr>
-          <tr>
-            <td class="label">Pedido de hoy:</td>
-            <td class="value">${formatCurrency(params.totalPedido)}</td>
-          </tr>
-        </tbody>
-      </table>
-      <div class="detalle-title">Pedido de hoy</div>
+      <div class="detalle-title">Detalle del pedido</div>
       <table class="detalle-table">
         <thead>
           <tr>
@@ -289,14 +268,6 @@ const buildEntregaSection = (params: {
           ${itemsRows}
         </tbody>
       </table>
-      <div class="total-row">
-        <span>Total a pagar</span>
-        <span>${formatCurrency(totalPagar)}</span>
-      </div>
-      <div class="pagado-row">
-        <span>Pagado</span>
-        <span class="pagado-dots"></span>
-      </div>
     </section>
   `;
 };
@@ -306,8 +277,6 @@ export const buildReventaEntregaPdfHtml = (params: {
   pedidoReventa?: number | null;
   fecha: string;
   clienteNombre: string;
-  saldoAnterior: number;
-  totalPedido: number;
   items: ReventaEntregaPdfItem[];
 }) => {
   const section = buildEntregaSection(params);

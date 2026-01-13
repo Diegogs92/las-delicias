@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpDown, X } from 'lucide-react';
 import { formatCurrency, formatNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
 import { buildReventaEntregaPdfHtml } from '@/lib/reventa/entregaPdf';
-import { calcularDiferenciaPago } from '../../lib/calculations';
 
 interface EntregaQuickModalProps {
   isOpen: boolean;
@@ -47,7 +46,7 @@ export function EntregaQuickModal({
   clienteNombre,
   esClienteEspecial = false,
   totalPedido,
-  saldoPrevio,
+  saldoPrevio: _saldoPrevio,
   entregaModo,
   cadeteId = '',
   pedidoId,
@@ -65,50 +64,20 @@ export function EntregaQuickModal({
   onRevertirEntrega,
   onConfirmar,
 }: EntregaQuickModalProps) {
-  const [montoPagado, setMontoPagado] = useState('');
-  const [noPagaNada, setNoPagaNada] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
   const [confirmRevertOpen, setConfirmRevertOpen] = useState(false);
   const mostrarPrecios = !esClienteEspecial;
   const esEntregaCadete = entregaModo === 'cadete';
-  const mostrarPago = !esClienteEspecial && !esEntregaCadete;
-  const confirmLabel = esEntregaCadete ? 'Enviar pedido' : 'Confirmar entrega';
+  const confirmLabel = esEntregaCadete ? 'Enviar pedido' : 'Crear pedido del día';
   const submittingLabel = esEntregaCadete ? 'Enviando...' : 'Registrando...';
 
   useEffect(() => {
     setPortalReady(true);
   }, []);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setMontoPagado('');
-    setNoPagaNada(false);
-  }, [isOpen]);
-
-  const totalEsperado = totalPedido - saldoPrevio;
-
-  const pagoPreview = useMemo(() => {
-    if (!mostrarPago) return null;
-    const monto = Number(montoPagado);
-    if (noPagaNada) {
-      return calcularDiferenciaPago(0, totalEsperado);
-    }
-    if (!Number.isFinite(monto) || monto <= 0) {
-      return null;
-    }
-
-    return calcularDiferenciaPago(monto, totalEsperado);
-  }, [esClienteEspecial, montoPagado, noPagaNada, totalEsperado]);
-
   const handleConfirmar = async () => {
-    const monto = esClienteEspecial || esEntregaCadete ? 0 : Number(montoPagado);
-    if (!esClienteEspecial && !esEntregaCadete) {
-      const montoValido = Number.isFinite(monto) && (noPagaNada || monto > 0);
-      if (!montoValido) {
-        return;
-      }
-    }
+    const monto = 0;
 
     if (!pedidoEncontrado || pedidoEntregado) {
       return;
@@ -170,8 +139,6 @@ export function EntregaQuickModal({
       pedidoReventa,
       fecha,
       clienteNombre,
-      saldoAnterior: saldoPrevio,
-      totalPedido,
       items: detalleItems,
     });
     const ventanaImpresion = window.open('', '_blank');
@@ -199,8 +166,7 @@ export function EntregaQuickModal({
           </button>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <div className="space-y-4">
+        <div className="space-y-4">
             <div>
               <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
                 Fecha del pedido
@@ -369,112 +335,18 @@ export function EntregaQuickModal({
                 </div>
               </div>
             )}
-          </div>
-
-          <div className="space-y-4">
-            {!esClienteEspecial && (
-              <div className="space-y-2 rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
+            {pedidoEncontrado && !loadingPedido && (
+              <div className="rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
                 <div className="flex items-center justify-between">
-                  <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del dia:</span>
+                  <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del día:</span>
                   <span className="font-semibold text-primary-dark dark:text-dark-text">
                     {formatCurrency(totalPedido)}
                   </span>
                 </div>
-
-                {Math.abs(saldoPrevio) > 0.01 && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-primary-dark/70 dark:text-dark-text/70">
-                      {saldoPrevio > 0 ? 'Saldo a favor:' : 'Deuda anterior:'}
-                    </span>
-                    <span
-                      className={`font-semibold ${
-                        saldoPrevio > 0
-                          ? 'text-green-600 dark:text-green-400'
-                          : 'text-red-600 dark:text-red-400'
-                      }`}
-                    >
-                      {saldoPrevio > 0 ? '-' : ''}
-                      {formatCurrency(Math.abs(saldoPrevio))}
-                    </span>
-                  </div>
-                )}
-
-                <div className="border-t border-primary/20 pt-2 dark:border-dark-border">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-primary-dark dark:text-dark-text">Total a cobrar:</span>
-                    <span className="text-lg font-bold text-primary dark:text-primary-light">
-                      {formatCurrency(totalEsperado)}
-                    </span>
-                  </div>
-                </div>
               </div>
             )}
 
-            {mostrarPago && (
-              <>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
-                    Monto recibido
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    className="input-field w-full"
-                    value={formatNumberInput(montoPagado)}
-                    onChange={(e) => {
-                      setMontoPagado(stripNonDigits(e.target.value));
-                      setNoPagaNada(false);
-                    }}
-                    placeholder="0"
-                    autoFocus
-                    disabled={noPagaNada}
-                  />
-                  <label className="mt-2 flex items-center gap-2 text-sm text-primary-dark/80 dark:text-dark-text/80">
-                    <input
-                      type="checkbox"
-                      checked={noPagaNada}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setNoPagaNada(checked);
-                        setMontoPagado(checked ? '0' : '');
-                      }}
-                    />
-                    No paga nada
-                  </label>
-                </div>
-
-                {pagoPreview && (
-                  <div
-                    className={`rounded-md border p-3 text-sm ${
-                      pagoPreview.estado === 'completo'
-                        ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
-                        : pagoPreview.estado === 'a_favor'
-                          ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
-                          : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
-                    }`}
-                  >
-                    {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
-                    {pagoPreview.estado === 'a_favor' && (
-                      <>
-                        <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
-                        <div className="mt-1 text-xs">
-                          Se acreditara como saldo a favor para la proxima entrega
-                        </div>
-                      </>
-                    )}
-                    {pagoPreview.estado === 'falta' && (
-                      <>
-                        <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
-                        <div className="mt-1 text-xs">Se registrara como deuda para la proxima entrega</div>
-                      </>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="flex flex-wrap justify-end gap-3 pt-2">
               <button
                 type="button"
                 className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
@@ -495,7 +367,6 @@ export function EntregaQuickModal({
                 className="btn-primary hover:shadow-md hover:shadow-primary/30 hover:-translate-y-px active:translate-y-0"
                 onClick={() => void handleConfirmar()}
                 disabled={
-                  (!esClienteEspecial && !esEntregaCadete && !pagoPreview) ||
                   submitting ||
                   !pedidoEncontrado ||
                   loadingPedido ||
@@ -505,7 +376,6 @@ export function EntregaQuickModal({
                 {submitting ? submittingLabel : confirmLabel}
               </button>
             </div>
-          </div>
         </div>
       </div>
     </div>,

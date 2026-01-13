@@ -10,6 +10,7 @@ import {
 } from '../../lib/dates';
 import { EntregaQuickModal } from '../entregas/EntregaQuickModal';
 import type { ReventaCliente, ReventaCadete } from '@/types/database';
+import { useAuth } from '@/contexts/AuthContext';
 
 const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
 const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
@@ -73,6 +74,7 @@ export function ClientesTab({
   const { saldosMap, registrarAjusteEntrega, refetch: refetchSaldos } = saldosHook;
   const { productosActivos } = productosHook;
   const { cadetes } = cadetesHook;
+  const { isAdmin } = useAuth();
 
   // Estado
   const [nuevoNombre, setNuevoNombre] = useState('');
@@ -1281,20 +1283,22 @@ export function ClientesTab({
                   Devolver productos
                 </button>
               )}
-              <button
-                type="button"
-                className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
-                onClick={() => void openPrearmModal(cliente)}
-                disabled={prearmadoLoading}
-              >
-                {prearmadoMap[cliente.id] ? 'Editar pedido' : 'Pedido'}
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
+                  onClick={() => void openPrearmModal(cliente)}
+                  disabled={prearmadoLoading}
+                >
+                  {prearmadoMap[cliente.id] ? 'Editar pedido' : 'Pedido'}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
                 onClick={() => handleAbrirEntregaCliente(cliente.id)}
               >
-                Entregar pedido
+                Pedido del día
               </button>
             </div>
           </>
