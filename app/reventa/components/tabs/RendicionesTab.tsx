@@ -367,6 +367,12 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     if (!isValidDateString(fechaFiltro)) return all;
     return all.filter((fechaKey) => fechaKey === fechaFiltro);
   }, [pedidosPorFecha, egresosPorFecha, fechaFiltro, isValidDateString]);
+  const cadetesMap = useMemo(() => {
+    return cadetes.reduce((acc: Record<string, string>, cadete) => {
+      acc[cadete.id] = cadete.nombre;
+      return acc;
+    }, {});
+  }, [cadetes]);
 
   return (
     <div className="space-y-6">
@@ -465,6 +471,21 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             {fechasListado.map((fechaKey) => {
               const pedidosFecha = pedidosPorFecha.get(fechaKey) ?? [];
               const egresosFecha = egresosPorFecha.get(fechaKey) ?? [];
+
+              const gruposIds = new Set<string>();
+              pedidosFecha.forEach((pedido) => {
+                gruposIds.add(pedido.cadete_id ?? 'local');
+              });
+              egresosFecha.forEach((egreso) => {
+                gruposIds.add(egreso.cadete_id ?? 'local');
+              });
+              const grupos = Array.from(gruposIds).sort((a, b) => {
+                if (a === 'local') return 1;
+                if (b === 'local') return -1;
+                const nameA = cadetesMap[a] ?? '';
+                const nameB = cadetesMap[b] ?? '';
+                return nameA.localeCompare(nameB, 'es');
+              });
               return (
                 <div
                   key={fechaKey}
@@ -475,115 +496,136 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                       {formatDateDisplay(fechaKey)}
                     </h4>
                     <div className="text-sm text-primary-dark/70 dark:text-white/70">
-                      {formatNumber(pedidosFecha.length)} pedidos ·{' '}
+                      {formatNumber(pedidosFecha.length)} pedidos -{' '}
                       {formatNumber(egresosFecha.length)} egresos
                     </div>
                   </div>
-                  <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                    <div className="space-y-2">
-                      <p className="text-sm font-semibold text-primary-dark dark:text-white">
-                        Pedidos entregados
-                      </p>
-                      {pedidosFecha.length === 0 ? (
-                        <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                          No hay pedidos entregados.
-                        </p>
-                      ) : (
-                        pedidosFecha.map((pedido) => {
-                          const esEspecial = isSpecialCliente(pedido.cliente_nombre);
-                          const montoPagado = pedido.monto_pagado;
-                          return (
-                            <div
-                              key={pedido.id}
-                              className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-bg"
-                            >
-                              <div className="flex flex-col">
-                                <span className="font-semibold text-primary-dark dark:text-white">
-                                  {pedido.cliente_nombre}
-                                </span>
-                                <span className="text-primary-dark/60 dark:text-white/60">
-                                  Total: {formatCurrency(pedido.totalPedido)}
-                                </span>
-                              </div>
-                              <div className="text-right text-primary-dark dark:text-white">
-                                {esEspecial || montoPagado === null || montoPagado === undefined ? (
-                                  <span className="text-primary-dark/60 dark:text-white/60">Sin cobro</span>
-                                ) : (
-                                  <span className="font-semibold">
-                                    Pagó: {formatCurrency(montoPagado)}
-                                  </span>
-                                )}
-                              </div>
+                  <div className="mt-4 space-y-4">
+                    {grupos.map((grupoId) => {
+                      const pedidosGrupo = pedidosFecha.filter(
+                        (pedido) => (pedido.cadete_id ?? 'local') === grupoId
+                      );
+                      const egresosGrupo = egresosFecha.filter(
+                        (egreso) => (egreso.cadete_id ?? 'local') === grupoId
+                      );
+                      const cadeteNombre =
+                        grupoId === 'local' ? 'Entrega en local' : cadetesMap[grupoId] ?? 'Cadete';
+
+                      return (
+                        <div
+                          key={`${fechaKey}-${grupoId}`}
+                          className="rounded-lg border border-primary/10 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-bg"
+                        >
+                          <div className="mb-3 flex items-center justify-between">
+                            <h5 className="text-sm font-semibold text-primary-dark dark:text-white">
+                              {cadeteNombre}
+                            </h5>
+                            <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                              {formatNumber(pedidosGrupo.length)} pedidos - {formatNumber(egresosGrupo.length)} egresos
+                            </span>
+                          </div>
+                          <div className="grid gap-4 lg:grid-cols-2">
+                            <div className="space-y-2">
+                              <p className="text-sm font-semibold text-primary-dark dark:text-white">
+                                Pedidos entregados
+                              </p>
+                              {pedidosGrupo.length === 0 ? (
+                                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                                  No hay pedidos entregados.
+                                </p>
+                              ) : (
+                                pedidosGrupo.map((pedido) => {
+                                  const esEspecial = isSpecialCliente(pedido.cliente_nombre);
+                                  const montoPagado = pedido.monto_pagado;
+                                  return (
+                                    <div
+                                      key={pedido.id}
+                                      className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-bg"
+                                    >
+                                      <div className="flex flex-col">
+                                        <span className="font-semibold text-primary-dark dark:text-white">
+                                          {pedido.cliente_nombre}
+                                        </span>
+                                        <span className="text-primary-dark/60 dark:text-white/60">
+                                          Total: {formatCurrency(pedido.totalPedido)}
+                                        </span>
+                                      </div>
+                                      <div className="text-right text-primary-dark dark:text-white">
+                                        {esEspecial || montoPagado === null || montoPagado === undefined ? (
+                                          <span className="text-primary-dark/60 dark:text-white/60">Sin cobro</span>
+                                        ) : (
+                                          <span className="font-semibold">
+                                            Pago: {formatCurrency(montoPagado)}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })
+                              )}
                             </div>
-                          );
-                        })
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      <p className="text-sm font-semibold text-primary-dark dark:text-white">Egresos</p>
-                      {egresosFecha.length === 0 ? (
-                        <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                          No hay egresos registrados.
-                        </p>
-                      ) : (
-                        egresosFecha.map((egreso) => {
-                          const cadete = cadetes.find((c) => c.id === egreso.cadete_id);
-                          const montoGastado = Number(egreso.monto ?? 0);
-                          const montoEntregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
-                          const diferencia = montoEntregado - montoGastado;
-                          return (
-                            <div
-                              key={egreso.id}
-                              className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-bg"
-                            >
-                              <div className="flex flex-col">
-                                <span className="font-semibold text-primary-dark dark:text-white">
-                                  {NORMALIZE_CONCEPTO(egreso.concepto)}
-                                </span>
-                                <div className="text-primary-dark/60 dark:text-white/60">
-                                  {cadete ? `Cadete: ${cadete.nombre}` : 'Sin cadete'}
-                                </div>
-                                <div className="text-primary-dark/60 dark:text-white/60">
-                                  Entregado: {formatCurrency(montoEntregado)} · Gastado:{' '}
-                                  {formatCurrency(montoGastado)}
-                                  {Math.abs(diferencia) > 0.01 ? (
-                                    <>
-                                      {' '}
-                                      ·{' '}
-                                      <span
-                                        className={
-                                          diferencia > 0
-                                            ? 'text-emerald-700 dark:text-emerald-300'
-                                            : 'text-amber-700 dark:text-amber-300'
-                                        }
-                                      >
-                                        {diferencia > 0 ? 'Devuelve' : 'Reintegro'}:{' '}
-                                        {formatCurrency(Math.abs(diferencia))}
-                                      </span>
-                                    </>
-                                  ) : (
-                                    ''
-                                  )}
-                                </div>
-                                {egreso.observaciones && (
-                                  <div className="text-primary-dark/60 dark:text-white/60">
-                                    {egreso.observaciones}
-                                  </div>
-                                )}
-                              </div>
-                              <div className="text-right text-primary-dark dark:text-white">
-                                <span className="font-semibold">
-                                  {diferencia >= 0
-                                    ? formatCurrency(diferencia)
-                                    : `-${formatCurrency(Math.abs(diferencia))}`}
-                                </span>
-                              </div>
+                            <div className="space-y-2">
+                              <p className="text-sm font-semibold text-primary-dark dark:text-white">Egresos</p>
+                              {egresosGrupo.length === 0 ? (
+                                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                                  No hay egresos registrados.
+                                </p>
+                              ) : (
+                                egresosGrupo.map((egreso) => {
+                                  const montoGastado = Number(egreso.monto ?? 0);
+                                  const montoEntregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
+                                  const diferencia = montoEntregado - montoGastado;
+                                  return (
+                                    <div
+                                      key={egreso.id}
+                                      className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-bg"
+                                    >
+                                      <div className="flex flex-col">
+                                        <span className="font-semibold text-primary-dark dark:text-white">
+                                          {NORMALIZE_CONCEPTO(egreso.concepto)}
+                                        </span>
+                                        <div className="text-primary-dark/60 dark:text-white/60">
+                                          Entregado: {formatCurrency(montoEntregado)} - Gastado: {formatCurrency(montoGastado)}
+                                          {Math.abs(diferencia) > 0.01 ? (
+                                            <>
+                                              {' - '}
+                                              <span
+                                                className={
+                                                  diferencia > 0
+                                                    ? 'text-emerald-700 dark:text-emerald-300'
+                                                    : 'text-amber-700 dark:text-amber-300'
+                                                }
+                                              >
+                                                {diferencia > 0 ? 'Devuelve' : 'Reintegro'}: {formatCurrency(Math.abs(diferencia))}
+                                              </span>
+                                            </>
+                                          ) : (
+                                            ''
+                                          )}
+                                        </div>
+                                        {egreso.observaciones && (
+                                          <div className="text-primary-dark/60 dark:text-white/60">
+                                            {egreso.observaciones}
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className="text-right text-primary-dark dark:text-white">
+                                        <span className="font-semibold">
+                                          {diferencia >= 0
+                                            ? formatCurrency(diferencia)
+                                            : `-${formatCurrency(Math.abs(diferencia))}`}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  );
+                                })
+                              )}
                             </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>                  </div>
                 </div>
               );
             })}
