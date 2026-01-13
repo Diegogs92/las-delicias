@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpDown, BadgeCheck, Ban, Bike, CheckCheck, CheckCircle2, DollarSign, Package, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Ban, CheckCheck, CheckCircle2, DollarSign, Trash2 } from 'lucide-react';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { formatDateDisplay } from '../../lib/dates';
 
@@ -55,14 +55,11 @@ export function EntregaListItem({
   bloqueadoRazon,
   entregado,
   mostrarPago = true,
-  mostrarEstadoEnvio = false,
-  estadoEnvio = 0,
   mostrarAccionesEnvio = false,
   pagoEstadoTexto = null,
   pagoEstadoCompleto = false,
   mostrarRegistrarPago = true,
   registrarPagoLabel = 'Registrar pago',
-  estadoEnvioFinalLabel,
   onRegistrarEntrega,
   onRegistrarPago,
   onEntregar,
@@ -71,16 +68,6 @@ export function EntregaListItem({
   onDesbloquear,
 }: EntregaListItemProps) {
   const pagado = entregado ? (montoPagado ?? totalPedido) : null;
-  const estadosEnvio = [
-    { label: 'Pedido enviado', Icon: Package },
-    { label: 'Pedido entregado', Icon: Bike },
-    { label: estadoEnvioFinalLabel ?? pagoEstadoTexto ?? 'Pedido pagado', Icon: BadgeCheck },
-  ];
-  const estadoActual = mostrarEstadoEnvio ? Math.max(0, Math.min(estadoEnvio, estadosEnvio.length - 1)) : -1;
-  const progresoEnvio =
-    estadosEnvio.length > 1 && estadoActual >= 0
-      ? (estadoActual / (estadosEnvio.length - 1)) * 100
-      : 0;
 
   return (
     <div
@@ -188,58 +175,6 @@ export function EntregaListItem({
           {fechaEntrega && (
             <div className="mb-2 text-sm text-primary-dark/60 dark:text-dark-text/60">
               Fecha: {formatDateDisplay(fechaEntrega)}
-            </div>
-          )}
-
-          {mostrarEstadoEnvio && !bloqueado && (
-            <div className="mb-3 rounded-md border border-primary/10 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
-              <div className="relative mb-3">
-                <div className="absolute left-3 right-3 top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary/15 dark:bg-dark-border" />
-                <div
-                  className="absolute left-3 top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary transition-all"
-                  style={{ width: `calc(${progresoEnvio}% * (100% - 1.5rem) / 100)` }}
-                />
-                <div className="relative flex items-center justify-between">
-                  {estadosEnvio.map(({ Icon }, index) => {
-                    const esActivo = index <= estadoActual;
-                    const activeClasses = [
-                      'border-sky-500 bg-sky-500 text-white',
-                      'border-amber-500 bg-amber-500 text-white',
-                      'border-emerald-500 bg-emerald-500 text-white',
-                    ];
-                    const inactiveClasses = [
-                      'border-sky-200 bg-sky-50 text-sky-400',
-                      'border-amber-200 bg-amber-50 text-amber-400',
-                      'border-emerald-200 bg-emerald-50 text-emerald-400',
-                    ];
-                    return (
-                      <div
-                        key={`estado-envio-${index}`}
-                        className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-sm ${
-                          esActivo
-                            ? activeClasses[index] ?? 'border-primary bg-primary text-white'
-                            : inactiveClasses[index] ?? 'border-primary/30 bg-white text-primary dark:border-dark-border dark:bg-dark-card dark:text-primary-light'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold uppercase tracking-[0.25em] text-primary-dark/70 dark:text-dark-text-secondary">
-                {estadosEnvio.map(({ label }, index) => {
-                  const esActivo = index <= estadoActual;
-                  return (
-                    <span
-                      key={`estado-envio-label-${index}`}
-                      className={esActivo ? 'text-primary-dark dark:text-dark-text' : undefined}
-                    >
-                      {label}
-                    </span>
-                  );
-                })}
-              </div>
             </div>
           )}
 
