@@ -496,8 +496,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                       {formatDateDisplay(fechaKey)}
                     </h4>
                     <div className="text-sm text-primary-dark/70 dark:text-white/70">
-                      {formatNumber(pedidosFecha.length)} pedidos -{' '}
-                      {formatNumber(egresosFecha.length)} egresos
+                      {formatNumber(pedidosFecha.length)} pedidos - {formatNumber(egresosFecha.length)} egresos
                     </div>
                   </div>
                   <div className="mt-4 space-y-4">
@@ -625,7 +624,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                         </div>
                       );
                     })}
-                  </div>                  </div>
+                  </div>
                 </div>
               );
             })}
