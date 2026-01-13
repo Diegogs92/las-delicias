@@ -6,14 +6,22 @@ export interface ReventaEntregaPdfItem {
   precioUnitario: number;
 }
 
-const buildItemsRows = (items: ReventaEntregaPdfItem[]) => {
+const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => {
   if (!items.length) {
-    return '<tr><td colspan="4">Sin items</td></tr>';
+    return `<tr><td colspan="${showPrices ? 4 : 2}">Sin items</td></tr>`;
   }
 
   return items
     .map((item) => {
       const subtotal = Number(item.cantidad) * Number(item.precioUnitario);
+      if (!showPrices) {
+        return `
+          <tr>
+            <td class="item-nombre">${item.nombre}</td>
+            <td class="col-cant item-cantidad">${item.cantidad}</td>
+          </tr>
+        `;
+      }
       return `
         <tr>
           <td class="item-nombre">${item.nombre}</td>
@@ -233,9 +241,22 @@ const buildEntregaSection = (params: {
   pedidoReventa?: number | null;
   fecha: string;
   clienteNombre: string;
+  saldoAnterior?: number;
+  includeSaldo?: boolean;
+  showPrices?: boolean;
+  showTotal?: boolean;
   items: ReventaEntregaPdfItem[];
 }) => {
-  const itemsRows = buildItemsRows(params.items);
+  const showPrices = params.showPrices ?? true;
+  const showTotal = params.showTotal ?? showPrices;
+  const includeSaldo = params.includeSaldo ?? false;
+  const saldoAnterior = params.saldoAnterior ?? 0;
+  const itemsRows = buildItemsRows(params.items, showPrices);
+  const totalPedido = params.items.reduce(
+    (acc, item) => acc + Number(item.cantidad) * Number(item.precioUnitario),
+    0
+  );
+  const totalCobrar = totalPedido - saldoAnterior;
   const pedidoLabel = params.pedidoReventa
     ? `Pedido R${params.pedidoReventa}`
     : params.pedidoId
@@ -243,6 +264,33 @@ const buildEntregaSection = (params: {
       : 'Pedido';
   const fechaLabel = params.fecha
     ? params.fecha.split('-').reverse().join('/')
+    : '';
+
+  const saldoLabel = saldoAnterior > 0 ? 'Saldo a favor' : 'Deuda anterior';
+  const saldoValue = `${saldoAnterior > 0 ? '-' : ''}${formatCurrency(Math.abs(saldoAnterior))}`;
+  const saldoSection = includeSaldo
+    ? `
+      <table class="info-table">
+        <tbody>
+          <tr>
+            <td class="label">${saldoLabel}:</td>
+            <td class="value">${saldoValue}</td>
+          </tr>
+          <tr>
+            <td class="label">Total a cobrar:</td>
+            <td class="value">${formatCurrency(totalCobrar)}</td>
+          </tr>
+        </tbody>
+      </table>
+    `
+    : '';
+  const totalRow = showTotal
+    ? `
+      <div class="total-row">
+        <span>Total</span>
+        <span>${formatCurrency(totalPedido)}</span>
+      </div>
+    `
     : '';
 
   return `
@@ -254,20 +302,22 @@ const buildEntregaSection = (params: {
         </div>
         <div class="pedido-meta">Fecha: ${fechaLabel}</div>
       </header>
+      ${saldoSection}
       <div class="detalle-title">Detalle del pedido</div>
       <table class="detalle-table">
         <thead>
           <tr>
             <th>Producto</th>
             <th class="col-cant">Cant.</th>
-            <th class="col-precio">Precio</th>
-            <th class="col-subtotal">Subtotal</th>
+            ${showPrices ? '<th class="col-precio">Precio</th>' : ''}
+            ${showPrices ? '<th class="col-subtotal">Subtotal</th>' : ''}
           </tr>
         </thead>
         <tbody>
           ${itemsRows}
         </tbody>
       </table>
+      ${totalRow}
     </section>
   `;
 };
@@ -277,6 +327,10 @@ export const buildReventaEntregaPdfHtml = (params: {
   pedidoReventa?: number | null;
   fecha: string;
   clienteNombre: string;
+  saldoAnterior?: number;
+  includeSaldo?: boolean;
+  showPrices?: boolean;
+  showTotal?: boolean;
   items: ReventaEntregaPdfItem[];
 }) => {
   const section = buildEntregaSection(params);

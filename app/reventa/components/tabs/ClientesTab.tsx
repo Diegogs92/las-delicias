@@ -96,6 +96,7 @@ export function ClientesTab({
   const [entregaTipoModalOpen, setEntregaTipoModalOpen] = useState(false);
   const [entregaPaso, setEntregaPaso] = useState<'inicio' | 'cadete'>('inicio');
   const [entregaModo, setEntregaModo] = useState<'local' | 'cadete' | null>(null);
+  const [entregaVista, setEntregaVista] = useState<'pedido' | 'entrega'>('pedido');
   const [entregaCadeteId, setEntregaCadeteId] = useState('');
   const [entregaSeleccionada, setEntregaSeleccionada] = useState<{
     clienteId: string;
@@ -930,6 +931,7 @@ export function ClientesTab({
     setEntregaModalOpen(false);
     setEntregaPaso('inicio');
     setEntregaModo(null);
+    setEntregaVista('pedido');
     setEntregaCadeteId('');
     setEntregaSeleccionada(null);
     resetEntregaData();
@@ -938,16 +940,18 @@ export function ClientesTab({
   const closeEntregaModal = useCallback(() => {
     setEntregaModalOpen(false);
     setEntregaModo(null);
+    setEntregaVista('pedido');
     setEntregaCadeteId('');
     setEntregaSeleccionada(null);
     resetEntregaData();
   }, [resetEntregaData]);
 
-  const handleAbrirEntregaCliente = (clienteId: string) => {
+  const handleAbrirEntregaCliente = (clienteId: string, vista: 'pedido' | 'entrega') => {
     const cliente = clientes.find((c) => c.id === clienteId);
     if (!cliente) return;
     const esEspecial = isSpecialCliente(cliente.nombre);
     const saldoPrevio = esEspecial ? 0 : (saldosMap[clienteId] ?? 0);
+    setEntregaVista(vista);
     setEntregaSeleccionada({
       clienteId,
       clienteNombre: cliente.nombre,
@@ -956,10 +960,11 @@ export function ClientesTab({
     });
     setEntregaFecha(formatDate(new Date()));
     resetEntregaData();
-    setEntregaModo(null);
+    setEntregaModo('local');
     setEntregaCadeteId('');
     setEntregaPaso('inicio');
-    setEntregaTipoModalOpen(true);
+    setEntregaTipoModalOpen(false);
+    setEntregaModalOpen(true);
   };
 
   const abrirEntregaLocal = () => {
@@ -1296,9 +1301,16 @@ export function ClientesTab({
               <button
                 type="button"
                 className="btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
-                onClick={() => handleAbrirEntregaCliente(cliente.id)}
+                onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
               >
-                Pedido del día
+                Pedido del dia
+              </button>
+              <button
+                type="button"
+                className="btn-secondary text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
+                onClick={() => handleAbrirEntregaCliente(cliente.id, 'entrega')}
+              >
+                Entregar pedido
               </button>
             </div>
           </>
@@ -1470,6 +1482,7 @@ export function ClientesTab({
         <EntregaQuickModal
           isOpen={entregaModalOpen}
           onClose={closeEntregaModal}
+          vista={entregaVista}
           clienteNombre={entregaSeleccionada.clienteNombre}
           esClienteEspecial={entregaSeleccionada.esEspecial}
           totalPedido={entregaTotalPedido}
