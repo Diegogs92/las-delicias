@@ -957,13 +957,6 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                           </p>
                         ) : (
                           <div className="space-y-3">
-                            <div className="hidden grid-cols-[1fr_100px_100px_100px_130px] gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
-                              <span>Cliente</span>
-                              <span>Monto pedido</span>
-                              <span>Saldo cliente</span>
-                              <span>Pagado por cliente</span>
-                              <span>Imputar pago cliente</span>
-                            </div>
                             <div className="space-y-2">
                               {enviosCadete.map((pedido) => {
                                 const cliente = clientes.find((c) => c.id === pedido.cliente_id);
@@ -977,29 +970,82 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                 return (
                                   <div
                                     key={pedido.id}
-                                    className="grid items-center gap-2 rounded-lg border border-primary/15 bg-white p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text md:grid-cols-[1fr_100px_100px_100px_130px]"
+                                    className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
                                   >
-                                    <div className="font-semibold">
-                                      {cliente.nombre}
+                                    <div className="mb-2 flex items-center justify-between">
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-semibold text-primary-dark dark:text-white">
+                                          {cliente.nombre}
+                                        </span>
+                                        {pedido.pedido_reventa && (
+                                          <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary dark:bg-primary/20 dark:text-primary-light">
+                                            R{pedido.pedido_reventa}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setRevertirTarget({
+                                              pedidoId: pedido.id,
+                                              clienteId: pedido.cliente_id,
+                                              clienteNombre: cliente.nombre,
+                                              pedidoFecha: pedido.fecha_entrega,
+                                            })
+                                          }
+                                          className="rounded p-1.5 text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-900/20"
+                                          title="Revertir entrega"
+                                        >
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M3 7v6h6"/>
+                                            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+                                          </svg>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setEliminarTarget({
+                                              pedidoId: pedido.id,
+                                              clienteId: pedido.cliente_id,
+                                              clienteNombre: cliente.nombre,
+                                              pedidoFecha: pedido.fecha_entrega,
+                                            })
+                                          }
+                                          className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                                          title="Eliminar pedido"
+                                        >
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M3 6h18"/>
+                                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                          </svg>
+                                        </button>
+                                      </div>
                                     </div>
-                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
-                                      {formatCurrency(pedido.totalPedido)}
-                                    </div>
-                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
-                                      {saldoLabel}
-                                    </div>
-                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
-                                      {pagoLabel}
-                                    </div>
-                                    <div className="flex justify-center">
-                                      <button
-                                        type="button"
-                                        className="btn-secondary w-full text-xs"
-                                        onClick={() => void handleAbrirPago(pedido)}
-                                        disabled={esEspecial}
-                                      >
-                                        Imputar pago
-                                      </button>
+                                    <div className="grid grid-cols-[1fr_100px_100px_100px_130px] items-center gap-2 text-sm text-primary-dark dark:text-dark-text">
+                                      <div className="text-xs font-medium text-primary-dark/60 dark:text-dark-text-secondary">
+
+                                      </div>
+                                      <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                        {formatCurrency(pedido.totalPedido)}
+                                      </div>
+                                      <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                        {saldoLabel}
+                                      </div>
+                                      <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                        {pagoLabel}
+                                      </div>
+                                      <div className="flex justify-center">
+                                        <button
+                                          type="button"
+                                          className="btn-secondary w-full text-xs"
+                                          onClick={() => void handleAbrirPago(pedido)}
+                                          disabled={esEspecial}
+                                        >
+                                          Imputar pago
+                                        </button>
+                                      </div>
                                     </div>
                                   </div>
                                 );
