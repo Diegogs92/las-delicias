@@ -7,7 +7,6 @@ import type { ReventaCadete, ReventaCliente } from '@/types/database';
 import { formatCurrency, formatNumber, formatNumberInput, parseNumberInput, stripNonDigits } from '@/lib/format';
 import { calcularDiferenciaPago } from '../../lib/calculations';
 import { formatDateDisplay } from '../../lib/dates';
-import { EntregaListItem } from '../entregas/EntregaListItem';
 
 const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
 const formatCantidadReventa = (nombre: string, cantidad: number) => {
@@ -225,23 +224,6 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
     return calcularDiferenciaPago(monto, totalEsperadoPago);
   }, [pagoMonto, pagoTarget, totalEsperadoPago]);
-
-  const getPagoEstado = useCallback(
-    (pedido: PedidoCadete & { totalPedido: number }) => {
-      if (pedido.monto_pagado === null || pedido.monto_pagado === undefined) {
-        return null;
-      }
-      const saldoPrevio = pedido.saldo_previo ?? (saldosMap[pedido.cliente_id] ?? 0);
-      const totalEsperado = pedido.totalPedido - saldoPrevio;
-      const diferencia = Number(pedido.monto_pagado) - totalEsperado;
-      const completo = Math.abs(diferencia) < 0.01;
-      return {
-        texto: completo ? 'Pagado completamente' : 'Pagado parcialmente',
-        completo,
-      };
-    },
-    [saldosMap]
-  );
 
   const gastoPreview = useMemo(() => {
     if (!gastoTarget) return null;
@@ -974,61 +956,66 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                             Sin envíos asignados.
                           </p>
                         ) : (
-                          <div className="space-y-2">
-                            {enviosCadete.map((pedido) => {
-                              const cliente = clientes.find((c) => c.id === pedido.cliente_id);
-                              if (!cliente) return null;
-                              const esEspecial = isSpecialCliente(cliente.nombre);
-                              const pagoEstado = getPagoEstado(pedido);
-                              const estadoEnvio = !pedido.entregado
-                                ? 0
-                                : pedido.monto_pagado !== null && pedido.monto_pagado !== undefined
-                                  ? 2
-                                  : 1;
+                          <div className="space-y-3">
+                            <div className="hidden grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(180px,1fr)] gap-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
+                              <span>Cliente</span>
+                              <span>Monto pedido</span>
+                              <span>Saldo cliente</span>
+                              <span>Pagado x cliente</span>
+                              <span>Imputar pago cliente</span>
+                            </div>
+                            <div className="space-y-2">
+                              {enviosCadete.map((pedido) => {
+                                const cliente = clientes.find((c) => c.id === pedido.cliente_id);
+                                if (!cliente) return null;
+                                const esEspecial = isSpecialCliente(cliente.nombre);
+                                const saldoPrevio = pedido.saldo_previo ?? (saldosMap[pedido.cliente_id] ?? 0);
+                                const montoPagado = Number(pedido.monto_pagado ?? 0);
+                                const pagoLabel = esEspecial ? '--' : formatCurrency(montoPagado);
+                                const saldoLabel = esEspecial ? '--' : formatCurrency(saldoPrevio);
 
-                              return (
-                                <EntregaListItem
-                                  key={pedido.id}
-                                  pedidoReventa={pedido.pedido_reventa ?? null}
-                                  clienteNombre={cliente.nombre}
-                                  totalPedido={pedido.totalPedido}
-                                  montoPagado={pedido.monto_pagado}
-                                  fechaEntrega={pedido.fecha_entrega}
-                                  items={(pedido.items ?? []).map((item) => ({
-                                    nombre: item.reventa_productos?.nombre ?? 'Producto',
-                                    cantidad: item.cantidad,
-                                    precio: Number(item.reventa_productos?.precio ?? 0),
-                                  }))}
-                                  bloqueado={cliente.bloqueado}
-                                  bloqueadoRazon={cliente.bloqueado_razon}
-                                  entregado={pedido.entregado}
-                                  mostrarPago={false}
-                                  mostrarEstadoEnvio
-                                  estadoEnvio={estadoEnvio}
-                                  mostrarAccionesEnvio
-                                  pagoEstadoTexto={pagoEstado?.texto ?? null}
-                                  pagoEstadoCompleto={pagoEstado?.completo ?? false}
-                                  mostrarRegistrarPago={!pagoEstado && !esEspecial}
-                                  onRegistrarPago={() => void handleAbrirPago(pedido)}
-                                  onEliminar={() => {
-                                    setEliminarTarget({
-                                      pedidoId: pedido.id,
-                                      clienteId: pedido.cliente_id,
-                                      clienteNombre: cliente.nombre,
-                                      pedidoFecha: pedido.fecha_entrega,
-                                    });
-                                  }}
-                                  onRevertir={() => {
-                                    setRevertirTarget({
-                                      pedidoId: pedido.id,
-                                      clienteId: pedido.cliente_id,
-                                      clienteNombre: cliente.nombre,
-                                      pedidoFecha: pedido.fecha_entrega,
-                                    });
-                                  }}
-                                />
-                              );
-                            })}
+                                return (
+                                  <div
+                                    key={pedido.id}
+                                    className="grid gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text md:grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(180px,1fr)]"
+                                  >
+                                    <div className="flex items-center font-semibold">
+                                      {cliente.nombre}
+                                    </div>
+                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-center font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                      {formatCurrency(pedido.totalPedido)}
+                                    </div>
+                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-center font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                      {saldoLabel}
+                                    </div>
+                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-center font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                      {pagoLabel}
+                                    </div>
+                                    <div className="flex items-center justify-center">
+                                      <button
+                                        type="button"
+                                        className="btn-secondary text-xs"
+                                        onClick={() => void handleAbrirPago(pedido)}
+                                        disabled={esEspecial}
+                                      >
+                                        Imputar pago cliente
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-primary/10 pt-3 text-sm font-semibold text-primary-dark dark:border-dark-border dark:text-dark-text">
+                              <span>Total a rendir {cadete.nombre}</span>
+                              <span className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-base font-bold text-primary dark:border-dark-border dark:bg-dark-bg dark:text-primary-light">
+                                {formatCurrency(
+                                  enviosCadete.reduce(
+                                    (acc, pedido) => acc + Number(pedido.monto_pagado ?? 0),
+                                    0
+                                  )
+                                )}
+                              </span>
+                            </div>
                           </div>
                         )}
                       </div>
