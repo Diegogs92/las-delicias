@@ -11,7 +11,7 @@ interface CadeteDetalleModalProps {
   cadeteNombre: string;
   fecha: string;
   entregas: Array<{ clienteNombre: string; monto: number }>;
-  egresos: Array<{ concepto: string; monto: number }>;
+  egresos: Array<{ concepto: string; monto: number; observaciones?: string | null }>;
   totalARendir: number;
   rendicionId?: string;
   onRevertirRendicion?: (id: string) => void;
@@ -104,8 +104,15 @@ export function CadeteDetalleModal({
             ) : (
               <div className="space-y-1 text-xs text-primary-dark/70 dark:text-dark-text/70">
                 {egresos.map((egreso, index) => (
-                  <div key={`${egreso.concepto}-${index}`} className="flex items-center justify-between">
-                    <span>{egreso.concepto}</span>
+                  <div key={`${egreso.concepto}-${index}`} className="flex items-center justify-between gap-2">
+                    <div className="flex flex-col">
+                      <span>{egreso.concepto}</span>
+                      {egreso.observaciones ? (
+                        <span className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                          {egreso.observaciones}
+                        </span>
+                      ) : null}
+                    </div>
                     <span>{formatCurrency(egreso.monto)}</span>
                   </div>
                 ))}

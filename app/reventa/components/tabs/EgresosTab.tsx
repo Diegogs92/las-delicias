@@ -27,7 +27,7 @@ interface Egreso {
   created_at: string;
 }
 
-const CONCEPTOS = ['Insumos Casa Central', 'Insumos Cantina', 'Otros egresos'];
+const CONCEPTOS = ['Insumos Casa Central', 'Insumos Cantina', 'Impuestos/Servicios', 'Otros egresos'];
 const NORMALIZE_CONCEPTO = (concepto: string) =>
   concepto === 'Insumos Reventa' ? 'Insumos Cantina' : concepto;
 
