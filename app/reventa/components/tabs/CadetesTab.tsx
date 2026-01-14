@@ -957,11 +957,11 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                           </p>
                         ) : (
                           <div className="space-y-3">
-                            <div className="hidden grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(180px,1fr)] gap-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
+                            <div className="hidden grid-cols-[minmax(120px,0.9fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(160px,0.9fr)] gap-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
                               <span>Cliente</span>
                               <span>Monto pedido</span>
                               <span>Saldo cliente</span>
-                              <span>Pagado x cliente</span>
+                              <span>Pagado por cliente</span>
                               <span>Imputar pago cliente</span>
                             </div>
                             <div className="space-y-2">
@@ -977,7 +977,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                 return (
                                   <div
                                     key={pedido.id}
-                                    className="grid gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text md:grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(180px,1fr)]"
+                                    className="grid gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text md:grid-cols-[minmax(120px,0.9fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(160px,0.9fr)]"
                                   >
                                     <div className="flex items-center font-semibold">
                                       {cliente.nombre}
