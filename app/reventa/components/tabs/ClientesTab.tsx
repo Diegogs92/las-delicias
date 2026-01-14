@@ -98,6 +98,8 @@ export function ClientesTab({
   const [entregaModo, setEntregaModo] = useState<'local' | 'cadete' | null>(null);
   const [entregaVista, setEntregaVista] = useState<'pedido' | 'entrega'>('pedido');
   const [entregaCadeteId, setEntregaCadeteId] = useState('');
+  const [pedidosDiaMap, setPedidosDiaMap] = useState<Record<string, boolean>>({});
+  const [pedidosDiaFecha] = useState(() => formatDate(new Date()));
   const [entregaSeleccionada, setEntregaSeleccionada] = useState<{
     clienteId: string;
     clienteNombre: string;
@@ -175,6 +177,8 @@ export function ClientesTab({
   const handleToggleGrupo = useCallback((letra: string) => {
     setExpandedLetters((prev) => ({ ...prev, [letra]: !prev[letra] }));
   }, []);
+  const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
+
   const prearmTotal = useMemo(
     () =>
       prearmItems.reduce((acc, item) => {
@@ -185,6 +189,37 @@ export function ClientesTab({
     [prearmItems, productosOrdenados]
   );
 
+  const cargarPedidosDia = useCallback(
+    async (fechaTarget?: string) => {
+      const fechaConsulta = fechaTarget ?? pedidosDiaFecha;
+      if (!isValidDateString(fechaConsulta)) {
+        setPedidosDiaMap({});
+        return;
+      }
+      try {
+        const { data, error } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('cliente_id')
+          .eq('fecha_entrega', fechaConsulta);
+
+        if (error) throw error;
+
+        const nextMap: Record<string, boolean> = {};
+        (data ?? []).forEach((row: any) => {
+          if (row?.cliente_id) nextMap[row.cliente_id] = true;
+        });
+        setPedidosDiaMap(nextMap);
+      } catch (err) {
+        console.error('Error cargando pedidos del dia:', err);
+        showToast('No se pudieron cargar los pedidos del dia.', 'error');
+      }
+    },
+    [isValidDateString, pedidosDiaFecha, showToast]
+  );
+
+  useEffect(() => {
+    void cargarPedidosDia();
+  }, [cargarPedidosDia]);
 
   useEffect(() => {
     const fetchPrearmado = async () => {
@@ -215,8 +250,6 @@ export function ClientesTab({
 
     void fetchPrearmado();
   }, [clientes, showToast]);
-
-  const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
   const historialPedidosFiltrados = useMemo(() => {
     if (!historialFechaFiltro || !isValidDateString(historialFechaFiltro)) {
@@ -285,6 +318,9 @@ export function ClientesTab({
           setEntregaPedidoEntregado(Boolean(data.entregado));
           setEntregaPedidoReventa(data.pedido_reventa ?? null);
           setEntregaItems(items);
+          if (fecha === pedidosDiaFecha) {
+            setPedidosDiaMap((prev) => ({ ...prev, [clienteId]: true }));
+          }
           return;
         }
 
@@ -372,6 +408,9 @@ export function ClientesTab({
         setEntregaPedidoEntregado(Boolean(pedidoRow?.entregado));
         setEntregaPedidoReventa(pedidoRow?.pedido_reventa ?? null);
         setEntregaItems(items);
+        if (fecha === pedidosDiaFecha) {
+          setPedidosDiaMap((prev) => ({ ...prev, [clienteId]: true }));
+        }
       } catch (err) {
         console.error('Error cargando pedido para entrega:', err);
         showToast('No se pudo cargar el pedido.', 'error');
@@ -1311,13 +1350,15 @@ export function ClientesTab({
               >
                 Pedido del dia
               </button>
-              <button
-                type="button"
-                className="btn-secondary text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
-                onClick={() => handleAbrirEntregaCliente(cliente.id, 'entrega')}
-              >
-                Entregar pedido
-              </button>
+              {pedidosDiaMap[cliente.id] && (
+                <button
+                  type="button"
+                  className="btn-secondary text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
+                  onClick={() => handleAbrirEntregaCliente(cliente.id, 'entrega')}
+                >
+                  Entregar pedido
+                </button>
+              )}
             </div>
           </>
         )}
