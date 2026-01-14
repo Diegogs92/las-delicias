@@ -977,9 +977,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                 return (
                                   <div
                                     key={pedido.id}
-                                    className="grid gap-2 rounded-lg border border-primary/15 bg-white p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text md:grid-cols-[auto_140px_140px_140px_160px]"
+                                    className="grid items-center gap-2 rounded-lg border border-primary/15 bg-white p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text md:grid-cols-[auto_140px_140px_140px_160px]"
                                   >
-                                    <div className="flex items-center font-semibold">
+                                    <div className="font-semibold">
                                       {cliente.nombre}
                                     </div>
                                     <div className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-center font-semibold dark:border-dark-border dark:bg-dark-bg">
@@ -991,7 +991,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                     <div className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-center font-semibold dark:border-dark-border dark:bg-dark-bg">
                                       {pagoLabel}
                                     </div>
-                                    <div className="flex items-center justify-center">
+                                    <div className="flex justify-center">
                                       <button
                                         type="button"
                                         className="btn-secondary text-xs"
