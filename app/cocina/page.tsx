@@ -255,7 +255,7 @@ export default function CocinaPage() {
                 <button
                   type="button"
                   onClick={() => setShowEnPreparacionModal(true)}
-                  className="rounded-2xl border border-primary/20 bg-white/90 px-4 py-3 text-center transition-all hover:bg-gray-50 hover:shadow-md dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
+                  className="rounded-2xl border border-primary/20 bg-white/90 px-4 py-3 text-center transition-all hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-lg hover:border-primary/40 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
                 >
                   <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                     En preparación
@@ -271,7 +271,7 @@ export default function CocinaPage() {
                 <button
                   type="button"
                   onClick={() => setShowListosModal(true)}
-                  className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center transition-all hover:bg-emerald-100 hover:shadow-md dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:hover:bg-emerald-900/30"
+                  className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center transition-all hover:-translate-y-0.5 hover:bg-emerald-100 hover:shadow-lg hover:border-emerald-300 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:hover:bg-emerald-900/30"
                 >
                   <p className="text-xs uppercase tracking-[0.3em] text-emerald-700 dark:text-emerald-300">
                     Listos para entregar
@@ -291,7 +291,7 @@ export default function CocinaPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   prefetch={false}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-white hover:text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200"
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-white hover:text-emerald-600 hover:shadow-lg hover:shadow-emerald-200/40 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200"
                 >
                   <TabletSmartphone className="h-4 w-4" />
                   Ir a vista de tablet
@@ -377,7 +377,7 @@ export default function CocinaPage() {
                     aria-label={`Marcar pedido ${numeroPedido} como listo para entregar`}
                     onClick={handleCardAction}
                     onKeyDown={handleCardKeyDown}
-                    className={`group relative flex aspect-square flex-col rounded-2xl border border-primary/15 bg-white/95 p-5 text-primary-dark shadow-sm transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-dark-border dark:bg-dark-card dark:text-white ${
+                    className={`group relative flex aspect-square flex-col rounded-2xl border border-primary/15 bg-white/95 p-5 text-primary-dark shadow-sm transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 hover:-translate-y-0.5 hover:shadow-lg hover:border-primary/30 dark:border-dark-border dark:bg-dark-card dark:text-white ${
                       estaActualizando
                         ? 'cursor-progress opacity-60'
                         : 'cursor-pointer'
@@ -460,14 +460,14 @@ export default function CocinaPage() {
                 <button
                   type="button"
                   onClick={handleCancelarConfirmacion}
-                  className="flex-1 rounded-xl border border-primary/20 bg-white px-4 py-3 font-semibold text-primary-dark transition hover:bg-gray-50 dark:border-dark-border dark:bg-dark-hover dark:text-white dark:hover:bg-dark-bg"
+                  className="flex-1 rounded-xl border border-primary/20 bg-white px-4 py-3 font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-md dark:border-dark-border dark:bg-dark-hover dark:text-white dark:hover:bg-dark-bg"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmarListo}
-                  className="flex-1 rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                  className="flex-1 rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-500/30 dark:bg-emerald-700 dark:hover:bg-emerald-800"
                 >
                   Confirmar
                 </button>
@@ -518,7 +518,7 @@ export default function CocinaPage() {
                         type="button"
                         onClick={() => !estaActualizando && handleVolverAPreparacion(pedido)}
                         disabled={estaActualizando}
-                        className="w-full rounded-2xl border border-primary/10 bg-white/90 p-4 text-left shadow-sm transition hover:bg-gray-50 disabled:opacity-60 disabled:cursor-wait dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
+                        className="w-full rounded-2xl border border-primary/10 bg-white/90 p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-md disabled:opacity-60 disabled:cursor-wait dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4">
@@ -573,7 +573,7 @@ export default function CocinaPage() {
                 <button
                   type="button"
                   onClick={() => setShowEnPreparacionModal(false)}
-                  className="rounded-full p-2 text-primary-dark hover:bg-gray-100 dark:text-white dark:hover:bg-dark-hover"
+                  className="rounded-full p-2 text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-gray-100 hover:shadow-sm dark:text-white dark:hover:bg-dark-hover"
                 >
                   <span className="text-2xl">×</span>
                 </button>
@@ -597,7 +597,7 @@ export default function CocinaPage() {
                         type="button"
                         onClick={() => !estaActualizando && handleVolverAPendiente(pedido)}
                         disabled={estaActualizando}
-                        className="w-full rounded-2xl border border-primary/10 bg-white/90 p-4 text-left shadow-sm transition hover:bg-gray-50 disabled:opacity-60 disabled:cursor-wait dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
+                        className="w-full rounded-2xl border border-primary/10 bg-white/90 p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-md disabled:opacity-60 disabled:cursor-wait dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4">

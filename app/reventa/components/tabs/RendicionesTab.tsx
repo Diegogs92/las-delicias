@@ -179,6 +179,12 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       }
 
       const totalEgresos = (egresosData ?? []).reduce((acc: number, row: any) => acc + Number(row.monto ?? 0), 0);
+      const totalDevoluciones = (egresosData ?? []).reduce((acc: number, row: any) => {
+        const entregado = Number(row.monto_entregado ?? row.monto ?? 0);
+        const gastado = Number(row.monto ?? 0);
+        const devuelto = entregado - gastado;
+        return devuelto > 0 ? acc + devuelto : acc;
+      }, 0);
 
       const pagosPorCadete: Record<string, number> = {};
       pedidosFiltrados.forEach((pedido: any) => {
@@ -196,10 +202,23 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         egresosPorCadete[cadeteId] = (egresosPorCadete[cadeteId] ?? 0) + monto;
       });
 
+      const devolucionesPorCadete: Record<string, number> = {};
+      (egresosData ?? []).forEach((egreso: any) => {
+        const cadeteId = egreso.cadete_id;
+        if (!cadeteId) return;
+        const entregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
+        const gastado = Number(egreso.monto ?? 0);
+        const devuelto = entregado - gastado;
+        if (devuelto > 0) {
+          devolucionesPorCadete[cadeteId] = (devolucionesPorCadete[cadeteId] ?? 0) + devuelto;
+        }
+      });
+
       const montoRendirPorCadete: Record<string, number> = {};
       const cadeteIds = new Set<string>();
       Object.keys(pagosPorCadete).forEach((id) => cadeteIds.add(id));
       Object.keys(egresosPorCadete).forEach((id) => cadeteIds.add(id));
+      Object.keys(devolucionesPorCadete).forEach((id) => cadeteIds.add(id));
       (rendicionesHook.rendiciones ?? []).forEach((rendicion: any) => {
         if (rendicion.cadete_id) cadeteIds.add(rendicion.cadete_id);
       });
@@ -207,11 +226,12 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       cadeteIds.forEach((cadeteId) => {
         const pagos = pagosPorCadete[cadeteId] ?? 0;
         const egreso = egresosPorCadete[cadeteId] ?? 0;
-        montoRendirPorCadete[cadeteId] = pagos - egreso;
+        const devuelto = devolucionesPorCadete[cadeteId] ?? 0;
+        montoRendirPorCadete[cadeteId] = pagos - egreso + devuelto;
       });
 
       setMontoRendirPorCadete(montoRendirPorCadete);
-      setTotalCobrado(totalPedidos);
+      setTotalCobrado(totalPedidos + totalDevoluciones);
       setTotalEgresos(totalEgresos);
     } catch (err) {
       console.error('Error cargando resumen de rendiciones:', err);
