@@ -957,6 +957,12 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                           </p>
                         ) : (
                           <div className="space-y-3">
+                            <div className="hidden grid-cols-[auto_110px_110px_110px] gap-2 px-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
+                              <span></span>
+                              <span className="text-center">Total pedido</span>
+                              <span className="text-center">Saldo anterior</span>
+                              <span className="text-center">Total pagado</span>
+                            </div>
                             <div className="space-y-2">
                               {enviosCadete.map((pedido) => {
                                 const cliente = clientes.find((c) => c.id === pedido.cliente_id);
@@ -1023,7 +1029,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                         </button>
                                       </div>
                                     </div>
-                                    <div className="grid grid-cols-[1fr_100px_100px_100px_130px] items-center gap-2 text-sm text-primary-dark dark:text-dark-text">
+                                    <div className="grid grid-cols-[auto_110px_110px_110px] items-center gap-2 text-sm text-primary-dark dark:text-dark-text">
                                       <div className="text-xs font-medium text-primary-dark/60 dark:text-dark-text-secondary">
 
                                       </div>
@@ -1036,31 +1042,10 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                       <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
                                         {pagoLabel}
                                       </div>
-                                      <div className="flex justify-center">
-                                        <button
-                                          type="button"
-                                          className="btn-secondary w-full text-xs"
-                                          onClick={() => void handleAbrirPago(pedido)}
-                                          disabled={esEspecial}
-                                        >
-                                          Imputar pago
-                                        </button>
-                                      </div>
                                     </div>
                                   </div>
                                 );
                               })}
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-primary/10 pt-3 text-sm font-semibold text-primary-dark dark:border-dark-border dark:text-dark-text">
-                              <span>Total a rendir {cadete.nombre}</span>
-                              <span className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-base font-bold text-primary dark:border-dark-border dark:bg-dark-bg dark:text-primary-light">
-                                {formatCurrency(
-                                  enviosCadete.reduce(
-                                    (acc, pedido) => acc + Number(pedido.monto_pagado ?? 0),
-                                    0
-                                  )
-                                )}
-                              </span>
                             </div>
                           </div>
                         )}
