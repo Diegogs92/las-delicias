@@ -960,11 +960,17 @@ export function ClientesTab({
     });
     setEntregaFecha(formatDate(new Date()));
     resetEntregaData();
-    setEntregaModo('local');
     setEntregaCadeteId('');
     setEntregaPaso('inicio');
-    setEntregaTipoModalOpen(false);
-    setEntregaModalOpen(true);
+    if (vista === 'entrega') {
+      setEntregaModo(null);
+      setEntregaTipoModalOpen(true);
+      setEntregaModalOpen(false);
+    } else {
+      setEntregaModo('local');
+      setEntregaTipoModalOpen(false);
+      setEntregaModalOpen(true);
+    }
   };
 
   const abrirEntregaLocal = () => {

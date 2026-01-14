@@ -250,8 +250,11 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     return egresos.filter((egreso) => egreso.fecha === fechaFiltro);
   }, [egresos, fechaFiltro, isValidDateString]);
 
-  const totalEgresos = egresosFiltrados.reduce((acc, e) => acc + Number(e.monto ?? 0), 0);
-  const totalEntregado = egresosFiltrados.reduce(
+  const egresosRealizados = egresosFiltrados.filter((egreso) =>
+    Boolean((egreso as any).egreso_realizado)
+  );
+  const totalEgresos = egresosRealizados.reduce((acc, e) => acc + Number(e.monto ?? 0), 0);
+  const totalEntregado = egresosRealizados.reduce(
     (acc, e) => acc + Number((e as any).monto_entregado ?? e.monto ?? 0),
     0
   );
