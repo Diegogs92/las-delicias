@@ -957,7 +957,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                           </p>
                         ) : (
                           <div className="space-y-3">
-                            <div className="hidden grid-cols-[minmax(120px,0.9fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(160px,0.9fr)] gap-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
+                            <div className="hidden grid-cols-[auto_140px_140px_140px_160px] gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
                               <span>Cliente</span>
                               <span>Monto pedido</span>
                               <span>Saldo cliente</span>
@@ -977,7 +977,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                 return (
                                   <div
                                     key={pedido.id}
-                                    className="grid gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text md:grid-cols-[minmax(120px,0.9fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(160px,0.9fr)]"
+                                    className="grid gap-2 rounded-lg border border-primary/15 bg-white p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text md:grid-cols-[auto_140px_140px_140px_160px]"
                                   >
                                     <div className="flex items-center font-semibold">
                                       {cliente.nombre}
