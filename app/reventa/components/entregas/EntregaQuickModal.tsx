@@ -294,14 +294,16 @@ export function EntregaQuickModal({
             <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
               Productos
             </p>
-            <button
-              type="button"
-              className="btn-secondary text-xs border-primary/30 hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
-              onClick={onAddItem}
-              disabled={pedidoEntregado}
-            >
-              Agregar producto
-            </button>
+            {!esVistaEntrega && (
+              <button
+                type="button"
+                className="btn-secondary text-xs border-primary/30 hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                onClick={onAddItem}
+                disabled={pedidoEntregado}
+              >
+                Agregar producto
+              </button>
+            )}
           </div>
           <div className="max-h-[360px] overflow-y-auto rounded-lg border border-primary/20 dark:border-dark-border">
             <table className="min-w-full text-sm">
@@ -315,7 +317,7 @@ export function EntregaQuickModal({
                       <th className="px-3 py-2 font-semibold">Subtotal</th>
                     </>
                   )}
-                  <th className="px-3 py-2 font-semibold text-right">Acciones</th>
+                  {!esVistaEntrega && <th className="px-3 py-2 font-semibold text-right">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
@@ -334,44 +336,58 @@ export function EntregaQuickModal({
                     return (
                       <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
                         <td className="px-3 py-2">
-                          <select
-                            className="input-field"
-                            value={item.producto_id}
-                            onChange={(e) => onUpdateItem(index, 'producto_id', e.target.value)}
-                            disabled={pedidoEntregado}
-                          >
-                            <option value="">Selecciona producto</option>
-                            {productos.map((prod) => (
-                              <option key={prod.id} value={prod.id}>
-                                {prod.nombre}
-                              </option>
-                            ))}
-                          </select>
+                          {esVistaEntrega ? (
+                            <span className="text-primary-dark dark:text-white">{producto?.nombre ?? 'Producto'}</span>
+                          ) : (
+                            <select
+                              className="input-field"
+                              value={item.producto_id}
+                              onChange={(e) => onUpdateItem(index, 'producto_id', e.target.value)}
+                              disabled={pedidoEntregado}
+                            >
+                              <option value="">Selecciona producto</option>
+                              {productos.map((prod) => (
+                                <option key={prod.id} value={prod.id}>
+                                  {prod.nombre}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                         </td>
                         <td className="px-3 py-2">
-                          <input
-                            type="text"
-                            inputMode={permiteDecimal ? 'decimal' : 'numeric'}
-                            pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
-                            className="input-field"
-                            value={
-                              item.cantidad === ''
+                          {esVistaEntrega ? (
+                            <span className="text-primary-dark dark:text-white">
+                              {item.cantidad === ''
                                 ? ''
                                 : permiteDecimal
                                   ? String(item.cantidad)
-                                  : formatNumberInput(item.cantidad)
-                            }
-                            onChange={(e) =>
-                              onUpdateItem(
-                                index,
-                                'cantidad',
-                                permiteDecimal
-                                  ? stripNonDigitsAllowDecimal(e.target.value)
-                                  : stripNonDigits(e.target.value)
-                              )
-                            }
-                            disabled={pedidoEntregado}
-                          />
+                                  : formatNumberInput(item.cantidad)}
+                            </span>
+                          ) : (
+                            <input
+                              type="text"
+                              inputMode={permiteDecimal ? 'decimal' : 'numeric'}
+                              pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
+                              className="input-field"
+                              value={
+                                item.cantidad === ''
+                                  ? ''
+                                  : permiteDecimal
+                                    ? String(item.cantidad)
+                                    : formatNumberInput(item.cantidad)
+                              }
+                              onChange={(e) =>
+                                onUpdateItem(
+                                  index,
+                                  'cantidad',
+                                  permiteDecimal
+                                    ? stripNonDigitsAllowDecimal(e.target.value)
+                                    : stripNonDigits(e.target.value)
+                                )
+                              }
+                              disabled={pedidoEntregado}
+                            />
+                          )}
                         </td>
                         {mostrarPrecios && (
                           <>
@@ -383,16 +399,18 @@ export function EntregaQuickModal({
                             </td>
                           </>
                         )}
-                        <td className="px-3 py-2 text-right">
-                          <button
-                            type="button"
-                            className="btn-secondary text-xs border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-amber-900/40 dark:hover:bg-amber-900/30 dark:hover:text-amber-100"
-                            onClick={() => onRemoveItem(index)}
-                            disabled={pedidoEntregado}
-                          >
-                            Quitar
-                          </button>
-                        </td>
+                        {!esVistaEntrega && (
+                          <td className="px-3 py-2 text-right">
+                            <button
+                              type="button"
+                              className="btn-secondary text-xs border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-amber-900/40 dark:hover:bg-amber-900/30 dark:hover:text-amber-100"
+                              onClick={() => onRemoveItem(index)}
+                              disabled={pedidoEntregado}
+                            >
+                              Quitar
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     );
                   })

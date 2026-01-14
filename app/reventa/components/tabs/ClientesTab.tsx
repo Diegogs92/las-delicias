@@ -1340,7 +1340,7 @@ export function ClientesTab({
                   onClick={() => void openPrearmModal(cliente)}
                   disabled={prearmadoLoading}
                 >
-                  {prearmadoMap[cliente.id] ? 'Editar pedido' : 'Pedido'}
+                  {prearmadoMap[cliente.id] ? 'Editar pedido general' : 'Pedido'}
                 </button>
               )}
               <button
