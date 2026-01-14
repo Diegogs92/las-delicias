@@ -1060,6 +1060,8 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                               const montoGastado = Number(egreso.monto ?? 0);
                               const montoEntregado = Number((egreso as any).monto_entregado ?? egreso.monto ?? 0);
                               const diferencia = montoEntregado - montoGastado;
+                              const observacion =
+                                (egreso as any).observaciones ?? (egreso as any).observacion;
 
                               return (
                                 <div
@@ -1088,9 +1090,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                       <div className="text-primary-dark/60 dark:text-dark-text-secondary">
                                         Fecha: {formatDateDisplay(egreso.fecha)}
                                       </div>
-                                      {egreso.observaciones ? (
+                                      {observacion ? (
                                         <div className="text-primary-dark/60 dark:text-dark-text-secondary">
-                                          {egreso.observaciones}
+                                          {observacion}
                                         </div>
                                       ) : null}
                                     </div>
@@ -1268,6 +1270,8 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                       const montoEntregado = Number(egreso.monto_entregado ?? 0);
                       const montoGastado = Number(egreso.monto ?? 0);
                       const diferencia = montoEntregado - montoGastado;
+                      const observacion =
+                        (egreso as any).observaciones ?? (egreso as any).observacion;
 
                       return (
                         <div
@@ -1296,9 +1300,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                               <div className="text-primary-dark/60 dark:text-dark-text-secondary">
                                 Fecha: {formatDateDisplay(egreso.fecha)}
                               </div>
-                              {egreso.observaciones ? (
+                              {observacion ? (
                                 <div className="text-primary-dark/60 dark:text-dark-text-secondary">
-                                  {egreso.observaciones}
+                                  {observacion}
                                 </div>
                               ) : null}
                             </div>

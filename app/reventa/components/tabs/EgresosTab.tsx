@@ -327,7 +327,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           <div className="space-y-2">
             {egresosFiltrados.map((egreso) => {
               const cadete = cadetes.find((c) => c.id === egreso.cadete_id);
-              const observacion = (egreso as any).observaciones as string | null | undefined;
+              const observacion =
+                ((egreso as any).observaciones as string | null | undefined) ??
+                ((egreso as any).observacion as string | null | undefined);
               const montoGastadoItem = Number(egreso.monto ?? 0);
               const montoEntregadoItem = Number((egreso as any).monto_entregado ?? egreso.monto ?? 0);
               const diferencia = montoEntregadoItem - montoGastadoItem;
@@ -373,11 +375,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                           {formatCurrency(Math.abs(diferencia))}
                         </span>
                       )}
-                      {!realizado && (
-                        <span className="font-semibold text-amber-700 dark:text-amber-300">
-                          Pendiente de rendicion
-                        </span>
-                      )}
+                      
                     </div>
                     {observacion && (
                       <div className="mt-1 text-sm text-primary-dark/60 dark:text-white/60">
