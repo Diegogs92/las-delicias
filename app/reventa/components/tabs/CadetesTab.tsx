@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, History, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, ChevronRight, History, Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { ReventaCadete, ReventaCliente } from '@/types/database';
 import { formatCurrency, formatNumber, formatNumberInput, parseNumberInput, stripNonDigits } from '@/lib/format';
@@ -936,7 +936,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                   {!esEdicion && expanded && (
                     <div className="grid gap-3 lg:grid-cols-2">
                       <div className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
-                        <div className="mb-2">
+                        <div className="mb-2 md:hidden">
                           <div className="flex items-center justify-between">
                             <div>
                               <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -952,15 +952,46 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                               </span>
                             )}
                           </div>
-                          {enviosCadete.length > 0 && (
-                            <div className="mt-2 hidden grid-cols-[auto_110px_110px_110px] gap-2 px-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
-                              <span></span>
-                              <span className="text-center">Total pedido</span>
-                              <span className="text-center">Saldo anterior</span>
-                              <span className="text-center">Total pagado</span>
-                            </div>
-                          )}
                         </div>
+                        {enviosCadete.length > 0 ? (
+                          <div className="mb-2 hidden grid-cols-[auto_110px_110px_110px_140px] items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
+                            <div className="flex items-center justify-between gap-3 text-left">
+                              <div>
+                                <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                                  Envíos
+                                </p>
+                                <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
+                                  {enviosCadete.length} {enviosCadete.length === 1 ? 'envío' : 'envíos'}
+                                </h4>
+                              </div>
+                              {enviosCadetesLoading && (
+                                <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                  Cargando...
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-center">Total pedido</span>
+                            <span className="text-center">Saldo anterior</span>
+                            <span className="text-center">Total pagado</span>
+                            <span className="text-center">Revertir entrega</span>
+                          </div>
+                        ) : (
+                          <div className="mb-2 hidden items-center justify-between md:flex">
+                            <div>
+                              <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                                Envíos
+                              </p>
+                              <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
+                                {enviosCadete.length} {enviosCadete.length === 1 ? 'envío' : 'envíos'}
+                              </h4>
+                            </div>
+                            {enviosCadetesLoading && (
+                              <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                Cargando...
+                              </span>
+                            )}
+                          </div>
+                        )}
                         {enviosCadete.length === 0 ? (
                           <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
                             Sin envíos asignados.
@@ -982,38 +1013,26 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                     key={pedido.id}
                                     className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
                                   >
-                                    <div className="mb-2 flex flex-wrap items-center gap-2">
-                                      <span className="font-semibold text-primary-dark dark:text-white">
-                                        {cliente.nombre}
-                                      </span>
-                                      {pedido.pedido_reventa && (
-                                        <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary dark:bg-primary/20 dark:text-primary-light">
-                                          R{pedido.pedido_reventa}
+                                    <div className="mb-2 flex items-start justify-between gap-2">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <span className="font-semibold text-primary-dark dark:text-white">
+                                          {cliente.nombre}
                                         </span>
-                                      )}
-                                      {!esEspecial && (
-                                        <button
-                                          type="button"
-                                          onClick={() => void handleAbrirPago(pedido)}
-                                          className="rounded bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800"
-                                        >
-                                          Registrar pago
-                                        </button>
-                                      )}
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setRevertirTarget({
-                                            pedidoId: pedido.id,
-                                            clienteId: pedido.cliente_id,
-                                            clienteNombre: cliente.nombre,
-                                            pedidoFecha: pedido.fecha_entrega,
-                                          })
-                                        }
-                                        className="rounded bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700 dark:bg-amber-700 dark:hover:bg-amber-800"
-                                      >
-                                        Revertir entrega
-                                      </button>
+                                        {pedido.pedido_reventa && (
+                                          <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary dark:bg-primary/20 dark:text-primary-light">
+                                            R{pedido.pedido_reventa}
+                                          </span>
+                                        )}
+                                        {!esEspecial && (
+                                          <button
+                                            type="button"
+                                            onClick={() => void handleAbrirPago(pedido)}
+                                            className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                                          >
+                                            Registrar pago
+                                          </button>
+                                        )}
+                                      </div>
                                       <button
                                         type="button"
                                         onClick={() =>
@@ -1024,15 +1043,15 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                             pedidoFecha: pedido.fecha_entrega,
                                           })
                                         }
-                                        className="rounded bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+                                        className="rounded-full border border-red-200 p-1.5 text-red-600 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-md hover:shadow-red-200/40 dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
+                                        title="Eliminar pedido"
+                                        aria-label="Eliminar pedido"
                                       >
-                                        Eliminar pedido
+                                        <Trash2 className="h-4 w-4" />
                                       </button>
                                     </div>
-                                    <div className="grid grid-cols-[auto_110px_110px_110px] items-center gap-2 text-sm text-primary-dark dark:text-dark-text">
-                                      <div className="text-xs font-medium text-primary-dark/60 dark:text-dark-text-secondary">
-
-                                      </div>
+                                    <div className="grid grid-cols-[auto_110px_110px_110px_140px] items-center gap-2 text-sm text-primary-dark dark:text-dark-text">
+                                      <div className="text-xs font-medium text-primary-dark/60 dark:text-dark-text-secondary"></div>
                                       <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
                                         {formatCurrency(pedido.totalPedido)}
                                       </div>
@@ -1041,6 +1060,23 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                       </div>
                                       <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
                                         {pagoLabel}
+                                      </div>
+                                      <div className="flex justify-center">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setRevertirTarget({
+                                              pedidoId: pedido.id,
+                                              clienteId: pedido.cliente_id,
+                                              clienteNombre: cliente.nombre,
+                                              pedidoFecha: pedido.fecha_entrega,
+                                            })
+                                          }
+                                          className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
+                                        >
+                                          <ArrowUpDown className="h-4 w-4" />
+                                          Revertir entrega
+                                        </button>
                                       </div>
                                     </div>
                                   </div>
