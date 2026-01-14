@@ -957,7 +957,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                           </p>
                         ) : (
                           <div className="space-y-3">
-                            <div className="hidden grid-cols-[auto_140px_140px_140px_160px] gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
+                            <div className="hidden grid-cols-[1fr_100px_100px_100px_130px] gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
                               <span>Cliente</span>
                               <span>Monto pedido</span>
                               <span>Saldo cliente</span>
@@ -977,28 +977,28 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                 return (
                                   <div
                                     key={pedido.id}
-                                    className="grid items-center gap-2 rounded-lg border border-primary/15 bg-white p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text md:grid-cols-[auto_140px_140px_140px_160px]"
+                                    className="grid items-center gap-2 rounded-lg border border-primary/15 bg-white p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text md:grid-cols-[1fr_100px_100px_100px_130px]"
                                   >
                                     <div className="font-semibold">
                                       {cliente.nombre}
                                     </div>
-                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-center font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
                                       {formatCurrency(pedido.totalPedido)}
                                     </div>
-                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-center font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
                                       {saldoLabel}
                                     </div>
-                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-center font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                    <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
                                       {pagoLabel}
                                     </div>
                                     <div className="flex justify-center">
                                       <button
                                         type="button"
-                                        className="btn-secondary text-xs"
+                                        className="btn-secondary w-full text-xs"
                                         onClick={() => void handleAbrirPago(pedido)}
                                         disabled={esEspecial}
                                       >
-                                        Imputar pago cliente
+                                        Imputar pago
                                       </button>
                                     </div>
                                   </div>
