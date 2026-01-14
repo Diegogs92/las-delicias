@@ -131,6 +131,12 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         (acc: number, row: any) => acc + Number(row.monto ?? 0),
         0
       );
+      const totalDevoluciones = (egresosData ?? []).reduce((acc: number, row: any) => {
+        const entregado = Number(row.monto_entregado ?? row.monto ?? 0);
+        const gastado = Number(row.monto ?? 0);
+        const diferencia = entregado - gastado;
+        return diferencia > 0 ? acc + diferencia : acc;
+      }, 0);
 
       const hayCobros = (pedidosData ?? []).some((row: any) => Number(row.monto_pagado ?? 0) > 0);
       const hayEgresos = (egresosData ?? []).some((row: any) => {
@@ -139,7 +145,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         return monto > 0 || entregado > 0;
       });
       setSinMovimientos(!hayCobros && !hayEgresos);
-      setTotalRendiciones(totalCobrado - totalEgresos);
+      setTotalRendiciones(totalCobrado + totalDevoluciones - totalEgresos);
 
       const { data, error } = await (supabase as any)
         .from('reventa_arqueos')
@@ -249,9 +255,21 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         const gastado = Number(row.monto ?? 0);
         egresosMap.set(key, (egresosMap.get(key) ?? 0) + gastado);
       });
+      const devolucionesMap = new Map<string, number>();
+      (egresosData ?? []).forEach((row: any) => {
+        const key = row.fecha;
+        if (!key) return;
+        const entregado = Number(row.monto_entregado ?? row.monto ?? 0);
+        const gastado = Number(row.monto ?? 0);
+        const diferencia = entregado - gastado;
+        if (diferencia > 0) {
+          devolucionesMap.set(key, (devolucionesMap.get(key) ?? 0) + diferencia);
+        }
+      });
 
       const resumen = arqueos.map((arqueo) => {
-        const totalCobrado = totalRendirMap.get(arqueo.fecha) ?? 0;
+        const totalCobrado =
+          (totalRendirMap.get(arqueo.fecha) ?? 0) + (devolucionesMap.get(arqueo.fecha) ?? 0);
         const totalEgresos = egresosMap.get(arqueo.fecha) ?? 0;
         const totalRendir = totalCobrado - totalEgresos;
         const totalCaja = calcularTotalConteos(arqueo.conteos ?? {});

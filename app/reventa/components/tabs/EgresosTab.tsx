@@ -105,7 +105,11 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       return;
     }
 
-    const insertEgreso = async (conceptoValue: string, withObservaciones: boolean) => {
+    const insertEgreso = async (
+      conceptoValue: string,
+      withObservaciones: boolean,
+      observacionField: 'observaciones' | 'observacion'
+    ) => {
       const payload: Record<string, any> = {
         fecha,
         cadete_id: cadeteId || null,
@@ -116,7 +120,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       };
 
       if (withObservaciones && observaciones.trim()) {
-        payload.observaciones = observaciones.trim();
+        payload[observacionField] = observaciones.trim();
       }
 
       return (supabase as any)
@@ -126,23 +130,33 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
     try {
       let withObservaciones = true;
-      let { error } = await insertEgreso(concepto, withObservaciones);
+      let { error } = await insertEgreso(concepto, withObservaciones, 'observaciones');
       const errorMessage = (error as any)?.message ?? '';
 
       if (error && errorMessage.toLowerCase().includes('observaciones')) {
-        withObservaciones = false;
-        const retry = await insertEgreso(concepto, false);
+        const retry = await insertEgreso(concepto, withObservaciones, 'observacion');
         error = retry.error;
+        const retryMessage = (error as any)?.message ?? '';
+        if (error && retryMessage.toLowerCase().includes('observacion')) {
+          withObservaciones = false;
+          const retryFallback = await insertEgreso(concepto, false, 'observaciones');
+          error = retryFallback.error;
+        }
       }
 
       if (error && concepto === 'Insumos Reventa') {
-        const retry = await insertEgreso('Insumos Cantina', withObservaciones);
+        const retry = await insertEgreso('Insumos Cantina', withObservaciones, 'observaciones');
         error = retry.error;
         const retryMessage = (error as any)?.message ?? '';
         if (error && withObservaciones && retryMessage.toLowerCase().includes('observaciones')) {
-          withObservaciones = false;
-          const retryFallback = await insertEgreso('Insumos Cantina', false);
-          error = retryFallback.error;
+          const fallback = await insertEgreso('Insumos Cantina', withObservaciones, 'observacion');
+          error = fallback.error;
+          const fallbackMessage = (error as any)?.message ?? '';
+          if (error && fallbackMessage.toLowerCase().includes('observacion')) {
+            withObservaciones = false;
+            const retryFallback = await insertEgreso('Insumos Cantina', false, 'observaciones');
+            error = retryFallback.error;
+          }
         }
       }
 
@@ -330,6 +344,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               const observacion =
                 ((egreso as any).observaciones as string | null | undefined) ??
                 ((egreso as any).observacion as string | null | undefined);
+              const observacionTexto = typeof observacion === 'string' ? observacion.trim() : '';
               const montoGastadoItem = Number(egreso.monto ?? 0);
               const montoEntregadoItem = Number((egreso as any).monto_entregado ?? egreso.monto ?? 0);
               const diferencia = montoEntregadoItem - montoGastadoItem;
@@ -344,7 +359,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-primary-dark dark:text-white">
                         {NORMALIZE_CONCEPTO(egreso.concepto)}
-                        {observacion ? ` (${observacion})` : ''}
+                        {observacionTexto ? ` (${observacionTexto})` : ''}
                       </span>
                       {egreso.egreso_reventa ? (
                         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark dark:text-white">
@@ -377,9 +392,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                       )}
                       
                     </div>
-                    {observacion && (
+                    {observacionTexto && (
                       <div className="mt-1 text-sm text-primary-dark/60 dark:text-white/60">
-                        {observacion}
+                        Observaciones: {observacionTexto}
                       </div>
                     )}
                   </div>
