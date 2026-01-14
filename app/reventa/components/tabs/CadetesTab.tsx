@@ -936,19 +936,29 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                   {!esEdicion && expanded && (
                     <div className="grid gap-3 lg:grid-cols-2">
                       <div className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
-                        <div className="mb-2 flex items-center justify-between">
-                          <div>
-                            <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
-                              Envíos
-                            </p>
-                            <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
-                              {enviosCadete.length} {enviosCadete.length === 1 ? 'envío' : 'envíos'}
-                            </h4>
+                        <div className="mb-2">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                                Envíos
+                              </p>
+                              <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
+                                {enviosCadete.length} {enviosCadete.length === 1 ? 'envío' : 'envíos'}
+                              </h4>
+                            </div>
+                            {enviosCadetesLoading && (
+                              <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                Cargando...
+                              </span>
+                            )}
                           </div>
-                          {enviosCadetesLoading && (
-                            <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                              Cargando...
-                            </span>
+                          {enviosCadete.length > 0 && (
+                            <div className="mt-2 hidden grid-cols-[auto_110px_110px_110px] gap-2 px-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
+                              <span></span>
+                              <span className="text-center">Total pedido</span>
+                              <span className="text-center">Saldo anterior</span>
+                              <span className="text-center">Total pagado</span>
+                            </div>
                           )}
                         </div>
                         {enviosCadete.length === 0 ? (
@@ -957,12 +967,6 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                           </p>
                         ) : (
                           <div className="space-y-3">
-                            <div className="hidden grid-cols-[auto_110px_110px_110px] gap-2 px-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
-                              <span></span>
-                              <span className="text-center">Total pedido</span>
-                              <span className="text-center">Saldo anterior</span>
-                              <span className="text-center">Total pagado</span>
-                            </div>
                             <div className="space-y-2">
                               {enviosCadete.map((pedido) => {
                                 const cliente = clientes.find((c) => c.id === pedido.cliente_id);
@@ -978,56 +982,52 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                     key={pedido.id}
                                     className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
                                   >
-                                    <div className="mb-2 flex items-center justify-between">
-                                      <div className="flex items-center gap-2">
-                                        <span className="font-semibold text-primary-dark dark:text-white">
-                                          {cliente.nombre}
+                                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                                      <span className="font-semibold text-primary-dark dark:text-white">
+                                        {cliente.nombre}
+                                      </span>
+                                      {pedido.pedido_reventa && (
+                                        <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary dark:bg-primary/20 dark:text-primary-light">
+                                          R{pedido.pedido_reventa}
                                         </span>
-                                        {pedido.pedido_reventa && (
-                                          <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary dark:bg-primary/20 dark:text-primary-light">
-                                            R{pedido.pedido_reventa}
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className="flex items-center gap-1">
+                                      )}
+                                      {!esEspecial && (
                                         <button
                                           type="button"
-                                          onClick={() =>
-                                            setRevertirTarget({
-                                              pedidoId: pedido.id,
-                                              clienteId: pedido.cliente_id,
-                                              clienteNombre: cliente.nombre,
-                                              pedidoFecha: pedido.fecha_entrega,
-                                            })
-                                          }
-                                          className="rounded p-1.5 text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-900/20"
-                                          title="Revertir entrega"
+                                          onClick={() => void handleAbrirPago(pedido)}
+                                          className="rounded bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800"
                                         >
-                                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M3 7v6h6"/>
-                                            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
-                                          </svg>
+                                          Registrar pago
                                         </button>
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            setEliminarTarget({
-                                              pedidoId: pedido.id,
-                                              clienteId: pedido.cliente_id,
-                                              clienteNombre: cliente.nombre,
-                                              pedidoFecha: pedido.fecha_entrega,
-                                            })
-                                          }
-                                          className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
-                                          title="Eliminar pedido"
-                                        >
-                                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M3 6h18"/>
-                                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
-                                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-                                          </svg>
-                                        </button>
-                                      </div>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setRevertirTarget({
+                                            pedidoId: pedido.id,
+                                            clienteId: pedido.cliente_id,
+                                            clienteNombre: cliente.nombre,
+                                            pedidoFecha: pedido.fecha_entrega,
+                                          })
+                                        }
+                                        className="rounded bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700 dark:bg-amber-700 dark:hover:bg-amber-800"
+                                      >
+                                        Revertir entrega
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setEliminarTarget({
+                                            pedidoId: pedido.id,
+                                            clienteId: pedido.cliente_id,
+                                            clienteNombre: cliente.nombre,
+                                            pedidoFecha: pedido.fecha_entrega,
+                                          })
+                                        }
+                                        className="rounded bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+                                      >
+                                        Eliminar pedido
+                                      </button>
                                     </div>
                                     <div className="grid grid-cols-[auto_110px_110px_110px] items-center gap-2 text-sm text-primary-dark dark:text-dark-text">
                                       <div className="text-xs font-medium text-primary-dark/60 dark:text-dark-text-secondary">
