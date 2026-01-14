@@ -488,19 +488,15 @@ export function PedidosTab({
             obtenerPagoEstado={(pedido) => getPagoEstado(pedido)}
             onRegistrarEntrega={!esLocal ? handleRegistrarEntrega : undefined}
             onRegistrarPago={!esLocal ? (pedido) => void handleAbrirPago(pedido) : undefined}
-            onEliminar={
-              !esLocal
-                ? (pedido) => {
-                    const cliente = clientes.find((c) => c.id === pedido.cliente_id);
-                    setEliminarTarget({
-                      pedidoId: pedido.id,
-                      clienteId: pedido.cliente_id,
-                      clienteNombre: cliente?.nombre ?? 'cliente',
-                      pedidoFecha: pedido.fecha_entrega,
-                    });
-                  }
-                : undefined
-            }
+            onEliminar={(pedido) => {
+              const cliente = clientes.find((c) => c.id === pedido.cliente_id);
+              setEliminarTarget({
+                pedidoId: pedido.id,
+                clienteId: pedido.cliente_id,
+                clienteNombre: cliente?.nombre ?? 'cliente',
+                pedidoFecha: pedido.fecha_entrega,
+              });
+            }}
             onRevertir={(pedidoId, clienteId, pedidoFecha) => {
               const cliente = clientes.find((c) => c.id === clienteId);
               setRevertirTarget({

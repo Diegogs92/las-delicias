@@ -1343,13 +1343,15 @@ export function ClientesTab({
                   {prearmadoMap[cliente.id] ? 'Editar pedido general' : 'Pedido'}
                 </button>
               )}
-              <button
-                type="button"
-                className="btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
-                onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
-              >
-                Pedido del dia
-              </button>
+              {prearmadoMap[cliente.id] && (
+                <button
+                  type="button"
+                  className="btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
+                  onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
+                >
+                  Pedido del dia
+                </button>
+              )}
               {pedidosDiaMap[cliente.id] && (
                 <button
                   type="button"
