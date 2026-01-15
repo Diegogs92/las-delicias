@@ -367,6 +367,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                       {egreso.egreso_reventa ? (
                         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark dark:text-white">
                           E{egreso.egreso_reventa}
+                          {observacionTexto ? ` - ${observacionTexto}` : ''}
                         </span>
                       ) : null}
                       <span

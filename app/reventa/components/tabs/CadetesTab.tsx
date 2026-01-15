@@ -1128,6 +1128,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                         {egreso.egreso_reventa ? (
                                           <span className="text-[11px] font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
                                             E{egreso.egreso_reventa}
+                                            {observacion ? ` - ${observacion}` : ''}
                                           </span>
                                         ) : null}
                                         <span
@@ -1338,6 +1339,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                 {egreso.egreso_reventa ? (
                                   <span className="text-[11px] font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
                                     E{egreso.egreso_reventa}
+                                    {observacion ? ` - ${observacion}` : ''}
                                   </span>
                                 ) : null}
                                 <span
