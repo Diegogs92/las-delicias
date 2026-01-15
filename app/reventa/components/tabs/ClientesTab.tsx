@@ -17,6 +17,18 @@ const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
 const SPECIAL_CLIENTE_SET = new Set(SPECIAL_CLIENTE_NAMES.map(normalizeClienteNombre));
 const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeClienteNombre(nombre));
 const isFanzolato = (nombre: string) => normalizeClienteNombre(nombre) === 'fanzolato';
+const formatMonthInput = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+};
+const formatMonthLabel = (monthValue: string) => {
+  if (!monthValue) return '';
+  const date = new Date(`${monthValue}-01T00:00:00`);
+  if (Number.isNaN(date.getTime())) return monthValue;
+  const label = date.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
 const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
 const formatCantidadReventa = (nombre: string, cantidad: number) => {
   if (!Number.isFinite(cantidad)) return '0';
@@ -36,6 +48,23 @@ interface DevolucionItem {
   precio: number;
   cantidadOriginal: number;
   cantidadDevolver: number | '';
+}
+
+interface SalonCliente {
+  cliente_id: string;
+  nombre: string;
+}
+
+interface SalonProducto {
+  variedad: string;
+  precio: number;
+  categoria?: string | null;
+}
+
+interface SalonPedidoItem {
+  variedad: string;
+  cantidad: number | '';
+  precio: number;
 }
 
 interface ClientesTabProps {
@@ -140,6 +169,22 @@ export function ClientesTab({
     }>
   >([]);
   const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
+  const [salonClientes, setSalonClientes] = useState<SalonCliente[]>([]);
+  const [salonProductos, setSalonProductos] = useState<SalonProducto[]>([]);
+  const [salonPedidosMap, setSalonPedidosMap] = useState<Record<string, { id: string; items: SalonPedidoItem[] }>>({});
+  const [salonPagosMap, setSalonPagosMap] = useState<Record<string, number>>({});
+  const [salonLoading, setSalonLoading] = useState(false);
+  const [salonMonth, setSalonMonth] = useState(() => formatMonthInput(new Date()));
+  const [salonAgregarOpen, setSalonAgregarOpen] = useState(false);
+  const [salonClienteSeleccionado, setSalonClienteSeleccionado] = useState('');
+  const [salonPedidoOpen, setSalonPedidoOpen] = useState(false);
+  const [salonPedidoCliente, setSalonPedidoCliente] = useState<SalonCliente | null>(null);
+  const [salonPedidoItems, setSalonPedidoItems] = useState<SalonPedidoItem[]>([]);
+  const [salonPedidoSaving, setSalonPedidoSaving] = useState(false);
+  const [salonPagoOpen, setSalonPagoOpen] = useState(false);
+  const [salonPagoCliente, setSalonPagoCliente] = useState<SalonCliente | null>(null);
+  const [salonPagoMonto, setSalonPagoMonto] = useState('');
+  const [salonPagoSaving, setSalonPagoSaving] = useState(false);
   const mostrarPreciosDevolucion = devolucionCliente
     ? !isSpecialCliente(devolucionCliente.nombre)
     : true;
@@ -250,6 +295,119 @@ export function ClientesTab({
 
     void fetchPrearmado();
   }, [clientes, showToast]);
+
+  const salonMonthDate = useMemo(() => {
+    if (!salonMonth) return '';
+    return `${salonMonth}-01`;
+  }, [salonMonth]);
+
+  const cargarSalonProductos = useCallback(async () => {
+    try {
+      let { data, error } = await (supabase as any)
+        .from('variedad_precios')
+        .select('variedad, precio, categoria')
+        .eq('activo', true)
+        .eq('categoria', 'Pedidos')
+        .order('variedad', { ascending: true });
+
+      if (error) {
+        const message = (error as any)?.message ?? '';
+        if (message.toLowerCase().includes('categoria')) {
+          const fallback = await (supabase as any)
+            .from('variedad_precios')
+            .select('variedad, precio, categoria')
+            .eq('activo', true)
+            .order('variedad', { ascending: true });
+          error = fallback.error;
+          data = fallback.data;
+        }
+      }
+
+      if (error) throw error;
+      setSalonProductos((data ?? []) as SalonProducto[]);
+    } catch (err) {
+      console.error('Error cargando productos de salon:', err);
+      showToast('No se pudieron cargar los productos de salon.', 'error');
+    }
+  }, [showToast]);
+
+  const cargarSalonClientes = useCallback(async () => {
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_clientes_salon')
+        .select('cliente_id, cliente:reventa_clientes(id, nombre)')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const normalizados = (data ?? [])
+        .map((row: any) => ({
+          cliente_id: row.cliente_id,
+          nombre: row?.cliente?.nombre ?? 'Cliente',
+        }))
+        .filter((row: SalonCliente) => row.cliente_id);
+      setSalonClientes(normalizados);
+    } catch (err) {
+      console.error('Error cargando clientes salon:', err);
+      showToast('No se pudieron cargar los clientes de salon.', 'error');
+    }
+  }, [showToast]);
+
+  const cargarSalonResumen = useCallback(async () => {
+    if (!salonMonthDate) return;
+    setSalonLoading(true);
+    try {
+      const [pedidosRes, pagosRes] = await Promise.all([
+        (supabase as any)
+          .from('reventa_pedidos_salon')
+          .select('id, cliente_id, mes, items:reventa_pedido_salon_items(variedad, cantidad, precio)')
+          .eq('mes', salonMonthDate),
+        (supabase as any)
+          .from('reventa_pagos_salon')
+          .select('cliente_id, mes, monto_pagado')
+          .eq('mes', salonMonthDate),
+      ]);
+
+      if (pedidosRes.error) throw pedidosRes.error;
+      if (pagosRes.error) throw pagosRes.error;
+
+      const pedidosMap: Record<string, { id: string; items: SalonPedidoItem[] }> = {};
+      (pedidosRes.data ?? []).forEach((pedido: any) => {
+        if (!pedido?.cliente_id) return;
+        pedidosMap[pedido.cliente_id] = {
+          id: pedido.id,
+          items: (pedido.items ?? []).map((item: any) => ({
+            variedad: item.variedad,
+            cantidad: Number(item.cantidad ?? 0),
+            precio: Number(item.precio ?? 0),
+          })),
+        };
+      });
+
+      const pagosMap: Record<string, number> = {};
+      (pagosRes.data ?? []).forEach((pago: any) => {
+        if (!pago?.cliente_id) return;
+        pagosMap[pago.cliente_id] = Number(pago.monto_pagado ?? 0);
+      });
+
+      setSalonPedidosMap(pedidosMap);
+      setSalonPagosMap(pagosMap);
+    } catch (err) {
+      console.error('Error cargando resumen salon:', err);
+      showToast('No se pudo cargar el resumen de salon.', 'error');
+    } finally {
+      setSalonLoading(false);
+    }
+  }, [salonMonthDate, showToast]);
+
+  useEffect(() => {
+    void cargarSalonProductos();
+    void cargarSalonClientes();
+  }, [cargarSalonProductos, cargarSalonClientes]);
+
+  useEffect(() => {
+    void cargarSalonResumen();
+  }, [cargarSalonResumen, salonMonth]);
 
   const historialPedidosFiltrados = useMemo(() => {
     if (!historialFechaFiltro || !isValidDateString(historialFechaFiltro)) {
@@ -1368,6 +1526,212 @@ export function ClientesTab({
     );
   };
 
+  const availableSalonClientes = useMemo(() => {
+    const salonIds = new Set(salonClientes.map((c) => c.cliente_id));
+    return clientes.filter((cliente) => !salonIds.has(cliente.id));
+  }, [clientes, salonClientes]);
+
+  const abrirSalonPedido = (cliente: SalonCliente) => {
+    setSalonPedidoCliente(cliente);
+    const existing = salonPedidosMap[cliente.cliente_id];
+    if (existing?.items?.length) {
+      setSalonPedidoItems(
+        existing.items.map((item) => ({
+          variedad: item.variedad,
+          cantidad: Number(item.cantidad ?? 0),
+          precio: Number(item.precio ?? 0),
+        }))
+      );
+    } else {
+      setSalonPedidoItems([{ variedad: '', cantidad: '', precio: 0 }]);
+    }
+    setSalonPedidoOpen(true);
+  };
+
+  const addSalonPedidoItem = () => {
+    setSalonPedidoItems((prev) => [...prev, { variedad: '', cantidad: '', precio: 0 }]);
+  };
+
+  const updateSalonPedidoItem = (index: number, field: 'variedad' | 'cantidad', value: string) => {
+    setSalonPedidoItems((prev) =>
+      prev.map((item, idx) => {
+        if (idx !== index) return item;
+        if (field === 'variedad') {
+          const producto = salonProductos.find((prod) => prod.variedad === value);
+          return {
+            ...item,
+            variedad: value,
+            precio: Number(producto?.precio ?? 0),
+          };
+        }
+        const cantidad = value === '' ? '' : Number(value);
+        return {
+          ...item,
+          cantidad: Number.isFinite(cantidad) ? cantidad : item.cantidad,
+        };
+      })
+    );
+  };
+
+  const removeSalonPedidoItem = (index: number) => {
+    setSalonPedidoItems((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const totalSalonPedido = useMemo(() => {
+    return salonPedidoItems.reduce((acc, item) => {
+      const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
+      return acc + Number(item.precio ?? 0) * cantidad;
+    }, 0);
+  }, [salonPedidoItems]);
+
+  const handleGuardarSalonPedido = async () => {
+    if (!salonPedidoCliente) return;
+    if (!salonMonthDate) {
+      showToast('Selecciona un mes valido.', 'error');
+      return;
+    }
+    const itemsValidos = salonPedidoItems
+      .filter((item) => item.variedad && Number(item.cantidad ?? 0) > 0)
+      .map((item) => ({
+        variedad: item.variedad,
+        cantidad: Number(item.cantidad ?? 0),
+        precio: Number(item.precio ?? 0),
+      }));
+    if (!itemsValidos.length) {
+      showToast('Agrega productos al pedido mensual.', 'info');
+      return;
+    }
+
+    setSalonPedidoSaving(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_pedidos_salon')
+        .upsert(
+          {
+            cliente_id: salonPedidoCliente.cliente_id,
+            mes: salonMonthDate,
+          },
+          { onConflict: 'cliente_id,mes' }
+        )
+        .select('id')
+        .single();
+
+      if (error) throw error;
+      const pedidoId = data?.id;
+      if (!pedidoId) throw new Error('No se pudo guardar el pedido mensual.');
+
+      const { error: deleteError } = await (supabase as any)
+        .from('reventa_pedido_salon_items')
+        .delete()
+        .eq('pedido_id', pedidoId);
+      if (deleteError) throw deleteError;
+
+      const { error: insertError } = await (supabase as any)
+        .from('reventa_pedido_salon_items')
+        .insert(
+          itemsValidos.map((item) => ({
+            pedido_id: pedidoId,
+            variedad: item.variedad,
+            cantidad: item.cantidad,
+            precio: item.precio,
+          }))
+        );
+      if (insertError) throw insertError;
+
+      showToast('Pedido mensual guardado.', 'success');
+      setSalonPedidoOpen(false);
+      setSalonPedidoCliente(null);
+      await cargarSalonResumen();
+    } catch (err) {
+      console.error('Error guardando pedido mensual:', err);
+      showToast('No se pudo guardar el pedido mensual.', 'error');
+    } finally {
+      setSalonPedidoSaving(false);
+    }
+  };
+
+  const abrirSalonPago = (cliente: SalonCliente) => {
+    setSalonPagoCliente(cliente);
+    setSalonPagoMonto(
+      salonPagosMap[cliente.cliente_id] ? String(salonPagosMap[cliente.cliente_id]) : ''
+    );
+    setSalonPagoOpen(true);
+  };
+
+  const handleGuardarSalonPago = async () => {
+    if (!salonPagoCliente) return;
+    if (!salonMonthDate) {
+      showToast('Selecciona un mes valido.', 'error');
+      return;
+    }
+    const monto = parseNumberInput(salonPagoMonto);
+    if (!Number.isFinite(monto) || monto <= 0) {
+      showToast('Ingresa un monto valido.', 'info');
+      return;
+    }
+
+    setSalonPagoSaving(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_pagos_salon')
+        .upsert(
+          {
+            cliente_id: salonPagoCliente.cliente_id,
+            mes: salonMonthDate,
+            monto_pagado: monto,
+          },
+          { onConflict: 'cliente_id,mes' }
+        );
+
+      if (error) throw error;
+      showToast('Pago mensual registrado.', 'success');
+      setSalonPagoOpen(false);
+      setSalonPagoCliente(null);
+      await cargarSalonResumen();
+    } catch (err) {
+      console.error('Error registrando pago mensual:', err);
+      showToast('No se pudo registrar el pago mensual.', 'error');
+    } finally {
+      setSalonPagoSaving(false);
+    }
+  };
+
+  const handleAgregarSalonCliente = async () => {
+    if (!salonClienteSeleccionado) {
+      showToast('Selecciona un cliente.', 'info');
+      return;
+    }
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_clientes_salon')
+        .insert({ cliente_id: salonClienteSeleccionado });
+      if (error) throw error;
+      showToast('Cliente agregado.', 'success');
+      setSalonClienteSeleccionado('');
+      setSalonAgregarOpen(false);
+      await cargarSalonClientes();
+    } catch (err) {
+      console.error('Error agregando cliente salon:', err);
+      showToast('No se pudo agregar el cliente.', 'error');
+    }
+  };
+
+  const handleEliminarSalonCliente = async (clienteId: string) => {
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_clientes_salon')
+        .delete()
+        .eq('cliente_id', clienteId);
+      if (error) throw error;
+      showToast('Cliente removido.', 'success');
+      await cargarSalonClientes();
+      await cargarSalonResumen();
+    } catch (err) {
+      console.error('Error eliminando cliente salon:', err);
+      showToast('No se pudo eliminar el cliente.', 'error');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Sección de gestión de clientes */}
@@ -1449,6 +1813,114 @@ export function ClientesTab({
               );
             })}
           </div>
+        )}
+      </div>
+
+      <div className="card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+              Clientes con precio de salon
+            </p>
+            <h3 className="text-2xl font-semibold text-primary-dark dark:text-white">
+              {formatMonthLabel(salonMonth)}
+            </h3>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-primary-dark dark:text-white">Mes</label>
+              <input
+                type="month"
+                className="input-field"
+                value={salonMonth}
+                onChange={(e) => setSalonMonth(e.target.value)}
+              />
+            </div>
+            <button
+              type="button"
+              className="btn-primary flex items-center gap-2"
+              onClick={() => setSalonAgregarOpen(true)}
+            >
+              <Plus size={16} />
+              Agregar cliente
+            </button>
+          </div>
+        </div>
+
+        {salonLoading ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
+        ) : salonClientes.length === 0 ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            No hay clientes con precio de salon.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {salonClientes.map((cliente) => {
+              const pedido = salonPedidosMap[cliente.cliente_id];
+              const totalPedido = (pedido?.items ?? []).reduce(
+                (acc, item) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
+                0
+              );
+              const pago = salonPagosMap[cliente.cliente_id] ?? 0;
+              const diferencia = totalPedido - pago;
+              return (
+                <div
+                  key={cliente.cliente_id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
+                >
+                  <div className="space-y-1">
+                    <div className="font-semibold text-primary-dark dark:text-white">
+                      {cliente.nombre}
+                    </div>
+                    <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                      Total pedido: {formatCurrency(totalPedido)}
+                    </div>
+                    <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                      Pagado: {formatCurrency(pago)}
+                    </div>
+                    <div
+                      className={`text-xs font-semibold ${
+                        diferencia > 0
+                          ? 'text-red-600 dark:text-red-400'
+                          : 'text-green-600 dark:text-green-400'
+                      }`}
+                    >
+                      {diferencia > 0 ? 'Falta' : 'Al dia'}: {formatCurrency(Math.abs(diferencia))}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      className="btn-secondary text-xs"
+                      onClick={() => abrirSalonPedido(cliente)}
+                    >
+                      Pedido mensual
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary text-xs"
+                      onClick={() => abrirSalonPago(cliente)}
+                    >
+                      Registrar pago mensual
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded p-1 text-red-600 hover:bg-red-50"
+                      onClick={() => void handleEliminarSalonCliente(cliente.cliente_id)}
+                      title="Eliminar cliente"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {salonProductos.length === 0 && (
+          <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+            No hay productos en la categoria Pedidos.
+          </p>
         )}
       </div>
 
@@ -2086,6 +2558,255 @@ export function ClientesTab({
                 </div>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {salonAgregarOpen && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Agregar cliente salon
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSalonAgregarOpen(false)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+            <div className="space-y-3">
+              <label className="label-field">Cliente</label>
+              <select
+                className="input-field w-full"
+                value={salonClienteSeleccionado}
+                onChange={(e) => setSalonClienteSeleccionado(e.target.value)}
+              >
+                <option value="">Selecciona un cliente</option>
+                {availableSalonClientes.map((cliente) => (
+                  <option key={cliente.id} value={cliente.id}>
+                    {cliente.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setSalonAgregarOpen(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleAgregarSalonCliente()}
+                disabled={!salonClienteSeleccionado}
+              >
+                Agregar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {salonPedidoOpen && salonPedidoCliente && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-start justify-center bg-black/70 p-4">
+          <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Pedido mensual
+                </p>
+                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                  {salonPedidoCliente.nombre} - {formatMonthLabel(salonMonth)}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSalonPedidoOpen(false)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+
+            <div className="mb-3 flex justify-end">
+              <button type="button" className="btn-primary" onClick={addSalonPedidoItem}>
+                Agregar producto
+              </button>
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <table className="min-w-full text-sm">
+                <thead className="bg-primary/5 dark:bg-dark-hover">
+                  <tr className="text-left text-primary-dark dark:text-white">
+                    <th className="px-4 py-2 font-semibold">Producto</th>
+                    <th className="px-4 py-2 font-semibold">Cantidad</th>
+                    <th className="px-4 py-2 font-semibold">Precio</th>
+                    <th className="px-4 py-2 font-semibold">Subtotal</th>
+                    <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {salonPedidoItems.length === 0 ? (
+                    <tr>
+                      <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                        Sin productos cargados.
+                      </td>
+                    </tr>
+                  ) : (
+                    salonPedidoItems.map((item, index) => {
+                      const subtotal =
+                        Number(item.precio ?? 0) * (item.cantidad === '' ? 0 : Number(item.cantidad));
+                      return (
+                        <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                          <td className="px-4 py-2">
+                            <select
+                              className="input-field"
+                              value={item.variedad}
+                              onChange={(e) => updateSalonPedidoItem(index, 'variedad', e.target.value)}
+                            >
+                              <option value="">Selecciona producto</option>
+                              {salonProductos.map((prod) => (
+                                <option key={prod.variedad} value={prod.variedad}>
+                                  {prod.variedad}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="px-4 py-2">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              className="input-field"
+                              value={item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
+                              onChange={(e) => updateSalonPedidoItem(index, 'cantidad', stripNonDigits(e.target.value))}
+                            />
+                          </td>
+                          <td className="px-4 py-2 text-primary-dark dark:text-white">
+                            {formatCurrency(item.precio ?? 0)}
+                          </td>
+                          <td className="px-4 py-2 text-primary-dark dark:text-white">
+                            {formatCurrency(subtotal)}
+                          </td>
+                          <td className="px-4 py-2 text-right">
+                            <button
+                              type="button"
+                              className="btn-secondary text-sm"
+                              onClick={() => removeSalonPedidoItem(index)}
+                            >
+                              Quitar
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-4 flex justify-end gap-3">
+              <div className="mr-auto flex items-center gap-2 text-sm font-semibold text-primary-dark dark:text-white">
+                <span>Total:</span>
+                <span>{formatCurrency(totalSalonPedido)}</span>
+              </div>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setSalonPedidoOpen(false)}
+                disabled={salonPedidoSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleGuardarSalonPedido()}
+                disabled={salonPedidoSaving}
+              >
+                {salonPedidoSaving ? 'Guardando...' : 'Guardar pedido'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {salonPagoOpen && salonPagoCliente && (
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Registrar pago mensual
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSalonPagoOpen(false)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+
+            <div className="space-y-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Cliente:</span>{' '}
+                {salonPagoCliente.nombre}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Mes:</span>{' '}
+                {formatMonthLabel(salonMonth)}
+              </div>
+              <div>
+                <span className="font-semibold text-primary-dark dark:text-white">Total pedido:</span>{' '}
+                {formatCurrency(
+                  (salonPedidosMap[salonPagoCliente.cliente_id]?.items ?? []).reduce(
+                    (acc, item) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
+                    0
+                  )
+                )}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-white">
+                Monto recibido
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                className="input-field w-full"
+                value={formatNumberInput(salonPagoMonto)}
+                onChange={(e) => setSalonPagoMonto(stripNonDigits(e.target.value))}
+                placeholder="0"
+                autoFocus
+              />
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setSalonPagoOpen(false)}
+                disabled={salonPagoSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleGuardarSalonPago()}
+                disabled={salonPagoSaving}
+              >
+                {salonPagoSaving ? 'Registrando...' : 'Registrar pago'}
+              </button>
+            </div>
           </div>
         </div>
       )}

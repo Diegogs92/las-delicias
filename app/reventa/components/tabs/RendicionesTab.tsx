@@ -12,6 +12,18 @@ const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
 const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
 const SPECIAL_CLIENTE_SET = new Set(SPECIAL_CLIENTE_NAMES.map(normalizeClienteNombre));
 const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeClienteNombre(nombre));
+const formatMonthInput = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+};
+const formatMonthLabel = (monthValue: string) => {
+  if (!monthValue) return '';
+  const date = new Date(`${monthValue}-01T00:00:00`);
+  if (Number.isNaN(date.getTime())) return monthValue;
+  const label = date.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
 
 interface RendicionesTabProps {
   cadetesHook: {
@@ -45,6 +57,13 @@ interface EgresoDia {
   observaciones?: string | null;
 }
 
+interface SalonClienteResumen {
+  cliente_id: string;
+  nombre: string;
+  totalPedido: number;
+  totalPagado: number;
+}
+
 const NORMALIZE_CONCEPTO = (concepto: string) =>
   concepto === 'Insumos Reventa' ? 'Insumos Cantina' : concepto;
 
@@ -62,6 +81,9 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
   const [loadingLista, setLoadingLista] = useState(false);
   const [montoRendirPorCadete, setMontoRendirPorCadete] = useState<Record<string, number>>({});
   const [arqueoRegistrado, setArqueoRegistrado] = useState<boolean | null>(null);
+  const [salonMonth, setSalonMonth] = useState(() => formatMonthInput(new Date()));
+  const [salonLoading, setSalonLoading] = useState(false);
+  const [salonResumen, setSalonResumen] = useState<SalonClienteResumen[]>([]);
 
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
 
@@ -354,6 +376,78 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     void cargarLista();
   }, [cargarLista]);
 
+  const salonMonthDate = useMemo(() => {
+    if (!salonMonth) return '';
+    return `${salonMonth}-01`;
+  }, [salonMonth]);
+
+  const cargarSalonRendiciones = useCallback(async () => {
+    if (!salonMonthDate) return;
+    setSalonLoading(true);
+    try {
+      const { data: clientesSalon, error: clientesError } = await (supabase as any)
+        .from('reventa_clientes_salon')
+        .select('cliente_id, cliente:reventa_clientes(id, nombre)')
+        .order('created_at', { ascending: false });
+      if (clientesError) throw clientesError;
+
+      const clientes = (clientesSalon ?? [])
+        .map((row: any) => ({
+          cliente_id: row.cliente_id,
+          nombre: row?.cliente?.nombre ?? 'Cliente',
+        }))
+        .filter((row: any) => row.cliente_id);
+
+      const [pedidosRes, pagosRes] = await Promise.all([
+        (supabase as any)
+          .from('reventa_pedidos_salon')
+          .select('cliente_id, items:reventa_pedido_salon_items(cantidad, precio)')
+          .eq('mes', salonMonthDate),
+        (supabase as any)
+          .from('reventa_pagos_salon')
+          .select('cliente_id, monto_pagado')
+          .eq('mes', salonMonthDate),
+      ]);
+
+      if (pedidosRes.error) throw pedidosRes.error;
+      if (pagosRes.error) throw pagosRes.error;
+
+      const pedidosMap: Record<string, number> = {};
+      (pedidosRes.data ?? []).forEach((pedido: any) => {
+        if (!pedido?.cliente_id) return;
+        const total = (pedido.items ?? []).reduce(
+          (acc: number, item: any) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
+          0
+        );
+        pedidosMap[pedido.cliente_id] = (pedidosMap[pedido.cliente_id] ?? 0) + total;
+      });
+
+      const pagosMap: Record<string, number> = {};
+      (pagosRes.data ?? []).forEach((pago: any) => {
+        if (!pago?.cliente_id) return;
+        pagosMap[pago.cliente_id] = Number(pago.monto_pagado ?? 0);
+      });
+
+      const resumen = clientes.map((cliente: any) => ({
+        cliente_id: cliente.cliente_id,
+        nombre: cliente.nombre,
+        totalPedido: pedidosMap[cliente.cliente_id] ?? 0,
+        totalPagado: pagosMap[cliente.cliente_id] ?? 0,
+      }));
+
+      setSalonResumen(resumen);
+    } catch (err) {
+      console.error('Error cargando rendiciones mensuales:', err);
+      showToast('No se pudieron cargar las rendiciones mensuales.', 'error');
+    } finally {
+      setSalonLoading(false);
+    }
+  }, [salonMonthDate, showToast]);
+
+  useEffect(() => {
+    void cargarSalonRendiciones();
+  }, [cargarSalonRendiciones]);
+
   const pedidosPorFecha = useMemo(() => {
     const map = new Map<string, Array<PedidoEntregado & { totalPedido: number }>>();
     pedidosConTotalesAll.forEach((pedido) => {
@@ -442,6 +536,97 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             </p>
           )}
         </div>
+      </div>
+
+      <div className="card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+              Rendiciones mensuales
+            </p>
+            <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+              Clientes con precio de salon
+            </h3>
+          </div>
+          <div className="space-y-1">
+            <label className="text-sm font-medium text-primary-dark dark:text-white">Mes</label>
+            <input
+              type="month"
+              className="input-field"
+              value={salonMonth}
+              onChange={(e) => setSalonMonth(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-primary-dark dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+          <div className="flex items-center justify-between">
+            <span>Total pedido</span>
+            <span className="font-semibold text-primary-dark dark:text-white">
+              {formatCurrency(salonResumen.reduce((acc, row) => acc + row.totalPedido, 0))}
+            </span>
+          </div>
+          <div className="mt-1 flex items-center justify-between">
+            <span>Total pagado</span>
+            <span className="font-semibold text-green-600 dark:text-green-300">
+              {formatCurrency(salonResumen.reduce((acc, row) => acc + row.totalPagado, 0))}
+            </span>
+          </div>
+          <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
+            <span className="font-semibold">Pendiente</span>
+            <span className="font-semibold">
+              {formatCurrency(
+                salonResumen.reduce((acc, row) => acc + (row.totalPedido - row.totalPagado), 0)
+              )}
+            </span>
+          </div>
+          {salonLoading && (
+            <p className="mt-2 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+              Actualizando resumen...
+            </p>
+          )}
+        </div>
+
+        {salonLoading ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
+        ) : salonResumen.length === 0 ? (
+          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            No hay rendiciones mensuales para {formatMonthLabel(salonMonth)}.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {salonResumen.map((row) => {
+              const diferencia = row.totalPedido - row.totalPagado;
+              return (
+                <div
+                  key={row.cliente_id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
+                >
+                  <div className="space-y-1">
+                    <div className="font-semibold text-primary-dark dark:text-white">
+                      {row.nombre}
+                    </div>
+                    <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                      Total pedido: {formatCurrency(row.totalPedido)}
+                    </div>
+                    <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                      Pagado: {formatCurrency(row.totalPagado)}
+                    </div>
+                  </div>
+                  <div
+                    className={`text-sm font-semibold ${
+                      diferencia > 0
+                        ? 'text-red-600 dark:text-red-400'
+                        : 'text-green-600 dark:text-green-400'
+                    }`}
+                  >
+                    {diferencia > 0 ? 'Falta' : 'Al dia'}: {formatCurrency(Math.abs(diferencia))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="card space-y-4">
