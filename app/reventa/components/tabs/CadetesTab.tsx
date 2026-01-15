@@ -342,7 +342,16 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
       if (error) {
         const message = (error as any)?.message ?? '';
-        if (
+        if (message.toLowerCase().includes('observaciones')) {
+          const fallback = await (supabase as any)
+            .from('reventa_egresos')
+            .select('id, fecha, cadete_id, egreso_reventa, egreso_realizado, concepto, monto, monto_entregado, observacion, created_at')
+            .not('cadete_id', 'is', null)
+            .order('fecha', { ascending: false })
+            .order('created_at', { ascending: false });
+          error = fallback.error;
+          data = fallback.data;
+        } else if (
           message.toLowerCase().includes('egreso_realizado') ||
           message.toLowerCase().includes('monto_entregado') ||
           message.toLowerCase().includes('egreso_reventa')
@@ -374,6 +383,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
         ...row,
         monto_entregado: row?.monto_entregado ?? row?.monto ?? 0,
         egreso_realizado: row?.egreso_realizado ?? Number(row?.monto ?? 0) > 0,
+        observaciones: row?.observaciones ?? row?.observacion ?? null,
       }));
       setEgresosCadetes(normalizados);
     } catch (err) {
@@ -432,12 +442,24 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
         }));
         setHistorialPedidos(pedidosConCliente);
 
-        const egresosResponse = await (supabase as any)
+        let egresosResponse = await (supabase as any)
           .from('reventa_egresos')
           .select('id, egreso_reventa, fecha, concepto, monto, monto_entregado, egreso_realizado, observaciones, created_at')
           .eq('cadete_id', cadete.id)
           .order('fecha', { ascending: false })
           .order('created_at', { ascending: false });
+
+        if (egresosResponse.error) {
+          const message = (egresosResponse.error as any)?.message ?? '';
+          if (message.toLowerCase().includes('observaciones')) {
+            egresosResponse = await (supabase as any)
+              .from('reventa_egresos')
+              .select('id, egreso_reventa, fecha, concepto, monto, monto_entregado, egreso_realizado, observacion, created_at')
+              .eq('cadete_id', cadete.id)
+              .order('fecha', { ascending: false })
+              .order('created_at', { ascending: false });
+          }
+        }
 
         if (egresosResponse.error) {
           const fallback = await (supabase as any)
@@ -454,11 +476,16 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               ...row,
               monto_entregado: row?.monto ?? 0,
               egreso_realizado: Number(row?.monto ?? 0) > 0,
+              observaciones: row?.observaciones ?? row?.observacion ?? null,
             }));
             setHistorialEgresos(normalizados);
           }
         } else {
-          setHistorialEgresos(egresosResponse.data ?? []);
+          const normalizados = (egresosResponse.data ?? []).map((row: any) => ({
+            ...row,
+            observaciones: row?.observaciones ?? row?.observacion ?? null,
+          }));
+          setHistorialEgresos(normalizados);
         }
       } catch (err) {
         console.error('Error cargando historial de cadetes:', err);
