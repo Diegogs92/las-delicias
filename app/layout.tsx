@@ -17,7 +17,7 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Las Delicias - Gestion de Pedidos",
+  title: "Las Delicias - Administración",
   description: "Sistema de gestion de pedidos de sandwiches",
   icons: {
     icon: getSeasonalLogo(),
