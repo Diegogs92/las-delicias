@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Pencil, Trash2, Plus, ChevronRight, ChevronDown, History } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { formatCurrency, formatNumber, formatNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
+import { formatCurrency, formatNumber, formatNumberInput, parseNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
 import {
   formatDate,
   formatDateDisplay,
