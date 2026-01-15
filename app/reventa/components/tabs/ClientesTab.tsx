@@ -194,18 +194,30 @@ export function ClientesTab({
     [productosActivos]
   );
   const searchTerm = useMemo(() => searchClientes.trim().toLowerCase(), [searchClientes]);
+  const salonClientesIds = useMemo(
+    () => new Set(salonClientes.map((cliente) => cliente.cliente_id)),
+    [salonClientes]
+  );
+  const clientesSalonListado = useMemo(() => {
+    return clientes
+      .filter((cliente) => salonClientesIds.has(cliente.id))
+      .filter((cliente) => !searchTerm || cliente.nombre.toLowerCase().includes(searchTerm))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  }, [clientes, salonClientesIds, searchTerm]);
   const clientesEspeciales = useMemo(() => {
     return clientes
       .filter((cliente) => isSpecialCliente(cliente.nombre))
+      .filter((cliente) => !salonClientesIds.has(cliente.id))
       .filter((cliente) => !searchTerm || cliente.nombre.toLowerCase().includes(searchTerm))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  }, [clientes, searchTerm]);
+  }, [clientes, salonClientesIds, searchTerm]);
   const clientesRegulares = useMemo(() => {
     return clientes
       .filter((cliente) => !isSpecialCliente(cliente.nombre))
+      .filter((cliente) => !salonClientesIds.has(cliente.id))
       .filter((cliente) => !searchTerm || cliente.nombre.toLowerCase().includes(searchTerm))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  }, [clientes, searchTerm]);
+  }, [clientes, salonClientesIds, searchTerm]);
   const clientesAgrupados = useMemo(() => {
     const grupos = new Map<string, ReventaCliente[]>();
     clientesRegulares.forEach((cliente) => {
@@ -1777,6 +1789,19 @@ export function ClientesTab({
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
         ) : (
           <div className="space-y-4">
+            {clientesSalonListado.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary">
+                  <span>Clientes con precio de salon</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/50 dark:text-dark-text-secondary">
+                    {formatNumber(clientesSalonListado.length)}
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {clientesSalonListado.map((cliente) => renderClienteRow(cliente))}
+                </div>
+              </div>
+            )}
             {clientesEspeciales.length > 0 && (
               <div className="space-y-2">
                 <div className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary">
