@@ -954,7 +954,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                           </div>
                         </div>
                         {enviosCadete.length > 0 ? (
-                          <div className="mb-2 hidden grid-cols-[auto_110px_110px_110px_140px] items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
+                          <div className="mb-2 hidden grid-cols-[auto_110px_110px_110px] items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-primary-dark/50 dark:text-dark-text-secondary md:grid">
                             <div className="flex items-center justify-between gap-3 text-left">
                               <div>
                                 <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -973,7 +973,6 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                             <span className="text-center">Total pedido</span>
                             <span className="text-center">Saldo anterior</span>
                             <span className="text-center">Total pagado</span>
-                            <span className="text-center">Revertir entrega</span>
                           </div>
                         ) : (
                           <div className="mb-2 hidden items-center justify-between md:flex">
@@ -1023,15 +1022,32 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                             R{pedido.pedido_reventa}
                                           </span>
                                         )}
-                                        {!esEspecial && (
+                                        <div className="flex flex-wrap items-center gap-2">
+                                          {!esEspecial && (
+                                            <button
+                                              type="button"
+                                              onClick={() => void handleAbrirPago(pedido)}
+                                              className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                                            >
+                                              Registrar pago
+                                            </button>
+                                          )}
                                           <button
                                             type="button"
-                                            onClick={() => void handleAbrirPago(pedido)}
-                                            className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                                            onClick={() =>
+                                              setRevertirTarget({
+                                                pedidoId: pedido.id,
+                                                clienteId: pedido.cliente_id,
+                                                clienteNombre: cliente.nombre,
+                                                pedidoFecha: pedido.fecha_entrega,
+                                              })
+                                            }
+                                            className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
                                           >
-                                            Registrar pago
+                                            <ArrowUpDown className="h-4 w-4" />
+                                            Revertir entrega
                                           </button>
-                                        )}
+                                        </div>
                                       </div>
                                       <button
                                         type="button"
@@ -1050,7 +1066,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                         <Trash2 className="h-4 w-4" />
                                       </button>
                                     </div>
-                                    <div className="grid grid-cols-[auto_110px_110px_110px_140px] items-center gap-2 text-sm text-primary-dark dark:text-dark-text">
+                                    <div className="grid grid-cols-[auto_110px_110px_110px] items-center gap-2 text-sm text-primary-dark dark:text-dark-text">
                                       <div className="text-xs font-medium text-primary-dark/60 dark:text-dark-text-secondary"></div>
                                       <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
                                         {formatCurrency(pedido.totalPedido)}
@@ -1060,23 +1076,6 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                       </div>
                                       <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
                                         {pagoLabel}
-                                      </div>
-                                      <div className="flex justify-center">
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            setRevertirTarget({
-                                              pedidoId: pedido.id,
-                                              clienteId: pedido.cliente_id,
-                                              clienteNombre: cliente.nombre,
-                                              pedidoFecha: pedido.fecha_entrega,
-                                            })
-                                          }
-                                          className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700"
-                                        >
-                                          <ArrowUpDown className="h-4 w-4" />
-                                          Revertir entrega
-                                        </button>
                                       </div>
                                     </div>
                                   </div>
