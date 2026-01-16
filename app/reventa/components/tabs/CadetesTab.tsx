@@ -1050,15 +1050,20 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                           </span>
                                         )}
                                         <div className="flex flex-wrap items-center gap-2">
-                                          {!esEspecial && (
-                                            <button
-                                              type="button"
-                                              onClick={() => void handleAbrirPago(pedido)}
-                                              className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
-                                            >
-                                              Registrar pago
-                                            </button>
-                                          )}
+                                          {!esEspecial &&
+                                            (montoPagado > 0 ? (
+                                              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                                                Pagado
+                                              </span>
+                                            ) : (
+                                              <button
+                                                type="button"
+                                                onClick={() => void handleAbrirPago(pedido)}
+                                                className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                                              >
+                                                Registrar pago
+                                              </button>
+                                            ))}
                                           <button
                                             type="button"
                                             onClick={() =>
