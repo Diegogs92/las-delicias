@@ -1544,38 +1544,33 @@ export function ClientesTab({
 
   const renderClienteEspecialRow = (cliente: ReventaCliente) => {
     return (
-      <div
-        key={cliente.id}
-        className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
-      >
-        <div className="flex flex-wrap items-center gap-2">
+      <div key={cliente.id} className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void openHistorialCliente(cliente)}
+          className="btn-secondary text-xs"
+        >
+          Historial
+        </button>
+        {mode === 'fanzolato' && (
           <button
             type="button"
-            onClick={() => void openHistorialCliente(cliente)}
-            className="btn-secondary text-xs"
+            className="btn-secondary text-xs border-purple-200 text-purple-700 hover:-translate-y-0.5 hover:border-purple-600 hover:bg-purple-600 hover:text-white hover:shadow-md hover:shadow-purple-300/40 focus-visible:ring-2 focus-visible:ring-purple-400 dark:border-purple-900/40 dark:text-purple-200 dark:hover:bg-purple-700 dark:hover:text-white dark:hover:shadow-purple-700/40"
+            onClick={() => openDevolucionModal(cliente)}
           >
-            Historial
+            Devolver productos
           </button>
-          {mode === 'fanzolato' && (
-            <button
-              type="button"
-              className="btn-secondary text-xs border-purple-200 text-purple-700 hover:-translate-y-0.5 hover:border-purple-600 hover:bg-purple-600 hover:text-white hover:shadow-md hover:shadow-purple-300/40 focus-visible:ring-2 focus-visible:ring-purple-400 dark:border-purple-900/40 dark:text-purple-200 dark:hover:bg-purple-700 dark:hover:text-white dark:hover:shadow-purple-700/40"
-              onClick={() => openDevolucionModal(cliente)}
-            >
-              Devolver productos
-            </button>
-          )}
-          {isAdmin && (
-            <button
-              type="button"
-              className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
-              onClick={() => void openPrearmModal(cliente)}
-              disabled={prearmadoLoading}
-            >
-              {prearmadoMap[cliente.id] ? 'Editar pedido general' : 'Pedido'}
-            </button>
-          )}
-        </div>
+        )}
+        {isAdmin && (
+          <button
+            type="button"
+            className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
+            onClick={() => void openPrearmModal(cliente)}
+            disabled={prearmadoLoading}
+          >
+            {prearmadoMap[cliente.id] ? 'Editar pedido general' : 'Pedido'}
+          </button>
+        )}
       </div>
     );
   };
@@ -1940,13 +1935,15 @@ export function ClientesTab({
         {loading ? (
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
         ) : isSpecialTab ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {clientesVisibles.length === 0 ? (
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
                 No hay clientes cargados.
               </p>
             ) : (
-              clientesVisibles.map((cliente) => renderClienteEspecialRow(cliente))
+              <div className="rounded-lg border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
+                {renderClienteEspecialRow(clientesVisibles[0])}
+              </div>
             )}
           </div>
         ) : (
