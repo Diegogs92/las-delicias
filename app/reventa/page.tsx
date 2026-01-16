@@ -114,6 +114,7 @@ export default function ReventaPage() {
                 { key: 'dashboard', label: 'Dashboard' },
                 { key: 'entregas', label: 'Entregas del Día' },
                 { key: 'plantillas', label: 'Plantillas' },
+                { key: 'cadetes', label: 'Cadetes' },
               ].map((tab) => (
                 <button
                   key={tab.key}
