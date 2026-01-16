@@ -387,25 +387,25 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     try {
       const { data: clientesSalon, error: clientesError } = await (supabase as any)
         .from('reventa_clientes_salon')
-        .select('cliente_id, cliente:reventa_clientes(id, nombre)')
+        .select('id, nombre')
         .order('created_at', { ascending: false });
       if (clientesError) throw clientesError;
 
       const clientes = (clientesSalon ?? [])
         .map((row: any) => ({
-          cliente_id: row.cliente_id,
-          nombre: row?.cliente?.nombre ?? 'Cliente',
+          cliente_id: row.id,
+          nombre: row?.nombre ?? 'Cliente',
         }))
         .filter((row: any) => row.cliente_id);
 
       const [pedidosRes, pagosRes] = await Promise.all([
         (supabase as any)
           .from('reventa_pedidos_salon')
-          .select('cliente_id, items:reventa_pedido_salon_items(cantidad, precio)')
+          .select('salon_cliente_id, items:reventa_pedido_salon_items(cantidad, precio)')
           .eq('mes', salonMonthDate),
         (supabase as any)
           .from('reventa_pagos_salon')
-          .select('cliente_id, monto_pagado')
+          .select('salon_cliente_id, monto_pagado')
           .eq('mes', salonMonthDate),
       ]);
 
@@ -414,18 +414,18 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
       const pedidosMap: Record<string, number> = {};
       (pedidosRes.data ?? []).forEach((pedido: any) => {
-        if (!pedido?.cliente_id) return;
+        if (!pedido?.salon_cliente_id) return;
         const total = (pedido.items ?? []).reduce(
           (acc: number, item: any) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
           0
         );
-        pedidosMap[pedido.cliente_id] = (pedidosMap[pedido.cliente_id] ?? 0) + total;
+        pedidosMap[pedido.salon_cliente_id] = (pedidosMap[pedido.salon_cliente_id] ?? 0) + total;
       });
 
       const pagosMap: Record<string, number> = {};
       (pagosRes.data ?? []).forEach((pago: any) => {
-        if (!pago?.cliente_id) return;
-        pagosMap[pago.cliente_id] = Number(pago.monto_pagado ?? 0);
+        if (!pago?.salon_cliente_id) return;
+        pagosMap[pago.salon_cliente_id] = Number(pago.monto_pagado ?? 0);
       });
 
       const resumen = clientes.map((cliente: any) => ({
