@@ -90,6 +90,31 @@ export function EntregaQuickModal({
     setNoPagaNada(false);
   }, [isOpen, esVistaEntrega]);
 
+  // Atajo de teclado: ENTER para pago exacto
+  useEffect(() => {
+    if (!isOpen || !mostrarPago || submitting) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        // Solo activar si no hay un input enfocado
+        const activeElement = document.activeElement;
+        if (activeElement?.tagName === 'INPUT' || activeElement?.tagName === 'TEXTAREA') {
+          return;
+        }
+
+        e.preventDefault();
+        setMontoPagado(String(totalEsperado));
+        setNoPagaNada(false);
+        setTimeout(() => {
+          void handleConfirmar();
+        }, 300);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, mostrarPago, submitting, totalEsperado, handleConfirmar]);
+
   const totalEsperado = totalPedido - saldoPrevio;
 
   const pagoPreview = useMemo(() => {
@@ -448,6 +473,36 @@ export function EntregaQuickModal({
               {pedidoEncontrado && !loadingPedido ? resumenEntrega : null}
               {mostrarPago && pedidoEncontrado && !loadingPedido && (
                 <>
+                  {/* Botón grande "Pagó exacto" */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMontoPagado(String(totalEsperado));
+                      setNoPagaNada(false);
+                      // Auto-confirmar después de un pequeño delay para que se vea el preview
+                      setTimeout(() => {
+                        void handleConfirmar();
+                      }, 300);
+                    }}
+                    className="w-full py-4 rounded-lg bg-green-600 hover:bg-green-700 text-white font-bold text-lg transition-all hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
+                    disabled={submitting}
+                  >
+                    ✓ Pagó {formatCurrency(totalEsperado)} (exacto) - ENTER
+                  </button>
+
+                  {/* Divisor */}
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-primary/20 dark:border-dark-border"></div>
+                    </div>
+                    <div className="relative flex justify-center text-xs">
+                      <span className="bg-white dark:bg-dark-card px-2 text-primary-dark/60 dark:text-dark-text-secondary">
+                        o pagó diferente
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Input alternativo para monto diferente */}
                   <div>
                     <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
                       Monto recibido
@@ -463,7 +518,6 @@ export function EntregaQuickModal({
                         setNoPagaNada(false);
                       }}
                       placeholder="0"
-                      autoFocus
                       disabled={noPagaNada}
                     />
                     <label className="mt-2 flex items-center gap-2 text-sm text-primary-dark/80 dark:text-dark-text/80">
@@ -480,7 +534,7 @@ export function EntregaQuickModal({
                     </label>
                   </div>
 
-                  {pagoPreview && (
+                  {pagoPreview && Number(montoPagado) !== totalEsperado && (
                     <div
                       className={`rounded-md border p-3 text-sm ${
                         pagoPreview.estado === "completo"
