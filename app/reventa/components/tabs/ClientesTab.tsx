@@ -1462,6 +1462,13 @@ export function ClientesTab({
               >
                 <Trash2 size={16} className="text-red-600" />
               </button>
+              <button
+                type="button"
+                onClick={() => void openHistorialCliente(cliente)}
+                className="btn-secondary text-xs"
+              >
+                Historial
+              </button>
             </div>
 
             {!esEspecial && Math.abs(saldo) > 0.01 && (
@@ -1489,13 +1496,6 @@ export function ClientesTab({
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void openHistorialCliente(cliente)}
-                className="btn-secondary text-xs"
-              >
-                Historial
-              </button>
               {mostrarDevolucion && (
                 <button
                   type="button"
