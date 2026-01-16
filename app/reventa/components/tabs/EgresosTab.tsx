@@ -419,7 +419,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       </div>
 
       {gastoModalOpen && gastoTarget && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
@@ -520,7 +520,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       )}
 
       {eliminarTarget && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
@@ -561,7 +561,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
       {mostrarModal && (
         <div
-          className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
           onClick={() => setMostrarModal(false)}
         >
           <div
@@ -678,4 +678,5 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     </div>
   );
 }
+
 

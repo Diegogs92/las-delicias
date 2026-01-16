@@ -1217,7 +1217,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       </div>
 
       {historialCadete && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[100000] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="flex w-full max-w-5xl max-h-[90vh] flex-col rounded-2xl bg-white p-3 shadow-2xl dark:bg-dark-card">
             <div className="mb-2 flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1">
@@ -1416,7 +1416,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       )}
 
       {revertirTarget && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
@@ -1446,7 +1446,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       )}
 
       {eliminarTarget && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
@@ -1486,7 +1486,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       )}
 
       {pagoModalOpen && pagoTarget && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
@@ -1593,7 +1593,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       )}
 
       {gastoModalOpen && gastoTarget && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
@@ -1695,4 +1695,5 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
     </div>
   );
 }
+
 
