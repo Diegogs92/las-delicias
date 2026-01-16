@@ -67,6 +67,8 @@ interface SalonPedidoItem {
   precio: number;
 }
 
+type ClientesTabMode = 'clientes' | 'cantina' | 'fanzolato' | 'mensuales';
+
 interface ClientesTabProps {
   clientesHook: {
     clientes: ReventaCliente[];
@@ -90,6 +92,7 @@ interface ClientesTabProps {
     cadetes: ReventaCadete[];
   };
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
+  mode?: ClientesTabMode;
 }
 
 export function ClientesTab({
@@ -98,6 +101,7 @@ export function ClientesTab({
   productosHook,
   cadetesHook,
   showToast,
+  mode = 'clientes',
 }: ClientesTabProps) {
   const { clientes, loading, crearCliente, actualizarCliente, eliminarCliente, desbloquearCliente } = clientesHook;
   const { saldosMap, registrarAjusteEntrega, refetch: refetchSaldos } = saldosHook;
@@ -194,18 +198,36 @@ export function ClientesTab({
     [productosActivos]
   );
   const searchTerm = useMemo(() => searchClientes.trim().toLowerCase(), [searchClientes]);
+  const clientesVisibles = useMemo(() => {
+    if (mode === 'cantina') {
+      return clientes.filter((cliente) => normalizeClienteNombre(cliente.nombre) === 'cantina');
+    }
+    if (mode === 'fanzolato') {
+      return clientes.filter((cliente) => normalizeClienteNombre(cliente.nombre) === 'fanzolato');
+    }
+    if (mode === 'mensuales') {
+      return [];
+    }
+    return clientes.filter((cliente) => !isSpecialCliente(cliente.nombre));
+  }, [clientes, mode]);
+  const clientesTitulo = useMemo(() => {
+    if (mode === 'cantina') return 'Cantina';
+    if (mode === 'fanzolato') return 'Fanzolato';
+    return 'Clientes';
+  }, [mode]);
+  const allowCrearCliente = mode === 'clientes';
   const clientesEspeciales = useMemo(() => {
-    return clientes
+    return clientesVisibles
       .filter((cliente) => isSpecialCliente(cliente.nombre))
       .filter((cliente) => !searchTerm || cliente.nombre.toLowerCase().includes(searchTerm))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  }, [clientes, searchTerm]);
+  }, [clientesVisibles, searchTerm]);
   const clientesRegulares = useMemo(() => {
-    return clientes
+    return clientesVisibles
       .filter((cliente) => !isSpecialCliente(cliente.nombre))
       .filter((cliente) => !searchTerm || cliente.nombre.toLowerCase().includes(searchTerm))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  }, [clientes, searchTerm]);
+  }, [clientesVisibles, searchTerm]);
   const clientesAgrupados = useMemo(() => {
     const grupos = new Map<string, ReventaCliente[]>();
     clientesRegulares.forEach((cliente) => {
@@ -1719,7 +1741,8 @@ export function ClientesTab({
 
   return (
     <div className="space-y-6">
-      <div className="card space-y-4">
+      {mode === 'mensuales' && (
+        <div className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -1825,16 +1848,19 @@ export function ClientesTab({
             No hay productos en la categoria Pedidos.
           </p>
         )}
-      </div>
+        </div>
+      )}
       {/* Sección de gestión de clientes */}
-      <div className="card space-y-3">
+      {mode !== 'mensuales' && (
+        <div className="card space-y-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Clientes
+              {clientesTitulo}
             </p>
             <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              {formatNumber(clientes.length)} {clientes.length === 1 ? 'cliente' : 'clientes'}
+              {formatNumber(clientesVisibles.length)}{' '}
+              {clientesVisibles.length === 1 ? 'cliente' : 'clientes'}
             </h2>
           </div>
           <div className="flex-1" />
@@ -1846,22 +1872,26 @@ export function ClientesTab({
               value={searchClientes}
               onChange={(e) => setSearchClientes(e.target.value)}
             />
-            <input
-              type="text"
-              placeholder="Nombre del nuevo cliente"
-              className="input-field"
-              value={nuevoNombre}
-              onChange={(e) => setNuevoNombre(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && void handleCrearCliente()}
-            />
-            <button
-              type="button"
-              className="btn-primary flex items-center gap-2"
-              onClick={() => void handleCrearCliente()}
-            >
-              <Plus size={16} />
-              Agregar
-            </button>
+            {allowCrearCliente && (
+              <>
+                <input
+                  type="text"
+                  placeholder="Nombre del nuevo cliente"
+                  className="input-field"
+                  value={nuevoNombre}
+                  onChange={(e) => setNuevoNombre(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && void handleCrearCliente()}
+                />
+                <button
+                  type="button"
+                  className="btn-primary flex items-center gap-2"
+                  onClick={() => void handleCrearCliente()}
+                >
+                  <Plus size={16} />
+                  Agregar
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -1906,7 +1936,8 @@ export function ClientesTab({
             })}
           </div>
         )}
-      </div>
+        </div>
+      )}
 
       {/* Modal de entrega rapida */}
       {entregaTipoModalOpen && entregaSeleccionada && (

@@ -20,7 +20,16 @@ import { EgresosTab } from './components/tabs/EgresosTab';
 import { RendicionesTab } from './components/tabs/RendicionesTab';
 import { ArqueosTab } from './components/tabs/ArqueosTab';
 
-type ActiveTab = 'clientes' | 'pedidos' | 'cadetes' | 'egresos' | 'rendiciones' | 'arqueos';
+type ActiveTab =
+  | 'clientes'
+  | 'cantina'
+  | 'fanzolato'
+  | 'mensuales'
+  | 'pedidos'
+  | 'cadetes'
+  | 'egresos'
+  | 'rendiciones'
+  | 'arqueos';
 
 export default function ReventaPage() {
   const { isDeveloper, isAdmin } = useAuth();
@@ -39,7 +48,17 @@ export default function ReventaPage() {
   useEffect(() => {
     const tab = searchParams.get('tab')?.toLowerCase();
     if (!tab) return;
-    const allowedTabs: ActiveTab[] = ['clientes', 'pedidos', 'cadetes', 'egresos', 'rendiciones', 'arqueos'];
+    const allowedTabs: ActiveTab[] = [
+      'clientes',
+      'cantina',
+      'fanzolato',
+      'mensuales',
+      'pedidos',
+      'cadetes',
+      'egresos',
+      'rendiciones',
+      'arqueos',
+    ];
     if (allowedTabs.includes(tab as ActiveTab)) {
       setActiveTab(tab as ActiveTab);
     }
@@ -78,6 +97,9 @@ export default function ReventaPage() {
         <div className="flex flex-wrap gap-3 pt-2">
           {[
             { key: 'clientes', label: 'Clientes' },
+            { key: 'cantina', label: 'Cantina' },
+            { key: 'fanzolato', label: 'Fanzolato' },
+            { key: 'mensuales', label: 'Clientes mensuales' },
             { key: 'cadetes', label: 'Cadetes' },
             { key: 'pedidos', label: 'Pedidos entregados en local' },
             { key: 'egresos', label: 'Egresos' },
@@ -109,6 +131,39 @@ export default function ReventaPage() {
             productosHook={productosHook}
             cadetesHook={cadetesHook}
             showToast={showToast}
+          />
+        )}
+
+        {activeTab === 'cantina' && (
+          <ClientesTab
+            clientesHook={clientesHook}
+            saldosHook={saldosHook}
+            productosHook={productosHook}
+            cadetesHook={cadetesHook}
+            showToast={showToast}
+            mode="cantina"
+          />
+        )}
+
+        {activeTab === 'fanzolato' && (
+          <ClientesTab
+            clientesHook={clientesHook}
+            saldosHook={saldosHook}
+            productosHook={productosHook}
+            cadetesHook={cadetesHook}
+            showToast={showToast}
+            mode="fanzolato"
+          />
+        )}
+
+        {activeTab === 'mensuales' && (
+          <ClientesTab
+            clientesHook={clientesHook}
+            saldosHook={saldosHook}
+            productosHook={productosHook}
+            cadetesHook={cadetesHook}
+            showToast={showToast}
+            mode="mensuales"
           />
         )}
 
