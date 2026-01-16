@@ -2319,7 +2319,7 @@ export function ClientesTab({
       )}
 
       {historialCliente && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-start justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="flex w-full max-w-5xl max-h-[90vh] flex-col rounded-2xl bg-white p-3 shadow-2xl dark:bg-dark-card">
             <div className="mb-2 flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1">
@@ -2478,7 +2478,7 @@ export function ClientesTab({
       )}
 
       {prearmModalOpen && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-start justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <div className="space-y-1">
