@@ -140,13 +140,11 @@ export function useSaldos() {
       totalPedido: number;
       saldoPrevio: number;
     }) => {
-      const { pedidoId, clienteId, fechaPedido, montoPagado, totalPedido, saldoPrevio } = params;
+      const { pedidoId, clienteId, fechaPedido, montoPagado, totalPedido } = params;
 
-      // Calcular el total esperado (pedido - saldo a favor)
-      const totalEsperado = totalPedido - saldoPrevio;
-
-      // Calcular diferencia real
-      const diferencia = montoPagado - totalEsperado;
+      // La diferencia debe depender solo del pedido actual para no duplicar saldos
+      // cuando hay varios pedidos en el mismo dia.
+      const diferencia = montoPagado - totalPedido;
 
       // Si pagó exacto (con margen de error de 1 centavo), no crear ajuste
       if (Math.abs(diferencia) < 0.01) {
