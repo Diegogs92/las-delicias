@@ -1863,8 +1863,18 @@ export function ClientesTab({
                   className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
                 >
                   <div className="space-y-1">
-                    <div className="font-semibold text-primary-dark dark:text-white">
-                      {cliente.nombre}
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-primary-dark dark:text-white">
+                        {cliente.nombre}
+                      </span>
+                      <button
+                        type="button"
+                        className="rounded p-1 text-red-600 hover:bg-red-50"
+                        onClick={() => void handleEliminarSalonCliente(cliente.id)}
+                        title="Eliminar cliente"
+                      >
+                        <Trash2 size={16} />
+                      </button>
                     </div>
                     <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
                       Total pedido: {formatCurrency(totalPedido)}
@@ -1905,14 +1915,6 @@ export function ClientesTab({
                       onClick={() => abrirSalonPago(cliente)}
                     >
                       Registrar pago mensual
-                    </button>
-                    <button
-                      type="button"
-                      className="rounded p-1 text-red-600 hover:bg-red-50"
-                      onClick={() => void handleEliminarSalonCliente(cliente.id)}
-                      title="Eliminar cliente"
-                    >
-                      <Trash2 size={16} />
                     </button>
                   </div>
                 </div>
