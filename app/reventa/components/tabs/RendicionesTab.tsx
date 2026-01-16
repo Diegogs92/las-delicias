@@ -382,8 +382,17 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     return `${salonMonth}-01`;
   }, [salonMonth]);
 
+  const salonMonthRange = useMemo(() => {
+    if (!salonMonth) return null;
+    const [year, month] = salonMonth.split('-').map((value) => Number(value));
+    if (!year || !month) return null;
+    const start = formatDate(new Date(year, month - 1, 1));
+    const end = formatDate(new Date(year, month, 0));
+    return { start, end };
+  }, [salonMonth]);
+
   const cargarSalonRendiciones = useCallback(async () => {
-    if (!salonMonthDate) return;
+    if (!salonMonthRange) return;
     setSalonLoading(true);
     try {
       const { data: clientesSalon, error: clientesError } = await (supabase as any)
@@ -402,8 +411,9 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       const [pedidosRes, pagosRes] = await Promise.all([
         (supabase as any)
           .from('reventa_pedidos_salon')
-          .select('salon_cliente_id, items:reventa_pedido_salon_items(cantidad, precio)')
-          .eq('mes', salonMonthDate),
+          .select('salon_cliente_id, fecha, items:reventa_pedido_salon_items(cantidad, precio)')
+          .gte('fecha', salonMonthRange.start)
+          .lte('fecha', salonMonthRange.end),
         (supabase as any)
           .from('reventa_pagos_salon')
           .select('salon_cliente_id, monto_pagado')
@@ -443,7 +453,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     } finally {
       setSalonLoading(false);
     }
-  }, [salonMonthDate, showToast]);
+  }, [salonMonthDate, salonMonthRange, showToast]);
 
   useEffect(() => {
     void cargarSalonRendiciones();

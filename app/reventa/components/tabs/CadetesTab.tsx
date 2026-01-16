@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import type { ReventaCadete, ReventaCliente } from '@/types/database';
 import { formatCurrency, formatNumber, formatNumberInput, parseNumberInput, stripNonDigits } from '@/lib/format';
 import { calcularDiferenciaPago } from '../../lib/calculations';
-import { formatDateDisplay } from '../../lib/dates';
+import { formatDate, formatDateDisplay } from '../../lib/dates';
 
 const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
 const formatCantidadReventa = (nombre: string, cantidad: number) => {
@@ -85,6 +85,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
   const { saldosMap, registrarAjusteEntrega, refetch } = saldosHook;
 
   const [nuevoNombre, setNuevoNombre] = useState('');
+  const [cadetesFechaFiltro, setCadetesFechaFiltro] = useState(() => formatDate(new Date()));
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [editandoNombre, setEditandoNombre] = useState('');
   const [historialCadete, setHistorialCadete] = useState<ReventaCadete | null>(null);
@@ -830,7 +831,16 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
             </h2>
           </div>
           <div className="flex-1" />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
+              <input
+                type="date"
+                className="input-field"
+                value={cadetesFechaFiltro}
+                onChange={(e) => setCadetesFechaFiltro(e.target.value)}
+              />
+            </div>
             <input
               type="text"
               placeholder="Nombre del nuevo cadete"
@@ -859,8 +869,19 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               const tieneEnvioEnCurso = enviosEnCursoMap[cadete.id] ?? false;
               const tieneEgresoEnCurso = egresosEnCursoMap[cadete.id] ?? false;
               const tieneActividadEnCurso = tieneEnvioEnCurso || tieneEgresoEnCurso;
-              const enviosCadete = enviosConTotal.filter((pedido) => pedido.cadete_id === cadete.id);
-              const egresosCadete = egresosCadetes.filter((egreso) => egreso.cadete_id === cadete.id);
+              const enviosCadeteAll = enviosConTotal.filter((pedido) => pedido.cadete_id === cadete.id);
+              const egresosCadeteAll = egresosCadetes.filter((egreso) => egreso.cadete_id === cadete.id);
+              const filtroActivo = cadetesFechaFiltro && isValidDateString(cadetesFechaFiltro);
+              const enviosCadete = filtroActivo
+                ? enviosCadeteAll.filter((pedido) => pedido.fecha_entrega === cadetesFechaFiltro)
+                : enviosCadeteAll;
+              const egresosCadete = filtroActivo
+                ? egresosCadeteAll.filter((egreso) => egreso.fecha === cadetesFechaFiltro)
+                : egresosCadeteAll;
+              const totalRecibido = enviosCadete.reduce(
+                (acc, pedido) => acc + Number(pedido.monto_pagado ?? 0),
+                0
+              );
               const expanded = expandedCadetes[cadete.id] ?? false;
 
               return (
@@ -972,6 +993,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                               <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
                                 {enviosCadete.length} {enviosCadete.length === 1 ? 'envío' : 'envíos'}
                               </h4>
+                              <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                Total recibido: {formatCurrency(totalRecibido)}
+                              </p>
                             </div>
                             {enviosCadetesLoading && (
                               <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
@@ -990,6 +1014,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                 <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
                                   {enviosCadete.length} {enviosCadete.length === 1 ? 'envío' : 'envíos'}
                                 </h4>
+                                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                  Total recibido: {formatCurrency(totalRecibido)}
+                                </p>
                               </div>
                               {enviosCadetesLoading && (
                                 <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
@@ -1010,6 +1037,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                               <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
                                 {enviosCadete.length} {enviosCadete.length === 1 ? 'envío' : 'envíos'}
                               </h4>
+                              <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                Total recibido: {formatCurrency(totalRecibido)}
+                              </p>
                             </div>
                             {enviosCadetesLoading && (
                               <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
