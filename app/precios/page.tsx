@@ -64,7 +64,7 @@ export default function PreciosPage() {
   const [nuevoPrecio, setNuevoPrecio] = useState('');
   const [nuevoNombreEditar, setNuevoNombreEditar] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
-  const [nuevoDestino, setNuevoDestino] = useState<'pedidos' | 'reventa' | 'ambos'>('pedidos');
+  const [nuevoDestino, setNuevoDestino] = useState<'pedidos' | 'reventa' | 'ambos' | 'salon'>('pedidos');
   const [nuevaCategoria, setNuevaCategoria] = useState<VariedadCategoria>(
     VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
   );
@@ -310,6 +310,7 @@ export default function PreciosPage() {
         precio: Math.round(precioNumber),
         activo: true,
         categoria: nuevaCategoria,
+        destino: nuevoDestino,
       };
       const { error } = await (supabase as any).from('variedad_precios').upsert(payload);
       if (error && String(error?.message || '').toLowerCase().includes('activo')) {
@@ -339,7 +340,7 @@ export default function PreciosPage() {
 
     setSaving(true);
     try {
-      if (nuevoDestino === 'pedidos' || nuevoDestino === 'ambos') {
+      if (nuevoDestino === 'pedidos' || nuevoDestino === 'ambos' || nuevoDestino === 'salon') {
         await upsertVariedad();
       }
       if (nuevoDestino === 'reventa' || nuevoDestino === 'ambos') {
@@ -493,6 +494,7 @@ export default function PreciosPage() {
                   <option value="pedidos">Pedidos</option>
                   <option value="reventa">Reventa</option>
                   <option value="ambos">Ambos</option>
+                  <option value="salon">Salón</option>
                 </select>
                 <button
                   type="button"

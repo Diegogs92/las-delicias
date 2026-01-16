@@ -59,6 +59,7 @@ interface SalonProducto {
   variedad: string;
   precio: number;
   categoria?: string | null;
+  destino?: string | null;
 }
 
 interface SalonPedidoItem {
@@ -329,7 +330,7 @@ export function ClientesTab({
     try {
       const { data, error } = await (supabase as any)
         .from('variedad_precios')
-        .select('variedad, precio, categoria')
+        .select('variedad, precio, categoria, destino')
         .eq('activo', true)
         .order('variedad', { ascending: true });
 
@@ -337,8 +338,8 @@ export function ClientesTab({
 
       const productos = (data ?? []) as SalonProducto[];
       const filtrados = productos.filter((producto) => {
-        const categoria = (producto.categoria ?? '').trim().toLowerCase();
-        return categoria === 'pedidos' || categoria === 'ambos';
+        const destino = (producto.destino ?? producto.categoria ?? '').trim().toLowerCase();
+        return destino === 'salon' || destino === 'ambos';
       });
       setSalonProductos(filtrados.length ? filtrados : productos);
     } catch (err) {
@@ -1939,10 +1940,12 @@ export function ClientesTab({
             <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
               {clientesTitulo}
             </p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              {formatNumber(clientesVisibles.length)}{' '}
-              {clientesVisibles.length === 1 ? 'cliente' : 'clientes'}
-            </h2>
+            {mode === 'clientes' && (
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+                {formatNumber(clientesVisibles.length)}{' '}
+                {clientesVisibles.length === 1 ? 'cliente' : 'clientes'}
+              </h2>
+            )}
           </div>
           <div className="flex-1" />
           <div className="flex gap-2">
