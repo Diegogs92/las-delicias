@@ -821,7 +821,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
   return (
     <div className="space-y-6">
       <div className="card space-y-3">
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
             <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
               Cadetes
@@ -830,13 +830,12 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               {formatNumber(cadetes.length)} {cadetes.length === 1 ? 'cadete' : 'cadetes'}
             </h2>
           </div>
-          <div className="flex-1" />
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
+          <div className="flex flex-wrap items-end justify-end gap-3">
+            <div className="w-48 space-y-1">
               <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
               <input
                 type="date"
-                className="input-field"
+                className="input-field w-full"
                 value={cadetesFechaFiltro}
                 onChange={(e) => setCadetesFechaFiltro(e.target.value)}
               />
@@ -844,7 +843,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
             <input
               type="text"
               placeholder="Nombre del nuevo cadete"
-              className="input-field"
+              className="input-field min-w-[240px]"
               value={nuevoNombre}
               onChange={(e) => setNuevoNombre(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void handleCrearCadete()}
