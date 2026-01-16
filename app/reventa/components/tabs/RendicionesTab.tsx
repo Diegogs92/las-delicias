@@ -73,6 +73,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const [fechaFiltro, setFechaFiltro] = useState('');
+  const [rendicionesTab, setRendicionesTab] = useState<'diarias' | 'mensuales'>('diarias');
   const [totalCobrado, setTotalCobrado] = useState(0);
   const [totalEgresos, setTotalEgresos] = useState(0);
   const [loadingResumen, setLoadingResumen] = useState(false);
@@ -490,7 +491,28 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
   return (
     <div className="space-y-6">
-      <div className="card space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {[
+          { key: 'diarias', label: 'Rendiciones diarias' },
+          { key: 'mensuales', label: 'Rendiciones mensuales' },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setRendicionesTab(tab.key as 'diarias' | 'mensuales')}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md ${
+              rendicionesTab === tab.key
+                ? 'bg-primary text-white shadow'
+                : 'border border-primary/30 text-primary-dark hover:bg-primary/10 dark:text-white'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {rendicionesTab === 'diarias' && (
+        <div className="card space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -536,9 +558,11 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             </p>
           )}
         </div>
-      </div>
+        </div>
+      )}
 
-      <div className="card space-y-4">
+      {rendicionesTab === 'mensuales' && (
+        <div className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -627,9 +651,11 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             })}
           </div>
         )}
-      </div>
+        </div>
+      )}
 
-      <div className="card space-y-4">
+      {rendicionesTab === 'diarias' && (
+        <div className="card space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <div>
               <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -641,25 +667,25 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                   : 'Todas las rendiciones'}
               </h3>
             </div>
-          <div className="ml-auto flex flex-wrap items-start gap-6">
-            <div className="space-y-1">
-              <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
-              <input
-                type="date"
-                className="input-field"
-                value={fechaFiltro}
-                onChange={(e) => setFechaFiltro(e.target.value)}
-              />
-              <button
-                type="button"
-                className="mt-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
-                onClick={() => setFechaFiltro('')}
-              >
-                Ver todas
-              </button>
+            <div className="ml-auto flex flex-wrap items-start gap-6">
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
+                <input
+                  type="date"
+                  className="input-field"
+                  value={fechaFiltro}
+                  onChange={(e) => setFechaFiltro(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="mt-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                  onClick={() => setFechaFiltro('')}
+                >
+                  Ver todas
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
         {loadingLista ? (
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
@@ -835,7 +861,8 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             })}
           </div>
         )}
-      </div>
+        </div>
+      )}
 
       <div
         className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-semibold ${
