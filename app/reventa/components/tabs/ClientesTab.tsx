@@ -303,28 +303,20 @@ export function ClientesTab({
 
   const cargarSalonProductos = useCallback(async () => {
     try {
-      let { data, error } = await (supabase as any)
+      const { data, error } = await (supabase as any)
         .from('variedad_precios')
         .select('variedad, precio, categoria')
         .eq('activo', true)
-        .eq('categoria', 'Pedidos')
         .order('variedad', { ascending: true });
 
-      if (error) {
-        const message = (error as any)?.message ?? '';
-        if (message.toLowerCase().includes('categoria')) {
-          const fallback = await (supabase as any)
-            .from('variedad_precios')
-            .select('variedad, precio, categoria')
-            .eq('activo', true)
-            .order('variedad', { ascending: true });
-          error = fallback.error;
-          data = fallback.data;
-        }
-      }
-
       if (error) throw error;
-      setSalonProductos((data ?? []) as SalonProducto[]);
+
+      const productos = (data ?? []) as SalonProducto[];
+      const filtrados = productos.filter((producto) => {
+        const categoria = (producto.categoria ?? '').trim().toLowerCase();
+        return categoria === 'pedidos' || categoria === 'ambos';
+      });
+      setSalonProductos(filtrados.length ? filtrados : productos);
     } catch (err) {
       console.error('Error cargando productos de salon:', err);
       showToast('No se pudieron cargar los productos de salon.', 'error');
