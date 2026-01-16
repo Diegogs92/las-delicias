@@ -1465,9 +1465,11 @@ export function ClientesTab({
               <button
                 type="button"
                 onClick={() => void openHistorialCliente(cliente)}
-                className="btn-secondary text-xs"
+                className="rounded p-1 text-primary-dark hover:bg-primary/10"
+                title="Historial"
+                aria-label="Historial"
               >
-                Historial
+                <History size={16} />
               </button>
             </div>
 
