@@ -12,6 +12,7 @@ type VariedadPrecio = {
   variedad: string;
   precio: number;
   categoria?: string | null;
+  destino?: string | null;
   activo?: boolean;
   updated_at?: string | null;
 };
@@ -38,7 +39,14 @@ type ReventaPrecioHistorial = {
 };
 
 type EditTarget =
-  | { tipo: 'variedad'; id: string; label: string; precio: number; categoria?: VariedadCategoria | null }
+  | {
+      tipo: 'variedad';
+      id: string;
+      label: string;
+      precio: number;
+      categoria?: VariedadCategoria | null;
+      destino?: 'pedidos' | 'ambos' | 'salon' | null;
+    }
   | { tipo: 'reventa'; id: string; label: string; precio: number; nombre: string };
 
 type VariedadCategoria = (typeof VARIEDADES_CATEGORIZADAS)[number]['label'];
@@ -69,6 +77,7 @@ export default function PreciosPage() {
     VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
   );
   const [editarVariedadNombre, setEditarVariedadNombre] = useState('');
+  const [editarDestino, setEditarDestino] = useState<'pedidos' | 'ambos' | 'salon'>('pedidos');
   const [editarVariedadCategoria, setEditarVariedadCategoria] = useState<VariedadCategoria>(
     VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
   );
@@ -84,7 +93,7 @@ export default function PreciosPage() {
       const [preciosRes, historialRes] = await Promise.all([
         supabase
           .from('variedad_precios')
-          .select('variedad, precio, updated_at, activo, categoria')
+          .select('variedad, precio, updated_at, activo, categoria, destino')
           .eq('activo', true)
           .order('variedad', { ascending: true }),
         supabase
@@ -194,6 +203,7 @@ export default function PreciosPage() {
     if (target.tipo === 'variedad') {
       setEditarVariedadNombre(target.label);
       setEditarVariedadCategoria(target.categoria || obtenerCategoriaDeVariedad(target.label));
+      setEditarDestino(target.destino ?? 'pedidos');
     }
   };
 
@@ -203,6 +213,7 @@ export default function PreciosPage() {
     setNuevoNombreEditar('');
     setEditarVariedadNombre('');
     setEditarVariedadCategoria(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
+    setEditarDestino('pedidos');
   };
   const guardarPrecio = async () => {
     if (!editTarget) return;
@@ -224,13 +235,18 @@ export default function PreciosPage() {
     try {
       if (editTarget.tipo === 'variedad') {
         const variedadNueva = editarVariedadNombre.trim();
+        const categoriaFinal =
+          editarDestino === 'salon'
+            ? (editTarget.categoria ?? editarVariedadCategoria ?? 'Sandwiches')
+            : editarVariedadCategoria;
         const { error } = await (supabase as any)
           .from('variedad_precios')
           .update({
             variedad: variedadNueva,
             precio: Math.round(precioNumber),
             activo: true,
-            categoria: editarVariedadCategoria,
+            categoria: categoriaFinal,
+            destino: editarDestino,
           })
           .eq('variedad', editTarget.id);
         if (error) throw error;
@@ -309,7 +325,7 @@ export default function PreciosPage() {
         variedad: nombre,
         precio: Math.round(precioNumber),
         activo: true,
-        categoria: nuevaCategoria,
+        categoria: nuevoDestino === 'salon' ? 'Sandwiches' : nuevaCategoria,
         destino: nuevoDestino,
       };
       const { error } = await (supabase as any).from('variedad_precios').upsert(payload);
@@ -432,7 +448,7 @@ export default function PreciosPage() {
           <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
             <h3 className="text-sm font-semibold text-primary-dark dark:text-white">Nuevo producto</h3>
             <div className="grid gap-3 md:grid-cols-3">
-              {nuevoDestino !== 'reventa' && (
+              {nuevoDestino !== 'reventa' && nuevoDestino !== 'salon' && (
                 <div className="space-y-1">
                   <label className="label-field">Categoria</label>
                   <select
@@ -458,11 +474,13 @@ export default function PreciosPage() {
                   placeholder={
                     nuevoDestino === 'reventa'
                       ? 'Producto de reventa'
+                      : nuevoDestino === 'salon'
+                        ? 'Producto de salón'
                       : 'Selecciona o escribe una variedad'
                   }
-                  list={nuevoDestino === 'reventa' ? undefined : 'variedades-sugeridas'}
+                  list={nuevoDestino === 'reventa' || nuevoDestino === 'salon' ? undefined : 'variedades-sugeridas'}
                 />
-                {nuevoDestino !== 'reventa' && (
+                {nuevoDestino !== 'reventa' && nuevoDestino !== 'salon' && (
                   <datalist id="variedades-sugeridas">
                     {variedadesSugeridas.map((opcion) => (
                       <option key={opcion.value} value={opcion.value}>
@@ -552,6 +570,7 @@ export default function PreciosPage() {
                             label: row.variedad,
                             precio: row.precio,
                             categoria: (row.categoria as VariedadCategoria | null) ?? obtenerCategoriaDeVariedad(row.variedad),
+                            destino: (row.destino as 'pedidos' | 'ambos' | 'salon' | null) ?? null,
                           })
                         }
                       >
@@ -731,7 +750,11 @@ export default function PreciosPage() {
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  {editTarget.tipo === 'variedad' ? editarVariedadCategoria : 'Reventa'}
+                  {editTarget.tipo === 'variedad'
+                    ? editarDestino === 'salon'
+                      ? 'Salón'
+                      : editarVariedadCategoria
+                    : 'Reventa'}
                 </p>
                 <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
                   {editTarget.tipo === 'variedad' ? editarVariedadNombre || editTarget.label : editTarget.label}
@@ -750,19 +773,33 @@ export default function PreciosPage() {
               {editTarget.tipo === 'variedad' && (
                 <>
                   <div>
-                    <label className="label-field">Categoria</label>
+                    <label className="label-field">Destino</label>
                     <select
                       className="input-field"
-                      value={editarVariedadCategoria}
-                      onChange={(e) => setEditarVariedadCategoria(e.target.value as VariedadCategoria)}
+                      value={editarDestino}
+                      onChange={(e) => setEditarDestino(e.target.value as typeof editarDestino)}
                     >
-                      {VARIEDADES_CATEGORIZADAS.map((categoria) => (
-                        <option key={categoria.label} value={categoria.label}>
-                          {categoria.label}
-                        </option>
-                      ))}
+                      <option value="pedidos">Pedidos</option>
+                      <option value="ambos">Ambos</option>
+                      <option value="salon">Salón</option>
                     </select>
                   </div>
+                  {editarDestino !== 'salon' && (
+                    <div>
+                      <label className="label-field">Categoria</label>
+                      <select
+                        className="input-field"
+                        value={editarVariedadCategoria}
+                        onChange={(e) => setEditarVariedadCategoria(e.target.value as VariedadCategoria)}
+                      >
+                        {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                          <option key={categoria.label} value={categoria.label}>
+                            {categoria.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <div>
                     <label className="label-field">Variedad</label>
                     <input
