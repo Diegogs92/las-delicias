@@ -1990,7 +1990,7 @@ export function ClientesTab({
 
       {/* Modal de entrega rapida */}
       {entregaTipoModalOpen && entregaSeleccionada && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
@@ -2229,7 +2229,7 @@ export function ClientesTab({
       )}
 
       {confirmEliminarPrearmadoOpen && prearmCliente && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
             <div className="flex items-start justify-between">
               <div>
@@ -2276,7 +2276,7 @@ export function ClientesTab({
       )}
 
       {deleteClienteTarget && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
             <div className="flex items-start justify-between">
               <div>
@@ -2627,7 +2627,7 @@ export function ClientesTab({
       )}
 
       {salonAgregarOpen && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
@@ -2673,7 +2673,7 @@ export function ClientesTab({
       )}
 
       {salonPedidoOpen && salonPedidoCliente && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-start justify-center bg-black/70 p-4">
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-start justify-center bg-black/70 backdrop-blur-sm p-4">
           <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <div>
@@ -2797,7 +2797,7 @@ export function ClientesTab({
       )}
 
       {salonPagoOpen && salonPagoCliente && (
-        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed left-0 top-0 right-0 bottom-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
@@ -2872,3 +2872,4 @@ export function ClientesTab({
     </div>
   );
 }
+
