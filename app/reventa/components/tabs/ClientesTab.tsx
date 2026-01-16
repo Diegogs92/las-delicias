@@ -1781,7 +1781,7 @@ export function ClientesTab({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Clientes con precio de salon
+              Clientes con precio de salón
             </p>
             <h3 className="text-2xl font-semibold text-primary-dark dark:text-white">
               {formatMonthLabel(salonMonth)}
@@ -1812,7 +1812,7 @@ export function ClientesTab({
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
         ) : salonClientes.length === 0 ? (
           <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            No hay clientes con precio de salon.
+            No hay clientes con precio de salón.
           </p>
         ) : (
           <div className="space-y-2">
@@ -2631,7 +2631,7 @@ export function ClientesTab({
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-                Agregar cliente salon
+                Agregar cliente salón
               </h3>
               <button
                 type="button"

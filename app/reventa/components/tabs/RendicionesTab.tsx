@@ -569,7 +569,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
               Rendiciones mensuales
             </p>
             <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
-              Clientes con precio de salon
+              Clientes con precio de salón
             </h3>
           </div>
           <div className="space-y-1">
@@ -864,29 +864,31 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         </div>
       )}
 
-      <div
-        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-semibold ${
-          arqueoRegistrado
-            ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800/50 dark:bg-green-900/30 dark:text-green-100'
-            : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-900/30 dark:text-amber-100'
-        }`}
-      >
-        <span>
-          {arqueoRegistrado
-            ? `Arqueo de caja realizado para ${formatDateDisplay(fecha)}.`
-            : `Arqueo de caja pendiente para ${formatDateDisplay(fecha)}.`}
-        </span>
-        <Link
-          href={`/reventa?tab=arqueos&fecha=${fecha}`}
-          className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+      {rendicionesTab === 'diarias' && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-semibold ${
             arqueoRegistrado
-              ? 'border border-green-300 bg-white text-green-800 hover:bg-green-100 dark:border-green-700 dark:bg-green-900/40 dark:text-green-100 dark:hover:bg-green-900/60'
-              : 'border border-amber-300 bg-white text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900/60'
+              ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800/50 dark:bg-green-900/30 dark:text-green-100'
+              : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-900/30 dark:text-amber-100'
           }`}
         >
-          {arqueoRegistrado ? 'Revisar arqueo' : 'Realizar arqueo'}
-        </Link>
-      </div>
+          <span>
+            {arqueoRegistrado
+              ? `Arqueo de caja realizado para ${formatDateDisplay(fecha)}.`
+              : `Arqueo de caja pendiente para ${formatDateDisplay(fecha)}.`}
+          </span>
+          <Link
+            href={`/reventa?tab=arqueos&fecha=${fecha}`}
+            className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+              arqueoRegistrado
+                ? 'border border-green-300 bg-white text-green-800 hover:bg-green-100 dark:border-green-700 dark:bg-green-900/40 dark:text-green-100 dark:hover:bg-green-900/60'
+                : 'border border-amber-300 bg-white text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900/60'
+            }`}
+          >
+            {arqueoRegistrado ? 'Revisar arqueo' : 'Realizar arqueo'}
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
