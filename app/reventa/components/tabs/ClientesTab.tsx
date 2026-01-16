@@ -338,10 +338,10 @@ export function ClientesTab({
 
       const productos = (data ?? []) as SalonProducto[];
       const filtrados = productos.filter((producto) => {
-        const destino = (producto.destino ?? producto.categoria ?? '').trim().toLowerCase();
-        return destino === 'salon' || destino === 'ambos';
+        const destino = (producto.destino ?? '').trim().toLowerCase();
+        return destino === 'salon';
       });
-      setSalonProductos(filtrados.length ? filtrados : productos);
+      setSalonProductos(filtrados);
     } catch (err) {
       console.error('Error cargando productos de salon:', err);
       showToast('No se pudieron cargar los productos de salon.', 'error');
@@ -475,7 +475,7 @@ export function ClientesTab({
           .eq('cliente_id', clienteId)
           .eq('fecha_entrega', fecha)
           .eq('entregado', false)
-          .order('created_at', { ascending: false })
+          .order('updated_at', { ascending: false })
           .limit(1)
           .maybeSingle();
 
@@ -531,7 +531,7 @@ export function ClientesTab({
               .select('id, entregado, pedido_reventa, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
               .eq('cliente_id', clienteId)
               .eq('fecha_entrega', fecha)
-              .order('created_at', { ascending: false })
+              .order('updated_at', { ascending: false })
               .limit(1)
               .maybeSingle();
 
@@ -1218,7 +1218,8 @@ export function ClientesTab({
     }
 
     const registrarPago = !entregaSeleccionada.esEspecial && entregaModo !== 'cadete';
-    const marcarEntregado = entregaModo !== 'cadete';
+    const esVistaEntrega = entregaVista === 'entrega';
+    const marcarEntregado = esVistaEntrega && entregaModo !== 'cadete';
     const montoPagado = registrarPago ? params.montoPagado : 0;
 
     try {
@@ -1244,7 +1245,7 @@ export function ClientesTab({
       // 1. Marcar pedido como entregado
       const updatePayload: Record<string, any> = {
         entregado: marcarEntregado,
-        cadete_id: params.cadeteId || null,
+        cadete_id: esVistaEntrega ? params.cadeteId || null : null,
         monto_pagado: registrarPago ? montoPagado : null,
         saldo_previo: registrarPago ? entregaSeleccionada.saldoPrevio : null,
       };
@@ -1270,7 +1271,7 @@ export function ClientesTab({
       if (updateError) throw updateError;
 
       // 2. Registrar ajuste de saldo
-      if (entregaSeleccionada.esEspecial) {
+      if (esVistaEntrega && entregaSeleccionada.esEspecial) {
         const movimientosPayload = params.items.map((item) => ({
           pedido_id: entregaPedidoId,
           cliente_id: entregaSeleccionada.clienteId,
@@ -1289,7 +1290,7 @@ export function ClientesTab({
 
           if (movimientosError) throw movimientosError;
         }
-      } else if (registrarPago) {
+      } else if (esVistaEntrega && registrarPago) {
         await registrarAjusteEntrega({
           pedidoId: entregaPedidoId,
           clienteId: entregaSeleccionada.clienteId,
