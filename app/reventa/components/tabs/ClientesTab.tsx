@@ -1439,7 +1439,10 @@ export function ClientesTab({
           </>
         ) : (
           <>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-1 items-center gap-2">
+              <span className="font-medium text-primary-dark dark:text-white">
+                {cliente.nombre}
+              </span>
               <button
                 type="button"
                 onClick={() => {
@@ -1459,19 +1462,7 @@ export function ClientesTab({
               >
                 <Trash2 size={16} className="text-red-600" />
               </button>
-              <button
-                type="button"
-                onClick={() => void openHistorialCliente(cliente)}
-                className="rounded p-1 text-primary-dark hover:bg-primary/10"
-                title="Historial"
-                aria-label="Historial"
-              >
-                <History size={16} />
-              </button>
             </div>
-            <span className="flex-1 font-medium text-primary-dark dark:text-white">
-              {cliente.nombre}
-            </span>
 
             {!esEspecial && Math.abs(saldo) > 0.01 && (
               <span
@@ -1498,6 +1489,13 @@ export function ClientesTab({
             )}
 
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void openHistorialCliente(cliente)}
+                className="btn-secondary text-xs"
+              >
+                Historial
+              </button>
               {mostrarDevolucion && (
                 <button
                   type="button"
@@ -1774,6 +1772,41 @@ export function ClientesTab({
     }
   };
 
+  const handleEliminarSalonPedido = async (clienteId: string) => {
+    if (!salonMonthDate) {
+      showToast('Selecciona un mes válido.', 'info');
+      return;
+    }
+    const pedido = salonPedidosMap[clienteId];
+    if (!pedido?.id) {
+      showToast('No hay pedido mensual para eliminar.', 'info');
+      return;
+    }
+    try {
+      const { error: deleteItemsError } = await (supabase as any)
+        .from('reventa_pedido_salon_items')
+        .delete()
+        .eq('pedido_id', pedido.id);
+      if (deleteItemsError) throw deleteItemsError;
+
+      const { error } = await (supabase as any)
+        .from('reventa_pedidos_salon')
+        .delete()
+        .eq('id', pedido.id);
+      if (error) throw error;
+
+      setSalonPedidosMap((prev) => {
+        const next = { ...prev };
+        delete next[clienteId];
+        return next;
+      });
+      showToast('Pedido mensual eliminado.', 'success');
+    } catch (err) {
+      console.error('Error eliminando pedido mensual:', err);
+      showToast('No se pudo eliminar el pedido mensual.', 'error');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {mode === 'mensuales' && (
@@ -1855,8 +1888,17 @@ export function ClientesTab({
                       className="btn-secondary text-xs"
                       onClick={() => abrirSalonPedido(cliente)}
                     >
-                      Pedido mensual
+                      {pedido?.items?.length ? 'Editar pedido mensual' : 'Pedido mensual'}
                     </button>
+                    {pedido?.id && (
+                      <button
+                        type="button"
+                        className="btn-secondary text-xs border-red-200 text-red-600 hover:-translate-y-0.5 hover:border-red-400 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
+                        onClick={() => void handleEliminarSalonPedido(cliente.id)}
+                      >
+                        Eliminar pedido mensual
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn-secondary text-xs"
