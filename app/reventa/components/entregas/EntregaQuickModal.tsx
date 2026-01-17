@@ -247,34 +247,16 @@ export function EntregaQuickModal({
 
   const contenidoPedido = (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
-            Fecha del pedido
-          </label>
-          <input
-            type="date"
-            className="input-field w-full"
-            value={fecha}
-            onChange={(e) => onFechaChange(e.target.value)}
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
-            Dia del pedido
-          </label>
-          <select
-            className="input-field w-full"
-            value={diaPlantilla}
-            onChange={(e) => onDiaPlantillaChange(Number(e.target.value))}
-          >
-            {WEEK_DAYS.map((dia) => (
-              <option key={dia.value} value={dia.value}>
-                {dia.label}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+          Fecha del pedido
+        </label>
+        <input
+          type="date"
+          className="input-field w-full"
+          value={fecha}
+          onChange={(e) => onFechaChange(e.target.value)}
+        />
       </div>
 
       {loadingPedido ? (
@@ -461,7 +443,7 @@ export function EntregaQuickModal({
       <div className="w-full max-w-6xl rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-primary-dark dark:text-dark-text">
-            Entrega - {clienteNombre}
+            {esVistaEntrega ? 'Entrega' : 'Pedido del dia'} - {clienteNombre}
           </h3>
           <button
             type="button"
