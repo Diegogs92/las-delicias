@@ -1718,16 +1718,18 @@ export function ClientesTab({
                   className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
                   onClick={() => void openPrearmDiasModal(cliente)}
                   disabled={prearmadoLoading}
+                  title={prearmadoMap[cliente.id] ? 'Editar pedido' : undefined}
                 >
-                  {prearmadoMap[cliente.id] ? 'Editar pedido' : 'Pedido'}
+                  {prearmadoMap[cliente.id] ? 'Pedido prearmado' : 'Prearmar pedido'}
                 </button>
               )}
               <button
                 type="button"
                 className="btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
                 onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
+                title={pedidosDiaMap[cliente.id] ? 'Crear otro pedido para hoy' : undefined}
               >
-                Pedido del dia
+                {pedidosDiaMap[cliente.id] ? 'Pedido creado' : 'Crear pedido para hoy'}
               </button>
               {pedidosDiaMap[cliente.id] && (
                 <button
@@ -1773,16 +1775,18 @@ export function ClientesTab({
             className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
             onClick={() => void openPrearmDiasModal(cliente)}
             disabled={prearmadoLoading}
+            title={prearmadoMap[cliente.id] ? 'Editar pedido' : undefined}
           >
-            {prearmadoMap[cliente.id] ? 'Editar pedido' : 'Pedido'}
+            {prearmadoMap[cliente.id] ? 'Pedido prearmado' : 'Prearmar pedido'}
           </button>
         )}
         <button
           type="button"
           className="btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
           onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
+          title={pedidosDiaMap[cliente.id] ? 'Crear otro pedido para hoy' : undefined}
         >
-          Pedido del dia
+          {pedidosDiaMap[cliente.id] ? 'Pedido creado' : 'Crear pedido para hoy'}
         </button>
         {pedidosDiaMap[cliente.id] && (
           <button
