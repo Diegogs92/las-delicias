@@ -23,7 +23,7 @@ const WEEK_DAYS = [
   { value: 4, label: 'JUE' },
   { value: 5, label: 'VIE' },
   { value: 6, label: 'SAB' },
-  { value: 7, label: 'DO' },
+  { value: 7, label: 'DOM' },
 ];
 
 const getDayOfWeekFromDate = (dateValue: string) => {
@@ -2749,31 +2749,9 @@ export function ClientesTab({
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
             ) : (
               <>
-                <div className="mb-4 max-w-xs space-y-1">
-                  <label className="text-sm font-medium text-primary-dark dark:text-white">
-                    Dia a editar
-                  </label>
-                  <select
-                    className="input-field w-full"
-                    value={prearmDiaActivo}
-                    onChange={(e) => setPrearmDiaActivo(Number(e.target.value))}
-                    disabled={!prearmDiasSeleccionados.length}
-                  >
-                    {prearmDiasSeleccionados.length === 0 && (
-                      <option value="">Selecciona dias</option>
-                    )}
-                    {prearmDiasSeleccionados.map((dia) => (
-                      <option key={dia} value={dia}>
-                        {getWeekDayLabel(dia)}
-                      </option>
-                    ))}
-                  </select>
-                  {prearmDiasSeleccionados.length > 1 && (
-                    <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                      Se guardara el mismo pedido para los dias seleccionados.
-                    </p>
-                  )}
-                </div>
+                <p className="mb-4 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                  Se guardara el mismo pedido para los dias seleccionados.
+                </p>
                 <div className="mb-3 flex justify-end">
                   <button type="button" className="btn-primary" onClick={addPrearmItem}>
                     Agregar producto
