@@ -554,7 +554,14 @@ export function ClientesTab({
         if (error) throw error;
 
         if (data?.id) {
-          const items = (data.items ?? []).map((item: any) => ({
+          const { data: itemsData, error: itemsError } = await (supabase as any)
+            .from('reventa_pedido_items')
+            .select('producto_id, cantidad, reventa_productos(precio)')
+            .eq('pedido_id', data.id);
+
+          if (itemsError) throw itemsError;
+
+          const items = (itemsData ?? []).map((item: any) => ({
             producto_id: item.producto_id,
             cantidad: item.cantidad,
             precio: Number(item.reventa_productos?.precio ?? 0),
@@ -1472,7 +1479,7 @@ export function ClientesTab({
         });
       }
 
-      showToast('Entrega registrada exitosamente', 'success');
+      showToast(esVistaEntrega ? 'Entrega registrada exitosamente' : 'Pedido del dia creado exitosamente', 'success');
       closeEntregaModal();
     } catch (err) {
       console.error('Error confirmando entrega:', err);
