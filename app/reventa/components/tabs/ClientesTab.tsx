@@ -169,6 +169,7 @@ export function ClientesTab({
   const [entregaVista, setEntregaVista] = useState<'pedido' | 'entrega'>('pedido');
   const [entregaCadeteId, setEntregaCadeteId] = useState('');
   const [pedidosDiaMap, setPedidosDiaMap] = useState<Record<string, boolean>>({});
+  const [pedidosDiaEntregadoMap, setPedidosDiaEntregadoMap] = useState<Record<string, boolean>>({});
   const [pedidosDiaFecha] = useState(() => formatDate(new Date()));
   const [entregaSeleccionada, setEntregaSeleccionada] = useState<{
     clienteId: string;
@@ -306,21 +307,27 @@ export function ClientesTab({
       const fechaConsulta = fechaTarget ?? pedidosDiaFecha;
       if (!isValidDateString(fechaConsulta)) {
         setPedidosDiaMap({});
+        setPedidosDiaEntregadoMap({});
         return;
       }
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('cliente_id')
+          .select('cliente_id, entregado')
           .eq('fecha_entrega', fechaConsulta);
 
         if (error) throw error;
 
         const nextMap: Record<string, boolean> = {};
+        const nextEntregadoMap: Record<string, boolean> = {};
         (data ?? []).forEach((row: any) => {
-          if (row?.cliente_id) nextMap[row.cliente_id] = true;
+          if (row?.cliente_id) {
+            nextMap[row.cliente_id] = true;
+            if (row.entregado) nextEntregadoMap[row.cliente_id] = true;
+          }
         });
         setPedidosDiaMap(nextMap);
+        setPedidosDiaEntregadoMap(nextEntregadoMap);
       } catch (err) {
         console.error('Error cargando pedidos del dia:', err);
         showToast('No se pudieron cargar los pedidos del dia.', 'error');
@@ -1724,8 +1731,11 @@ export function ClientesTab({
                   type="button"
                   className="btn-secondary text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
                   onClick={() => handleAbrirEntregaCliente(cliente.id, 'entrega')}
+                  title={pedidosDiaEntregadoMap[cliente.id] ? 'Entregar otro pedido' : undefined}
                 >
-                  Entregar pedido
+                  {pedidosDiaEntregadoMap[cliente.id]
+                    ? 'Pedido del día entregado'
+                    : 'Entregar pedido'}
                 </button>
               )}
             </div>
@@ -1776,8 +1786,11 @@ export function ClientesTab({
             type="button"
             className="btn-secondary text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
             onClick={() => handleAbrirEntregaCliente(cliente.id, 'entrega')}
+            title={pedidosDiaEntregadoMap[cliente.id] ? 'Entregar otro pedido' : undefined}
           >
-            Entregar pedido
+            {pedidosDiaEntregadoMap[cliente.id]
+              ? 'Pedido del día entregado'
+              : 'Entregar pedido'}
           </button>
         )}
       </div>
