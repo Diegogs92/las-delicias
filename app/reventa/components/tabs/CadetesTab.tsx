@@ -830,8 +830,8 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               {formatNumber(cadetes.length)} {cadetes.length === 1 ? 'cadete' : 'cadetes'}
             </h2>
           </div>
-          <div className="flex flex-wrap items-end justify-end gap-3">
-            <div className="w-48 space-y-1">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end sm:justify-end">
+            <div className="w-full space-y-1 sm:w-48">
               <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
               <input
                 type="date"
@@ -843,14 +843,14 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
             <input
               type="text"
               placeholder="Nombre del nuevo cadete"
-              className="input-field min-w-[240px]"
+              className="input-field w-full sm:w-64"
               value={nuevoNombre}
               onChange={(e) => setNuevoNombre(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void handleCrearCadete()}
             />
             <button
               type="button"
-              className="btn-primary flex items-center gap-2"
+              className="btn-primary flex w-full items-center justify-center gap-2 sm:w-auto"
               onClick={() => void handleCrearCadete()}
             >
               <Plus size={16} />
