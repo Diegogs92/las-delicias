@@ -1501,6 +1501,7 @@ export function ClientesTab({
         });
       }
 
+      await cargarPedidosDia(entregaFecha);
       showToast(esVistaEntrega ? 'Entrega registrada exitosamente' : 'Pedido del dia creado exitosamente', 'success');
       closeEntregaModal();
     } catch (err) {
@@ -1588,6 +1589,7 @@ export function ClientesTab({
       if (deleteMovimientosError) throw deleteMovimientosError;
 
       await refetchSaldos();
+      await cargarPedidosDia(entregaFecha);
       showToast('Entrega revertida.', 'success');
       setEntregaPedidoEntregado(false);
       setEntregaPedidoId(null);
