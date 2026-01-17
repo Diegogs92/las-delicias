@@ -21,6 +21,8 @@ interface EntregaQuickModalProps {
   pedidoReventa?: number | null;
   fecha: string;
   onFechaChange: (value: string) => void;
+  diaPlantilla: number;
+  onDiaPlantillaChange: (value: number) => void;
   items: Array<{ producto_id: string; cantidad: number | string | ''; precio: number }>;
   productos: Array<{ id: string; nombre: string; precio: number }>;
   loadingPedido: boolean;
@@ -41,6 +43,15 @@ interface EntregaQuickModalProps {
 }
 
 const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
+const WEEK_DAYS = [
+  { value: 1, label: 'LUN' },
+  { value: 2, label: 'MAR' },
+  { value: 3, label: 'MIE' },
+  { value: 4, label: 'JUE' },
+  { value: 5, label: 'VIE' },
+  { value: 6, label: 'SAB' },
+  { value: 7, label: 'DO' },
+];
 
 export function EntregaQuickModal({
   isOpen,
@@ -56,6 +67,8 @@ export function EntregaQuickModal({
   pedidoReventa,
   fecha,
   onFechaChange,
+  diaPlantilla,
+  onDiaPlantillaChange,
   items,
   productos,
   loadingPedido,
@@ -234,16 +247,34 @@ export function EntregaQuickModal({
 
   const contenidoPedido = (
     <>
-      <div>
-        <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
-          Fecha del pedido
-        </label>
-        <input
-          type="date"
-          className="input-field w-full"
-          value={fecha}
-          onChange={(e) => onFechaChange(e.target.value)}
-        />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+            Fecha del pedido
+          </label>
+          <input
+            type="date"
+            className="input-field w-full"
+            value={fecha}
+            onChange={(e) => onFechaChange(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+            Dia del pedido
+          </label>
+          <select
+            className="input-field w-full"
+            value={diaPlantilla}
+            onChange={(e) => onDiaPlantillaChange(Number(e.target.value))}
+          >
+            {WEEK_DAYS.map((dia) => (
+              <option key={dia.value} value={dia.value}>
+                {dia.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {loadingPedido ? (

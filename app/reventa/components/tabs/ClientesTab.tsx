@@ -16,6 +16,25 @@ const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
 const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
 const SPECIAL_CLIENTE_SET = new Set(SPECIAL_CLIENTE_NAMES.map(normalizeClienteNombre));
 const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeClienteNombre(nombre));
+const WEEK_DAYS = [
+  { value: 1, label: 'LUN' },
+  { value: 2, label: 'MAR' },
+  { value: 3, label: 'MIE' },
+  { value: 4, label: 'JUE' },
+  { value: 5, label: 'VIE' },
+  { value: 6, label: 'SAB' },
+  { value: 7, label: 'DO' },
+];
+
+const getDayOfWeekFromDate = (dateValue: string) => {
+  if (!dateValue) return 1;
+  const date = new Date(`${dateValue}T00:00:00`);
+  const jsDay = date.getDay(); // 0=Sun ... 6=Sat
+  return jsDay === 0 ? 7 : jsDay;
+};
+
+const getWeekDayLabel = (dayValue: number) =>
+  WEEK_DAYS.find((day) => day.value === dayValue)?.label ?? '';
 const isFanzolato = (nombre: string) => normalizeClienteNombre(nombre) === 'fanzolato';
 const formatMonthInput = (date: Date) => {
   const year = date.getFullYear();
@@ -128,6 +147,15 @@ export function ClientesTab({
   const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | string | '' }>>([]);
   const [prearmLoading, setPrearmLoading] = useState(false);
   const [prearmSaving, setPrearmSaving] = useState(false);
+  const [prearmDiasSeleccionados, setPrearmDiasSeleccionados] = useState<number[]>([
+    getDayOfWeekFromDate(formatDate(new Date())),
+  ]);
+  const [prearmDiaActivo, setPrearmDiaActivo] = useState<number>(
+    getDayOfWeekFromDate(formatDate(new Date()))
+  );
+  const [prearmPlantillasMap, setPrearmPlantillasMap] = useState<
+    Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number }> }>
+  >({});
   const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
   const [prearmadoLoading, setPrearmadoLoading] = useState(false);
   const [confirmEliminarPrearmadoOpen, setConfirmEliminarPrearmadoOpen] = useState(false);
@@ -148,6 +176,9 @@ export function ClientesTab({
     esEspecial: boolean;
   } | null>(null);
   const [entregaFecha, setEntregaFecha] = useState(() => formatDate(new Date()));
+  const [entregaDiaPlantilla, setEntregaDiaPlantilla] = useState(() =>
+    getDayOfWeekFromDate(formatDate(new Date()))
+  );
   const [entregaPedidoId, setEntregaPedidoId] = useState<string | null>(null);
   const [entregaPedidoEntregado, setEntregaPedidoEntregado] = useState(false);
   const [entregaPedidoReventa, setEntregaPedidoReventa] = useState<number | null>(null);
@@ -300,35 +331,35 @@ export function ClientesTab({
     void cargarPedidosDia();
   }, [cargarPedidosDia]);
 
+  const cargarPrearmados = useCallback(async () => {
+    if (!clientes.length) {
+      setPrearmadoMap({});
+      return;
+    }
+    setPrearmadoLoading(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_plantillas')
+        .select('cliente_id, day_of_week');
+
+      if (error) throw error;
+
+      const nextMap: Record<string, boolean> = {};
+      (data ?? []).forEach((row: any) => {
+        if (row?.cliente_id) nextMap[row.cliente_id] = true;
+      });
+      setPrearmadoMap(nextMap);
+    } catch (err) {
+      console.error('Error cargando prearmados:', err);
+      showToast('No se pudo cargar el estado de prearmados.', 'error');
+    } finally {
+      setPrearmadoLoading(false);
+    }
+  }, [clientes.length, showToast]);
+
   useEffect(() => {
-    const fetchPrearmado = async () => {
-      if (!clientes.length) {
-        setPrearmadoMap({});
-        return;
-      }
-      setPrearmadoLoading(true);
-      try {
-        const { data, error } = await (supabase as any)
-          .from('reventa_plantillas')
-          .select('cliente_id');
-
-        if (error) throw error;
-
-        const nextMap: Record<string, boolean> = {};
-        (data ?? []).forEach((row: any) => {
-          if (row?.cliente_id) nextMap[row.cliente_id] = true;
-        });
-        setPrearmadoMap(nextMap);
-      } catch (err) {
-        console.error('Error cargando prearmados:', err);
-        showToast('No se pudo cargar el estado de prearmados.', 'error');
-      } finally {
-        setPrearmadoLoading(false);
-      }
-    };
-
-    void fetchPrearmado();
-  }, [clientes, showToast]);
+    void cargarPrearmados();
+  }, [cargarPrearmados]);
 
   const salonMonthDate = useMemo(() => {
     if (!salonMonth) return '';
@@ -497,7 +528,7 @@ export function ClientesTab({
 
 
   const cargarPedidoEntrega = useCallback(
-    async (clienteId: string, fecha: string) => {
+    async (clienteId: string, fecha: string, diaPlantilla: number) => {
       if (!isValidDateString(fecha)) {
         setEntregaPedidoId(null);
         setEntregaPedidoEncontrado(false);
@@ -539,11 +570,29 @@ export function ClientesTab({
           return;
         }
 
-        const { data: plantillaData, error: plantillaError } = await (supabase as any)
+        let plantillaData: any = null;
+        let plantillaError: any = null;
+
+        const plantillaResponse = await (supabase as any)
           .from('reventa_plantillas')
-          .select('id, reventa_plantilla_items(producto_id, cantidad)')
+          .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad)')
           .eq('cliente_id', clienteId)
+          .eq('day_of_week', diaPlantilla)
           .maybeSingle();
+
+        plantillaError = plantillaResponse.error;
+        plantillaData = plantillaResponse.data;
+
+        if (!plantillaError && !plantillaData) {
+          const fallbackResponse = await (supabase as any)
+            .from('reventa_plantillas')
+            .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad)')
+            .eq('cliente_id', clienteId)
+            .eq('day_of_week', 0)
+            .maybeSingle();
+          plantillaError = fallbackResponse.error;
+          plantillaData = fallbackResponse.data;
+        }
 
         if (plantillaError) throw plantillaError;
 
@@ -643,8 +692,13 @@ export function ClientesTab({
 
   useEffect(() => {
     if (!entregaModalOpen || !entregaSeleccionada) return;
-    void cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha);
-  }, [entregaModalOpen, entregaSeleccionada, entregaFecha, cargarPedidoEntrega]);
+    void cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha, entregaDiaPlantilla);
+  }, [entregaModalOpen, entregaSeleccionada, entregaFecha, entregaDiaPlantilla, cargarPedidoEntrega]);
+
+  useEffect(() => {
+    if (!isValidDateString(entregaFecha)) return;
+    setEntregaDiaPlantilla(getDayOfWeekFromDate(entregaFecha));
+  }, [entregaFecha, isValidDateString]);
 
   const cargarPedidoDevolucion = useCallback(
     async (clienteId: string, fecha: string) => {
@@ -898,26 +952,47 @@ export function ClientesTab({
         return;
       }
 
+      const todayDay = getDayOfWeekFromDate(formatDate(new Date()));
       setPrearmCliente(cliente);
       setPrearmItems([]);
+      setPrearmPlantillasMap({});
+      setPrearmDiasSeleccionados([todayDay]);
+      setPrearmDiaActivo(todayDay);
       setPrearmModalOpen(true);
       setPrearmLoading(true);
 
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_plantillas')
-          .select('id, reventa_plantilla_items (producto_id, cantidad)')
-          .eq('cliente_id', cliente.id)
-          .maybeSingle();
+          .select('id, day_of_week, reventa_plantilla_items (producto_id, cantidad)')
+          .eq('cliente_id', cliente.id);
 
         if (error) throw error;
 
-        const items = (data?.reventa_plantilla_items ?? []).map((item: any) => ({
-          producto_id: item.producto_id,
-          cantidad: item.cantidad,
-        }));
-
-        setPrearmItems(items);
+        const nextMap: Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number }> }> = {};
+        (data ?? []).forEach((row: any) => {
+          if (!row?.id) return;
+          const day = Number(row.day_of_week ?? 0);
+          nextMap[day] = {
+            id: row.id,
+            items: (row.reventa_plantilla_items ?? []).map((item: any) => ({
+              producto_id: item.producto_id,
+              cantidad: Number(item.cantidad ?? 0),
+            })),
+          };
+        });
+        setPrearmPlantillasMap(nextMap);
+        const diasDisponibles = Object.keys(nextMap)
+          .map((value) => Number(value))
+          .filter((day) => day > 0);
+        if (diasDisponibles.length > 0) {
+          setPrearmDiasSeleccionados(diasDisponibles);
+          setPrearmDiaActivo(diasDisponibles[0]);
+          setPrearmItems(nextMap[diasDisponibles[0]]?.items ?? []);
+        } else {
+          const plantilla = nextMap[todayDay] ?? nextMap[0];
+          setPrearmItems(plantilla?.items ?? []);
+        }
       } catch (err) {
         console.error('Error cargando prearmado:', err);
         showToast('No se pudo cargar el pedido.', 'error');
@@ -932,6 +1007,9 @@ export function ClientesTab({
     setPrearmModalOpen(false);
     setPrearmCliente(null);
     setPrearmItems([]);
+    setPrearmDiasSeleccionados([]);
+    setPrearmDiaActivo(getDayOfWeekFromDate(formatDate(new Date())));
+    setPrearmPlantillasMap({});
   }, []);
 
   const addPrearmItem = useCallback(() => {
@@ -940,6 +1018,12 @@ export function ClientesTab({
 
   const removePrearmItem = useCallback((index: number) => {
     setPrearmItems((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const togglePrearmDia = useCallback((dia: number) => {
+    setPrearmDiasSeleccionados((prev) =>
+      prev.includes(dia) ? prev.filter((item) => item !== dia) : [...prev, dia]
+    );
   }, []);
 
   const updatePrearmItem = useCallback(
@@ -958,8 +1042,25 @@ export function ClientesTab({
     []
   );
 
+  useEffect(() => {
+    if (!prearmDiasSeleccionados.length) return;
+    if (!prearmDiasSeleccionados.includes(prearmDiaActivo)) {
+      setPrearmDiaActivo(prearmDiasSeleccionados[0]);
+    }
+  }, [prearmDiasSeleccionados, prearmDiaActivo]);
+
+  useEffect(() => {
+    if (!prearmModalOpen) return;
+    const plantilla = prearmPlantillasMap[prearmDiaActivo] ?? prearmPlantillasMap[0];
+    setPrearmItems(plantilla?.items ?? []);
+  }, [prearmDiaActivo, prearmModalOpen, prearmPlantillasMap]);
+
   const handleGuardarPrearmado = useCallback(async () => {
     if (!prearmCliente) return;
+    if (!prearmDiasSeleccionados.length) {
+      showToast('Selecciona al menos un dia.', 'info');
+      return;
+    }
 
     const cleanItems = prearmItems
       .filter((item) => item.producto_id && Number(item.cantidad) > 0)
@@ -975,64 +1076,70 @@ export function ClientesTab({
 
     setPrearmSaving(true);
     try {
-      const { data: plantillaRow, error: plantillaError } = await (supabase as any)
-        .from('reventa_plantillas')
-        .upsert({ cliente_id: prearmCliente.id }, { onConflict: 'cliente_id' })
-        .select('id')
-        .single();
+      for (const dia of prearmDiasSeleccionados) {
+        const { data: plantillaRow, error: plantillaError } = await (supabase as any)
+          .from('reventa_plantillas')
+          .upsert({ cliente_id: prearmCliente.id, day_of_week: dia }, { onConflict: 'cliente_id,day_of_week' })
+          .select('id')
+          .single();
 
-      if (plantillaError) throw plantillaError;
+        if (plantillaError) throw plantillaError;
 
-      const plantillaId = plantillaRow?.id;
-      if (!plantillaId) throw new Error('No se pudo guardar la plantilla');
+        const plantillaId = plantillaRow?.id;
+        if (!plantillaId) throw new Error('No se pudo guardar la plantilla');
 
-      const { error: deletePlantillaItemsError } = await (supabase as any)
-        .from('reventa_plantilla_items')
-        .delete()
-        .eq('plantilla_id', plantillaId);
+        const { error: deletePlantillaItemsError } = await (supabase as any)
+          .from('reventa_plantilla_items')
+          .delete()
+          .eq('plantilla_id', plantillaId);
 
-      if (deletePlantillaItemsError) throw deletePlantillaItemsError;
+        if (deletePlantillaItemsError) throw deletePlantillaItemsError;
 
-      const { error: insertPlantillaItemsError } = await (supabase as any)
-        .from('reventa_plantilla_items')
-        .insert(cleanItems.map((item) => ({ ...item, plantilla_id: plantillaId })));
+        const { error: insertPlantillaItemsError } = await (supabase as any)
+          .from('reventa_plantilla_items')
+          .insert(cleanItems.map((item) => ({ ...item, plantilla_id: plantillaId })));
 
-      if (insertPlantillaItemsError) throw insertPlantillaItemsError;
+        if (insertPlantillaItemsError) throw insertPlantillaItemsError;
+      }
 
       const today = formatDate(new Date());
-      try {
-        const { data: pendingPedido, error: pendingError } = await (supabase as any)
-          .from('reventa_pedidos_dia')
-          .select('id')
-          .eq('cliente_id', prearmCliente.id)
-          .eq('fecha_entrega', today)
-          .eq('entregado', false)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+      const todayDay = getDayOfWeekFromDate(today);
+      if (prearmDiasSeleccionados.includes(todayDay)) {
+        try {
+          const { data: pendingPedido, error: pendingError } = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .select('id')
+            .eq('cliente_id', prearmCliente.id)
+            .eq('fecha_entrega', today)
+            .eq('entregado', false)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
 
-        if (pendingError) throw pendingError;
+          if (pendingError) throw pendingError;
 
-        if (pendingPedido?.id) {
-          const { error: deleteItemsError } = await (supabase as any)
-            .from('reventa_pedido_items')
-            .delete()
-            .eq('pedido_id', pendingPedido.id);
+          if (pendingPedido?.id) {
+            const { error: deleteItemsError } = await (supabase as any)
+              .from('reventa_pedido_items')
+              .delete()
+              .eq('pedido_id', pendingPedido.id);
 
-          if (deleteItemsError) throw deleteItemsError;
+            if (deleteItemsError) throw deleteItemsError;
 
-          const { error: insertItemsError } = await (supabase as any)
-            .from('reventa_pedido_items')
-            .insert(cleanItems.map((item) => ({ ...item, pedido_id: pendingPedido.id })));
+            const { error: insertItemsError } = await (supabase as any)
+              .from('reventa_pedido_items')
+              .insert(cleanItems.map((item) => ({ ...item, pedido_id: pendingPedido.id })));
 
-          if (insertItemsError) throw insertItemsError;
+            if (insertItemsError) throw insertItemsError;
+          }
+        } catch (err) {
+          console.error('Error sincronizando pedido pendiente:', err);
         }
-      } catch (err) {
-        console.error('Error sincronizando pedido pendiente:', err);
       }
 
       showToast('Pedido guardado.', 'success');
       setPrearmadoMap((prev) => ({ ...prev, [prearmCliente.id]: true }));
+      await cargarPrearmados();
       closePrearmModal();
     } catch (err) {
       console.error('Error guardando prearmado:', err);
@@ -1042,49 +1149,60 @@ export function ClientesTab({
     }
   }, [
     prearmCliente,
+    prearmDiasSeleccionados,
     prearmItems,
     showToast,
     closePrearmModal,
+    cargarPrearmados,
   ]);
 
   const handleEliminarPrearmado = useCallback(() => {
     if (!prearmCliente) return;
     if (!prearmadoMap[prearmCliente.id]) return;
+    if (!prearmDiasSeleccionados.length) {
+      showToast('Selecciona al menos un dia.', 'info');
+      return;
+    }
     setConfirmEliminarPrearmadoOpen(true);
-  }, [prearmCliente, prearmadoMap]);
+  }, [prearmCliente, prearmadoMap, prearmDiasSeleccionados, showToast]);
 
   const confirmEliminarPrearmado = useCallback(async () => {
     if (!prearmCliente) return;
     if (!prearmadoMap[prearmCliente.id]) return;
+    if (!prearmDiasSeleccionados.length) {
+      showToast('Selecciona al menos un dia.', 'info');
+      return;
+    }
 
     setPrearmSaving(true);
     try {
-      const { data: plantillaRow, error: plantillaError } = await (supabase as any)
+      const { data: plantillasRows, error: plantillaError } = await (supabase as any)
         .from('reventa_plantillas')
-        .select('id')
+        .select('id, day_of_week')
         .eq('cliente_id', prearmCliente.id)
-        .maybeSingle();
+        .in('day_of_week', prearmDiasSeleccionados);
 
       if (plantillaError) throw plantillaError;
 
-      if (plantillaRow?.id) {
+      for (const plantilla of plantillasRows ?? []) {
+        if (!plantilla?.id) continue;
         const { error: deletePlantillaItemsError } = await (supabase as any)
           .from('reventa_plantilla_items')
           .delete()
-          .eq('plantilla_id', plantillaRow.id);
+          .eq('plantilla_id', plantilla.id);
 
         if (deletePlantillaItemsError) throw deletePlantillaItemsError;
 
         const { error: deletePlantillaError } = await (supabase as any)
           .from('reventa_plantillas')
           .delete()
-          .eq('id', plantillaRow.id);
+          .eq('id', plantilla.id);
 
         if (deletePlantillaError) throw deletePlantillaError;
       }
 
       showToast('Pedido eliminado.', 'success');
-      setPrearmadoMap((prev) => ({ ...prev, [prearmCliente.id]: false }));
+      await cargarPrearmados();
       closePrearmModal();
     } catch (err) {
       console.error('Error eliminando prearmado:', err);
@@ -1095,8 +1213,10 @@ export function ClientesTab({
   }, [
     prearmCliente,
     prearmadoMap,
+    prearmDiasSeleccionados,
     showToast,
     closePrearmModal,
+    cargarPrearmados,
   ]);
 
   // Handlers
@@ -1433,7 +1553,7 @@ export function ClientesTab({
       setEntregaPedidoId(null);
       setEntregaPedidoEncontrado(false);
       setEntregaItems([]);
-      await cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha);
+      await cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha, entregaDiaPlantilla);
     } catch (err) {
       console.error('Error revirtiendo entrega:', err);
       showToast('No se pudo revertir la entrega', 'error');
@@ -1556,7 +1676,7 @@ export function ClientesTab({
                   onClick={() => void openPrearmModal(cliente)}
                   disabled={prearmadoLoading}
                 >
-                  {prearmadoMap[cliente.id] ? 'Editar pedido general' : 'Pedido'}
+                  {prearmadoMap[cliente.id] ? 'Editar pedido' : 'Pedido'}
                 </button>
               )}
               {prearmadoMap[cliente.id] && (
@@ -1610,7 +1730,7 @@ export function ClientesTab({
             onClick={() => void openPrearmModal(cliente)}
             disabled={prearmadoLoading}
           >
-            {prearmadoMap[cliente.id] ? 'Editar pedido general' : 'Pedido'}
+            {prearmadoMap[cliente.id] ? 'Editar pedido' : 'Pedido'}
           </button>
         )}
       </div>
@@ -2177,6 +2297,8 @@ export function ClientesTab({
           pedidoReventa={entregaPedidoReventa}
           fecha={entregaFecha}
           onFechaChange={setEntregaFecha}
+          diaPlantilla={entregaDiaPlantilla}
+          onDiaPlantillaChange={setEntregaDiaPlantilla}
           items={entregaItems}
           productos={productosOrdenados}
           loadingPedido={entregaLoadingPedido}
@@ -2602,6 +2724,57 @@ export function ClientesTab({
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
             ) : (
               <>
+                <div className="mb-4 space-y-3">
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                      Dias del pedido
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {WEEK_DAYS.map((dia) => {
+                        const activo = prearmDiasSeleccionados.includes(dia.value);
+                        return (
+                          <button
+                            key={dia.value}
+                            type="button"
+                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                              activo
+                                ? 'border-primary bg-primary/10 text-primary-dark'
+                                : 'border-primary/20 text-primary-dark/70 hover:border-primary/40'
+                            }`}
+                            onClick={() => togglePrearmDia(dia.value)}
+                          >
+                            {dia.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="max-w-xs space-y-1">
+                    <label className="text-sm font-medium text-primary-dark dark:text-white">
+                      Dia a editar
+                    </label>
+                    <select
+                      className="input-field w-full"
+                      value={prearmDiaActivo}
+                      onChange={(e) => setPrearmDiaActivo(Number(e.target.value))}
+                      disabled={!prearmDiasSeleccionados.length}
+                    >
+                      {prearmDiasSeleccionados.length === 0 && (
+                        <option value="">Selecciona dias</option>
+                      )}
+                      {prearmDiasSeleccionados.map((dia) => (
+                        <option key={dia} value={dia}>
+                          {getWeekDayLabel(dia)}
+                        </option>
+                      ))}
+                    </select>
+                    {prearmDiasSeleccionados.length > 1 && (
+                      <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                        Se guardara el mismo pedido para los dias seleccionados.
+                      </p>
+                    )}
+                  </div>
+                </div>
                 <div className="mb-3 flex justify-end">
                   <button type="button" className="btn-primary" onClick={addPrearmItem}>
                     Agregar producto
