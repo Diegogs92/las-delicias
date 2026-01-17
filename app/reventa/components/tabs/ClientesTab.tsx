@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Pencil, Trash2, Plus, ChevronRight, ChevronDown, History } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber, formatNumberInput, parseNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
@@ -186,6 +186,7 @@ export function ClientesTab({
   const [entregaItems, setEntregaItems] = useState<Array<{ producto_id: string; cantidad: number | string | ''; precio: number }>>([]);
   const [entregaLoadingPedido, setEntregaLoadingPedido] = useState(false);
   const [entregaPedidoEncontrado, setEntregaPedidoEncontrado] = useState(false);
+  const entregaItemsDirtyRef = useRef(false);
   const [devolucionModalOpen, setDevolucionModalOpen] = useState(false);
   const [devolucionCliente, setDevolucionCliente] = useState<ReventaCliente | null>(null);
   const [devolucionFecha, setDevolucionFecha] = useState(() => formatDate(new Date()));
@@ -540,6 +541,7 @@ export function ClientesTab({
       }
 
       setEntregaLoadingPedido(true);
+      entregaItemsDirtyRef.current = false;
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
@@ -571,7 +573,9 @@ export function ClientesTab({
           setEntregaPedidoEncontrado(true);
           setEntregaPedidoEntregado(Boolean(data.entregado));
           setEntregaPedidoReventa(data.pedido_reventa ?? null);
-          setEntregaItems(items);
+          if (!entregaItemsDirtyRef.current) {
+            setEntregaItems(items);
+          }
           if (fecha === pedidosDiaFecha) {
             setPedidosDiaMap((prev) => ({ ...prev, [clienteId]: true }));
           }
@@ -679,7 +683,9 @@ export function ClientesTab({
         setEntregaPedidoEncontrado(true);
         setEntregaPedidoEntregado(Boolean(pedidoRow?.entregado));
         setEntregaPedidoReventa(pedidoRow?.pedido_reventa ?? null);
-        setEntregaItems(items);
+        if (!entregaItemsDirtyRef.current) {
+          setEntregaItems(items);
+        }
         if (fecha === pedidosDiaFecha) {
           setPedidosDiaMap((prev) => ({ ...prev, [clienteId]: true }));
         }
@@ -923,15 +929,18 @@ export function ClientesTab({
   ]);
 
   const addEntregaItem = useCallback(() => {
+    entregaItemsDirtyRef.current = true;
     setEntregaItems((prev) => [...prev, { producto_id: '', cantidad: '', precio: 0 }]);
   }, []);
 
   const removeEntregaItem = useCallback((index: number) => {
+    entregaItemsDirtyRef.current = true;
     setEntregaItems((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
   const updateEntregaItem = useCallback(
     (index: number, field: 'producto_id' | 'cantidad', value: string) => {
+      entregaItemsDirtyRef.current = true;
       setEntregaItems((prev) =>
         prev.map((item, i) => {
           if (i !== index) return item;
