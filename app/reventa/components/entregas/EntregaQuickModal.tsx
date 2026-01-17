@@ -265,7 +265,7 @@ export function EntregaQuickModal({
         <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
           No hay pedido para esa fecha.
         </p>
-      ) : pedidoEntregado ? (
+      ) : pedidoEntregado && esVistaEntrega ? (
         <div className="space-y-2 text-sm text-amber-700 dark:text-amber-300">
           <p>El pedido ya fue entregado. Reverti la entrega para volver a cargarlo.</p>
           {onRevertirEntrega && !confirmRevertOpen && (

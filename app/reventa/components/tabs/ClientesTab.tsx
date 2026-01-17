@@ -538,7 +538,7 @@ export function ClientesTab({
 
 
   const cargarPedidoEntrega = useCallback(
-    async (clienteId: string, fecha: string, diaPlantilla: number) => {
+    async (clienteId: string, fecha: string, diaPlantilla: number, vista: 'pedido' | 'entrega') => {
       if (!isValidDateString(fecha)) {
         setEntregaPedidoId(null);
         setEntregaPedidoEncontrado(false);
@@ -551,22 +551,38 @@ export function ClientesTab({
       setEntregaLoadingPedido(true);
       entregaItemsDirtyRef.current = false;
       try {
-        const { data, error } = await (supabase as any)
+        let pedidoQuery = (supabase as any)
           .from('reventa_pedidos_dia')
           .select('id, entregado, pedido_reventa, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
           .eq('cliente_id', clienteId)
           .eq('fecha_entrega', fecha)
           .order('updated_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+          .limit(1);
+
+        if (vista === 'entrega') {
+          pedidoQuery = pedidoQuery.or('entregado.is.null,entregado.eq.false');
+        }
+
+        const { data, error } = await pedidoQuery.maybeSingle();
 
         if (error) throw error;
 
-        if (data?.id) {
+        const pedidoData = data?.id && data.entregado && vista === 'pedido' ? null : data;
+
+        if (!pedidoData?.id && vista === 'entrega') {
+          setEntregaPedidoId(null);
+          setEntregaPedidoEncontrado(false);
+          setEntregaPedidoEntregado(false);
+          setEntregaPedidoReventa(null);
+          setEntregaItems([]);
+          return;
+        }
+
+        if (pedidoData?.id) {
           const { data: itemsData, error: itemsError } = await (supabase as any)
             .from('reventa_pedido_items')
             .select('producto_id, cantidad, reventa_productos(precio)')
-            .eq('pedido_id', data.id);
+            .eq('pedido_id', pedidoData.id);
 
           if (itemsError) throw itemsError;
 
@@ -576,10 +592,10 @@ export function ClientesTab({
             precio: Number(item.reventa_productos?.precio ?? 0),
           }));
 
-          setEntregaPedidoId(data.id);
+          setEntregaPedidoId(pedidoData.id);
           setEntregaPedidoEncontrado(true);
-          setEntregaPedidoEntregado(Boolean(data.entregado));
-          setEntregaPedidoReventa(data.pedido_reventa ?? null);
+          setEntregaPedidoEntregado(Boolean(pedidoData.entregado));
+          setEntregaPedidoReventa(pedidoData.pedido_reventa ?? null);
           if (!entregaItemsDirtyRef.current) {
             setEntregaItems(items);
           }
@@ -720,8 +736,8 @@ export function ClientesTab({
 
   useEffect(() => {
     if (!entregaModalOpen || !entregaSeleccionada) return;
-    void cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha, entregaDiaPlantilla);
-  }, [entregaModalOpen, entregaSeleccionada, entregaFecha, entregaDiaPlantilla, cargarPedidoEntrega]);
+    void cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha, entregaDiaPlantilla, entregaVista);
+  }, [entregaModalOpen, entregaSeleccionada, entregaFecha, entregaDiaPlantilla, entregaVista, cargarPedidoEntrega]);
 
   useEffect(() => {
     if (!isValidDateString(entregaFecha)) return;
@@ -1413,14 +1429,14 @@ export function ClientesTab({
     items: Array<{ producto_id: string; cantidad: number; precioUnitario: number }>;
   }) => {
     if (!entregaSeleccionada || !entregaPedidoId || !entregaModo) return;
-    if (entregaPedidoEntregado) {
+    if (entregaPedidoEntregado && entregaVista === 'entrega') {
       showToast('El pedido ya fue entregado. Reverti la entrega para cargarlo de nuevo.', 'info');
       return;
     }
 
     const registrarPago = !entregaSeleccionada.esEspecial && entregaModo !== 'cadete';
     const esVistaEntrega = entregaVista === 'entrega';
-    const marcarEntregado = esVistaEntrega && entregaModo !== 'cadete';
+    const marcarEntregado = esVistaEntrega;
     const montoPagado = registrarPago ? params.montoPagado : 0;
 
     try {
@@ -1596,7 +1612,7 @@ export function ClientesTab({
       setEntregaPedidoId(null);
       setEntregaPedidoEncontrado(false);
       setEntregaItems([]);
-      await cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha, entregaDiaPlantilla);
+      await cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha, entregaDiaPlantilla, entregaVista);
     } catch (err) {
       console.error('Error revirtiendo entrega:', err);
       showToast('No se pudo revertir la entrega', 'error');
