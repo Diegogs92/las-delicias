@@ -143,6 +143,7 @@ export function ClientesTab({
   const [editandoNombre, setEditandoNombre] = useState('');
   const [expandedLetters, setExpandedLetters] = useState<Record<string, boolean>>({});
   const [prearmModalOpen, setPrearmModalOpen] = useState(false);
+  const [prearmDiasModalOpen, setPrearmDiasModalOpen] = useState(false);
   const [prearmCliente, setPrearmCliente] = useState<ReventaCliente | null>(null);
   const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | string | '' }>>([]);
   const [prearmLoading, setPrearmLoading] = useState(false);
@@ -945,20 +946,14 @@ export function ClientesTab({
     [productosActivos]
   );
 
-  const openPrearmModal = useCallback(
+  const cargarPrearmadoCliente = useCallback(
     async (cliente: ReventaCliente) => {
-      if (!productosOrdenados.length) {
-        showToast('No hay productos activos para prearmar.', 'info');
-        return;
-      }
-
       const todayDay = getDayOfWeekFromDate(formatDate(new Date()));
       setPrearmCliente(cliente);
       setPrearmItems([]);
       setPrearmPlantillasMap({});
       setPrearmDiasSeleccionados([todayDay]);
       setPrearmDiaActivo(todayDay);
-      setPrearmModalOpen(true);
       setPrearmLoading(true);
 
       try {
@@ -1000,7 +995,19 @@ export function ClientesTab({
         setPrearmLoading(false);
       }
     },
-    [productosOrdenados, showToast]
+    [showToast]
+  );
+
+  const openPrearmDiasModal = useCallback(
+    async (cliente: ReventaCliente) => {
+      if (!productosOrdenados.length) {
+        showToast('No hay productos activos para prearmar.', 'info');
+        return;
+      }
+      setPrearmDiasModalOpen(true);
+      await cargarPrearmadoCliente(cliente);
+    },
+    [cargarPrearmadoCliente, productosOrdenados, showToast]
   );
 
   const closePrearmModal = useCallback(() => {
@@ -1010,6 +1017,10 @@ export function ClientesTab({
     setPrearmDiasSeleccionados([]);
     setPrearmDiaActivo(getDayOfWeekFromDate(formatDate(new Date())));
     setPrearmPlantillasMap({});
+  }, []);
+
+  const closePrearmDiasModal = useCallback(() => {
+    setPrearmDiasModalOpen(false);
   }, []);
 
   const addPrearmItem = useCallback(() => {
@@ -1673,21 +1684,19 @@ export function ClientesTab({
                 <button
                   type="button"
                   className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
-                  onClick={() => void openPrearmModal(cliente)}
+                  onClick={() => void openPrearmDiasModal(cliente)}
                   disabled={prearmadoLoading}
                 >
                   {prearmadoMap[cliente.id] ? 'Editar pedido' : 'Pedido'}
                 </button>
               )}
-              {prearmadoMap[cliente.id] && (
-                <button
-                  type="button"
-                  className="btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
-                  onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
-                >
-                  Pedido del dia
-                </button>
-              )}
+              <button
+                type="button"
+                className="btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
+                onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
+              >
+                Pedido del dia
+              </button>
               {pedidosDiaMap[cliente.id] && (
                 <button
                   type="button"
@@ -1727,10 +1736,26 @@ export function ClientesTab({
           <button
             type="button"
             className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
-            onClick={() => void openPrearmModal(cliente)}
+            onClick={() => void openPrearmDiasModal(cliente)}
             disabled={prearmadoLoading}
           >
             {prearmadoMap[cliente.id] ? 'Editar pedido' : 'Pedido'}
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
+          onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
+        >
+          Pedido del dia
+        </button>
+        {pedidosDiaMap[cliente.id] && (
+          <button
+            type="button"
+            className="btn-secondary text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
+            onClick={() => handleAbrirEntregaCliente(cliente.id, 'entrega')}
+          >
+            Entregar pedido
           </button>
         )}
       </div>
@@ -2724,56 +2749,30 @@ export function ClientesTab({
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
             ) : (
               <>
-                <div className="mb-4 space-y-3">
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
-                      Dias del pedido
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {WEEK_DAYS.map((dia) => {
-                        const activo = prearmDiasSeleccionados.includes(dia.value);
-                        return (
-                          <button
-                            key={dia.value}
-                            type="button"
-                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                              activo
-                                ? 'border-primary bg-primary/10 text-primary-dark'
-                                : 'border-primary/20 text-primary-dark/70 hover:border-primary/40'
-                            }`}
-                            onClick={() => togglePrearmDia(dia.value)}
-                          >
-                            {dia.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <div className="max-w-xs space-y-1">
-                    <label className="text-sm font-medium text-primary-dark dark:text-white">
-                      Dia a editar
-                    </label>
-                    <select
-                      className="input-field w-full"
-                      value={prearmDiaActivo}
-                      onChange={(e) => setPrearmDiaActivo(Number(e.target.value))}
-                      disabled={!prearmDiasSeleccionados.length}
-                    >
-                      {prearmDiasSeleccionados.length === 0 && (
-                        <option value="">Selecciona dias</option>
-                      )}
-                      {prearmDiasSeleccionados.map((dia) => (
-                        <option key={dia} value={dia}>
-                          {getWeekDayLabel(dia)}
-                        </option>
-                      ))}
-                    </select>
-                    {prearmDiasSeleccionados.length > 1 && (
-                      <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                        Se guardara el mismo pedido para los dias seleccionados.
-                      </p>
+                <div className="mb-4 max-w-xs space-y-1">
+                  <label className="text-sm font-medium text-primary-dark dark:text-white">
+                    Dia a editar
+                  </label>
+                  <select
+                    className="input-field w-full"
+                    value={prearmDiaActivo}
+                    onChange={(e) => setPrearmDiaActivo(Number(e.target.value))}
+                    disabled={!prearmDiasSeleccionados.length}
+                  >
+                    {prearmDiasSeleccionados.length === 0 && (
+                      <option value="">Selecciona dias</option>
                     )}
-                  </div>
+                    {prearmDiasSeleccionados.map((dia) => (
+                      <option key={dia} value={dia}>
+                        {getWeekDayLabel(dia)}
+                      </option>
+                    ))}
+                  </select>
+                  {prearmDiasSeleccionados.length > 1 && (
+                    <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                      Se guardara el mismo pedido para los dias seleccionados.
+                    </p>
+                  )}
                 </div>
                 <div className="mb-3 flex justify-end">
                   <button type="button" className="btn-primary" onClick={addPrearmItem}>
@@ -2890,6 +2889,74 @@ export function ClientesTab({
                   </button>
                   <button type="button" className="btn-primary" onClick={() => void handleGuardarPrearmado()} disabled={prearmSaving}>
                     {prearmSaving ? 'Guardando...' : 'Guardar pedido'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {prearmDiasModalOpen && prearmCliente && (
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  {prearmadoMap[prearmCliente.id] ? 'Editar pedido para' : 'Pedido para'}
+                </p>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                  {prearmCliente.nombre}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={closePrearmDiasModal}
+                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                X
+              </button>
+            </div>
+            {prearmLoading ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
+            ) : (
+              <>
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                  Selecciona los dias para los que se guardara el pedido.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {WEEK_DAYS.map((dia) => {
+                    const activo = prearmDiasSeleccionados.includes(dia.value);
+                    return (
+                      <button
+                        key={dia.value}
+                        type="button"
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                          activo
+                            ? 'border-primary bg-primary/10 text-primary-dark'
+                            : 'border-primary/20 text-primary-dark/70 hover:border-primary/40'
+                        }`}
+                        onClick={() => togglePrearmDia(dia.value)}
+                      >
+                        {dia.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-5 flex justify-end gap-2">
+                  <button type="button" className="btn-secondary" onClick={closePrearmDiasModal}>
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      setPrearmDiasModalOpen(false);
+                      setPrearmModalOpen(true);
+                    }}
+                    disabled={!prearmDiasSeleccionados.length}
+                  >
+                    Continuar
                   </button>
                 </div>
               </>
