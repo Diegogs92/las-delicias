@@ -548,7 +548,6 @@ export function ClientesTab({
           .select('id, entregado, pedido_reventa, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
           .eq('cliente_id', clienteId)
           .eq('fecha_entrega', fecha)
-          .or('entregado.eq.false,entregado.is.null')
           .order('updated_at', { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -639,7 +638,14 @@ export function ClientesTab({
             if (existingError) throw existingError;
 
             if (existingRow?.id) {
-              const items = (existingRow.items ?? []).map((item: any) => ({
+              const { data: existingItems, error: existingItemsError } = await (supabase as any)
+                .from('reventa_pedido_items')
+                .select('producto_id, cantidad, reventa_productos(precio)')
+                .eq('pedido_id', existingRow.id);
+
+              if (existingItemsError) throw existingItemsError;
+
+              const items = (existingItems ?? []).map((item: any) => ({
                 producto_id: item.producto_id,
                 cantidad: item.cantidad,
                 precio: Number(item.reventa_productos?.precio ?? 0),
