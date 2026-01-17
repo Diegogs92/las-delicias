@@ -313,7 +313,7 @@ export function ClientesTab({
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('cliente_id, entregado')
+          .select('cliente_id, entregado, items:reventa_pedido_items(id)')
           .eq('fecha_entrega', fechaConsulta);
 
         if (error) throw error;
@@ -321,7 +321,8 @@ export function ClientesTab({
         const nextMap: Record<string, boolean> = {};
         const nextEntregadoMap: Record<string, boolean> = {};
         (data ?? []).forEach((row: any) => {
-          if (row?.cliente_id) {
+          const hasItems = Array.isArray(row?.items) && row.items.length > 0;
+          if (row?.cliente_id && hasItems) {
             nextMap[row.cliente_id] = true;
             if (row.entregado) nextEntregadoMap[row.cliente_id] = true;
           }
