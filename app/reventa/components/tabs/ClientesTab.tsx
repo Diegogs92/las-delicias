@@ -546,7 +546,7 @@ export function ClientesTab({
           .select('id, entregado, pedido_reventa, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
           .eq('cliente_id', clienteId)
           .eq('fecha_entrega', fecha)
-          .eq('entregado', false)
+          .or('entregado.eq.false,entregado.is.null')
           .order('updated_at', { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -606,7 +606,7 @@ export function ClientesTab({
 
         const { data: pedidoRow, error: pedidoError } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .insert({ cliente_id: clienteId, fecha_entrega: fecha })
+          .insert({ cliente_id: clienteId, fecha_entrega: fecha, entregado: false })
           .select('id, entregado, pedido_reventa')
           .single();
 
