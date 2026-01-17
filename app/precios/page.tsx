@@ -509,9 +509,8 @@ export default function PreciosPage() {
                   value={nuevoDestino}
                   onChange={(e) => setNuevoDestino(e.target.value as typeof nuevoDestino)}
                 >
-                  <option value="pedidos">Pedidos</option>
+                  <option value="pedidos">Fiestas</option>
                   <option value="reventa">Reventa</option>
-                  <option value="ambos">Ambos</option>
                   <option value="salon">Salón</option>
                 </select>
                 <button
@@ -779,8 +778,7 @@ export default function PreciosPage() {
                       value={editarDestino}
                       onChange={(e) => setEditarDestino(e.target.value as typeof editarDestino)}
                     >
-                      <option value="pedidos">Pedidos</option>
-                      <option value="ambos">Ambos</option>
+                      <option value="pedidos">Fiestas</option>
                       <option value="salon">Salón</option>
                     </select>
                   </div>

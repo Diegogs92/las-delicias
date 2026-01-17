@@ -1718,7 +1718,7 @@ export function ClientesTab({
                   className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
                   onClick={() => void openPrearmDiasModal(cliente)}
                   disabled={prearmadoLoading}
-                  title={prearmadoMap[cliente.id] ? 'Editar pedido' : 'Prearmar pedido'}
+                  title={prearmadoMap[cliente.id] ? 'Editar pedido prearmado' : 'Prearmar pedido'}
                 >
                   {prearmadoMap[cliente.id] ? 'Pedido prearmado' : 'Prearmar pedido'}
                 </button>
@@ -1775,7 +1775,7 @@ export function ClientesTab({
             className="btn-secondary text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
             onClick={() => void openPrearmDiasModal(cliente)}
             disabled={prearmadoLoading}
-            title={prearmadoMap[cliente.id] ? 'Editar pedido' : 'Prearmar pedido'}
+            title={prearmadoMap[cliente.id] ? 'Editar pedido prearmado' : 'Prearmar pedido'}
           >
             {prearmadoMap[cliente.id] ? 'Pedido prearmado' : 'Prearmar pedido'}
           </button>
