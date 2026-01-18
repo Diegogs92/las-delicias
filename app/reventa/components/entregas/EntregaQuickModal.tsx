@@ -30,7 +30,7 @@ interface EntregaQuickModalProps {
   pedidoEntregado: boolean;
   onAddItem: () => void;
   onRemoveItem: (index: number) => void;
-  onUpdateItem: (index: number, field: 'producto_id' | 'cantidad', value: string) => void;
+  onUpdateItem: (index: number, field: 'producto_id' | 'cantidad' | 'observaciones', value: string) => void;
   onRevertirEntrega?: () => void;
   onConfirmar: (params: {
     montoPagado: number;

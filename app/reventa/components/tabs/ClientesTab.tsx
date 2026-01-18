@@ -956,7 +956,7 @@ export function ClientesTab({
 
   const addEntregaItem = useCallback(() => {
     entregaItemsDirtyRef.current = true;
-    setEntregaItems((prev) => [...prev, { producto_id: '', cantidad: '', precio: 0 }]);
+    setEntregaItems((prev) => [...prev, { producto_id: '', cantidad: '', observaciones: '', precio: 0 }]);
   }, []);
 
   const removeEntregaItem = useCallback((index: number) => {
@@ -965,7 +965,7 @@ export function ClientesTab({
   }, []);
 
   const updateEntregaItem = useCallback(
-    (index: number, field: 'producto_id' | 'cantidad', value: string) => {
+    (index: number, field: 'producto_id' | 'cantidad' | 'observaciones', value: string) => {
       entregaItemsDirtyRef.current = true;
       setEntregaItems((prev) =>
         prev.map((item, i) => {
