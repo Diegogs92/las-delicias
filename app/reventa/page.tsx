@@ -24,6 +24,7 @@ import { RendicionesTab } from './components/tabs/RendicionesTab';
 import { ArqueosTab } from './components/tabs/ArqueosTab';
 
 type ActiveTab =
+  | 'resumen'
   | 'clientes'
   | 'cantina'
   | 'fanzolato'
@@ -40,7 +41,7 @@ export default function ReventaPage() {
   const searchParams = useSearchParams();
 
   // State
-  const [activeTab, setActiveTab] = useState<ActiveTab>('clientes');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('resumen');
 
   // Hooks de datos
   const clientesHook = useClientes();
@@ -53,6 +54,35 @@ export default function ReventaPage() {
     prearmadosHoy: 0,
     pedidosHoy: 0,
     entregadosHoy: 0,
+  });
+  const [resumenDetalle, setResumenDetalle] = useState<
+    | null
+    | {
+        tipo: 'prearmados' | 'pedidos' | 'entregados' | 'deudas';
+        titulo: string;
+      }
+  >(null);
+  const [resumenListas, setResumenListas] = useState<{
+    prearmados: Array<{ clienteId: string; nombre: string }>;
+    pedidos: Array<{
+      id: string;
+      pedidoReventa?: number | null;
+      clienteId: string;
+      nombre: string;
+      entregado: boolean;
+      cadeteId?: string | null;
+    }>;
+    entregados: Array<{
+      id: string;
+      pedidoReventa?: number | null;
+      clienteId: string;
+      nombre: string;
+      cadeteId?: string | null;
+    }>;
+  }>({
+    prearmados: [],
+    pedidos: [],
+    entregados: [],
   });
 
   const hoy = useMemo(() => formatDate(new Date()), []);
@@ -70,15 +100,15 @@ export default function ReventaPage() {
         const [prearmadosRes, pedidosRes, entregadosRes] = await Promise.all([
           (supabase as any)
             .from('reventa_plantillas')
-            .select('cliente_id', { count: 'exact', head: true })
+            .select('cliente_id, cliente:reventa_clientes(nombre)')
             .eq('day_of_week', hoyDiaSemana),
           (supabase as any)
             .from('reventa_pedidos_dia')
-            .select('id', { count: 'exact', head: true })
+            .select('id, pedido_reventa, cliente_id, entregado, cadete_id, cliente:reventa_clientes(nombre)')
             .eq('fecha_entrega', hoy),
           (supabase as any)
             .from('reventa_pedidos_dia')
-            .select('id', { count: 'exact', head: true })
+            .select('id, pedido_reventa, cliente_id, cadete_id, cliente:reventa_clientes(nombre)')
             .eq('fecha_entrega', hoy)
             .eq('entregado', true),
         ]);
@@ -88,10 +118,35 @@ export default function ReventaPage() {
         if (entregadosRes.error) throw entregadosRes.error;
 
         if (!isActive) return;
+        const prearmados = (prearmadosRes.data ?? []).map((row: any) => ({
+          clienteId: row.cliente_id,
+          nombre: row.cliente?.nombre ?? 'Cliente',
+        }));
+        const pedidos = (pedidosRes.data ?? []).map((row: any) => ({
+          id: row.id,
+          pedidoReventa: row.pedido_reventa ?? null,
+          clienteId: row.cliente_id,
+          nombre: row.cliente?.nombre ?? 'Cliente',
+          entregado: Boolean(row.entregado),
+          cadeteId: row.cadete_id ?? null,
+        }));
+        const entregados = (entregadosRes.data ?? []).map((row: any) => ({
+          id: row.id,
+          pedidoReventa: row.pedido_reventa ?? null,
+          clienteId: row.cliente_id,
+          nombre: row.cliente?.nombre ?? 'Cliente',
+          cadeteId: row.cadete_id ?? null,
+        }));
+
         setResumenCounts({
-          prearmadosHoy: prearmadosRes.count ?? 0,
-          pedidosHoy: pedidosRes.count ?? 0,
-          entregadosHoy: entregadosRes.count ?? 0,
+          prearmadosHoy: prearmados.length,
+          pedidosHoy: pedidos.length,
+          entregadosHoy: entregados.length,
+        });
+        setResumenListas({
+          prearmados,
+          pedidos,
+          entregados,
         });
       } catch (err) {
         console.error('Error cargando resumen de reventa:', err);
@@ -125,6 +180,7 @@ export default function ReventaPage() {
     const tab = searchParams.get('tab')?.toLowerCase();
     if (!tab) return;
     const allowedTabs: ActiveTab[] = [
+      'resumen',
       'clientes',
       'cantina',
       'fanzolato',
@@ -160,90 +216,6 @@ export default function ReventaPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-2 sm:px-4">
       <ToastContainer />
-      <section className="card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Resumen
-            </p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Panorama del dia</h2>
-          </div>
-          <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-            {hoy}
-          </span>
-        </div>
-
-        {resumenError ? (
-          <p className="text-sm text-red-600 dark:text-red-300">{resumenError}</p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
-              <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Prearmados hoy
-              </p>
-              <p className="mt-2 text-3xl font-semibold text-primary-dark dark:text-white">
-                {resumenLoading ? '...' : resumenCounts.prearmadosHoy}
-              </p>
-            </div>
-            <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
-              <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Pedidos creados
-              </p>
-              <p className="mt-2 text-3xl font-semibold text-primary-dark dark:text-white">
-                {resumenLoading ? '...' : resumenCounts.pedidosHoy}
-              </p>
-            </div>
-            <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
-              <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Entregados hoy
-              </p>
-              <p className="mt-2 text-3xl font-semibold text-primary-dark dark:text-white">
-                {resumenLoading ? '...' : resumenCounts.entregadosHoy}
-              </p>
-            </div>
-            <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
-              <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Clientes con deuda
-              </p>
-              <p className="mt-2 text-3xl font-semibold text-primary-dark dark:text-white">
-                {clientesConDeuda.length}
-              </p>
-            </div>
-          </div>
-        )}
-
-        <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
-          <div className="bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-primary-dark/60 dark:bg-dark-hover dark:text-dark-text-secondary">
-            Clientes con deuda (top 5)
-          </div>
-          {clientesConDeuda.length === 0 ? (
-            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              No hay clientes con deuda registrada.
-            </p>
-          ) : (
-            <table className="min-w-full text-sm">
-              <thead className="bg-primary/5 dark:bg-dark-hover">
-                <tr className="text-left text-primary-dark dark:text-white">
-                  <th className="px-4 py-2 font-semibold">Cliente</th>
-                  <th className="px-4 py-2 font-semibold text-right">Deuda</th>
-                </tr>
-              </thead>
-              <tbody>
-                {topDeudas.map((cliente) => (
-                  <tr key={cliente.id} className="border-t border-primary/10 dark:border-dark-border">
-                    <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{cliente.nombre}</td>
-                    <td className="px-4 py-2 text-right font-semibold text-red-600 dark:text-red-300">
-                      {formatCurrency(Math.abs(cliente.saldo))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </section>
-
-
       {/* Header con pestañas */}
       <div className="card space-y-3">
         <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -255,6 +227,7 @@ export default function ReventaPage() {
 
         <div className="flex flex-wrap gap-3 pt-2">
           {[
+            { key: 'resumen', label: 'Resumen' },
             { key: 'clientes', label: 'Clientes' },
             { key: 'cantina', label: 'Cantina' },
             { key: 'fanzolato', label: 'Fanzolato' },
@@ -283,6 +256,114 @@ export default function ReventaPage() {
 
       {/* Contenido de pestañas */}
       <div className="min-h-[360px] sm:min-h-[520px]">
+        {activeTab === 'resumen' && (
+          <section className="card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Resumen
+                </p>
+                <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Panorama del dia</h2>
+              </div>
+              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                {hoy}
+              </span>
+            </div>
+
+            {resumenError ? (
+              <p className="text-sm text-red-600 dark:text-red-300">{resumenError}</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <button
+                  type="button"
+                  className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left transition hover:-translate-y-0.5 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  onClick={() =>
+                    setResumenDetalle({ tipo: 'prearmados', titulo: 'Prearmados de hoy' })
+                  }
+                >
+                  <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    Prearmados hoy
+                  </p>
+                  <p className="mt-2 text-3xl font-semibold text-primary-dark dark:text-white">
+                    {resumenLoading ? '...' : resumenCounts.prearmadosHoy}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left transition hover:-translate-y-0.5 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  onClick={() =>
+                    setResumenDetalle({ tipo: 'pedidos', titulo: 'Pedidos creados hoy' })
+                  }
+                >
+                  <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    Pedidos creados
+                  </p>
+                  <p className="mt-2 text-3xl font-semibold text-primary-dark dark:text-white">
+                    {resumenLoading ? '...' : resumenCounts.pedidosHoy}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left transition hover:-translate-y-0.5 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  onClick={() =>
+                    setResumenDetalle({ tipo: 'entregados', titulo: 'Pedidos entregados hoy' })
+                  }
+                >
+                  <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    Entregados hoy
+                  </p>
+                  <p className="mt-2 text-3xl font-semibold text-primary-dark dark:text-white">
+                    {resumenLoading ? '...' : resumenCounts.entregadosHoy}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left transition hover:-translate-y-0.5 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  onClick={() =>
+                    setResumenDetalle({ tipo: 'deudas', titulo: 'Clientes con deuda' })
+                  }
+                >
+                  <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    Clientes con deuda
+                  </p>
+                  <p className="mt-2 text-3xl font-semibold text-primary-dark dark:text-white">
+                    {clientesConDeuda.length}
+                  </p>
+                </button>
+              </div>
+            )}
+
+            <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
+              <div className="bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-primary-dark/60 dark:bg-dark-hover dark:text-dark-text-secondary">
+                Clientes con deuda (top 5)
+              </div>
+              {clientesConDeuda.length === 0 ? (
+                <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                  No hay clientes con deuda registrada.
+                </p>
+              ) : (
+                <table className="min-w-full text-sm">
+                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                    <tr className="text-left text-primary-dark dark:text-white">
+                      <th className="px-4 py-2 font-semibold">Cliente</th>
+                      <th className="px-4 py-2 font-semibold text-right">Deuda</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {topDeudas.map((cliente) => (
+                      <tr key={cliente.id} className="border-t border-primary/10 dark:border-dark-border">
+                        <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{cliente.nombre}</td>
+                        <td className="px-4 py-2 text-right font-semibold text-red-600 dark:text-red-300">
+                          {formatCurrency(Math.abs(cliente.saldo))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </section>
+        )}
         {activeTab === 'clientes' && (
           <ClientesTab
             clientesHook={clientesHook}
@@ -364,6 +445,164 @@ export default function ReventaPage() {
           />
         )}
       </div>
+
+      {resumenDetalle && (
+        <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Resumen
+                </p>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">{resumenDetalle.titulo}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResumenDetalle(null)}
+                className="rounded-md p-2 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                X
+              </button>
+            </div>
+
+            {resumenDetalle.tipo === 'prearmados' && (
+              <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
+                {resumenListas.prearmados.length === 0 ? (
+                  <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                    No hay prearmados para hoy.
+                  </p>
+                ) : (
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <tr className="text-left text-primary-dark dark:text-white">
+                        <th className="px-4 py-2 font-semibold">Cliente</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {resumenListas.prearmados.map((item) => (
+                        <tr key={item.clienteId} className="border-t border-primary/10 dark:border-dark-border">
+                          <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{item.nombre}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+
+            {resumenDetalle.tipo === 'pedidos' && (
+              <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
+                {resumenListas.pedidos.length === 0 ? (
+                  <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                    No hay pedidos creados hoy.
+                  </p>
+                ) : (
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <tr className="text-left text-primary-dark dark:text-white">
+                        <th className="px-4 py-2 font-semibold">Pedido</th>
+                        <th className="px-4 py-2 font-semibold">Cliente</th>
+                        <th className="px-4 py-2 font-semibold">Estado</th>
+                        <th className="px-4 py-2 font-semibold">Modo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {resumenListas.pedidos.map((item) => {
+                        const cadeteNombre = item.cadeteId
+                          ? cadetesHook.cadetes.find((cadete) => cadete.id === item.cadeteId)?.nombre ?? 'Cadete'
+                          : item.entregado
+                            ? 'Local'
+                            : 'Sin definir';
+                        return (
+                          <tr key={item.id} className="border-t border-primary/10 dark:border-dark-border">
+                            <td className="px-4 py-2 font-semibold text-primary-dark dark:text-white">
+                              {item.pedidoReventa ? `R${item.pedidoReventa}` : item.id.slice(0, 6).toUpperCase()}
+                            </td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">{item.nombre}</td>
+                            <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
+                              {item.entregado ? 'Entregado' : 'Pendiente'}
+                            </td>
+                            <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
+                              {cadeteNombre}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+
+            {resumenDetalle.tipo === 'entregados' && (
+              <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
+                {resumenListas.entregados.length === 0 ? (
+                  <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                    No hay pedidos entregados hoy.
+                  </p>
+                ) : (
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <tr className="text-left text-primary-dark dark:text-white">
+                        <th className="px-4 py-2 font-semibold">Pedido</th>
+                        <th className="px-4 py-2 font-semibold">Cliente</th>
+                        <th className="px-4 py-2 font-semibold">Modo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {resumenListas.entregados.map((item) => {
+                        const cadeteNombre = item.cadeteId
+                          ? cadetesHook.cadetes.find((cadete) => cadete.id === item.cadeteId)?.nombre ?? 'Cadete'
+                          : 'Local';
+                        return (
+                          <tr key={item.id} className="border-t border-primary/10 dark:border-dark-border">
+                            <td className="px-4 py-2 font-semibold text-primary-dark dark:text-white">
+                              {item.pedidoReventa ? `R${item.pedidoReventa}` : item.id.slice(0, 6).toUpperCase()}
+                            </td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">{item.nombre}</td>
+                            <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
+                              {cadeteNombre}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+
+            {resumenDetalle.tipo === 'deudas' && (
+              <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
+                {clientesConDeuda.length === 0 ? (
+                  <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                    No hay clientes con deuda registrada.
+                  </p>
+                ) : (
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <tr className="text-left text-primary-dark dark:text-white">
+                        <th className="px-4 py-2 font-semibold">Cliente</th>
+                        <th className="px-4 py-2 font-semibold text-right">Deuda</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {clientesConDeuda.map((cliente) => (
+                        <tr key={cliente.id} className="border-t border-primary/10 dark:border-dark-border">
+                          <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{cliente.nombre}</td>
+                          <td className="px-4 py-2 text-right font-semibold text-red-600 dark:text-red-300">
+                            {formatCurrency(Math.abs(cliente.saldo))}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
