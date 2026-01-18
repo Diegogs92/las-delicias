@@ -144,7 +144,7 @@ export function ClientesTab({
   const [prearmModalOpen, setPrearmModalOpen] = useState(false);
   const [prearmDiasModalOpen, setPrearmDiasModalOpen] = useState(false);
   const [prearmCliente, setPrearmCliente] = useState<ReventaCliente | null>(null);
-  const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | string | '' }>>([]);
+  const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string }>>([]);
   const [prearmLoading, setPrearmLoading] = useState(false);
   const [prearmSaving, setPrearmSaving] = useState(false);
   const [prearmDiasSeleccionados, setPrearmDiasSeleccionados] = useState<number[]>([
@@ -154,7 +154,7 @@ export function ClientesTab({
     getDayOfWeekFromDate(formatDate(new Date()))
   );
   const [prearmPlantillasMap, setPrearmPlantillasMap] = useState<
-    Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number }> }>
+    Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones?: string }> }>
   >({});
   const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
   const [prearmadoLoading, setPrearmadoLoading] = useState(false);
@@ -183,7 +183,7 @@ export function ClientesTab({
   const [entregaPedidoId, setEntregaPedidoId] = useState<string | null>(null);
   const [entregaPedidoEntregado, setEntregaPedidoEntregado] = useState(false);
   const [entregaPedidoReventa, setEntregaPedidoReventa] = useState<number | null>(null);
-  const [entregaItems, setEntregaItems] = useState<Array<{ producto_id: string; cantidad: number | string | ''; precio: number }>>([]);
+  const [entregaItems, setEntregaItems] = useState<Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; precio: number }>>([]);
   const [entregaLoadingPedido, setEntregaLoadingPedido] = useState(false);
   const [entregaPedidoEncontrado, setEntregaPedidoEncontrado] = useState(false);
   const entregaItemsDirtyRef = useRef(false);
@@ -575,7 +575,7 @@ export function ClientesTab({
         if (pedidoData?.id) {
           const { data: itemsData, error: itemsError } = await (supabase as any)
             .from('reventa_pedido_items')
-            .select('producto_id, cantidad, reventa_productos(precio)')
+            .select('producto_id, cantidad, observaciones, reventa_productos(precio)')
             .eq('pedido_id', pedidoData.id);
 
           if (itemsError) throw itemsError;
@@ -583,6 +583,7 @@ export function ClientesTab({
           const items = (itemsData ?? []).map((item: any) => ({
             producto_id: item.producto_id,
             cantidad: item.cantidad,
+            observaciones: item.observaciones ?? '',
             precio: Number(item.reventa_productos?.precio ?? 0),
           }));
 
@@ -604,7 +605,7 @@ export function ClientesTab({
 
         const plantillaResponse = await (supabase as any)
           .from('reventa_plantillas')
-          .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad)')
+          .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones)')
           .eq('cliente_id', clienteId)
           .eq('day_of_week', diaPlantilla)
           .maybeSingle();
@@ -615,7 +616,7 @@ export function ClientesTab({
         if (!plantillaError && !plantillaData) {
           const fallbackResponse = await (supabase as any)
             .from('reventa_plantillas')
-            .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad)')
+            .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones)')
             .eq('cliente_id', clienteId)
             .eq('day_of_week', 0)
             .maybeSingle();
@@ -629,6 +630,7 @@ export function ClientesTab({
           .map((item: any) => ({
             producto_id: item.producto_id,
             cantidad: Number(item.cantidad ?? 0),
+            observaciones: item.observaciones ?? '',
           }))
           .filter((item: any) => item.producto_id && item.cantidad > 0);
 
@@ -999,12 +1001,12 @@ export function ClientesTab({
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_plantillas')
-          .select('id, day_of_week, reventa_plantilla_items (producto_id, cantidad)')
+          .select('id, day_of_week, reventa_plantilla_items (producto_id, cantidad, observaciones)')
           .eq('cliente_id', cliente.id);
 
         if (error) throw error;
 
-        const nextMap: Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number }> }> = {};
+        const nextMap: Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones?: string }> }> = {};
         (data ?? []).forEach((row: any) => {
           if (!row?.id) return;
           const day = Number(row.day_of_week ?? 0);
@@ -1013,6 +1015,7 @@ export function ClientesTab({
             items: (row.reventa_plantilla_items ?? []).map((item: any) => ({
               producto_id: item.producto_id,
               cantidad: Number(item.cantidad ?? 0),
+              observaciones: item.observaciones ?? '',
             })),
           };
         });
@@ -1064,7 +1067,7 @@ export function ClientesTab({
   }, []);
 
   const addPrearmItem = useCallback(() => {
-    setPrearmItems((prev) => [...prev, { producto_id: '', cantidad: '' }]);
+    setPrearmItems((prev) => [...prev, { producto_id: '', cantidad: '', observaciones: '' }]);
   }, []);
 
   const removePrearmItem = useCallback((index: number) => {
@@ -1078,7 +1081,7 @@ export function ClientesTab({
   }, []);
 
   const updatePrearmItem = useCallback(
-    (index: number, field: 'producto_id' | 'cantidad', value: string) => {
+    (index: number, field: 'producto_id' | 'cantidad' | 'observaciones', value: string) => {
       setPrearmItems((prev) =>
         prev.map((item, i) =>
           i === index
@@ -1118,6 +1121,7 @@ export function ClientesTab({
       .map((item) => ({
         producto_id: item.producto_id,
         cantidad: Number(item.cantidad),
+        observaciones: item.observaciones || null,
       }));
 
     if (!cleanItems.length) {
@@ -1744,25 +1748,27 @@ export function ClientesTab({
                   )}
                 </button>
               )}
-              <button
-                type="button"
-                className="btn-secondary group relative text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
-                onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
-              >
-                {pedidosDiaMap[cliente.id] ? (
-                  <>
-                    <span className="invisible whitespace-nowrap">Crear otro pedido para hoy</span>
-                    <span className="absolute inset-0 flex items-center justify-center opacity-100 transition-opacity group-hover:opacity-0">
-                      Pedido creado
-                    </span>
-                    <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
-                      Crear otro pedido para hoy
-                    </span>
-                  </>
-                ) : (
-                  'Crear pedido para hoy'
-                )}
-              </button>
+              {prearmadoMap[cliente.id] && (
+                <button
+                  type="button"
+                  className="btn-secondary group relative text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
+                  onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
+                >
+                  {pedidosDiaMap[cliente.id] ? (
+                    <>
+                      <span className="invisible whitespace-nowrap">Crear otro pedido para hoy</span>
+                      <span className="absolute inset-0 flex items-center justify-center opacity-100 transition-opacity group-hover:opacity-0">
+                        Pedido creado
+                      </span>
+                      <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
+                        Crear otro pedido para hoy
+                      </span>
+                    </>
+                  ) : (
+                    'Crear pedido para hoy'
+                  )}
+                </button>
+              )}
               {pedidosDiaMap[cliente.id] && (
                 <button
                   type="button"
@@ -1832,25 +1838,27 @@ export function ClientesTab({
             )}
           </button>
         )}
-        <button
-          type="button"
-          className="btn-secondary group relative text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
-          onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
-        >
-          {pedidosDiaMap[cliente.id] ? (
-            <>
-              <span className="invisible whitespace-nowrap">Crear otro pedido para hoy</span>
-              <span className="absolute inset-0 flex items-center justify-center opacity-100 transition-opacity group-hover:opacity-0">
-                Pedido creado
-              </span>
-              <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
-                Crear otro pedido para hoy
-              </span>
-            </>
-          ) : (
-            'Crear pedido para hoy'
-          )}
-        </button>
+        {prearmadoMap[cliente.id] && (
+          <button
+            type="button"
+            className="btn-secondary group relative text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
+            onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
+          >
+            {pedidosDiaMap[cliente.id] ? (
+              <>
+                <span className="invisible whitespace-nowrap">Crear otro pedido para hoy</span>
+                <span className="absolute inset-0 flex items-center justify-center opacity-100 transition-opacity group-hover:opacity-0">
+                  Pedido creado
+                </span>
+                <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
+                  Crear otro pedido para hoy
+                </span>
+              </>
+            ) : (
+              'Crear pedido para hoy'
+            )}
+          </button>
+        )}
         {pedidosDiaMap[cliente.id] && (
           <button
             type="button"
@@ -2876,6 +2884,7 @@ export function ClientesTab({
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
                         <th className="px-4 py-2 font-semibold">Producto</th>
+                        <th className="px-4 py-2 font-semibold">Observaciones</th>
                         <th className="px-4 py-2 font-semibold">Cantidad</th>
                         <th className="px-4 py-2 font-semibold">Precio</th>
                         <th className="px-4 py-2 font-semibold">Subtotal</th>
@@ -2885,7 +2894,7 @@ export function ClientesTab({
                     <tbody>
                       {prearmItems.length === 0 ? (
                         <tr>
-                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={6}>
                             Sin productos cargados.
                           </td>
                         </tr>
@@ -2911,6 +2920,15 @@ export function ClientesTab({
                                     </option>
                                   ))}
                                 </select>
+                              </td>
+                              <td className="px-4 py-2">
+                                <input
+                                  type="text"
+                                  className="input-field"
+                                  value={item.observaciones}
+                                  onChange={(e) => updatePrearmItem(index, 'observaciones', e.target.value)}
+                                  placeholder="Observaciones..."
+                                />
                               </td>
                               <td className="px-4 py-2">
                                 <input

@@ -23,7 +23,7 @@ interface EntregaQuickModalProps {
   onFechaChange: (value: string) => void;
   diaPlantilla: number;
   onDiaPlantillaChange: (value: number) => void;
-  items: Array<{ producto_id: string; cantidad: number | string | ''; precio: number }>;
+  items: Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; precio: number }>;
   productos: Array<{ id: string; nombre: string; precio: number }>;
   loadingPedido: boolean;
   pedidoEncontrado: boolean;
@@ -175,6 +175,7 @@ export function EntregaQuickModal({
           nombre: producto?.nombre ?? 'Producto',
           cantidad: Number(item.cantidad),
           precioUnitario: Number(producto?.precio ?? 0),
+          observaciones: item.observaciones,
         };
       });
 

@@ -4,6 +4,7 @@ export interface ReventaEntregaPdfItem {
   nombre: string;
   cantidad: number;
   precioUnitario: number;
+  observaciones?: string;
 }
 
 const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => {
@@ -14,17 +15,21 @@ const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => 
   return items
     .map((item) => {
       const subtotal = Number(item.cantidad) * Number(item.precioUnitario);
+      const nombreConObservaciones = item.observaciones
+        ? `${item.nombre}<br><span class="item-observaciones">${item.observaciones}</span>`
+        : item.nombre;
+
       if (!showPrices) {
         return `
           <tr>
-            <td class="item-nombre">${item.nombre}</td>
+            <td class="item-nombre">${nombreConObservaciones}</td>
             <td class="col-cant item-cantidad">${item.cantidad}</td>
           </tr>
         `;
       }
       return `
         <tr>
-          <td class="item-nombre">${item.nombre}</td>
+          <td class="item-nombre">${nombreConObservaciones}</td>
           <td class="col-cant item-cantidad">${item.cantidad}</td>
           <td class="col-precio item-precio">${formatCurrency(item.precioUnitario)}</td>
           <td class="col-subtotal item-precio">${formatCurrency(subtotal)}</td>
@@ -199,6 +204,14 @@ const wrapHtml = (bodyContent: string) => `
         text-align: right;
         white-space: nowrap;
         font-weight: 700;
+      }
+
+      .item-observaciones {
+        font-size: 10px;
+        font-weight: 500;
+        color: var(--accent-warm);
+        font-style: italic;
+        letter-spacing: 0.02em;
       }
 
       .total-row {
