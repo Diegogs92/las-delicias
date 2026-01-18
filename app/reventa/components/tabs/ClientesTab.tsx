@@ -75,10 +75,9 @@ interface SalonCliente {
 }
 
 interface SalonProducto {
-  variedad: string;
+  id: string;
+  nombre: string;
   precio: number;
-  categoria?: string | null;
-  destino?: string | null;
 }
 
 interface SalonPedidoItem {
@@ -388,19 +387,14 @@ export function ClientesTab({
   const cargarSalonProductos = useCallback(async () => {
     try {
       const { data, error } = await (supabase as any)
-        .from('variedad_precios')
-        .select('variedad, precio, categoria, destino')
+        .from('reventa_productos_salon')
+        .select('id, nombre, precio, activo')
         .eq('activo', true)
-        .order('variedad', { ascending: true });
+        .order('nombre', { ascending: true });
 
       if (error) throw error;
 
-      const productos = (data ?? []) as SalonProducto[];
-      const filtrados = productos.filter((producto) => {
-        const destino = (producto.destino ?? '').trim().toLowerCase();
-        return destino === 'salon';
-      });
-      setSalonProductos(filtrados);
+      setSalonProductos((data ?? []) as SalonProducto[]);
     } catch (err) {
       console.error('Error cargando productos de salon:', err);
       showToast('No se pudieron cargar los productos de salon.', 'error');
@@ -1921,7 +1915,7 @@ export function ClientesTab({
       prev.map((item, idx) => {
         if (idx !== index) return item;
         if (field === 'variedad') {
-          const producto = salonProductos.find((prod) => prod.variedad === value);
+          const producto = salonProductos.find((prod) => prod.nombre === value);
           return {
             ...item,
             variedad: value,
@@ -3179,8 +3173,8 @@ export function ClientesTab({
                             >
                               <option value="">Selecciona producto</option>
                               {salonProductos.map((prod) => (
-                                <option key={prod.variedad} value={prod.variedad}>
-                                  {prod.variedad}
+                                <option key={prod.id} value={prod.nombre}>
+                                  {prod.nombre}
                                 </option>
                               ))}
                             </select>

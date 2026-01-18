@@ -31,6 +31,14 @@ type ReventaPrecio = {
   updated_at?: string | null;
 };
 
+type SalonPrecio = {
+  id: string;
+  nombre: string;
+  precio: number;
+  activo?: boolean;
+  updated_at?: string | null;
+};
+
 type ReventaPrecioHistorial = {
   producto_id: string;
   precio: number;
@@ -45,9 +53,10 @@ type EditTarget =
       label: string;
       precio: number;
       categoria?: VariedadCategoria | null;
-      destino?: 'pedidos' | 'ambos' | 'salon' | null;
+      destino?: 'pedidos' | null;
     }
-  | { tipo: 'reventa'; id: string; label: string; precio: number; nombre: string };
+  | { tipo: 'reventa'; id: string; label: string; precio: number; nombre: string }
+  | { tipo: 'salon'; id: string; label: string; precio: number; nombre: string };
 
 type VariedadCategoria = (typeof VARIEDADES_CATEGORIZADAS)[number]['label'];
 
@@ -63,21 +72,22 @@ export default function PreciosPage() {
   const { showToast, ToastContainer } = useToast();
   const [preciosVariedad, setPreciosVariedad] = useState<VariedadPrecio[]>([]);
   const [preciosReventa, setPreciosReventa] = useState<ReventaPrecio[]>([]);
+  const [preciosSalon, setPreciosSalon] = useState<SalonPrecio[]>([]);
   const [historialVariedad, setHistorialVariedad] = useState<VariedadPrecioHistorial[]>([]);
   const [historialReventa, setHistorialReventa] = useState<ReventaPrecioHistorial[]>([]);
   const [loadingVariedad, setLoadingVariedad] = useState(false);
   const [loadingReventa, setLoadingReventa] = useState(false);
+  const [loadingSalon, setLoadingSalon] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [nuevoPrecio, setNuevoPrecio] = useState('');
   const [nuevoNombreEditar, setNuevoNombreEditar] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
-  const [nuevoDestino, setNuevoDestino] = useState<'pedidos' | 'reventa' | 'ambos' | 'salon'>('pedidos');
+  const [nuevoDestino, setNuevoDestino] = useState<'pedidos' | 'reventa' | 'salon'>('pedidos');
   const [nuevaCategoria, setNuevaCategoria] = useState<VariedadCategoria>(
     VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
   );
   const [editarVariedadNombre, setEditarVariedadNombre] = useState('');
-  const [editarDestino, setEditarDestino] = useState<'pedidos' | 'ambos' | 'salon'>('pedidos');
   const [editarVariedadCategoria, setEditarVariedadCategoria] = useState<VariedadCategoria>(
     VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
   );
@@ -95,6 +105,7 @@ export default function PreciosPage() {
           .from('variedad_precios')
           .select('variedad, precio, updated_at, activo, categoria, destino')
           .eq('activo', true)
+          .eq('destino', 'pedidos')
           .order('variedad', { ascending: true }),
         supabase
           .from('variedad_precios_historial')
@@ -145,10 +156,30 @@ export default function PreciosPage() {
     }
   }, [showToast]);
 
+  const fetchPreciosSalon = useCallback(async () => {
+    setLoadingSalon(true);
+    try {
+      const { data, error } = await supabase
+        .from('reventa_productos_salon')
+        .select('id, nombre, precio, updated_at, activo')
+        .eq('activo', true)
+        .order('nombre');
+
+      if (error) throw error;
+      if (data) setPreciosSalon(data as SalonPrecio[]);
+    } catch (err) {
+      console.error('Error cargando precios de salon:', err);
+      showToast('No se pudo cargar el catalogo de salon.', 'error');
+    } finally {
+      setLoadingSalon(false);
+    }
+  }, [showToast]);
+
   useEffect(() => {
     void fetchPreciosVariedad();
     void fetchPreciosReventa();
-  }, [fetchPreciosVariedad, fetchPreciosReventa]);
+    void fetchPreciosSalon();
+  }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon]);
 
   const variedadesSugeridas = useMemo(() => {
     const categoria = VARIEDADES_CATEGORIZADAS.find((cat) => cat.label === nuevaCategoria);
@@ -176,6 +207,12 @@ export default function PreciosPage() {
     return preciosReventa.filter((p) => p.nombre.toLowerCase().includes(term));
   }, [preciosReventa, search]);
 
+  const filtradosSalon = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return preciosSalon;
+    return preciosSalon.filter((p) => p.nombre.toLowerCase().includes(term));
+  }, [preciosSalon, search]);
+
   useEffect(() => {
     const channel = supabase
       .channel('precios-live')
@@ -189,21 +226,25 @@ export default function PreciosPage() {
         { event: '*', schema: 'public', table: 'reventa_productos' },
         () => void fetchPreciosReventa()
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'reventa_productos_salon' },
+        () => void fetchPreciosSalon()
+      )
       .subscribe();
 
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [fetchPreciosVariedad, fetchPreciosReventa]);
+  }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon]);
 
   const abrirEdicion = (target: EditTarget) => {
     setEditTarget(target);
     setNuevoPrecio(String(target.precio ?? ''));
-    setNuevoNombreEditar(target.tipo === 'reventa' ? target.nombre : '');
+    setNuevoNombreEditar(target.tipo === 'reventa' || target.tipo === 'salon' ? target.nombre : '');
     if (target.tipo === 'variedad') {
       setEditarVariedadNombre(target.label);
       setEditarVariedadCategoria(target.categoria || obtenerCategoriaDeVariedad(target.label));
-      setEditarDestino(target.destino ?? 'pedidos');
     }
   };
 
@@ -213,11 +254,10 @@ export default function PreciosPage() {
     setNuevoNombreEditar('');
     setEditarVariedadNombre('');
     setEditarVariedadCategoria(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
-    setEditarDestino('pedidos');
   };
   const guardarPrecio = async () => {
     if (!editTarget) return;
-    if (editTarget.tipo === 'reventa' && !nuevoNombreEditar.trim()) {
+    if ((editTarget.tipo === 'reventa' || editTarget.tipo === 'salon') && !nuevoNombreEditar.trim()) {
       showToast('Ingresa un nombre para el producto.', 'error');
       return;
     }
@@ -235,22 +275,25 @@ export default function PreciosPage() {
     try {
       if (editTarget.tipo === 'variedad') {
         const variedadNueva = editarVariedadNombre.trim();
-        const categoriaFinal =
-          editarDestino === 'salon'
-            ? (editTarget.categoria ?? editarVariedadCategoria ?? 'Sandwiches')
-            : editarVariedadCategoria;
         const { error } = await (supabase as any)
           .from('variedad_precios')
           .update({
             variedad: variedadNueva,
             precio: Math.round(precioNumber),
             activo: true,
-            categoria: categoriaFinal,
-            destino: editarDestino,
+            categoria: editarVariedadCategoria,
+            destino: 'pedidos',
           })
           .eq('variedad', editTarget.id);
         if (error) throw error;
         await fetchPreciosVariedad();
+      } else if (editTarget.tipo === 'salon') {
+        const { error } = await (supabase as any)
+          .from('reventa_productos_salon')
+          .update({ precio: Math.round(precioNumber), nombre: nuevoNombreEditar.trim() })
+          .eq('id', editTarget.id);
+        if (error) throw error;
+        await fetchPreciosSalon();
       } else {
         const { error } = await (supabase as any)
           .from('reventa_productos')
@@ -307,6 +350,25 @@ export default function PreciosPage() {
     }
   };
 
+  const doEliminarProductoSalon = async (producto: SalonPrecio) => {
+    setSaving(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_productos_salon')
+        .update({ activo: false })
+        .eq('id', producto.id);
+      if (error) throw error;
+      showToast('Producto eliminado del catalogo.', 'success');
+      await fetchPreciosSalon();
+    } catch (err) {
+      console.error('Error eliminando producto de salon:', err);
+      showToast('No se pudo eliminar el producto.', 'error');
+    } finally {
+      setSaving(false);
+      setConfirmDelete(null);
+    }
+  };
+
 
   const crearProducto = async () => {
     const nombre = nuevoNombre.trim();
@@ -325,8 +387,8 @@ export default function PreciosPage() {
         variedad: nombre,
         precio: Math.round(precioNumber),
         activo: true,
-        categoria: nuevoDestino === 'salon' ? 'Sandwiches' : nuevaCategoria,
-        destino: nuevoDestino,
+        categoria: nuevaCategoria,
+        destino: 'pedidos',
       };
       const { error } = await (supabase as any).from('variedad_precios').upsert(payload);
       if (error && String(error?.message || '').toLowerCase().includes('activo')) {
@@ -354,19 +416,37 @@ export default function PreciosPage() {
       }
     };
 
+    const upsertSalon = async () => {
+      const payload = { nombre, precio: Math.round(precioNumber), activo: true };
+      const { error } = await (supabase as any)
+        .from('reventa_productos_salon')
+        .upsert(payload, { onConflict: 'nombre' });
+      if (error && String(error?.message || '').toLowerCase().includes('activo')) {
+        const fallback = await (supabase as any)
+          .from('reventa_productos_salon')
+          .upsert({ nombre, precio: Math.round(precioNumber) }, { onConflict: 'nombre' });
+        if (fallback.error) throw fallback.error;
+      } else if (error) {
+        throw error;
+      }
+    };
+
     setSaving(true);
     try {
-      if (nuevoDestino === 'pedidos' || nuevoDestino === 'ambos' || nuevoDestino === 'salon') {
+      if (nuevoDestino === 'pedidos') {
         await upsertVariedad();
       }
-      if (nuevoDestino === 'reventa' || nuevoDestino === 'ambos') {
+      if (nuevoDestino === 'reventa') {
         await upsertReventa();
+      }
+      if (nuevoDestino === 'salon') {
+        await upsertSalon();
       }
       showToast('Producto agregado.', 'success');
       setNuevoNombre('');
       setNuevoPrecio('');
       setNuevoDestino('pedidos');
-      await Promise.all([fetchPreciosVariedad(), fetchPreciosReventa()]);
+      await Promise.all([fetchPreciosVariedad(), fetchPreciosReventa(), fetchPreciosSalon()]);
     } catch (err) {
       console.error('Error creando producto:', err);
       const detail = (err as any)?.message ? ` Detalle: ${(err as any).message}` : '';
@@ -569,7 +649,7 @@ export default function PreciosPage() {
                             label: row.variedad,
                             precio: row.precio,
                             categoria: (row.categoria as VariedadCategoria | null) ?? obtenerCategoriaDeVariedad(row.variedad),
-                            destino: (row.destino as 'pedidos' | 'ambos' | 'salon' | null) ?? null,
+                            destino: (row.destino as 'pedidos' | null) ?? null,
                           })
                         }
                       >
@@ -670,6 +750,77 @@ export default function PreciosPage() {
         </div>
       </section>
 
+      <section className="card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Salón</p>
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Precios al público</h2>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+          {loadingSalon ? (
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando catálogo...</p>
+          ) : filtradosSalon.length === 0 ? (
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
+          ) : (
+            <table className="min-w-full text-sm">
+              <thead className="bg-primary/5 dark:bg-dark-hover">
+                <tr className="text-left text-primary-dark dark:text-white">
+                  <th className="px-4 py-2 font-semibold">Producto</th>
+                  <th className="px-4 py-2 font-semibold">Precio actual</th>
+                  <th className="px-4 py-2 font-semibold">Actualizado</th>
+                  <th className="px-4 py-2 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtradosSalon.map((row) => (
+                  <tr key={row.id} className="border-t border-primary/10 dark:border-dark-border">
+                    <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{row.nombre}</td>
+                    <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.precio)}</td>
+                    <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
+                      {formatDateTime(row.updated_at)}
+                    </td>
+                    <td className="px-4 py-2 text-right space-x-2">
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                        onClick={() =>
+                          abrirEdicion({
+                            tipo: 'salon',
+                            id: row.id,
+                            label: row.nombre,
+                            precio: row.precio,
+                            nombre: row.nombre,
+                          })
+                        }
+                      >
+                        <Pencil className="h-4 w-4" />
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                        onClick={() =>
+                          setConfirmDelete({
+                            label: row.nombre,
+                            onConfirm: () => doEliminarProductoSalon(row),
+                          })
+                        }
+                        disabled={saving}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Eliminar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+
       <section className="card space-y-3">
         <div className="flex items-center gap-2">
           <Clock3 className="h-5 w-5 text-primary dark:text-dark-accent" />
@@ -750,10 +901,10 @@ export default function PreciosPage() {
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                   {editTarget.tipo === 'variedad'
-                    ? editarDestino === 'salon'
+                    ? editarVariedadCategoria
+                    : editTarget.tipo === 'salon'
                       ? 'Salón'
-                      : editarVariedadCategoria
-                    : 'Reventa'}
+                      : 'Reventa'}
                 </p>
                 <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
                   {editTarget.tipo === 'variedad' ? editarVariedadNombre || editTarget.label : editTarget.label}
@@ -772,32 +923,19 @@ export default function PreciosPage() {
               {editTarget.tipo === 'variedad' && (
                 <>
                   <div>
-                    <label className="label-field">Destino</label>
+                    <label className="label-field">Categoria</label>
                     <select
                       className="input-field"
-                      value={editarDestino}
-                      onChange={(e) => setEditarDestino(e.target.value as typeof editarDestino)}
+                      value={editarVariedadCategoria}
+                      onChange={(e) => setEditarVariedadCategoria(e.target.value as VariedadCategoria)}
                     >
-                      <option value="pedidos">Fiestas</option>
-                      <option value="salon">Salón</option>
+                      {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                        <option key={categoria.label} value={categoria.label}>
+                          {categoria.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
-                  {editarDestino !== 'salon' && (
-                    <div>
-                      <label className="label-field">Categoria</label>
-                      <select
-                        className="input-field"
-                        value={editarVariedadCategoria}
-                        onChange={(e) => setEditarVariedadCategoria(e.target.value as VariedadCategoria)}
-                      >
-                        {VARIEDADES_CATEGORIZADAS.map((categoria) => (
-                          <option key={categoria.label} value={categoria.label}>
-                            {categoria.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
                   <div>
                     <label className="label-field">Variedad</label>
                     <input
@@ -817,7 +955,7 @@ export default function PreciosPage() {
                   </div>
                 </>
               )}
-              {editTarget.tipo === 'reventa' && (
+              {(editTarget.tipo === 'reventa' || editTarget.tipo === 'salon') && (
                 <div>
                   <label className="label-field">Nombre del producto</label>
                   <input
