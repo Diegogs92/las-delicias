@@ -201,17 +201,23 @@ export default function PreciosPage() {
     return preciosVariedad.filter((p) => p.variedad.toLowerCase().includes(term));
   }, [preciosVariedad, search]);
 
-  const filtradosReventa = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return preciosReventa;
-    return preciosReventa.filter((p) => p.nombre.toLowerCase().includes(term));
-  }, [preciosReventa, search]);
+  const preciosUnificados = useMemo(() => {
+    const map = new Map<string, { nombre: string; reventa?: ReventaPrecio; salon?: SalonPrecio }>();
+    preciosReventa.forEach((item) => {
+      map.set(item.nombre, { nombre: item.nombre, reventa: item });
+    });
+    preciosSalon.forEach((item) => {
+      const existing = map.get(item.nombre);
+      map.set(item.nombre, { nombre: item.nombre, reventa: existing?.reventa, salon: item });
+    });
+    return Array.from(map.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  }, [preciosReventa, preciosSalon]);
 
-  const filtradosSalon = useMemo(() => {
+  const filtradosUnificados = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return preciosSalon;
-    return preciosSalon.filter((p) => p.nombre.toLowerCase().includes(term));
-  }, [preciosSalon, search]);
+    if (!term) return preciosUnificados;
+    return preciosUnificados.filter((item) => item.nombre.toLowerCase().includes(term));
+  }, [preciosUnificados, search]);
 
   useEffect(() => {
     const channel = supabase
@@ -511,23 +517,27 @@ export default function PreciosPage() {
       </div>
 
       <div className="card space-y-4">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
-            <h3 className="text-sm font-semibold text-primary-dark dark:text-white">Buscar productos</h3>
-            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary mb-2">
-              Aplica a precios de pedidos y reventa.
-            </p>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="input-field"
-              placeholder="Ej. Jamón, Facturas..."
-            />
-          </div>
-          <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
-            <h3 className="text-sm font-semibold text-primary-dark dark:text-white">Nuevo producto</h3>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="mb-3">
+              <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Agregar producto
+              </p>
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Carga guiada por destino</h3>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="space-y-1 md:col-span-2">
+                <label className="label-field">Destino</label>
+                <select
+                  className="input-field"
+                  value={nuevoDestino}
+                  onChange={(e) => setNuevoDestino(e.target.value as typeof nuevoDestino)}
+                >
+                  <option value="pedidos">Fiestas</option>
+                  <option value="salon">Salon</option>
+                  <option value="reventa">Reventa</option>
+                </select>
+              </div>
               {nuevoDestino !== 'reventa' && nuevoDestino !== 'salon' && (
                 <div className="space-y-1">
                   <label className="label-field">Categoria</label>
@@ -555,8 +565,8 @@ export default function PreciosPage() {
                     nuevoDestino === 'reventa'
                       ? 'Producto de reventa'
                       : nuevoDestino === 'salon'
-                        ? 'Producto de salón'
-                      : 'Selecciona o escribe una variedad'
+                        ? 'Producto de salon'
+                        : 'Selecciona o escribe una variedad'
                   }
                   list={nuevoDestino === 'reventa' || nuevoDestino === 'salon' ? undefined : 'variedades-sugeridas'}
                 />
@@ -583,16 +593,7 @@ export default function PreciosPage() {
                   placeholder="Ingrese el precio"
                 />
               </div>
-              <div className="md:col-span-3 grid grid-cols-[1fr_auto] items-end gap-2">
-                <select
-                  className="input-field"
-                  value={nuevoDestino}
-                  onChange={(e) => setNuevoDestino(e.target.value as typeof nuevoDestino)}
-                >
-                  <option value="pedidos">Fiestas</option>
-                  <option value="reventa">Reventa</option>
-                  <option value="salon">Salón</option>
-                </select>
+              <div className="md:col-span-2 flex justify-end">
                 <button
                   type="button"
                   className="btn-primary hover:-translate-y-0.5 hover:shadow-lg"
@@ -604,14 +605,32 @@ export default function PreciosPage() {
               </div>
             </div>
           </div>
+          <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
+            <div className="mb-3">
+              <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Buscar productos
+              </p>
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Filtro general</h3>
+            </div>
+            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary mb-2">
+              Aplica a fiestas, salon y reventa.
+            </p>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="input-field"
+              placeholder="Ej. Jamon, Facturas..."
+            />
+          </div>
         </div>
       </div>
 
       <section className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Sandwiches</p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Precios por variedad</h2>
+            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Fiestas</p>
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Lista de precios de productos para fiestas</h2>
           </div>
         </div>
 
@@ -682,136 +701,114 @@ export default function PreciosPage() {
       <section className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Reventa</p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Catálogo para revendedores</h2>
+            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Salon y reventa</p>
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Lista de precios unica</h2>
           </div>
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-          {loadingReventa ? (
-            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando catálogo...</p>
-          ) : filtradosReventa.length === 0 ? (
+          {loadingReventa || loadingSalon ? (
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando precios...</p>
+          ) : filtradosUnificados.length === 0 ? (
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
           ) : (
             <table className="min-w-full text-sm">
               <thead className="bg-primary/5 dark:bg-dark-hover">
                 <tr className="text-left text-primary-dark dark:text-white">
                   <th className="px-4 py-2 font-semibold">Producto</th>
-                  <th className="px-4 py-2 font-semibold">Precio actual</th>
-                  <th className="px-4 py-2 font-semibold">Actualizado</th>
-                  <th className="px-4 py-2 text-right">Acciones</th>
+                  <th className="px-4 py-2 font-semibold">Precio Reventa</th>
+                  <th className="px-4 py-2 font-semibold">Precio Salon</th>
+                  <th className="px-4 py-2 text-right">Acciones Reventa</th>
+                  <th className="px-4 py-2 text-right">Acciones Salon</th>
                 </tr>
               </thead>
               <tbody>
-                {filtradosReventa.map((row) => (
-                  <tr key={row.id} className="border-t border-primary/10 dark:border-dark-border">
+                {filtradosUnificados.map((row) => (
+                  <tr key={row.nombre} className="border-t border-primary/10 dark:border-dark-border">
                     <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{row.nombre}</td>
-                    <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.precio)}</td>
-                    <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
-                      {formatDateTime(row.updated_at)}
+                    <td className="px-4 py-2 text-primary-dark dark:text-white">
+                      {row.reventa ? formatCurrency(row.reventa.precio) : '-'}
+                    </td>
+                    <td className="px-4 py-2 text-primary-dark dark:text-white">
+                      {row.salon ? formatCurrency(row.salon.precio) : '-'}
                     </td>
                     <td className="px-4 py-2 text-right space-x-2">
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
-                        onClick={() =>
-                          abrirEdicion({
-                            tipo: 'reventa',
-                            id: row.id,
-                            label: row.nombre,
-                            precio: row.precio,
-                            nombre: row.nombre,
-                          })
-                        }
-                      >
-                        <Pencil className="h-4 w-4" />
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
-                        onClick={() =>
-                          setConfirmDelete({
-                            label: row.nombre,
-                            onConfirm: () => doEliminarProductoReventa(row),
-                          })
-                        }
-                        disabled={saving}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </section>
-
-      <section className="card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Salón</p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Precios al público</h2>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-          {loadingSalon ? (
-            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando catálogo...</p>
-          ) : filtradosSalon.length === 0 ? (
-            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
-          ) : (
-            <table className="min-w-full text-sm">
-              <thead className="bg-primary/5 dark:bg-dark-hover">
-                <tr className="text-left text-primary-dark dark:text-white">
-                  <th className="px-4 py-2 font-semibold">Producto</th>
-                  <th className="px-4 py-2 font-semibold">Precio actual</th>
-                  <th className="px-4 py-2 font-semibold">Actualizado</th>
-                  <th className="px-4 py-2 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtradosSalon.map((row) => (
-                  <tr key={row.id} className="border-t border-primary/10 dark:border-dark-border">
-                    <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{row.nombre}</td>
-                    <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.precio)}</td>
-                    <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
-                      {formatDateTime(row.updated_at)}
+                      {row.reventa ? (
+                        <>
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                            onClick={() =>
+                              abrirEdicion({
+                                tipo: 'reventa',
+                                id: row.reventa?.id ?? '',
+                                label: row.nombre,
+                                precio: row.reventa?.precio ?? 0,
+                                nombre: row.nombre,
+                              })
+                            }
+                          >
+                            <Pencil className="h-4 w-4" />
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                            onClick={() =>
+                              row.reventa &&
+                              setConfirmDelete({
+                                label: row.reventa.nombre,
+                                onConfirm: () => doEliminarProductoReventa(row.reventa as ReventaPrecio),
+                              })
+                            }
+                            disabled={saving}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            Eliminar
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">-</span>
+                      )}
                     </td>
                     <td className="px-4 py-2 text-right space-x-2">
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
-                        onClick={() =>
-                          abrirEdicion({
-                            tipo: 'salon',
-                            id: row.id,
-                            label: row.nombre,
-                            precio: row.precio,
-                            nombre: row.nombre,
-                          })
-                        }
-                      >
-                        <Pencil className="h-4 w-4" />
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
-                        onClick={() =>
-                          setConfirmDelete({
-                            label: row.nombre,
-                            onConfirm: () => doEliminarProductoSalon(row),
-                          })
-                        }
-                        disabled={saving}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Eliminar
-                      </button>
+                      {row.salon ? (
+                        <>
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                            onClick={() =>
+                              abrirEdicion({
+                                tipo: 'salon',
+                                id: row.salon?.id ?? '',
+                                label: row.nombre,
+                                precio: row.salon?.precio ?? 0,
+                                nombre: row.nombre,
+                              })
+                            }
+                          >
+                            <Pencil className="h-4 w-4" />
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                            onClick={() =>
+                              row.salon &&
+                              setConfirmDelete({
+                                label: row.salon.nombre,
+                                onConfirm: () => doEliminarProductoSalon(row.salon as SalonPrecio),
+                              })
+                            }
+                            disabled={saving}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            Eliminar
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">-</span>
+                      )}
                     </td>
                   </tr>
                 ))}
