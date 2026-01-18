@@ -201,9 +201,9 @@ export function EntregaQuickModal({
   };
 
   const resumenPedido = pedidoEncontrado && !loadingPedido ? (
-    <div className="rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
+    <div className="rounded-md border border-primary/15 bg-primary/5 p-2.5 text-xs dark:border-dark-border dark:bg-dark-bg">
       <div className="flex items-center justify-between">
-        <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del dia:</span>
+        <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del día:</span>
         <span className="font-semibold text-primary-dark dark:text-dark-text">
           {formatCurrency(totalPedido)}
         </span>
@@ -212,9 +212,9 @@ export function EntregaQuickModal({
   ) : null;
 
   const resumenEntrega = (
-    <div className="space-y-2 rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
+    <div className="space-y-1.5 rounded-md border border-primary/15 bg-primary/5 p-2.5 text-xs dark:border-dark-border dark:bg-dark-bg">
       <div className="flex items-center justify-between">
-        <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del dia:</span>
+        <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del día:</span>
         <span className="font-semibold text-primary-dark dark:text-dark-text">
           {formatCurrency(totalPedido)}
         </span>
@@ -234,10 +234,10 @@ export function EntregaQuickModal({
           {formatCurrency(Math.abs(saldoPrevio))}
         </span>
       </div>
-      <div className="border-t border-primary/20 pt-2 dark:border-dark-border">
+      <div className="border-t border-primary/20 pt-1.5 dark:border-dark-border">
         <div className="flex items-center justify-between">
           <span className="font-semibold text-primary-dark dark:text-dark-text">Total a cobrar:</span>
-          <span className="text-lg font-bold text-primary dark:text-primary-light">
+          <span className="text-base font-bold text-primary dark:text-primary-light">
             {formatCurrency(totalEsperado)}
           </span>
         </div>
@@ -248,21 +248,21 @@ export function EntregaQuickModal({
   const contenidoPedido = (
     <>
       <div>
-        <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+        <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-dark-text">
           Fecha del pedido
         </label>
         <input
           type="date"
-          className="input-field w-full"
+          className="input-field w-full text-sm py-1.5"
           value={fecha}
           onChange={(e) => onFechaChange(e.target.value)}
         />
       </div>
 
       {loadingPedido ? (
-        <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido...</p>
+        <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido...</p>
       ) : !pedidoEncontrado ? (
-        <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+        <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
           No hay pedido para esa fecha.
         </p>
       ) : pedidoEntregado && esVistaEntrega ? (
@@ -440,29 +440,29 @@ export function EntregaQuickModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="w-full max-w-6xl rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-primary-dark dark:text-dark-text">
-            {esVistaEntrega ? 'Entrega' : 'Pedido del dia'} - {clienteNombre}
+      <div className="w-full max-w-5xl rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-base font-semibold text-primary-dark dark:text-dark-text">
+            {esVistaEntrega ? 'Entrega' : 'Pedido del día'} - {clienteNombre}
           </h3>
           <button
             type="button"
             onClick={onClose}
             className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {esVistaEntrega ? (
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-            <div className="space-y-4">{contenidoPedido}</div>
-            <div className="space-y-4">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="space-y-3">{contenidoPedido}</div>
+            <div className="space-y-3">
               {pedidoEncontrado && !loadingPedido ? resumenEntrega : null}
               {mostrarPago && pedidoEncontrado && !loadingPedido && (
                 <>
                   <div>
-                    <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+                    <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-dark-text">
                       Monto recibido
                     </label>
                     <input
@@ -479,7 +479,7 @@ export function EntregaQuickModal({
                       autoFocus
                       disabled={noPagaNada}
                     />
-                    <label className="mt-2 flex items-center gap-2 text-sm text-primary-dark/80 dark:text-dark-text/80">
+                    <label className="mt-1.5 flex items-center gap-2 text-xs text-primary-dark/80 dark:text-dark-text/80">
                       <input
                         type="checkbox"
                         checked={noPagaNada}
@@ -495,7 +495,7 @@ export function EntregaQuickModal({
 
                   {pagoPreview && (
                     <div
-                      className={`rounded-md border p-3 text-sm ${
+                      className={`rounded-md border p-2.5 text-xs ${
                         pagoPreview.estado === "completo"
                           ? "border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300"
                           : pagoPreview.estado === "a_favor"
@@ -505,43 +505,35 @@ export function EntregaQuickModal({
                     >
                       {pagoPreview.estado === "completo" && <div className="font-semibold">Pago completo</div>}
                       {pagoPreview.estado === "a_favor" && (
-                        <>
-                          <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
-                          <div className="mt-1 text-xs">
-                            Se acreditara como saldo a favor para la proxima entrega
-                          </div>
-                        </>
+                        <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
                       )}
                       {pagoPreview.estado === "falta" && (
-                        <>
-                          <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
-                          <div className="mt-1 text-xs">Se registrara como deuda para la proxima entrega</div>
-                        </>
+                        <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
                       )}
                     </div>
                   )}
                 </>
               )}
 
-              <div className="flex flex-wrap justify-end gap-3 pt-2">
+              <div className="flex flex-wrap justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                  className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
                   onClick={handleImprimirPedido}
                   disabled={loadingPedido || !pedidoEncontrado || pedidoEntregado}
                 >
-                  Imprimir pedido
+                  Imprimir
                 </button>
                 <button
                   type="button"
-                  className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                  className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
                   onClick={onClose}
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
-                  className="btn-primary hover:shadow-md hover:shadow-primary/30 hover:-translate-y-px active:translate-y-0"
+                  className="btn-primary text-sm hover:shadow-md hover:shadow-primary/30 hover:-translate-y-px active:translate-y-0"
                   onClick={() => void handleConfirmar()}
                   disabled={
                     submitting ||
@@ -557,28 +549,28 @@ export function EntregaQuickModal({
             </div>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {contenidoPedido}
             {resumenPedido}
-            <div className="flex flex-wrap justify-end gap-3 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
               <button
                 type="button"
-                className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
                 onClick={handleImprimirPedido}
                 disabled={loadingPedido || !pedidoEncontrado || pedidoEntregado}
               >
-                Imprimir pedido
+                Imprimir
               </button>
               <button
                 type="button"
-                className="btn-secondary hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
                 onClick={onClose}
               >
                 Cancelar
               </button>
               <button
                 type="button"
-                className="btn-primary hover:shadow-md hover:shadow-primary/30 hover:-translate-y-px active:translate-y-0"
+                className="btn-primary text-sm hover:shadow-md hover:shadow-primary/30 hover:-translate-y-px active:translate-y-0"
                 onClick={() => void handleConfirmar()}
                 disabled={
                   submitting ||

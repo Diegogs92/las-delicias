@@ -1246,28 +1246,24 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
       {historialCadete && (
         <div className="fixed inset-0 z-[100000] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="flex w-full max-w-5xl max-h-[90vh] flex-col rounded-2xl bg-white p-3 shadow-2xl dark:bg-dark-card">
-            <div className="mb-2 flex flex-wrap items-start justify-between gap-4">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  Historial de entregas
-                </p>
-                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-                  {historialCadete.nombre}
+          <div className="flex w-full max-w-4xl max-h-[90vh] flex-col rounded-lg bg-white p-3 shadow-xl dark:bg-dark-card">
+            <div className="mb-2 flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+                  Historial - {historialCadete.nombre}
                 </h3>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-primary-dark dark:text-white">Fecha</label>
+              <div className="flex items-center gap-2">
+                <div className="flex flex-col">
                   <input
                     type="date"
-                    className="input-field text-sm"
+                    className="input-field text-xs py-1 px-2"
                     value={historialFechaFiltro}
                     onChange={(e) => setHistorialFechaFiltro(e.target.value)}
                   />
                   <button
                     type="button"
-                    className="mt-1 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    className="text-[10px] font-semibold text-primary hover:underline dark:text-primary-light"
                     onClick={() => setHistorialFechaFiltro('')}
                   >
                     Ver todas
@@ -1279,7 +1275,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                     setHistorialCadete(null);
                     setHistorialPedidos([]);
                   }}
-                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                  className="rounded p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
                 >
                   X
                 </button>
@@ -1287,14 +1283,14 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
             </div>
 
             {historialLoading ? (
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando historial...</p>
+              <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">Cargando historial...</p>
             ) : historialMovimientos.length === 0 ? (
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
                 No hay movimientos registrados.
               </p>
             ) : (
               <div className="flex-1 overflow-y-auto pr-1">
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {historialMovimientos.map((movimiento) => {
                     if (movimiento.tipo === 'pedido' && movimiento.pedido) {
                       const pedido = movimiento.pedido;
@@ -1318,46 +1314,40 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                       const clienteNombre = pedido.cliente?.nombre ?? 'Cliente';
 
                       return (
-                        <div key={`pedido-${pedido.id}`} className="rounded-xl border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <div className="space-y-1">
-                              <div className="text-sm font-semibold text-primary-dark dark:text-white">
-                                {pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido'}
+                        <div key={`pedido-${pedido.id}`} className="rounded-md border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
+                          <div className="grid grid-cols-3 gap-2 text-xs">
+                            <div className="space-y-0.5">
+                              <div className="text-xs font-semibold text-primary-dark dark:text-white">
+                                {pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido'} - {clienteNombre}
                               </div>
-                              <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                                Fecha: {formatDateDisplay(pedido.fecha_entrega)}
-                              </div>
-                              <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                                Cliente: {clienteNombre}
+                              <div className="text-[10px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                {formatDateDisplay(pedido.fecha_entrega)}
                               </div>
                             </div>
-                            <div className="text-right text-xs">
-                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
-                                Total pedido: {formatCurrency(totalPedido)}
+                            <div className="space-y-0.5">
+                              <div className="text-[10px] text-primary-dark/70 dark:text-dark-text-secondary">
+                                Total: {formatCurrency(totalPedido)}
                               </div>
-                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
-                                Saldo previo: {formatCurrency(saldoPrevio)}
+                              <div className="text-[10px] text-primary-dark/70 dark:text-dark-text-secondary">
+                                Saldo: {formatCurrency(saldoPrevio)}
                               </div>
-                              <div className="font-semibold text-primary-dark dark:text-white">
-                                Total esperado: {formatCurrency(totalEsperado)}
+                              <div className="text-[10px] font-semibold text-primary-dark dark:text-white">
+                                Esperado: {formatCurrency(totalEsperado)}
                               </div>
                             </div>
-                            <div className="text-right text-xs">
-                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                            <div className="text-right space-y-0.5">
+                              <div className="text-[10px] text-primary-dark/70 dark:text-dark-text-secondary">
                                 Pagado: {montoPagado !== null && montoPagado !== undefined ? formatCurrency(montoPagado) : '--'}
                               </div>
-                              <div className="font-semibold text-primary-dark dark:text-white">
-                                Estado: {estadoPago}
+                              <div className="text-[10px] font-semibold text-primary-dark dark:text-white">
+                                {estadoPago}
                               </div>
                             </div>
                           </div>
 
                           {pedido.items?.length ? (
-                            <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
-                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                                Detalle
-                              </p>
-                              <div className="space-y-1">
+                            <div className="mt-1.5 rounded border border-primary/10 bg-white p-1.5 text-[10px] text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                              <div className="space-y-0.5">
                                 {pedido.items.map((item, index) => (
                                   <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
                                     <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
@@ -1385,20 +1375,19 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                       return (
                         <div
                           key={`egreso-${egreso.id}`}
-                          className="rounded-xl border border-primary/15 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                          className="rounded-md border border-primary/15 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center justify-between gap-2">
                             <div>
-                              <div className="flex flex-wrap items-center gap-2 font-semibold">
-                                <span>{egreso.concepto}</span>
+                              <div className="flex items-center gap-1.5 font-semibold">
+                                <span className="text-xs">{egreso.concepto}</span>
                                 {egreso.egreso_reventa ? (
-                                  <span className="text-[11px] font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                                  <span className="text-[10px] font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
                                     E{egreso.egreso_reventa}
-                                    {observacion ? ` - ${observacion}` : ''}
                                   </span>
                                 ) : null}
                                 <span
-                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${
                                     egreso.egreso_realizado
                                       ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                                       : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
@@ -1407,24 +1396,20 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                   {egreso.egreso_realizado ? 'Realizado' : 'Pendiente'}
                                 </span>
                               </div>
-                              <div className="text-primary-dark/60 dark:text-dark-text-secondary">
-                                Fecha: {formatDateDisplay(egreso.fecha)}
+                              <div className="text-[10px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                {formatDateDisplay(egreso.fecha)}
+                                {observacion ? ` - ${observacion}` : ''}
                               </div>
-                              {observacion ? (
-                                <div className="text-primary-dark/60 dark:text-dark-text-secondary">
-                                  {observacion}
-                                </div>
-                              ) : null}
                             </div>
-                            <div className="text-right">
-                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                            <div className="text-right space-y-0.5">
+                              <div className="text-[10px] text-primary-dark/70 dark:text-dark-text-secondary">
                                 Entregado: {formatCurrency(montoEntregado)}
                               </div>
-                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                              <div className="text-[10px] text-primary-dark/70 dark:text-dark-text-secondary">
                                 Gastado: {formatCurrency(montoGastado)}
                               </div>
                               {egreso.egreso_realizado && Math.abs(diferencia) > 0.01 ? (
-                                <div className="font-semibold text-primary-dark dark:text-white">
+                                <div className="text-[10px] font-semibold text-primary-dark dark:text-white">
                                   {diferencia > 0 ? 'Devuelve' : 'Reintegro'}: {formatCurrency(Math.abs(diferencia))}
                                 </div>
                               ) : null}
@@ -1445,9 +1430,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
       {revertirTarget && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+          <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
                 Revertir entrega
               </h3>
               <button
@@ -1458,15 +1443,15 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                 X
               </button>
             </div>
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
               Revertir entrega del pedido de &quot;{revertirTarget.clienteNombre}&quot;?
             </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button type="button" className="btn-secondary" onClick={() => setRevertirTarget(null)}>
+            <div className="mt-3 flex justify-end gap-2">
+              <button type="button" className="btn-secondary text-sm" onClick={() => setRevertirTarget(null)}>
                 Cancelar
               </button>
-              <button type="button" className="btn-primary" onClick={() => void handleRevertirEntrega()}>
-                Revertir entrega
+              <button type="button" className="btn-primary text-sm" onClick={() => void handleRevertirEntrega()}>
+                Revertir
               </button>
             </div>
           </div>
@@ -1475,9 +1460,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
       {eliminarTarget && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+          <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
                 Eliminar pedido
               </h3>
               <button
@@ -1488,13 +1473,13 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                 X
               </button>
             </div>
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
               Eliminar el pedido de &quot;{eliminarTarget.clienteNombre}&quot;?
             </p>
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-3 flex justify-end gap-2">
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary text-sm"
                 onClick={() => setEliminarTarget(null)}
                 disabled={eliminarSaving}
               >
@@ -1502,11 +1487,11 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               </button>
               <button
                 type="button"
-                className="btn-primary bg-red-600 hover:bg-red-700"
+                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
                 onClick={() => void handleEliminarPedido()}
                 disabled={eliminarSaving}
               >
-                {eliminarSaving ? 'Eliminando...' : 'Eliminar pedido'}
+                {eliminarSaving ? 'Eliminando...' : 'Eliminar'}
               </button>
             </div>
           </div>
@@ -1515,9 +1500,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
       {pagoModalOpen && pagoTarget && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+          <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
                 Registrar pago
               </h3>
               <button
@@ -1532,27 +1517,27 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               </button>
             </div>
 
-            <div className="space-y-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Cliente:</span>{' '}
-                {pagoTarget.clienteNombre}
+            <div className="space-y-2 text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+              <div className="flex justify-between">
+                <span className="font-semibold text-primary-dark dark:text-white">Cliente:</span>
+                <span>{pagoTarget.clienteNombre}</span>
               </div>
-              <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Total pedido:</span>{' '}
-                {formatCurrency(pagoTarget.totalPedido)}
+              <div className="flex justify-between">
+                <span className="font-semibold text-primary-dark dark:text-white">Total pedido:</span>
+                <span>{formatCurrency(pagoTarget.totalPedido)}</span>
               </div>
-              <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Saldo previo:</span>{' '}
-                {formatCurrency(saldoPrevioPago)}
+              <div className="flex justify-between">
+                <span className="font-semibold text-primary-dark dark:text-white">Saldo previo:</span>
+                <span>{formatCurrency(saldoPrevioPago)}</span>
               </div>
-              <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Total a cobrar:</span>{' '}
-                {formatCurrency(totalEsperadoPago)}
+              <div className="flex justify-between border-t border-primary/20 pt-2 dark:border-dark-border">
+                <span className="font-semibold text-primary-dark dark:text-white">Total a cobrar:</span>
+                <span className="font-bold text-primary dark:text-primary-light">{formatCurrency(totalEsperadoPago)}</span>
               </div>
             </div>
 
-            <div className="mt-4">
-              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-white">
+            <div className="mt-3">
+              <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
                 Monto recibido
               </label>
               <input
@@ -1569,7 +1554,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
             {pagoPreview && (
               <div
-                className={`mt-3 rounded-md border p-3 text-sm ${
+                className={`mt-2.5 rounded-md border p-2.5 text-xs ${
                   pagoPreview.estado === 'completo'
                     ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
                     : pagoPreview.estado === 'a_favor'
@@ -1579,26 +1564,18 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               >
                 {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
                 {pagoPreview.estado === 'a_favor' && (
-                  <>
-                    <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
-                    <div className="mt-1 text-xs">
-                      Se acreditara como saldo a favor para la proxima entrega
-                    </div>
-                  </>
+                  <div className="font-semibold">Excedente: {formatCurrency(pagoPreview.diferencia)}</div>
                 )}
                 {pagoPreview.estado === 'falta' && (
-                  <>
-                    <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
-                    <div className="mt-1 text-xs">Se registrara como deuda para la proxima entrega</div>
-                  </>
+                  <div className="font-semibold">Falta: {formatCurrency(Math.abs(pagoPreview.diferencia))}</div>
                 )}
               </div>
             )}
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-3 flex justify-end gap-2">
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary text-sm"
                 onClick={() => {
                   setPagoModalOpen(false);
                   setPagoTarget(null);
@@ -1609,11 +1586,11 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary text-sm"
                 onClick={() => void handleConfirmarPago()}
                 disabled={pagoSaving || !pagoPreview}
               >
-                {pagoSaving ? 'Registrando...' : 'Registrar pago'}
+                {pagoSaving ? 'Registrando...' : 'Registrar'}
               </button>
             </div>
           </div>
@@ -1622,9 +1599,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
       {gastoModalOpen && gastoTarget && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+          <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
                 Registrar gasto
               </h3>
               <button
@@ -1639,29 +1616,29 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               </button>
             </div>
 
-            <div className="space-y-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Concepto:</span>{' '}
-                {gastoTarget.concepto}
+            <div className="space-y-2 text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+              <div className="flex justify-between">
+                <span className="font-semibold text-primary-dark dark:text-white">Concepto:</span>
+                <span>{gastoTarget.concepto}</span>
               </div>
-              <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Fecha:</span>{' '}
-                {formatDateDisplay(gastoTarget.fecha)}
+              <div className="flex justify-between">
+                <span className="font-semibold text-primary-dark dark:text-white">Fecha:</span>
+                <span>{formatDateDisplay(gastoTarget.fecha)}</span>
               </div>
-              <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Monto entregado:</span>{' '}
-                {formatCurrency((gastoTarget as any).monto_entregado ?? 0)}
+              <div className="flex justify-between">
+                <span className="font-semibold text-primary-dark dark:text-white">Entregado:</span>
+                <span>{formatCurrency((gastoTarget as any).monto_entregado ?? 0)}</span>
               </div>
               {gastoTarget.egreso_reventa ? (
-                <div>
-                  <span className="font-semibold text-primary-dark dark:text-white">Egreso:</span>{' '}
-                  E{gastoTarget.egreso_reventa}
+                <div className="flex justify-between">
+                  <span className="font-semibold text-primary-dark dark:text-white">Egreso:</span>
+                  <span>E{gastoTarget.egreso_reventa}</span>
                 </div>
               ) : null}
             </div>
 
-            <div className="mt-4">
-              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-white">
+            <div className="mt-3">
+              <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
                 Monto gastado
               </label>
               <input
@@ -1678,7 +1655,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
             {gastoPreview && (
               <div
-                className={`mt-3 rounded-md border p-3 text-sm ${
+                className={`mt-2.5 rounded-md border p-2.5 text-xs ${
                   gastoPreview.estado === 'completo'
                     ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
                     : gastoPreview.estado === 'devuelve'
@@ -1696,10 +1673,10 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               </div>
             )}
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-3 flex justify-end gap-2">
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary text-sm"
                 onClick={() => {
                   setGastoModalOpen(false);
                   setGastoTarget(null);
@@ -1710,11 +1687,11 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary text-sm"
                 onClick={() => void handleConfirmarGasto()}
                 disabled={gastoSaving || !gastoPreview}
               >
-                {gastoSaving ? 'Registrando...' : 'Registrar gasto'}
+                {gastoSaving ? 'Registrando...' : 'Registrar'}
               </button>
             </div>
           </div>

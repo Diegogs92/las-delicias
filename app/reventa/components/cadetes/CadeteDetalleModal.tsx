@@ -48,31 +48,25 @@ export function CadeteDetalleModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="w-full max-w-3xl rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
-        <div className="mb-4 flex items-center justify-between">
+      <div className="w-full max-w-2xl rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+        <div className="mb-3 flex items-start justify-between gap-2">
           <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Detalle del cadete
-            </p>
-            <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-              {cadeteNombre}
+            <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+              {cadeteNombre} - {fecha}
             </h3>
-            <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
-              {fecha}
-            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-bg">
-            <div className="mb-2 flex items-center justify-between text-sm font-semibold text-primary-dark dark:text-white">
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="rounded-md border border-primary/15 bg-primary/5 p-2.5 dark:border-dark-border dark:bg-dark-bg">
+            <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-primary-dark dark:text-white">
               <span>Entregas</span>
               <span>{formatCurrency(totalEntregas)}</span>
             </div>
@@ -81,7 +75,7 @@ export function CadeteDetalleModal({
                 Sin entregas.
               </p>
             ) : (
-              <div className="space-y-1 text-xs text-primary-dark/70 dark:text-dark-text/70">
+              <div className="space-y-0.5 text-xs text-primary-dark/70 dark:text-dark-text/70">
                 {entregas.map((entrega, index) => (
                   <div key={`${entrega.clienteNombre}-${index}`} className="flex items-center justify-between">
                     <span>{entrega.clienteNombre}</span>
@@ -92,8 +86,8 @@ export function CadeteDetalleModal({
             )}
           </div>
 
-          <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-bg">
-            <div className="mb-2 flex items-center justify-between text-sm font-semibold text-primary-dark dark:text-white">
+          <div className="rounded-md border border-primary/15 bg-primary/5 p-2.5 dark:border-dark-border dark:bg-dark-bg">
+            <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-primary-dark dark:text-white">
               <span>Egresos</span>
               <span>-{formatCurrency(totalEgresos)}</span>
             </div>
@@ -102,13 +96,13 @@ export function CadeteDetalleModal({
                 Sin egresos.
               </p>
             ) : (
-              <div className="space-y-1 text-xs text-primary-dark/70 dark:text-dark-text/70">
+              <div className="space-y-0.5 text-xs text-primary-dark/70 dark:text-dark-text/70">
                 {egresos.map((egreso, index) => (
                   <div key={`${egreso.concepto}-${index}`} className="flex items-center justify-between gap-2">
                     <div className="flex flex-col">
                       <span>{egreso.concepto}</span>
                       {egreso.observaciones ? (
-                        <span className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                        <span className="text-[10px] text-primary-dark/60 dark:text-dark-text-secondary">
                           {egreso.observaciones}
                         </span>
                       ) : null}
@@ -121,24 +115,24 @@ export function CadeteDetalleModal({
           </div>
         </div>
 
-        <div className="mt-4 rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
+        <div className="mt-3 rounded-md border border-primary/15 bg-white p-2.5 dark:border-dark-border dark:bg-dark-card">
           <div className="flex items-center justify-between text-sm font-semibold text-primary-dark dark:text-white">
             <span>Total a rendir</span>
             <span>{formatCurrency(totalARendir)}</span>
           </div>
         </div>
 
-        <div className="mt-4 flex justify-end gap-3">
+        <div className="mt-3 flex justify-end gap-2">
           {rendicionId && onRevertirRendicion && (
             <button
               type="button"
-              className="btn-secondary"
+              className="btn-secondary text-sm"
               onClick={() => onRevertirRendicion(rendicionId)}
             >
               Revertir rendicion
             </button>
           )}
-          <button type="button" className="btn-primary" onClick={onClose}>
+          <button type="button" className="btn-primary text-sm" onClick={onClose}>
             Cerrar
           </button>
         </div>

@@ -72,10 +72,10 @@ export function RendicionModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-primary-dark dark:text-dark-text">
-            Confirmar rendicion - {cadeteNombre}
+      <div className="w-full max-w-md rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-base font-semibold text-primary-dark dark:text-dark-text">
+            Rendición - {cadeteNombre}
           </h3>
           <button
             type="button"
@@ -83,22 +83,22 @@ export function RendicionModal({
             disabled={submitting}
             className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border disabled:opacity-50"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <div className="space-y-4">
-          <div className="rounded-md border border-primary/15 bg-primary/5 p-3 text-sm dark:border-dark-border dark:bg-dark-bg">
+        <div className="space-y-3">
+          <div className="rounded-md border border-primary/15 bg-primary/5 p-2.5 text-sm dark:border-dark-border dark:bg-dark-bg">
             <div className="flex items-center justify-between">
-              <span className="text-primary-dark/70 dark:text-dark-text/70">Total a rendir:</span>
-              <span className="text-lg font-bold text-primary dark:text-primary-light">
+              <span className="text-xs text-primary-dark/70 dark:text-dark-text/70">Total a rendir:</span>
+              <span className="text-base font-bold text-primary dark:text-primary-light">
                 {formatCurrency(montoEsperado)}
               </span>
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+            <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-dark-text">
               Monto rendido
             </label>
             <input
@@ -124,7 +124,7 @@ export function RendicionModal({
 
           {estadoDiferencia && (
             <div
-              className={`rounded-md border p-3 text-sm ${
+              className={`rounded-md border p-2.5 text-xs ${
                 estadoDiferencia === 'exacto'
                   ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-400'
                   : estadoDiferencia === 'faltante'
@@ -134,29 +134,23 @@ export function RendicionModal({
             >
               {estadoDiferencia === 'exacto' && (
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4" />
+                  <CheckCircle2 className="h-3.5 w-3.5" />
                   <span className="font-medium">Monto exacto</span>
                 </div>
               )}
               {estadoDiferencia === 'faltante' && diferencia !== null && (
                 <div className="flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTriangle className="h-3.5 w-3.5" />
                   <div>
                     <div className="font-medium">Falta {formatCurrency(Math.abs(diferencia))}</div>
-                    <div className="mt-1 text-xs opacity-80">
-                      Se registrara la diferencia en las notas
-                    </div>
                   </div>
                 </div>
               )}
               {estadoDiferencia === 'excedente' && diferencia !== null && (
                 <div className="flex items-center gap-2">
-                  <ArrowUpCircle className="h-4 w-4" />
+                  <ArrowUpCircle className="h-3.5 w-3.5" />
                   <div>
                     <div className="font-medium">Excedente de {formatCurrency(diferencia)}</div>
-                    <div className="mt-1 text-xs opacity-80">
-                      Se registrara la diferencia en las notas
-                    </div>
                   </div>
                 </div>
               )}
@@ -164,30 +158,30 @@ export function RendicionModal({
           )}
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+            <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-dark-text">
               Notas (opcional)
             </label>
             <textarea
-              className="input-field w-full"
-              rows={3}
+              className="input-field w-full text-sm"
+              rows={2}
               value={notas}
               onChange={(e) => setNotas(e.target.value)}
-              placeholder="Agregar observaciones..."
+              placeholder="Observaciones..."
               disabled={submitting}
             />
           </div>
 
-          <div className="flex justify-end gap-3">
-            <button type="button" onClick={onClose} disabled={submitting} className="btn-secondary">
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={onClose} disabled={submitting} className="btn-secondary text-sm">
               Cancelar
             </button>
             <button
               type="button"
               onClick={handleConfirmar}
               disabled={submitting || !montoRendido}
-              className="btn-primary"
+              className="btn-primary text-sm"
             >
-              {submitting ? 'Confirmando...' : 'Confirmar rendicion'}
+              {submitting ? 'Confirmando...' : 'Confirmar'}
             </button>
           </div>
         </div>

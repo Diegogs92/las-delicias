@@ -420,9 +420,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
       {gastoModalOpen && gastoTarget && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+          <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
                 Registrar gasto
               </h3>
               <button
@@ -437,29 +437,29 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               </button>
             </div>
 
-            <div className="space-y-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Concepto:</span>{' '}
-                {NORMALIZE_CONCEPTO(gastoTarget.concepto)}
+            <div className="space-y-2 text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+              <div className="flex justify-between">
+                <span className="font-semibold text-primary-dark dark:text-white">Concepto:</span>
+                <span>{NORMALIZE_CONCEPTO(gastoTarget.concepto)}</span>
               </div>
-              <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Fecha:</span>{' '}
-                {formatDateDisplay(gastoTarget.fecha)}
+              <div className="flex justify-between">
+                <span className="font-semibold text-primary-dark dark:text-white">Fecha:</span>
+                <span>{formatDateDisplay(gastoTarget.fecha)}</span>
               </div>
-              <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Monto entregado:</span>{' '}
-                {formatCurrency((gastoTarget as any).monto_entregado ?? 0)}
+              <div className="flex justify-between">
+                <span className="font-semibold text-primary-dark dark:text-white">Entregado:</span>
+                <span>{formatCurrency((gastoTarget as any).monto_entregado ?? 0)}</span>
               </div>
               {gastoTarget.egreso_reventa ? (
-                <div>
-                  <span className="font-semibold text-primary-dark dark:text-white">Egreso:</span>{' '}
-                  E{gastoTarget.egreso_reventa}
+                <div className="flex justify-between">
+                  <span className="font-semibold text-primary-dark dark:text-white">Egreso:</span>
+                  <span>E{gastoTarget.egreso_reventa}</span>
                 </div>
               ) : null}
             </div>
 
-            <div className="mt-4">
-              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-white">
+            <div className="mt-3">
+              <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
                 Monto gastado
               </label>
               <input
@@ -476,7 +476,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
             {gastoPreview && (
               <div
-                className={`mt-3 rounded-md border p-3 text-sm ${
+                className={`mt-2.5 rounded-md border p-2.5 text-xs ${
                   gastoPreview.estado === 'completo'
                     ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
                     : gastoPreview.estado === 'devuelve'
@@ -494,10 +494,10 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               </div>
             )}
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-3 flex justify-end gap-2">
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary text-sm"
                 onClick={() => {
                   setGastoModalOpen(false);
                   setGastoTarget(null);
@@ -508,11 +508,11 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary text-sm"
                 onClick={() => void handleConfirmarGasto()}
                 disabled={gastoSaving || !gastoPreview}
               >
-                {gastoSaving ? 'Registrando...' : 'Registrar gasto'}
+                {gastoSaving ? 'Registrando...' : 'Registrar'}
               </button>
             </div>
           </div>
@@ -521,9 +521,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
       {eliminarTarget && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+          <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
                 Eliminar egreso
               </h3>
               <button
@@ -534,13 +534,13 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 X
               </button>
             </div>
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
               Eliminar este egreso?
             </p>
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-3 flex justify-end gap-2">
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary text-sm"
                 onClick={() => setEliminarTarget(null)}
                 disabled={eliminando}
               >
@@ -548,7 +548,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
                 onClick={() => void handleEliminarEgreso(eliminarTarget.id)}
                 disabled={eliminando}
               >
@@ -565,18 +565,13 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           onClick={() => setMostrarModal(false)}
         >
           <div
-            className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card"
+            className="w-full max-w-xl rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  Egresos
-                </p>
-                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
-                  Registrar egreso
-                </h3>
-              </div>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+                Registrar egreso
+              </h3>
               <button
                 type="button"
                 onClick={() => setMostrarModal(false)}
@@ -586,22 +581,22 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               </button>
             </div>
 
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-medium text-primary-dark dark:text-white">Fecha</label>
                 <input
                   type="date"
-                  className="input-field"
+                  className="input-field text-sm py-1.5"
                   value={fecha}
                   onChange={(e) => setFecha(e.target.value)}
                 />
               </div>
 
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-2.5 md:grid-cols-2">
                 <div>
-                  <label className="label-field">Cadete</label>
+                  <label className="label-field text-xs">Cadete</label>
                   <select
-                    className="input-field w-full"
+                    className="input-field w-full text-sm py-1.5"
                     value={cadeteId}
                     onChange={(e) => setCadeteId(e.target.value)}
                   >
@@ -615,9 +610,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 </div>
 
                 <div>
-                  <label className="label-field">Concepto</label>
+                  <label className="label-field text-xs">Concepto</label>
                   <select
-                    className="input-field w-full"
+                    className="input-field w-full text-sm py-1.5"
                     value={concepto}
                     onChange={(e) => setConcepto(e.target.value)}
                   >
@@ -630,23 +625,23 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 </div>
 
                 <div>
-                  <label className="label-field">Monto entregado</label>
+                  <label className="label-field text-xs">Monto entregado</label>
                   <input
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    className="input-field w-full"
+                    className="input-field w-full text-sm"
                     value={formatNumberInput(montoEntregado)}
                     onChange={(e) => setMontoEntregado(stripNonDigits(e.target.value))}
                     placeholder="0"
                   />
                 </div>
 
-                <div className="md:col-span-2">
-                  <label className="label-field">Observaciones</label>
+                <div className="md:col-span-1">
+                  <label className="label-field text-xs">Observaciones</label>
                   <input
                     type="text"
-                    className="input-field w-full"
+                    className="input-field w-full text-sm"
                     value={observaciones}
                     onChange={(e) => setObservaciones(e.target.value)}
                     placeholder="Detalle del egreso"
@@ -657,18 +652,18 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               <div className="flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="btn-secondary text-sm"
                   onClick={() => setMostrarModal(false)}
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
-                  className="btn-primary flex items-center gap-2"
+                  className="btn-primary text-sm flex items-center gap-2"
                   onClick={() => void handleAgregarEgreso()}
                 >
-                  <Plus size={16} />
-                  Registrar egreso
+                  <Plus size={14} />
+                  Registrar
                 </button>
               </div>
             </div>
