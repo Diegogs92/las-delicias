@@ -1133,6 +1133,20 @@ export function ClientesTab({
       return;
     }
 
+    const productosVistos = new Set<string>();
+    const productosDuplicados = new Set<string>();
+    for (const item of cleanItems) {
+      if (productosVistos.has(item.producto_id)) {
+        productosDuplicados.add(item.producto_id);
+      } else {
+        productosVistos.add(item.producto_id);
+      }
+    }
+    if (productosDuplicados.size > 0) {
+      showToast('Hay productos repetidos en el pedido. Deja un solo renglón por producto.', 'error');
+      return;
+    }
+
     setPrearmSaving(true);
     try {
       for (const dia of prearmDiasSeleccionados) {
@@ -2887,13 +2901,13 @@ export function ClientesTab({
                   <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
-                        <th className="px-4 py-2 font-semibold">Producto</th>
-                        <th className="px-4 py-2 font-semibold">Observaciones</th>
-                        <th className="px-4 py-2 font-semibold">Cantidad</th>
-                        <th className="px-4 py-2 font-semibold">Unidad</th>
-                        <th className="px-4 py-2 font-semibold">Precio</th>
-                        <th className="px-4 py-2 font-semibold">Subtotal</th>
-                        <th className="px-4 py-2 font-semibold text-right">Acciones</th>
+                        <th className="px-4 py-2 font-semibold w-[31%]">Producto</th>
+                        <th className="px-4 py-2 font-semibold w-[18%]">Observaciones</th>
+                        <th className="px-4 py-2 font-semibold w-[8%]">Cantidad</th>
+                        <th className="px-4 py-2 font-semibold w-[13%]">Unidad</th>
+                        <th className="px-4 py-2 font-semibold w-[10%]">Precio</th>
+                        <th className="px-4 py-2 font-semibold w-[10%]">Subtotal</th>
+                        <th className="px-4 py-2 font-semibold text-right w-[10%]">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2912,7 +2926,7 @@ export function ClientesTab({
                             (item.cantidad === '' ? 0 : Number(item.cantidad));
                           return (
                             <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                              <td className="px-4 py-2">
+                              <td className="px-4 py-2 w-[31%]">
                                 <select
                                   className="input-field"
                                   value={item.producto_id}
@@ -2926,7 +2940,7 @@ export function ClientesTab({
                                   ))}
                                 </select>
                               </td>
-                              <td className="px-4 py-2">
+                              <td className="px-4 py-2 w-[18%]">
                                 <input
                                   type="text"
                                   className="input-field"
@@ -2935,7 +2949,7 @@ export function ClientesTab({
                                   placeholder="Observaciones..."
                                 />
                               </td>
-                              <td className="px-4 py-2">
+                              <td className="px-4 py-2 w-[8%]">
                                 <input
                                   type="text"
                                   min={0}
@@ -2961,7 +2975,7 @@ export function ClientesTab({
                                   }
                                 />
                               </td>
-                              <td className="px-4 py-2">
+                              <td className="px-4 py-2 w-[13%]">
                                 <select
                                   className="input-field"
                                   value={item.unidad}
@@ -2972,16 +2986,16 @@ export function ClientesTab({
                                   <option value="kg">kg</option>
                                 </select>
                               </td>
-                              <td className="px-4 py-2 text-primary-dark dark:text-white">
+                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[10%]">
                                 {formatCurrency(producto?.precio ?? 0)}
                               </td>
-                              <td className="px-4 py-2 text-primary-dark dark:text-white">
+                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[10%]">
                                 {formatCurrency(subtotal)}
                               </td>
-                              <td className="px-4 py-2 text-right">
+                              <td className="px-4 py-2 text-right w-[10%]">
                                 <button
                                   type="button"
-                                  className="btn-secondary text-sm"
+                                  className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
                                   onClick={() => removePrearmItem(index)}
                                 >
                                   Quitar
