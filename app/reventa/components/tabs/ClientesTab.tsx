@@ -544,6 +544,43 @@ export function ClientesTab({
 
       setEntregaLoadingPedido(true);
       entregaItemsDirtyRef.current = false;
+      const cargarItemsPlantilla = async () => {
+        let plantillaData: any = null;
+        let plantillaError: any = null;
+
+        const plantillaResponse = await (supabase as any)
+          .from('reventa_plantillas')
+          .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones, unidad)')
+          .eq('cliente_id', clienteId)
+          .eq('day_of_week', diaPlantilla)
+          .maybeSingle();
+
+        plantillaError = plantillaResponse.error;
+        plantillaData = plantillaResponse.data;
+
+        if (!plantillaError && !plantillaData) {
+          const fallbackResponse = await (supabase as any)
+            .from('reventa_plantillas')
+            .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones, unidad)')
+            .eq('cliente_id', clienteId)
+            .eq('day_of_week', 0)
+            .maybeSingle();
+          plantillaError = fallbackResponse.error;
+          plantillaData = fallbackResponse.data;
+        }
+
+        if (plantillaError) throw plantillaError;
+
+        return (plantillaData?.reventa_plantilla_items ?? [])
+          .map((item: any) => ({
+            producto_id: item.producto_id,
+            cantidad: Number(item.cantidad ?? 0),
+            observaciones: item.observaciones ?? '',
+            unidad: item.unidad ?? 'un',
+          }))
+          .filter((item: any) => item.producto_id && item.cantidad > 0);
+      };
+
       try {
         let pedidoQuery = (supabase as any)
           .from('reventa_pedidos_dia')
@@ -593,48 +630,46 @@ export function ClientesTab({
           setEntregaPedidoEntregado(Boolean(pedidoData.entregado));
           setEntregaPedidoReventa(pedidoData.pedido_reventa ?? null);
           if (!entregaItemsDirtyRef.current) {
-            setEntregaItems(items);
+            if (items.length === 0 && vista === 'pedido' && !pedidoData.entregado) {
+              const plantillaItems = await cargarItemsPlantilla();
+              if (plantillaItems.length) {
+                const { error: insertItemsError } = await (supabase as any)
+                  .from('reventa_pedido_items')
+                  .insert(
+                    plantillaItems.map((item: any) => ({
+                      pedido_id: pedidoData.id,
+                      producto_id: item.producto_id,
+                      cantidad: item.cantidad,
+                      observaciones: item.observaciones ?? null,
+                      unidad: item.unidad ?? 'un',
+                    }))
+                  );
+
+                if (!insertItemsError) {
+                  const hydratedItems = plantillaItems.map((item: any) => ({
+                    producto_id: item.producto_id,
+                    cantidad: item.cantidad,
+                    observaciones: item.observaciones ?? '',
+                    unidad: item.unidad ?? 'un',
+                    precio: Number(productosActivos.find((p) => p.id === item.producto_id)?.precio ?? 0),
+                  }));
+                  setEntregaItems(hydratedItems);
+                } else {
+                  setEntregaItems(items);
+                }
+              } else {
+                setEntregaItems(items);
+              }
+            } else {
+              setEntregaItems(items);
+            }
           }
           if (fecha === pedidosDiaFecha) {
             setPedidosDiaMap((prev) => ({ ...prev, [clienteId]: true }));
           }
           return;
         }
-
-        let plantillaData: any = null;
-        let plantillaError: any = null;
-
-        const plantillaResponse = await (supabase as any)
-          .from('reventa_plantillas')
-          .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones, unidad)')
-          .eq('cliente_id', clienteId)
-          .eq('day_of_week', diaPlantilla)
-          .maybeSingle();
-
-        plantillaError = plantillaResponse.error;
-        plantillaData = plantillaResponse.data;
-
-        if (!plantillaError && !plantillaData) {
-          const fallbackResponse = await (supabase as any)
-            .from('reventa_plantillas')
-            .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones, unidad)')
-            .eq('cliente_id', clienteId)
-            .eq('day_of_week', 0)
-            .maybeSingle();
-          plantillaError = fallbackResponse.error;
-          plantillaData = fallbackResponse.data;
-        }
-
-        if (plantillaError) throw plantillaError;
-
-        const plantillaItems = (plantillaData?.reventa_plantilla_items ?? [])
-          .map((item: any) => ({
-            producto_id: item.producto_id,
-            cantidad: Number(item.cantidad ?? 0),
-            observaciones: item.observaciones ?? '',
-            unidad: item.unidad ?? 'un',
-          }))
-          .filter((item: any) => item.producto_id && item.cantidad > 0);
+        const plantillaItems = await cargarItemsPlantilla();
 
         const { data: pedidoRow, error: pedidoError } = await (supabase as any)
           .from('reventa_pedidos_dia')
@@ -672,6 +707,39 @@ export function ClientesTab({
                 cantidad: item.cantidad,
                 precio: Number(item.reventa_productos?.precio ?? 0),
               }));
+              if (items.length === 0 && vista === 'pedido' && !existingRow.entregado) {
+                const plantillaItems = await cargarItemsPlantilla();
+                if (plantillaItems.length) {
+                  const { error: insertItemsError } = await (supabase as any)
+                    .from('reventa_pedido_items')
+                    .insert(
+                      plantillaItems.map((item: any) => ({
+                        pedido_id: existingRow.id,
+                        producto_id: item.producto_id,
+                        cantidad: item.cantidad,
+                        observaciones: item.observaciones ?? null,
+                        unidad: item.unidad ?? 'un',
+                      }))
+                    );
+
+                  if (!insertItemsError) {
+                    const hydratedItems = plantillaItems.map((item: any) => ({
+                      producto_id: item.producto_id,
+                      cantidad: item.cantidad,
+                      observaciones: item.observaciones ?? '',
+                      unidad: item.unidad ?? 'un',
+                      precio: Number(productosActivos.find((p) => p.id === item.producto_id)?.precio ?? 0),
+                    }));
+                    setEntregaPedidoId(existingRow.id);
+                    setEntregaPedidoEncontrado(true);
+                    setEntregaPedidoEntregado(Boolean(existingRow.entregado));
+                    setEntregaPedidoReventa(existingRow.pedido_reventa ?? null);
+                    setEntregaItems(hydratedItems);
+                    return;
+                  }
+                }
+              }
+
               setEntregaPedidoId(existingRow.id);
               setEntregaPedidoEncontrado(true);
               setEntregaPedidoEntregado(Boolean(existingRow.entregado));
@@ -695,6 +763,8 @@ export function ClientesTab({
                 pedido_id: pedidoId,
                 producto_id: item.producto_id,
                 cantidad: item.cantidad,
+                observaciones: item.observaciones ?? null,
+                unidad: item.unidad ?? 'un',
               }))
             );
 
