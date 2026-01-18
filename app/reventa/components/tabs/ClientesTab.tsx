@@ -1133,19 +1133,6 @@ export function ClientesTab({
       return;
     }
 
-    const productosVistos = new Set<string>();
-    const productosDuplicados = new Set<string>();
-    for (const item of cleanItems) {
-      if (productosVistos.has(item.producto_id)) {
-        productosDuplicados.add(item.producto_id);
-      } else {
-        productosVistos.add(item.producto_id);
-      }
-    }
-    if (productosDuplicados.size > 0) {
-      showToast('Hay productos repetidos en el pedido. Deja un solo renglón por producto.', 'error');
-      return;
-    }
 
     setPrearmSaving(true);
     try {
