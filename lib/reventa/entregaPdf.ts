@@ -24,8 +24,8 @@ const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => 
           <tr>
             <td class="item-nombre">${item.nombre}</td>
             <td class="col-obs item-observaciones">${observaciones}</td>
-            <td class="col-unidad item-unidad">${unidad}</td>
             <td class="col-cant item-cantidad">${item.cantidad}</td>
+            <td class="col-unidad item-unidad">${unidad}</td>
           </tr>
         `;
       }
@@ -33,8 +33,8 @@ const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => 
         <tr>
           <td class="item-nombre">${item.nombre}</td>
           <td class="col-obs item-observaciones">${observaciones}</td>
-          <td class="col-unidad item-unidad">${unidad}</td>
           <td class="col-cant item-cantidad">${item.cantidad}</td>
+          <td class="col-unidad item-unidad">${unidad}</td>
           <td class="col-precio item-precio">${formatCurrency(item.precioUnitario)}</td>
           <td class="col-subtotal item-precio">${formatCurrency(subtotal)}</td>
         </tr>
@@ -185,12 +185,6 @@ const wrapHtml = (bodyContent: string) => `
         text-align: left;
       }
 
-      .detalle-table th.col-cant,
-      .detalle-table td.col-cant {
-        width: 12%;
-        text-align: right;
-      }
-
       .detalle-table th.col-obs,
       .detalle-table td.col-obs {
         width: 26%;
@@ -200,6 +194,12 @@ const wrapHtml = (bodyContent: string) => `
       .detalle-table td.col-unidad {
         width: 10%;
         text-align: left;
+      }
+
+      .detalle-table th.col-cant,
+      .detalle-table td.col-cant {
+        width: 12%;
+        text-align: right;
       }
 
       .detalle-table th.col-precio,
@@ -342,8 +342,8 @@ const buildEntregaSection = (params: {
           <tr>
             <th>Producto</th>
             <th class="col-obs">Observaciones</th>
-            <th class="col-unidad">Unidad</th>
             <th class="col-cant">Cant.</th>
+            <th class="col-unidad">Unidad</th>
             ${showPrices ? '<th class="col-precio">Precio</th>' : ''}
             ${showPrices ? '<th class="col-subtotal">Subtotal</th>' : ''}
           </tr>
