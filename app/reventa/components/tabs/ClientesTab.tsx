@@ -2909,6 +2909,7 @@ export function ClientesTab({
                   const cadeteNombre = pedido.cadete_id
                     ? cadetes.find((cadete) => cadete.id === pedido.cadete_id)?.nombre ?? 'Cadete'
                     : 'En local';
+                  const modoEntregaLabel = entregado ? cadeteNombre : 'Sin definir';
 
                   return (
                     <div key={pedido.id} className="rounded-xl border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
@@ -2924,7 +2925,7 @@ export function ClientesTab({
                             Estado: {entregado ? 'Entregado' : 'Pendiente'}
                           </div>
                           <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                            Modo: {cadeteNombre}
+                            Modo: {modoEntregaLabel}
                           </div>
                         </div>
                         <div className="text-right text-xs">
