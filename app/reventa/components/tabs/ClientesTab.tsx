@@ -154,7 +154,7 @@ export function ClientesTab({
     getDayOfWeekFromDate(formatDate(new Date()))
   );
   const [prearmPlantillasMap, setPrearmPlantillasMap] = useState<
-    Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones?: string }> }>
+    Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones: string }> }>
   >({});
   const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
   const [prearmadoLoading, setPrearmadoLoading] = useState(false);
@@ -1006,7 +1006,7 @@ export function ClientesTab({
 
         if (error) throw error;
 
-        const nextMap: Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones?: string }> }> = {};
+        const nextMap: Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones: string }> }> = {};
         (data ?? []).forEach((row: any) => {
           if (!row?.id) return;
           const day = Number(row.day_of_week ?? 0);
