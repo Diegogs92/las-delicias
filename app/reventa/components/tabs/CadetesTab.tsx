@@ -992,9 +992,6 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                               <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
                                 {enviosCadete.length} {enviosCadete.length === 1 ? 'envío' : 'envíos'}
                               </h4>
-                              <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                                Total recibido: {formatCurrency(totalRecibido)}
-                              </p>
                             </div>
                             {enviosCadetesLoading && (
                               <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
@@ -1013,9 +1010,6 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                 <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
                                   {enviosCadete.length} {enviosCadete.length === 1 ? 'envío' : 'envíos'}
                                 </h4>
-                                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                                  Total recibido: {formatCurrency(totalRecibido)}
-                                </p>
                               </div>
                               {enviosCadetesLoading && (
                                 <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
@@ -1036,9 +1030,6 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                               <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
                                 {enviosCadete.length} {enviosCadete.length === 1 ? 'envío' : 'envíos'}
                               </h4>
-                              <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                                Total recibido: {formatCurrency(totalRecibido)}
-                              </p>
                             </div>
                             {enviosCadetesLoading && (
                               <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
@@ -1145,6 +1136,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                             </div>
                           </div>
                         )}
+                        <div className="mt-3 text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                          Total recibido: {formatCurrency(totalRecibido)}
+                        </div>
                       </div>
 
                       <div className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
