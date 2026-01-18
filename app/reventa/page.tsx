@@ -62,6 +62,18 @@ export default function ReventaPage() {
         titulo: string;
       }
   >(null);
+  const [detallePedido, setDetallePedido] = useState<{
+    titulo: string;
+    subtitulo: string;
+    items: Array<{
+      nombre: string;
+      cantidad: number;
+      unidad: string;
+      observaciones: string;
+    }>;
+  } | null>(null);
+  const [detalleLoading, setDetalleLoading] = useState(false);
+  const [detalleError, setDetalleError] = useState<string | null>(null);
   const [resumenListas, setResumenListas] = useState<{
     prearmados: Array<{ clienteId: string; nombre: string }>;
     pedidos: Array<{
@@ -146,7 +158,7 @@ export default function ReventaPage() {
         setResumenListas({
           prearmados,
           pedidos,
-          entregados,
+      entregados,
         });
       } catch (err) {
         console.error('Error cargando resumen de reventa:', err);
@@ -175,6 +187,83 @@ export default function ReventaPage() {
   }, [clientesHook.clientes, saldosHook.saldosMap]);
 
   const topDeudas = useMemo(() => clientesConDeuda.slice(0, 5), [clientesConDeuda]);
+
+  const openDetallePrearmado = async (clienteId: string, nombre: string) => {
+    setDetalleLoading(true);
+    setDetalleError(null);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_plantillas')
+        .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones, unidad, reventa_productos(nombre))')
+        .eq('cliente_id', clienteId)
+        .eq('day_of_week', hoyDiaSemana)
+        .maybeSingle();
+
+      let plantilla = data;
+      let plantillaError = error;
+      if (!plantilla && !plantillaError) {
+        const fallback = await (supabase as any)
+          .from('reventa_plantillas')
+          .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones, unidad, reventa_productos(nombre))')
+          .eq('cliente_id', clienteId)
+          .eq('day_of_week', 0)
+          .maybeSingle();
+        plantilla = fallback.data;
+        plantillaError = fallback.error;
+      }
+      if (plantillaError) throw plantillaError;
+
+      const items = (plantilla?.reventa_plantilla_items ?? []).map((item: any) => ({
+        nombre: item.reventa_productos?.nombre ?? 'Producto',
+        cantidad: Number(item.cantidad ?? 0),
+        unidad: item.unidad ?? 'un',
+        observaciones: item.observaciones ?? '',
+      }));
+
+      setDetallePedido({
+        titulo: 'Prearmado de hoy',
+        subtitulo: nombre,
+        items,
+      });
+    } catch (err) {
+      console.error('Error cargando prearmado del dia:', err);
+      setDetalleError('No se pudo cargar el prearmado.');
+    } finally {
+      setDetalleLoading(false);
+    }
+  };
+
+  const openDetallePedido = async (pedidoId: string, nombre: string, pedidoReventa?: number | null) => {
+    setDetalleLoading(true);
+    setDetalleError(null);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_pedido_items')
+        .select('cantidad, observaciones, unidad, reventa_productos(nombre)')
+        .eq('pedido_id', pedidoId);
+
+      if (error) throw error;
+
+      const items = (data ?? []).map((item: any) => ({
+        nombre: item.reventa_productos?.nombre ?? 'Producto',
+        cantidad: Number(item.cantidad ?? 0),
+        unidad: item.unidad ?? 'un',
+        observaciones: item.observaciones ?? '',
+      }));
+
+      const titulo = pedidoReventa ? `Pedido R${pedidoReventa}` : `Pedido ${pedidoId.slice(0, 6).toUpperCase()}`;
+      setDetallePedido({
+        titulo,
+        subtitulo: nombre,
+        items,
+      });
+    } catch (err) {
+      console.error('Error cargando pedido:', err);
+      setDetalleError('No se pudo cargar el pedido.');
+    } finally {
+      setDetalleLoading(false);
+    }
+  };
 
   useEffect(() => {
     const tab = searchParams.get('tab')?.toLowerCase();
@@ -479,11 +568,19 @@ export default function ReventaPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {resumenListas.prearmados.map((item) => (
+                    {resumenListas.prearmados.map((item) => (
                         <tr key={item.clienteId} className="border-t border-primary/10 dark:border-dark-border">
-                          <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{item.nombre}</td>
+                          <td className="px-4 py-2">
+                            <button
+                              type="button"
+                              className="text-left font-medium text-primary-dark transition hover:text-primary dark:text-white"
+                              onClick={() => void openDetallePrearmado(item.clienteId, item.nombre)}
+                            >
+                              {item.nombre}
+                            </button>
+                          </td>
                         </tr>
-                      ))}
+                    ))}
                     </tbody>
                   </table>
                 )}
@@ -515,10 +612,24 @@ export default function ReventaPage() {
                             : 'Sin definir';
                         return (
                           <tr key={item.id} className="border-t border-primary/10 dark:border-dark-border">
-                            <td className="px-4 py-2 font-semibold text-primary-dark dark:text-white">
-                              {item.pedidoReventa ? `R${item.pedidoReventa}` : item.id.slice(0, 6).toUpperCase()}
+                            <td className="px-4 py-2">
+                              <button
+                                type="button"
+                                className="font-semibold text-primary-dark transition hover:text-primary dark:text-white"
+                                onClick={() => void openDetallePedido(item.id, item.nombre, item.pedidoReventa)}
+                              >
+                                {item.pedidoReventa ? `R${item.pedidoReventa}` : item.id.slice(0, 6).toUpperCase()}
+                              </button>
                             </td>
-                            <td className="px-4 py-2 text-primary-dark dark:text-white">{item.nombre}</td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">
+                              <button
+                                type="button"
+                                className="text-left text-primary-dark transition hover:text-primary dark:text-white"
+                                onClick={() => void openDetallePedido(item.id, item.nombre, item.pedidoReventa)}
+                              >
+                                {item.nombre}
+                              </button>
+                            </td>
                             <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
                               {item.entregado ? 'Entregado' : 'Pendiente'}
                             </td>
@@ -556,10 +667,24 @@ export default function ReventaPage() {
                           : 'Local';
                         return (
                           <tr key={item.id} className="border-t border-primary/10 dark:border-dark-border">
-                            <td className="px-4 py-2 font-semibold text-primary-dark dark:text-white">
-                              {item.pedidoReventa ? `R${item.pedidoReventa}` : item.id.slice(0, 6).toUpperCase()}
+                            <td className="px-4 py-2">
+                              <button
+                                type="button"
+                                className="font-semibold text-primary-dark transition hover:text-primary dark:text-white"
+                                onClick={() => void openDetallePedido(item.id, item.nombre, item.pedidoReventa)}
+                              >
+                                {item.pedidoReventa ? `R${item.pedidoReventa}` : item.id.slice(0, 6).toUpperCase()}
+                              </button>
                             </td>
-                            <td className="px-4 py-2 text-primary-dark dark:text-white">{item.nombre}</td>
+                            <td className="px-4 py-2 text-primary-dark dark:text-white">
+                              <button
+                                type="button"
+                                className="text-left text-primary-dark transition hover:text-primary dark:text-white"
+                                onClick={() => void openDetallePedido(item.id, item.nombre, item.pedidoReventa)}
+                              >
+                                {item.nombre}
+                              </button>
+                            </td>
                             <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
                               {cadeteNombre}
                             </td>
@@ -598,6 +723,62 @@ export default function ReventaPage() {
                     </tbody>
                   </table>
                 )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {detallePedido && (
+        <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Detalle
+                </p>
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">{detallePedido.titulo}</h3>
+                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">{detallePedido.subtitulo}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetallePedido(null)}
+                className="rounded-md p-2 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                X
+              </button>
+            </div>
+
+            {detalleError ? (
+              <p className="text-sm text-red-600 dark:text-red-300">{detalleError}</p>
+            ) : detalleLoading ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
+            ) : detallePedido.items.length === 0 ? (
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Sin productos.</p>
+            ) : (
+              <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
+                <table className="min-w-full text-sm">
+                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                    <tr className="text-left text-primary-dark dark:text-white">
+                      <th className="px-4 py-2 font-semibold">Producto</th>
+                      <th className="px-4 py-2 font-semibold">Observaciones</th>
+                      <th className="px-4 py-2 font-semibold">Cantidad</th>
+                      <th className="px-4 py-2 font-semibold">Unidad</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {detallePedido.items.map((item, index) => (
+                      <tr key={`${item.nombre}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                        <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{item.nombre}</td>
+                        <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
+                          {item.observaciones || '-'}
+                        </td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{item.cantidad}</td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">{item.unidad}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
