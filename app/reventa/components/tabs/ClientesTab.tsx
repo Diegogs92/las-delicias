@@ -202,6 +202,12 @@ export function ClientesTab({
   } | null>(null);
   const [historialCliente, setHistorialCliente] = useState<ReventaCliente | null>(null);
   const [historialLoading, setHistorialLoading] = useState(false);
+  const [historialDeleting, setHistorialDeleting] = useState(false);
+  const [historialDeleteTarget, setHistorialDeleteTarget] = useState<{
+    id: string;
+    fecha_entrega: string;
+    pedido_reventa?: number | null;
+  } | null>(null);
   const [historialPedidos, setHistorialPedidos] = useState<
     Array<{
       id: string;
@@ -210,6 +216,7 @@ export function ClientesTab({
       cadete_id?: string | null;
       monto_pagado?: number | null;
       saldo_previo?: number | null;
+      entregado?: boolean | null;
       items: Array<{ cantidad: number; reventa_productos: { nombre: string; precio: number } }>;
     }>
   >([]);
@@ -1404,9 +1411,8 @@ export function ClientesTab({
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('id, pedido_reventa, fecha_entrega, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
+          .select('id, pedido_reventa, fecha_entrega, cadete_id, monto_pagado, saldo_previo, entregado, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
           .eq('cliente_id', cliente.id)
-          .eq('entregado', true)
           .order('fecha_entrega', { ascending: false });
 
         if (error) throw error;
@@ -1421,6 +1427,52 @@ export function ClientesTab({
     },
     [showToast]
   );
+
+  const handleEliminarHistorialPedido = useCallback(async () => {
+    if (!historialDeleteTarget) return;
+    setHistorialDeleting(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .delete()
+        .eq('id', historialDeleteTarget.id);
+
+      if (error) throw error;
+
+      setHistorialPedidos((prev) => {
+        const next = prev.filter((pedido) => pedido.id !== historialDeleteTarget.id);
+        if (historialCliente && historialDeleteTarget.fecha_entrega === pedidosDiaFecha) {
+          const remainingToday = next.filter((pedido) => pedido.fecha_entrega === pedidosDiaFecha);
+          setPedidosDiaMap((mapPrev) => {
+            const updated = { ...mapPrev };
+            if (remainingToday.length === 0) {
+              delete updated[historialCliente.id];
+            } else {
+              updated[historialCliente.id] = true;
+            }
+            return updated;
+          });
+          setPedidosDiaEntregadoMap((mapPrev) => {
+            const updated = { ...mapPrev };
+            if (remainingToday.length === 0) {
+              delete updated[historialCliente.id];
+            } else {
+              updated[historialCliente.id] = remainingToday.some((pedido) => Boolean(pedido.entregado));
+            }
+            return updated;
+          });
+        }
+        return next;
+      });
+      showToast('Pedido eliminado.', 'success');
+      setHistorialDeleteTarget(null);
+    } catch (err) {
+      console.error('Error eliminando pedido del historial:', err);
+      showToast('No se pudo eliminar el pedido.', 'error');
+    } finally {
+      setHistorialDeleting(false);
+    }
+  }, [historialDeleteTarget, historialCliente, pedidosDiaFecha, showToast]);
 
   const resetEntregaData = useCallback(() => {
     setEntregaPedidoId(null);
@@ -2767,7 +2819,7 @@ export function ClientesTab({
             <div className="mb-2 flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  Historial de entregas
+                  Historial de pedidos creados
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
@@ -2831,7 +2883,7 @@ export function ClientesTab({
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando historial...</p>
             ) : historialPedidosFiltrados.length === 0 ? (
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                No hay entregas registradas.
+                No hay pedidos registrados.
               </p>
             ) : (
               <div className="flex-1 overflow-y-auto pr-1">
@@ -2841,6 +2893,7 @@ export function ClientesTab({
                     (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
                     0
                   );
+                  const entregado = Boolean(pedido.entregado);
                   const saldoPrevio = Number(pedido.saldo_previo ?? 0);
                   const totalEsperado = totalPedido - saldoPrevio;
                   const montoPagado = pedido.monto_pagado;
@@ -2868,7 +2921,10 @@ export function ClientesTab({
                             Fecha: {formatDateDisplay(pedido.fecha_entrega)}
                           </div>
                           <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                            Entrega: {cadeteNombre}
+                            Estado: {entregado ? 'Entregado' : 'Pendiente'}
+                          </div>
+                          <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                            Modo: {cadeteNombre}
                           </div>
                         </div>
                         <div className="text-right text-xs">
@@ -2889,6 +2945,15 @@ export function ClientesTab({
                           <div className="font-semibold text-primary-dark dark:text-white">
                             Estado: {estadoPago}
                           </div>
+                        </div>
+                        <div className="text-right">
+                          <button
+                            type="button"
+                            className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:bg-dark-bg dark:text-red-300 dark:hover:bg-red-900/30"
+                            onClick={() => setHistorialDeleteTarget(pedido)}
+                          >
+                            Eliminar
+                          </button>
                         </div>
                       </div>
 
@@ -2916,6 +2981,47 @@ export function ClientesTab({
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {historialDeleteTarget && (
+        <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Eliminar pedido
+              </h3>
+              <button
+                type="button"
+                onClick={() => setHistorialDeleteTarget(null)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+            <p className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Se eliminara el pedido {historialDeleteTarget.pedido_reventa ? `R${historialDeleteTarget.pedido_reventa}` : ''}
+              {' '}del {formatDateDisplay(historialDeleteTarget.fecha_entrega)}.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary text-sm"
+                onClick={() => setHistorialDeleteTarget(null)}
+                disabled={historialDeleting}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                onClick={() => void handleEliminarHistorialPedido()}
+                disabled={historialDeleting}
+              >
+                {historialDeleting ? 'Eliminando...' : 'Eliminar'}
+              </button>
+            </div>
           </div>
         </div>
       )}
