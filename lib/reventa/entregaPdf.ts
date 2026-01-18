@@ -5,6 +5,7 @@ export interface ReventaEntregaPdfItem {
   cantidad: number;
   precioUnitario: number;
   observaciones?: string;
+  unidad?: 'gr' | 'kg' | 'un';
 }
 
 const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => {
@@ -18,19 +19,20 @@ const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => 
       const nombreConObservaciones = item.observaciones
         ? `${item.nombre}<br><span class="item-observaciones">${item.observaciones}</span>`
         : item.nombre;
+      const cantidadConUnidad = item.unidad ? `${item.cantidad} ${item.unidad}` : item.cantidad;
 
       if (!showPrices) {
         return `
           <tr>
             <td class="item-nombre">${nombreConObservaciones}</td>
-            <td class="col-cant item-cantidad">${item.cantidad}</td>
+            <td class="col-cant item-cantidad">${cantidadConUnidad}</td>
           </tr>
         `;
       }
       return `
         <tr>
           <td class="item-nombre">${nombreConObservaciones}</td>
-          <td class="col-cant item-cantidad">${item.cantidad}</td>
+          <td class="col-cant item-cantidad">${cantidadConUnidad}</td>
           <td class="col-precio item-precio">${formatCurrency(item.precioUnitario)}</td>
           <td class="col-subtotal item-precio">${formatCurrency(subtotal)}</td>
         </tr>

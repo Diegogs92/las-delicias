@@ -23,14 +23,14 @@ interface EntregaQuickModalProps {
   onFechaChange: (value: string) => void;
   diaPlantilla: number;
   onDiaPlantillaChange: (value: number) => void;
-  items: Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; precio: number }>;
+  items: Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un'; precio: number }>;
   productos: Array<{ id: string; nombre: string; precio: number }>;
   loadingPedido: boolean;
   pedidoEncontrado: boolean;
   pedidoEntregado: boolean;
   onAddItem: () => void;
   onRemoveItem: (index: number) => void;
-  onUpdateItem: (index: number, field: 'producto_id' | 'cantidad' | 'observaciones', value: string) => void;
+  onUpdateItem: (index: number, field: 'producto_id' | 'cantidad' | 'observaciones' | 'unidad', value: string) => void;
   onRevertirEntrega?: () => void;
   onConfirmar: (params: {
     montoPagado: number;
@@ -176,6 +176,7 @@ export function EntregaQuickModal({
           cantidad: Number(item.cantidad),
           precioUnitario: Number(producto?.precio ?? 0),
           observaciones: item.observaciones,
+          unidad: item.unidad,
         };
       });
 
