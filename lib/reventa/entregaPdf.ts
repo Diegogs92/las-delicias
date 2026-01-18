@@ -10,29 +10,31 @@ export interface ReventaEntregaPdfItem {
 
 const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => {
   if (!items.length) {
-    return `<tr><td colspan="${showPrices ? 4 : 2}">Sin items</td></tr>`;
+    return `<tr><td colspan="${showPrices ? 6 : 4}">Sin items</td></tr>`;
   }
 
   return items
     .map((item) => {
       const subtotal = Number(item.cantidad) * Number(item.precioUnitario);
-      const nombreConObservaciones = item.observaciones
-        ? `${item.nombre}<br><span class="item-observaciones">${item.observaciones}</span>`
-        : item.nombre;
-      const cantidadConUnidad = item.unidad ? `${item.cantidad} ${item.unidad}` : item.cantidad;
+      const observaciones = item.observaciones ?? '';
+      const unidad = item.unidad ?? '';
 
       if (!showPrices) {
         return `
           <tr>
-            <td class="item-nombre">${nombreConObservaciones}</td>
-            <td class="col-cant item-cantidad">${cantidadConUnidad}</td>
+            <td class="item-nombre">${item.nombre}</td>
+            <td class="col-obs item-observaciones">${observaciones}</td>
+            <td class="col-unidad item-unidad">${unidad}</td>
+            <td class="col-cant item-cantidad">${item.cantidad}</td>
           </tr>
         `;
       }
       return `
         <tr>
-          <td class="item-nombre">${nombreConObservaciones}</td>
-          <td class="col-cant item-cantidad">${cantidadConUnidad}</td>
+          <td class="item-nombre">${item.nombre}</td>
+          <td class="col-obs item-observaciones">${observaciones}</td>
+          <td class="col-unidad item-unidad">${unidad}</td>
+          <td class="col-cant item-cantidad">${item.cantidad}</td>
           <td class="col-precio item-precio">${formatCurrency(item.precioUnitario)}</td>
           <td class="col-subtotal item-precio">${formatCurrency(subtotal)}</td>
         </tr>
@@ -189,6 +191,17 @@ const wrapHtml = (bodyContent: string) => `
         text-align: right;
       }
 
+      .detalle-table th.col-obs,
+      .detalle-table td.col-obs {
+        width: 26%;
+      }
+
+      .detalle-table th.col-unidad,
+      .detalle-table td.col-unidad {
+        width: 10%;
+        text-align: left;
+      }
+
       .detalle-table th.col-precio,
       .detalle-table td.col-precio {
         width: 18%;
@@ -214,6 +227,11 @@ const wrapHtml = (bodyContent: string) => `
         color: var(--accent-warm);
         font-style: italic;
         letter-spacing: 0.02em;
+      }
+
+      .item-unidad {
+        font-weight: 700;
+        text-transform: lowercase;
       }
 
       .total-row {
@@ -323,6 +341,8 @@ const buildEntregaSection = (params: {
         <thead>
           <tr>
             <th>Producto</th>
+            <th class="col-obs">Observaciones</th>
+            <th class="col-unidad">Unidad</th>
             <th class="col-cant">Cant.</th>
             ${showPrices ? '<th class="col-precio">Precio</th>' : ''}
             ${showPrices ? '<th class="col-subtotal">Subtotal</th>' : ''}
