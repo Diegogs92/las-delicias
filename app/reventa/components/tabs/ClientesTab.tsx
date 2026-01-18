@@ -2906,7 +2906,7 @@ export function ClientesTab({
                       ) : (
                         prearmItems.map((item, index) => {
                           const producto = productosOrdenados.find((p) => p.id === item.producto_id);
-                          const permiteDecimal = Boolean(producto?.nombre && KILO_PATTERN.test(producto.nombre));
+                          const permiteDecimal = item.unidad === 'kg';
                           const subtotal =
                             (producto ? Number(producto.precio ?? 0) : 0) *
                             (item.cantidad === '' ? 0 : Number(item.cantidad));
