@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,7 +17,7 @@ import { useSaldos } from './hooks/useSaldos';
 import { formatDate } from './lib/dates';
 
 // Componentes
-import { ClientesTab } from './components/tabs/ClientesTab';
+import { ClientesTab, type ClientesTabHandle } from './components/tabs/ClientesTab';
 import { PedidosTab } from './components/tabs/PedidosTab';
 import { CadetesTab } from './components/tabs/CadetesTab';
 import { EgresosTab } from './components/tabs/EgresosTab';
@@ -43,6 +43,12 @@ export default function ReventaPage() {
 
   // State
   const [activeTab, setActiveTab] = useState<ActiveTab>('resumen');
+  type ClientesResumenAction = {
+    tipo: 'prearmado-editar' | 'prearmado-entregar' | 'prearmado-eliminar' | 'pedido-entregar';
+    clienteId: string;
+  };
+  const clientesTabRef = useRef<ClientesTabHandle | null>(null);
+  const [pendingClientesAction, setPendingClientesAction] = useState<ClientesResumenAction | null>(null);
 
   // Hooks de datos
   const clientesHook = useClientes();
@@ -271,6 +277,29 @@ export default function ReventaPage() {
     setPortalReady(true);
   }, []);
 
+  const triggerClientesAction = (action: ClientesResumenAction) => {
+    setPendingClientesAction(action);
+    setResumenDetalle(null);
+    setActiveTab('clientes');
+  };
+
+  useEffect(() => {
+    if (activeTab !== 'clientes' || !pendingClientesAction || !clientesTabRef.current) return;
+
+    const { tipo, clienteId } = pendingClientesAction;
+    if (tipo === 'prearmado-editar') {
+      clientesTabRef.current.openPrearmado(clienteId);
+    } else if (tipo === 'prearmado-entregar') {
+      clientesTabRef.current.openEntrega(clienteId, 'entrega');
+    } else if (tipo === 'prearmado-eliminar') {
+      void clientesTabRef.current.openEliminarPrearmado(clienteId);
+    } else if (tipo === 'pedido-entregar') {
+      clientesTabRef.current.openEntrega(clienteId, 'entrega');
+    }
+
+    setPendingClientesAction(null);
+  }, [activeTab, pendingClientesAction]);
+
   useEffect(() => {
     const tab = searchParams.get('tab')?.toLowerCase();
     if (!tab) return;
@@ -461,6 +490,7 @@ export default function ReventaPage() {
         )}
         {activeTab === 'clientes' && (
           <ClientesTab
+            ref={clientesTabRef}
             clientesHook={clientesHook}
             saldosHook={saldosHook}
             productosHook={productosHook}
@@ -571,6 +601,7 @@ export default function ReventaPage() {
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
                         <th className="px-4 py-2 font-semibold">Cliente</th>
+                        <th className="px-4 py-2 text-right font-semibold">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -584,6 +615,31 @@ export default function ReventaPage() {
                             >
                               {item.nombre}
                             </button>
+                          </td>
+                          <td className="px-4 py-2">
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                className="rounded-md border border-primary/20 bg-white px-2 py-1 text-xs font-semibold text-primary-dark transition hover:border-primary/50 hover:bg-primary/5 dark:border-dark-border dark:bg-dark-card dark:text-white"
+                                onClick={() => triggerClientesAction({ tipo: 'prearmado-editar', clienteId: item.clienteId })}
+                              >
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                className="rounded-md border border-primary/20 bg-white px-2 py-1 text-xs font-semibold text-primary-dark transition hover:border-primary/50 hover:bg-primary/5 dark:border-dark-border dark:bg-dark-card dark:text-white"
+                                onClick={() => triggerClientesAction({ tipo: 'prearmado-entregar', clienteId: item.clienteId })}
+                              >
+                                Entregar
+                              </button>
+                              <button
+                                type="button"
+                                className="rounded-md border border-red-200 bg-white px-2 py-1 text-xs font-semibold text-red-600 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:bg-dark-card dark:text-red-300 dark:hover:bg-red-900/30"
+                                onClick={() => triggerClientesAction({ tipo: 'prearmado-eliminar', clienteId: item.clienteId })}
+                              >
+                                Eliminar
+                              </button>
+                            </div>
                           </td>
                         </tr>
                     ))}
@@ -607,6 +663,7 @@ export default function ReventaPage() {
                         <th className="px-4 py-2 font-semibold">Cliente</th>
                         <th className="px-4 py-2 font-semibold">Estado</th>
                         <th className="px-4 py-2 font-semibold">Modo</th>
+                        <th className="px-4 py-2 text-right font-semibold">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -616,6 +673,7 @@ export default function ReventaPage() {
                           : item.entregado
                             ? 'Local'
                             : 'Sin definir';
+                        const entregaDisabled = item.entregado;
                         return (
                           <tr key={item.id} className="border-t border-primary/10 dark:border-dark-border">
                             <td className="px-4 py-2">
@@ -641,6 +699,22 @@ export default function ReventaPage() {
                             </td>
                             <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
                               {cadeteNombre}
+                            </td>
+                            <td className="px-4 py-2">
+                              <div className="flex justify-end">
+                                <button
+                                  type="button"
+                                  className={`rounded-md border px-2 py-1 text-xs font-semibold transition ${
+                                    entregaDisabled
+                                      ? 'border-primary/10 bg-primary/5 text-primary-dark/50 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text-secondary'
+                                      : 'border-primary/20 bg-white text-primary-dark hover:border-primary/50 hover:bg-primary/5 dark:border-dark-border dark:bg-dark-card dark:text-white'
+                                  }`}
+                                  onClick={() => triggerClientesAction({ tipo: 'pedido-entregar', clienteId: item.clienteId })}
+                                  disabled={entregaDisabled}
+                                >
+                                  {entregaDisabled ? 'Entregado' : 'Entregar'}
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         );

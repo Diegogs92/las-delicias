@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from 'react';
 import { Pencil, Trash2, Plus, ChevronRight, ChevronDown, History } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber, formatNumberInput, parseNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
@@ -11,6 +11,7 @@ import {
 import { EntregaQuickModal } from '../entregas/EntregaQuickModal';
 import type { ReventaCliente, ReventaCadete } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
+import { createPortal } from 'react-dom';
 
 const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
 const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
@@ -95,6 +96,12 @@ interface SalonPedido {
 
 type ClientesTabMode = 'clientes' | 'cantina' | 'fanzolato' | 'mensuales';
 
+export interface ClientesTabHandle {
+  openPrearmado: (clienteId: string) => void;
+  openEntrega: (clienteId: string, vista: 'pedido' | 'entrega') => void;
+  openEliminarPrearmado: (clienteId: string) => void;
+}
+
 interface ClientesTabProps {
   clientesHook: {
     clientes: ReventaCliente[];
@@ -121,14 +128,14 @@ interface ClientesTabProps {
   mode?: ClientesTabMode;
 }
 
-export function ClientesTab({
+export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(function ClientesTab({
   clientesHook,
   saldosHook,
   productosHook,
   cadetesHook,
   showToast,
   mode = 'clientes',
-}: ClientesTabProps) {
+}: ClientesTabProps, ref) {
   const { clientes, loading, crearCliente, actualizarCliente, eliminarCliente, desbloquearCliente } = clientesHook;
   const { saldosMap, registrarAjusteEntrega, refetch: refetchSaldos } = saldosHook;
   const { productosActivos } = productosHook;
@@ -159,6 +166,7 @@ export function ClientesTab({
   const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
   const [prearmadoLoading, setPrearmadoLoading] = useState(false);
   const [confirmEliminarPrearmadoOpen, setConfirmEliminarPrearmadoOpen] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
 
   // Modal de entrega rápida
   const [entregaModalOpen, setEntregaModalOpen] = useState(false);
@@ -180,6 +188,10 @@ export function ClientesTab({
   const [entregaDiaPlantilla, setEntregaDiaPlantilla] = useState(() =>
     getDayOfWeekFromDate(formatDate(new Date()))
   );
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
   const [entregaPedidoId, setEntregaPedidoId] = useState<string | null>(null);
   const [entregaPedidoEntregado, setEntregaPedidoEntregado] = useState(false);
   const [entregaPedidoReventa, setEntregaPedidoReventa] = useState<number | null>(null);
@@ -1543,6 +1555,29 @@ export function ClientesTab({
     setEntregaModalOpen(true);
   };
 
+  useImperativeHandle(
+    ref,
+    () => ({
+      openPrearmado: (clienteId: string) => {
+        const cliente = clientes.find((item) => item.id === clienteId);
+        if (!cliente) return;
+        void openPrearmDiasModal(cliente);
+      },
+      openEntrega: (clienteId: string, vista: 'pedido' | 'entrega') => {
+        handleAbrirEntregaCliente(clienteId, vista);
+      },
+      openEliminarPrearmado: async (clienteId: string) => {
+        const cliente = clientes.find((item) => item.id === clienteId);
+        if (!cliente) return;
+        setPrearmDiasModalOpen(false);
+        setPrearmModalOpen(false);
+        await cargarPrearmadoCliente(cliente);
+        setConfirmEliminarPrearmadoOpen(true);
+      },
+    }),
+    [clientes, openPrearmDiasModal, handleAbrirEntregaCliente, cargarPrearmadoCliente]
+  );
+
 
 
   const handleConfirmarEntrega = async (params: {
@@ -2482,7 +2517,7 @@ export function ClientesTab({
       )}
 
       {/* Modal de entrega rapida */}
-      {entregaTipoModalOpen && entregaSeleccionada && (
+      {entregaTipoModalOpen && entregaSeleccionada && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
@@ -2983,7 +3018,8 @@ export function ClientesTab({
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {historialDeleteTarget && (
@@ -3027,7 +3063,7 @@ export function ClientesTab({
         </div>
       )}
 
-      {prearmModalOpen && (
+      {prearmModalOpen && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -3198,10 +3234,11 @@ export function ClientesTab({
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {prearmDiasModalOpen && prearmCliente && (
+      {prearmDiasModalOpen && prearmCliente && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
@@ -3266,7 +3303,8 @@ export function ClientesTab({
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {salonAgregarOpen && (
