@@ -3023,7 +3023,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         document.body,
       )}
 
-      {historialDeleteTarget && (
+      {historialDeleteTarget && portalReady && createPortal(
         <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="flex items-center justify-between">
