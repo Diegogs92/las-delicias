@@ -69,6 +69,7 @@ export interface ReventaProducto {
   id: string;
   nombre: string;
   precio: number;
+  categoria?: string | null;
   activo?: boolean;
   created_at: string;
   updated_at: string;
