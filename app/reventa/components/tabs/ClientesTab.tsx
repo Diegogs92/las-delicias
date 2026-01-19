@@ -3060,7 +3060,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {prearmModalOpen && portalReady && createPortal(
