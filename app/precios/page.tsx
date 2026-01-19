@@ -717,7 +717,7 @@ export default function PreciosPage() {
                                 label: row.nombre,
                                 precio: row.reventa?.precio ?? 0,
                                 nombre: row.nombre,
-                                categoria: row.reventa?.categoria ?? null,
+                                categoria: (row.reventa?.categoria as VariedadCategoria | null) ?? null,
                               })
                             }
                           >
@@ -757,7 +757,7 @@ export default function PreciosPage() {
                                 label: row.nombre,
                                 precio: row.salon?.precio ?? 0,
                                 nombre: row.nombre,
-                                categoria: row.salon?.categoria ?? null,
+                                categoria: (row.salon?.categoria as VariedadCategoria | null) ?? null,
                               })
                             }
                           >
