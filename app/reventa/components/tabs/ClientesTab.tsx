@@ -100,7 +100,7 @@ export interface ClientesTabHandle {
   openPrearmado: (clienteId: string) => void;
   openEntrega: (clienteId: string, vista: 'pedido' | 'entrega') => void;
   openEliminarPrearmado: (clienteId: string) => void;
-});
+}
 
 interface ClientesTabProps {
   clientesHook: {
@@ -3569,6 +3569,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       )}
     </div>
   );
-}
+});
 
 
