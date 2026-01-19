@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
@@ -72,6 +73,7 @@ export default function ReventaPage() {
       observaciones: string;
     }>;
   } | null>(null);
+  const [portalReady, setPortalReady] = useState(false);
   const [detalleLoading, setDetalleLoading] = useState(false);
   const [detalleError, setDetalleError] = useState<string | null>(null);
   const [resumenListas, setResumenListas] = useState<{
@@ -264,6 +266,10 @@ export default function ReventaPage() {
       setDetalleLoading(false);
     }
   };
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   useEffect(() => {
     const tab = searchParams.get('tab')?.toLowerCase();
@@ -535,7 +541,7 @@ export default function ReventaPage() {
         )}
       </div>
 
-      {resumenDetalle && (
+      {resumenDetalle && portalReady && createPortal(
         <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -726,10 +732,11 @@ export default function ReventaPage() {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {detallePedido && (
+      {detallePedido && portalReady && createPortal(
         <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -782,7 +789,8 @@ export default function ReventaPage() {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
