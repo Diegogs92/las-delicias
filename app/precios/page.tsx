@@ -97,6 +97,8 @@ export default function PreciosPage() {
   );
   const [aplicarPrecioCategoria, setAplicarPrecioCategoria] = useState(false);
   const [search, setSearch] = useState('');
+  const [filtroCategoriaVariedad, setFiltroCategoriaVariedad] = useState('Todas');
+  const [filtroCategoriaUnificada, setFiltroCategoriaUnificada] = useState('Todas');
   const [confirmDelete, setConfirmDelete] = useState<{
     label: string;
     onConfirm: () => Promise<void> | void;
@@ -239,6 +241,18 @@ export default function PreciosPage() {
     }, [] as Array<{ categoria: string; rows: VariedadPrecio[] }>);
   }, [filtradosVariedad, obtenerCategoriaDeVariedad]);
 
+  const categoriasVariedad = useMemo(() => seccionesVariedad.map((seccion) => seccion.categoria), [seccionesVariedad]);
+
+  const seccionesVariedadFiltradas = useMemo(() => {
+    if (filtroCategoriaVariedad === 'Todas') return seccionesVariedad;
+    return seccionesVariedad.filter((seccion) => seccion.categoria === filtroCategoriaVariedad);
+  }, [seccionesVariedad, filtroCategoriaVariedad]);
+
+  const totalVariedadFiltradas = useMemo(
+    () => seccionesVariedadFiltradas.reduce((acc, seccion) => acc + seccion.rows.length, 0),
+    [seccionesVariedadFiltradas]
+  );
+
   const preciosUnificados = useMemo(() => {
     const map = new Map<string, { nombre: string; reventa?: ReventaPrecio; salon?: SalonPrecio }>();
     preciosReventa.forEach((item) => {
@@ -276,6 +290,33 @@ export default function PreciosPage() {
       return acc;
     }, [] as Array<{ categoria: string; rows: typeof filtradosUnificados }>);
   }, [filtradosUnificados, categoriasCatalogo]);
+
+  const categoriasUnificadas = useMemo(
+    () => seccionesUnificadas.map((seccion) => seccion.categoria),
+    [seccionesUnificadas]
+  );
+
+  const seccionesUnificadasFiltradas = useMemo(() => {
+    if (filtroCategoriaUnificada === 'Todas') return seccionesUnificadas;
+    return seccionesUnificadas.filter((seccion) => seccion.categoria === filtroCategoriaUnificada);
+  }, [seccionesUnificadas, filtroCategoriaUnificada]);
+
+  const totalUnificadasFiltradas = useMemo(
+    () => seccionesUnificadasFiltradas.reduce((acc, seccion) => acc + seccion.rows.length, 0),
+    [seccionesUnificadasFiltradas]
+  );
+
+  useEffect(() => {
+    if (filtroCategoriaVariedad !== 'Todas' && !categoriasVariedad.includes(filtroCategoriaVariedad)) {
+      setFiltroCategoriaVariedad('Todas');
+    }
+  }, [categoriasVariedad, filtroCategoriaVariedad]);
+
+  useEffect(() => {
+    if (filtroCategoriaUnificada !== 'Todas' && !categoriasUnificadas.includes(filtroCategoriaUnificada)) {
+      setFiltroCategoriaUnificada('Todas');
+    }
+  }, [categoriasUnificadas, filtroCategoriaUnificada]);
 
   useEffect(() => {
     const channel = supabase
@@ -680,6 +721,29 @@ export default function PreciosPage() {
             <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Fiestas</p>
             <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Lista de precios de productos para fiestas</h2>
           </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+              Resultados {totalVariedadFiltradas}/{filtradosVariedad.length}
+            </span>
+            <div className="min-w-[190px]">
+              <label className="sr-only" htmlFor="filtro-categoria-variedad">
+                Filtro categoria
+              </label>
+              <select
+                id="filtro-categoria-variedad"
+                className="input-field"
+                value={filtroCategoriaVariedad}
+                onChange={(e) => setFiltroCategoriaVariedad(e.target.value)}
+              >
+                <option value="Todas">Todas las categorias</option>
+                {categoriasVariedad.map((categoria) => (
+                  <option key={categoria} value={categoria}>
+                    {categoria}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
 
         {loadingVariedad ? (
@@ -690,9 +754,15 @@ export default function PreciosPage() {
           <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay precios configurados.</p>
           </div>
+        ) : seccionesVariedadFiltradas.length === 0 ? (
+          <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              No hay productos en la categoria seleccionada.
+            </p>
+          </div>
         ) : (
           <div className="space-y-4">
-            {seccionesVariedad.map((seccion) => (
+            {seccionesVariedadFiltradas.map((seccion) => (
               <div key={seccion.categoria} className="rounded-xl border border-primary/20 dark:border-dark-border">
                 <div className="border-b border-primary/10 bg-primary/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
                   <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -769,6 +839,29 @@ export default function PreciosPage() {
             <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Salon y reventa</p>
             <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Lista de precios unica</h2>
           </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+              Resultados {totalUnificadasFiltradas}/{filtradosUnificados.length}
+            </span>
+            <div className="min-w-[190px]">
+              <label className="sr-only" htmlFor="filtro-categoria-unificada">
+                Filtro categoria
+              </label>
+              <select
+                id="filtro-categoria-unificada"
+                className="input-field"
+                value={filtroCategoriaUnificada}
+                onChange={(e) => setFiltroCategoriaUnificada(e.target.value)}
+              >
+                <option value="Todas">Todas las categorias</option>
+                {categoriasUnificadas.map((categoria) => (
+                  <option key={categoria} value={categoria}>
+                    {categoria}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
 
         {loadingReventa || loadingSalon ? (
@@ -779,9 +872,15 @@ export default function PreciosPage() {
           <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
           </div>
+        ) : seccionesUnificadasFiltradas.length === 0 ? (
+          <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+            <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              No hay productos en la categoria seleccionada.
+            </p>
+          </div>
         ) : (
           <div className="space-y-4">
-            {seccionesUnificadas.map((seccion) => (
+            {seccionesUnificadasFiltradas.map((seccion) => (
               <div key={seccion.categoria} className="rounded-xl border border-primary/20 dark:border-dark-border">
                 <div className="border-b border-primary/10 bg-primary/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
                   <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
