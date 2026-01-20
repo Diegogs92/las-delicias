@@ -227,8 +227,9 @@ export default function PreciosPage() {
       map.set(categoria, entries);
     });
     const base = VARIEDADES_CATEGORIZADAS.map((categoria) => categoria.label);
+    const baseSet = new Set<string>(base);
     const otras = Array.from(map.keys())
-      .filter((categoria) => !base.includes(categoria))
+      .filter((categoria) => !baseSet.has(categoria))
       .sort((a, b) => a.localeCompare(b, 'es'));
     return [...base, ...otras].reduce((acc, categoria) => {
       const rows = map.get(categoria);
