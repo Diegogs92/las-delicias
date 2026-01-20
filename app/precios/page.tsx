@@ -57,8 +57,8 @@ type EditTarget =
       categoria?: VariedadCategoria | null;
       destino?: 'pedidos' | null;
     }
-  | { tipo: 'reventa'; id: string; label: string; precio: number; nombre: string; categoria?: VariedadCategoria | null }
-  | { tipo: 'salon'; id: string; label: string; precio: number; nombre: string; categoria?: VariedadCategoria | null };
+  | { tipo: 'reventa'; id: string; label: string; precio: number; nombre: string; categoria?: string | null }
+  | { tipo: 'salon'; id: string; label: string; precio: number; nombre: string; categoria?: string | null };
 
 type VariedadCategoria = (typeof VARIEDADES_CATEGORIZADAS)[number]['label'];
 
@@ -87,14 +87,12 @@ export default function PreciosPage() {
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [nuevoDestino, setNuevoDestino] = useState<'pedidos' | 'reventa' | 'salon'>('pedidos');
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [nuevaCategoria, setNuevaCategoria] = useState<VariedadCategoria>(
-    VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
-  );
+  const [nuevaCategoria, setNuevaCategoria] = useState<string>(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
   const [editarVariedadNombre, setEditarVariedadNombre] = useState('');
   const [editarVariedadCategoria, setEditarVariedadCategoria] = useState<VariedadCategoria>(
     VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
   );
-  const [editarProductoCategoria, setEditarProductoCategoria] = useState<VariedadCategoria>(
+  const [editarProductoCategoria, setEditarProductoCategoria] = useState<string>(
     VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
   );
   const [aplicarPrecioCategoria, setAplicarPrecioCategoria] = useState(false);
@@ -198,6 +196,18 @@ export default function PreciosPage() {
     return categoria?.opciones ?? [];
   }, [editarVariedadCategoria]);
 
+  const categoriasCatalogo = useMemo(() => {
+    const base = VARIEDADES_CATEGORIZADAS.map((categoria) => categoria.label);
+    const set = new Set<string>(base);
+    preciosReventa.forEach((item) => {
+      if (item.categoria) set.add(item.categoria);
+    });
+    preciosSalon.forEach((item) => {
+      if (item.categoria) set.add(item.categoria);
+    });
+    return Array.from(set.values()).sort((a, b) => a.localeCompare(b, 'es'));
+  }, [preciosReventa, preciosSalon]);
+
   const obtenerCategoriaDeVariedad = (variedad: string): VariedadCategoria =>
     VARIEDADES_CATEGORIZADAS.find((cat) => cat.opciones.some((op) => op.value === variedad))?.label ??
     (VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
@@ -281,6 +291,10 @@ export default function PreciosPage() {
       showToast('Ingresa un nombre para el producto.', 'error');
       return;
     }
+    if ((editTarget.tipo === 'reventa' || editTarget.tipo === 'salon') && !editarProductoCategoria.trim()) {
+      showToast('Ingresa una categoria.', 'error');
+      return;
+    }
     if (editTarget.tipo === 'variedad' && !editarVariedadNombre.trim()) {
       showToast('Ingresa una variedad.', 'error');
       return;
@@ -294,7 +308,18 @@ export default function PreciosPage() {
     setSaving(true);
     try {
       const precioNuevo = Math.round(precioNumber);
-      const aplicarPorCategoria = aplicarPrecioCategoria;
+      let aplicarPorCategoria = aplicarPrecioCategoria;
+      const precioAnterior = Math.round(Number(editTarget.precio ?? 0));
+      const precioCambio = precioNuevo !== precioAnterior;
+      const categoriaProducto = editarProductoCategoria.trim();
+      const categoriaActual = editTarget.tipo === 'variedad' ? editarVariedadCategoria : categoriaProducto;
+      if (precioCambio && categoriaActual && !aplicarPorCategoria) {
+        const confirmar = window.confirm('¿Deseas actualizar el precio de todos los productos de esta categoria?');
+        if (confirmar) {
+          aplicarPorCategoria = true;
+          setAplicarPrecioCategoria(true);
+        }
+      }
       if (editTarget.tipo === 'variedad') {
         const variedadNueva = editarVariedadNombre.trim();
         if (aplicarPorCategoria) {
@@ -322,12 +347,12 @@ export default function PreciosPage() {
           const { error: categoriaError } = await (supabase as any)
             .from('reventa_productos_salon')
             .update({ precio: precioNuevo })
-            .eq('categoria', editarProductoCategoria);
+            .eq('categoria', categoriaProducto);
           if (categoriaError) throw categoriaError;
         }
         const { error } = await (supabase as any)
           .from('reventa_productos_salon')
-          .update({ precio: precioNuevo, nombre: nuevoNombreEditar.trim(), categoria: editarProductoCategoria })
+          .update({ precio: precioNuevo, nombre: nuevoNombreEditar.trim(), categoria: categoriaProducto })
           .eq('id', editTarget.id);
         if (error) throw error;
         await fetchPreciosSalon();
@@ -336,12 +361,12 @@ export default function PreciosPage() {
           const { error: categoriaError } = await (supabase as any)
             .from('reventa_productos')
             .update({ precio: precioNuevo })
-            .eq('categoria', editarProductoCategoria);
+            .eq('categoria', categoriaProducto);
           if (categoriaError) throw categoriaError;
         }
         const { error } = await (supabase as any)
           .from('reventa_productos')
-          .update({ precio: precioNuevo, nombre: nuevoNombreEditar.trim(), categoria: editarProductoCategoria })
+          .update({ precio: precioNuevo, nombre: nuevoNombreEditar.trim(), categoria: categoriaProducto })
           .eq('id', editTarget.id);
         if (error) throw error;
         await fetchPreciosReventa();
@@ -413,7 +438,6 @@ export default function PreciosPage() {
     }
   };
 
-
   const crearProducto = async () => {
     const nombre = nuevoNombre.trim();
     const precioNumber = Number(nuevoPrecio);
@@ -422,7 +446,11 @@ export default function PreciosPage() {
       return;
     }
     if (!Number.isFinite(precioNumber) || precioNumber <= 0) {
-      showToast('Ingresa un precio válido.', 'error');
+      showToast('Ingresa un precio valido', 'error');
+      return;
+    }
+    if (nuevoDestino !== 'pedidos' && !nuevaCategoria.trim()) {
+      showToast('Ingresa una categoria.', 'error');
       return;
     }
 
@@ -431,14 +459,14 @@ export default function PreciosPage() {
         variedad: nombre,
         precio: Math.round(precioNumber),
         activo: true,
-        categoria: nuevaCategoria,
+        categoria: nuevaCategoria.trim(),
         destino: 'pedidos',
       };
       const { error } = await (supabase as any).from('variedad_precios').upsert(payload);
       if (error && String(error?.message || '').toLowerCase().includes('activo')) {
         const fallback = await (supabase as any)
           .from('variedad_precios')
-          .upsert({ variedad: nombre, precio: Math.round(precioNumber), categoria: nuevaCategoria });
+          .upsert({ variedad: nombre, precio: Math.round(precioNumber), categoria: nuevaCategoria.trim() });
         if (fallback.error) throw fallback.error;
       } else if (error) {
         throw error;
@@ -446,14 +474,17 @@ export default function PreciosPage() {
     };
 
     const upsertReventa = async () => {
-      const payload = { nombre, precio: Math.round(precioNumber), activo: true, categoria: nuevaCategoria };
+      const payload = { nombre, precio: Math.round(precioNumber), activo: true, categoria: nuevaCategoria.trim() };
       const { error } = await (supabase as any)
         .from('reventa_productos')
         .upsert(payload, { onConflict: 'nombre' });
       if (error && String(error?.message || '').toLowerCase().includes('activo')) {
         const fallback = await (supabase as any)
           .from('reventa_productos')
-          .upsert({ nombre, precio: Math.round(precioNumber), categoria: nuevaCategoria }, { onConflict: 'nombre' });
+          .upsert(
+            { nombre, precio: Math.round(precioNumber), categoria: nuevaCategoria.trim() },
+            { onConflict: 'nombre' }
+          );
         if (fallback.error) throw fallback.error;
       } else if (error) {
         throw error;
@@ -461,14 +492,17 @@ export default function PreciosPage() {
     };
 
     const upsertSalon = async () => {
-      const payload = { nombre, precio: Math.round(precioNumber), activo: true, categoria: nuevaCategoria };
+      const payload = { nombre, precio: Math.round(precioNumber), activo: true, categoria: nuevaCategoria.trim() };
       const { error } = await (supabase as any)
         .from('reventa_productos_salon')
         .upsert(payload, { onConflict: 'nombre' });
       if (error && String(error?.message || '').toLowerCase().includes('activo')) {
         const fallback = await (supabase as any)
           .from('reventa_productos_salon')
-          .upsert({ nombre, precio: Math.round(precioNumber), categoria: nuevaCategoria }, { onConflict: 'nombre' });
+          .upsert(
+            { nombre, precio: Math.round(precioNumber), categoria: nuevaCategoria.trim() },
+            { onConflict: 'nombre' }
+          );
         if (fallback.error) throw fallback.error;
       } else if (error) {
         throw error;
@@ -490,6 +524,7 @@ export default function PreciosPage() {
       setNuevoNombre('');
       setNuevoPrecio('');
       setNuevoDestino('pedidos');
+      setNuevaCategoria(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
       setAddModalOpen(false);
       await Promise.all([fetchPreciosVariedad(), fetchPreciosReventa(), fetchPreciosSalon()]);
     } catch (err) {
@@ -845,7 +880,13 @@ export default function PreciosPage() {
                 <select
                   className="input-field"
                   value={nuevoDestino}
-                  onChange={(e) => setNuevoDestino(e.target.value as typeof nuevoDestino)}
+                  onChange={(e) => {
+                    const destino = e.target.value as typeof nuevoDestino;
+                    setNuevoDestino(destino);
+                    if (destino === 'pedidos') {
+                      setNuevaCategoria(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
+                    }
+                  }}
                 >
                   <option value="pedidos">Fiestas</option>
                   <option value="salon">Salon</option>
@@ -854,17 +895,35 @@ export default function PreciosPage() {
               </div>
               <div className="space-y-1">
                 <label className="label-field">Categoria</label>
-                <select
-                  className="input-field"
-                  value={nuevaCategoria}
-                  onChange={(e) => setNuevaCategoria(e.target.value as VariedadCategoria)}
-                >
-                  {VARIEDADES_CATEGORIZADAS.map((categoria) => (
-                    <option key={categoria.label} value={categoria.label}>
-                      {categoria.label}
-                    </option>
-                  ))}
-                </select>
+                {nuevoDestino === 'pedidos' ? (
+                  <select
+                    className="input-field"
+                    value={nuevaCategoria}
+                    onChange={(e) => setNuevaCategoria(e.target.value as VariedadCategoria)}
+                  >
+                    {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                      <option key={categoria.label} value={categoria.label}>
+                        {categoria.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <>
+                    <input
+                      type="text"
+                      className="input-field"
+                      value={nuevaCategoria}
+                      onChange={(e) => setNuevaCategoria(e.target.value)}
+                      placeholder="Nueva categoria"
+                      list="categorias-catalogo"
+                    />
+                    <datalist id="categorias-catalogo">
+                      {categoriasCatalogo.map((categoria) => (
+                        <option key={categoria} value={categoria} />
+                      ))}
+                    </datalist>
+                  </>
+                )}
               </div>
               <div className="space-y-1">
                 <label className="label-field">Producto</label>
@@ -893,17 +952,22 @@ export default function PreciosPage() {
                 )}
               </div>
               <div className="space-y-1 md:col-span-2">
-                <label className="label-field">Precio</label>
-                <input
-                  type="text"
-                  min={1}
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={formatNumberInput(nuevoPrecio)}
-                  onChange={(e) => setNuevoPrecio(stripNonDigits(e.target.value))}
-                  className="input-field"
-                  placeholder="Ingrese el precio"
-                />
+                <label className="label-field">Precio ($)</label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-dark/50">
+                    $
+                  </span>
+                  <input
+                    type="text"
+                    min={1}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={formatNumberInput(nuevoPrecio)}
+                    onChange={(e) => setNuevoPrecio(stripNonDigits(e.target.value))}
+                    className="input-field pl-8"
+                    placeholder="0"
+                  />
+                </div>
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-3">
@@ -1038,17 +1102,19 @@ export default function PreciosPage() {
                 <>
                   <div>
                     <label className="label-field">Categoria</label>
-                    <select
+                    <input
+                      type="text"
                       className="input-field"
                       value={editarProductoCategoria}
-                      onChange={(e) => setEditarProductoCategoria(e.target.value as VariedadCategoria)}
-                    >
-                      {VARIEDADES_CATEGORIZADAS.map((categoria) => (
-                        <option key={categoria.label} value={categoria.label}>
-                          {categoria.label}
-                        </option>
+                      onChange={(e) => setEditarProductoCategoria(e.target.value)}
+                      placeholder="Nueva categoria"
+                      list="categorias-catalogo-edicion"
+                    />
+                    <datalist id="categorias-catalogo-edicion">
+                      {categoriasCatalogo.map((categoria) => (
+                        <option key={categoria} value={categoria} />
                       ))}
-                    </select>
+                    </datalist>
                   </div>
                   <div>
                     <label className="label-field">Nombre del producto</label>
@@ -1062,17 +1128,22 @@ export default function PreciosPage() {
                 </>
               )}
               <div>
-                <label className="label-field">Nuevo precio</label>
-                <input
-                  type="text"
-                  min={1}
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  className="input-field"
-                  value={formatNumberInput(nuevoPrecio)}
-                  onChange={(e) => setNuevoPrecio(stripNonDigits(e.target.value))}
-                  autoFocus
-                />
+                <label className="label-field">Nuevo precio ($)</label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-dark/50">
+                    $
+                  </span>
+                  <input
+                    type="text"
+                    min={1}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    className="input-field pl-8"
+                    value={formatNumberInput(nuevoPrecio)}
+                    onChange={(e) => setNuevoPrecio(stripNonDigits(e.target.value))}
+                    autoFocus
+                  />
+                </div>
               </div>
               <label className="flex items-center gap-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
                 <input
@@ -1109,3 +1180,6 @@ export default function PreciosPage() {
     </div>
   );
 }
+
+
+
