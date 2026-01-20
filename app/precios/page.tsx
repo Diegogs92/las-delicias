@@ -218,6 +218,26 @@ export default function PreciosPage() {
     return preciosVariedad.filter((p) => p.variedad.toLowerCase().includes(term));
   }, [preciosVariedad, search]);
 
+  const seccionesVariedad = useMemo(() => {
+    const map = new Map<string, VariedadPrecio[]>();
+    filtradosVariedad.forEach((row) => {
+      const categoria = row.categoria ?? obtenerCategoriaDeVariedad(row.variedad);
+      const entries = map.get(categoria) ?? [];
+      entries.push(row);
+      map.set(categoria, entries);
+    });
+    const base = VARIEDADES_CATEGORIZADAS.map((categoria) => categoria.label);
+    const otras = Array.from(map.keys())
+      .filter((categoria) => !base.includes(categoria))
+      .sort((a, b) => a.localeCompare(b, 'es'));
+    return [...base, ...otras].reduce((acc, categoria) => {
+      const rows = map.get(categoria);
+      if (!rows?.length) return acc;
+      acc.push({ categoria, rows });
+      return acc;
+    }, [] as Array<{ categoria: string; rows: VariedadPrecio[] }>);
+  }, [filtradosVariedad, obtenerCategoriaDeVariedad]);
+
   const preciosUnificados = useMemo(() => {
     const map = new Map<string, { nombre: string; reventa?: ReventaPrecio; salon?: SalonPrecio }>();
     preciosReventa.forEach((item) => {
@@ -235,6 +255,26 @@ export default function PreciosPage() {
     if (!term) return preciosUnificados;
     return preciosUnificados.filter((item) => item.nombre.toLowerCase().includes(term));
   }, [preciosUnificados, search]);
+
+  const seccionesUnificadas = useMemo(() => {
+    const map = new Map<string, typeof filtradosUnificados>();
+    filtradosUnificados.forEach((row) => {
+      const categoria = row.reventa?.categoria || row.salon?.categoria || 'Sin categoria';
+      const entries = map.get(categoria) ?? [];
+      entries.push(row);
+      map.set(categoria, entries);
+    });
+    const base = categoriasCatalogo.filter((categoria) => map.has(categoria));
+    const otras = Array.from(map.keys())
+      .filter((categoria) => !base.includes(categoria))
+      .sort((a, b) => a.localeCompare(b, 'es'));
+    return [...base, ...otras].reduce((acc, categoria) => {
+      const rows = map.get(categoria);
+      if (!rows?.length) return acc;
+      acc.push({ categoria, rows });
+      return acc;
+    }, [] as Array<{ categoria: string; rows: typeof filtradosUnificados }>);
+  }, [filtradosUnificados, categoriasCatalogo]);
 
   useEffect(() => {
     const channel = supabase
@@ -641,68 +681,85 @@ export default function PreciosPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-          {loadingVariedad ? (
+        {loadingVariedad ? (
+          <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando precios...</p>
-          ) : filtradosVariedad.length === 0 ? (
+          </div>
+        ) : filtradosVariedad.length === 0 ? (
+          <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay precios configurados.</p>
-          ) : (
-            <table className="min-w-full text-sm">
-              <thead className="bg-primary/5 dark:bg-dark-hover">
-                <tr className="text-left text-primary-dark dark:text-white">
-                  <th className="px-4 py-2 font-semibold">Variedad</th>
-                  <th className="px-4 py-2 font-semibold">Precio actual</th>
-                  <th className="px-4 py-2 font-semibold">Actualizado</th>
-                  <th className="px-4 py-2 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtradosVariedad.map((row) => (
-                  <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
-                    <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{row.variedad}</td>
-                    <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.precio)}</td>
-                    <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
-                      {formatDateTime(row.updated_at)}
-                    </td>
-                    <td className="px-4 py-2 text-right space-x-2">
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
-                        onClick={() =>
-                          abrirEdicion({
-                            tipo: 'variedad',
-                            id: row.variedad,
-                            label: row.variedad,
-                            precio: row.precio,
-                            categoria: (row.categoria as VariedadCategoria | null) ?? obtenerCategoriaDeVariedad(row.variedad),
-                            destino: (row.destino as 'pedidos' | null) ?? null,
-                          })
-                        }
-                      >
-                        <Pencil className="h-4 w-4" />
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
-                        onClick={() =>
-                          setConfirmDelete({
-                            label: row.variedad,
-                            onConfirm: () => doEliminarVariedad(row),
-                          })
-                        }
-                        disabled={saving}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {seccionesVariedad.map((seccion) => (
+              <div key={seccion.categoria} className="rounded-xl border border-primary/20 dark:border-dark-border">
+                <div className="border-b border-primary/10 bg-primary/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    Categoria
+                  </p>
+                  <h3 className="text-lg font-semibold text-primary-dark dark:text-white">{seccion.categoria}</h3>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <tr className="text-left text-primary-dark dark:text-white">
+                        <th className="px-4 py-2 font-semibold">Variedad</th>
+                        <th className="px-4 py-2 font-semibold">Precio actual</th>
+                        <th className="px-4 py-2 font-semibold">Actualizado</th>
+                        <th className="px-4 py-2 text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {seccion.rows.map((row) => (
+                        <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
+                          <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{row.variedad}</td>
+                          <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(row.precio)}</td>
+                          <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
+                            {formatDateTime(row.updated_at)}
+                          </td>
+                          <td className="px-4 py-2 text-right space-x-2">
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                              onClick={() =>
+                                abrirEdicion({
+                                  tipo: 'variedad',
+                                  id: row.variedad,
+                                  label: row.variedad,
+                                  precio: row.precio,
+                                  categoria:
+                                    (row.categoria as VariedadCategoria | null) ?? obtenerCategoriaDeVariedad(row.variedad),
+                                  destino: (row.destino as 'pedidos' | null) ?? null,
+                                })
+                              }
+                            >
+                              <Pencil className="h-4 w-4" />
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                              onClick={() =>
+                                setConfirmDelete({
+                                  label: row.variedad,
+                                  onConfirm: () => doEliminarVariedad(row),
+                                })
+                              }
+                              disabled={saving}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Eliminar
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="card space-y-4">
@@ -713,118 +770,134 @@ export default function PreciosPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-          {loadingReventa || loadingSalon ? (
+        {loadingReventa || loadingSalon ? (
+          <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando precios...</p>
-          ) : filtradosUnificados.length === 0 ? (
+          </div>
+        ) : filtradosUnificados.length === 0 ? (
+          <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
             <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay productos configurados.</p>
-          ) : (
-            <table className="min-w-full text-sm">
-              <thead className="bg-primary/5 dark:bg-dark-hover">
-                <tr className="text-left text-primary-dark dark:text-white">
-                  <th className="px-4 py-2 font-semibold">Producto</th>
-                  <th className="px-4 py-2 font-semibold">Precio Reventa</th>
-                  <th className="px-4 py-2 font-semibold">Precio Salon</th>
-                  <th className="px-4 py-2 text-right">Acciones Reventa</th>
-                  <th className="px-4 py-2 text-right">Acciones Salon</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtradosUnificados.map((row) => (
-                  <tr key={row.nombre} className="border-t border-primary/10 dark:border-dark-border">
-                    <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{row.nombre}</td>
-                    <td className="px-4 py-2 text-primary-dark dark:text-white">
-                      {row.reventa ? formatCurrency(row.reventa.precio) : '-'}
-                    </td>
-                    <td className="px-4 py-2 text-primary-dark dark:text-white">
-                      {row.salon ? formatCurrency(row.salon.precio) : '-'}
-                    </td>
-                    <td className="px-4 py-2 text-right space-x-2">
-                      {row.reventa ? (
-                        <>
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
-                            onClick={() =>
-                              abrirEdicion({
-                                tipo: 'reventa',
-                                id: row.reventa?.id ?? '',
-                                label: row.nombre,
-                                precio: row.reventa?.precio ?? 0,
-                                nombre: row.nombre,
-                                categoria: (row.reventa?.categoria as VariedadCategoria | null) ?? null,
-                              })
-                            }
-                          >
-                            <Pencil className="h-4 w-4" />
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
-                            onClick={() =>
-                              row.reventa &&
-                              setConfirmDelete({
-                                label: row.reventa.nombre,
-                                onConfirm: () => doEliminarProductoReventa(row.reventa as ReventaPrecio),
-                              })
-                            }
-                            disabled={saving}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            Eliminar
-                          </button>
-                        </>
-                      ) : (
-                        <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">-</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2 text-right space-x-2">
-                      {row.salon ? (
-                        <>
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
-                            onClick={() =>
-                              abrirEdicion({
-                                tipo: 'salon',
-                                id: row.salon?.id ?? '',
-                                label: row.nombre,
-                                precio: row.salon?.precio ?? 0,
-                                nombre: row.nombre,
-                                categoria: (row.salon?.categoria as VariedadCategoria | null) ?? null,
-                              })
-                            }
-                          >
-                            <Pencil className="h-4 w-4" />
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
-                            onClick={() =>
-                              row.salon &&
-                              setConfirmDelete({
-                                label: row.salon.nombre,
-                                onConfirm: () => doEliminarProductoSalon(row.salon as SalonPrecio),
-                              })
-                            }
-                            disabled={saving}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            Eliminar
-                          </button>
-                        </>
-                      ) : (
-                        <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">-</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {seccionesUnificadas.map((seccion) => (
+              <div key={seccion.categoria} className="rounded-xl border border-primary/20 dark:border-dark-border">
+                <div className="border-b border-primary/10 bg-primary/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    Categoria
+                  </p>
+                  <h3 className="text-lg font-semibold text-primary-dark dark:text-white">{seccion.categoria}</h3>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <tr className="text-left text-primary-dark dark:text-white">
+                        <th className="px-4 py-2 font-semibold">Producto</th>
+                        <th className="px-4 py-2 font-semibold">Precio Reventa</th>
+                        <th className="px-4 py-2 font-semibold">Precio Salon</th>
+                        <th className="px-4 py-2 text-right">Acciones Reventa</th>
+                        <th className="px-4 py-2 text-right">Acciones Salon</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {seccion.rows.map((row) => (
+                        <tr key={row.nombre} className="border-t border-primary/10 dark:border-dark-border">
+                          <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{row.nombre}</td>
+                          <td className="px-4 py-2 text-primary-dark dark:text-white">
+                            {row.reventa ? formatCurrency(row.reventa.precio) : '-'}
+                          </td>
+                          <td className="px-4 py-2 text-primary-dark dark:text-white">
+                            {row.salon ? formatCurrency(row.salon.precio) : '-'}
+                          </td>
+                          <td className="px-4 py-2 text-right space-x-2">
+                            {row.reventa ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                                  onClick={() =>
+                                    abrirEdicion({
+                                      tipo: 'reventa',
+                                      id: row.reventa?.id ?? '',
+                                      label: row.nombre,
+                                      precio: row.reventa?.precio ?? 0,
+                                      nombre: row.nombre,
+                                      categoria: (row.reventa?.categoria as VariedadCategoria | null) ?? null,
+                                    })
+                                  }
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                  Editar
+                                </button>
+                                <button
+                                  type="button"
+                                  className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                                  onClick={() =>
+                                    row.reventa &&
+                                    setConfirmDelete({
+                                      label: row.reventa.nombre,
+                                      onConfirm: () => doEliminarProductoReventa(row.reventa as ReventaPrecio),
+                                    })
+                                  }
+                                  disabled={saving}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                  Eliminar
+                                </button>
+                              </>
+                            ) : (
+                              <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">-</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-2 text-right space-x-2">
+                            {row.salon ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                                  onClick={() =>
+                                    abrirEdicion({
+                                      tipo: 'salon',
+                                      id: row.salon?.id ?? '',
+                                      label: row.nombre,
+                                      precio: row.salon?.precio ?? 0,
+                                      nombre: row.nombre,
+                                      categoria: (row.salon?.categoria as VariedadCategoria | null) ?? null,
+                                    })
+                                  }
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                  Editar
+                                </button>
+                                <button
+                                  type="button"
+                                  className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                                  onClick={() =>
+                                    row.salon &&
+                                    setConfirmDelete({
+                                      label: row.salon.nombre,
+                                      onConfirm: () => doEliminarProductoSalon(row.salon as SalonPrecio),
+                                    })
+                                  }
+                                  disabled={saving}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                  Eliminar
+                                </button>
+                              </>
+                            ) : (
+                              <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">-</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="card space-y-3">
