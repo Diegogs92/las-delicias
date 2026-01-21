@@ -139,6 +139,7 @@ export default function PreciosPage() {
   const [nuevoNombreCategoria, setNuevoNombreCategoria] = useState('');
   const [aplicarPrecioCategoria, setAplicarPrecioCategoria] = useState(false);
   const [search, setSearch] = useState('');
+  const [listaActiva, setListaActiva] = useState<'fiestas' | 'catalogo'>('fiestas');
   const [filtroCategoriaVariedad, setFiltroCategoriaVariedad] = useState('Todas');
   const [filtroCategoriaUnificada, setFiltroCategoriaUnificada] = useState('Todas');
   const [confirmDelete, setConfirmDelete] = useState<{
@@ -906,7 +907,30 @@ export default function PreciosPage() {
         </div>
       </div>
 
-      <section className="card space-y-4">
+      <div className="card">
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { key: 'fiestas', label: 'Fiestas' },
+            { key: 'catalogo', label: 'Reventa / Salon' },
+          ].map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setListaActiva(item.key as typeof listaActiva)}
+              className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                listaActiva === item.key
+                  ? 'border-primary bg-primary/10 text-primary-dark shadow-sm dark:border-dark-accent dark:text-dark-text'
+                  : 'border-primary/25 text-primary-dark/70 hover:border-primary/50 dark:border-dark-border dark:text-dark-text-secondary'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {listaActiva === 'fiestas' && (
+        <section className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Fiestas</p>
@@ -1023,7 +1047,9 @@ export default function PreciosPage() {
           </div>
         )}
       </section>
+      )}
 
+      {listaActiva === 'catalogo' && (
       <section className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -1247,6 +1273,7 @@ export default function PreciosPage() {
           </div>
         )}
       </section>
+      )}
 
       {addModalOpen && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4">

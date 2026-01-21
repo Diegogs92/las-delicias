@@ -184,6 +184,14 @@ export function EntregaQuickModal({
       return;
     }
 
+    const observaciones = Array.from(
+      new Set(
+        detalleItems
+          .map((item) => item.observaciones?.trim())
+          .filter((value): value is string => Boolean(value))
+      )
+    ).join(' | ');
+
     const html = buildReventaEntregaPdfHtml({
       pedidoId,
       pedidoReventa,
@@ -193,6 +201,7 @@ export function EntregaQuickModal({
       includeSaldo: esVistaEntrega,
       showPrices: esVistaEntrega,
       showTotal: esVistaEntrega,
+      observaciones,
       items: detalleItems,
     });
     const ventanaImpresion = window.open('', '_blank');

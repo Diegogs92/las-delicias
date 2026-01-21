@@ -10,20 +10,18 @@ export interface ReventaEntregaPdfItem {
 
 const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => {
   if (!items.length) {
-    return `<tr><td colspan="${showPrices ? 6 : 4}">Sin items</td></tr>`;
+    return `<tr><td colspan="${showPrices ? 5 : 3}">Sin items</td></tr>`;
   }
 
   return items
     .map((item) => {
       const subtotal = Number(item.cantidad) * Number(item.precioUnitario);
-      const observaciones = item.observaciones ?? '';
       const unidad = item.unidad ?? '';
 
       if (!showPrices) {
         return `
           <tr>
             <td class="item-nombre">${item.nombre}</td>
-            <td class="col-obs item-observaciones">${observaciones}</td>
             <td class="col-cant item-cantidad">${item.cantidad}</td>
             <td class="col-unidad item-unidad">${unidad}</td>
           </tr>
@@ -32,7 +30,6 @@ const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => 
       return `
         <tr>
           <td class="item-nombre">${item.nombre}</td>
-          <td class="col-obs item-observaciones">${observaciones}</td>
           <td class="col-cant item-cantidad">${item.cantidad}</td>
           <td class="col-unidad item-unidad">${unidad}</td>
           <td class="col-precio item-precio">${formatCurrency(item.precioUnitario)}</td>
@@ -164,6 +161,19 @@ const wrapHtml = (bodyContent: string) => `
         margin: 4px 0 2px;
       }
 
+      .observaciones {
+        display: flex;
+        gap: 6px;
+        font-size: 12px;
+        margin: 6px 0 2px;
+      }
+
+      .observaciones .label {
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+      }
+
       .detalle-table {
         border-collapse: collapse;
         table-layout: fixed;
@@ -183,11 +193,6 @@ const wrapHtml = (bodyContent: string) => `
         letter-spacing: 0.2em;
         color: var(--accent-warm);
         text-align: left;
-      }
-
-      .detalle-table th.col-obs,
-      .detalle-table td.col-obs {
-        width: 26%;
       }
 
       .detalle-table th.col-unidad,
@@ -278,6 +283,7 @@ const buildEntregaSection = (params: {
   includeSaldo?: boolean;
   showPrices?: boolean;
   showTotal?: boolean;
+  observaciones?: string;
   items: ReventaEntregaPdfItem[];
 }) => {
   const showPrices = params.showPrices ?? true;
@@ -317,6 +323,23 @@ const buildEntregaSection = (params: {
       </table>
     `
     : '';
+  const observaciones =
+    params.observaciones?.trim() ||
+    Array.from(
+      new Set(
+        params.items
+          .map((item) => item.observaciones?.trim())
+          .filter((value): value is string => Boolean(value))
+      )
+    ).join(' | ');
+  const observacionesSection = observaciones
+    ? `
+      <div class="observaciones">
+        <span class="label">Observaciones:</span>
+        <span class="value">${observaciones}</span>
+      </div>
+    `
+    : '';
   const totalRow = showTotal
     ? `
       <div class="total-row">
@@ -336,12 +359,12 @@ const buildEntregaSection = (params: {
         <div class="pedido-meta">Fecha: ${fechaLabel}</div>
       </header>
       ${saldoSection}
+      ${observacionesSection}
       <div class="detalle-title">Detalle del pedido</div>
       <table class="detalle-table">
         <thead>
           <tr>
             <th>Producto</th>
-            <th class="col-obs">Observaciones</th>
             <th class="col-cant">Cant.</th>
             <th class="col-unidad">Unidad</th>
             ${showPrices ? '<th class="col-precio">Precio</th>' : ''}
@@ -366,6 +389,7 @@ export const buildReventaEntregaPdfHtml = (params: {
   includeSaldo?: boolean;
   showPrices?: boolean;
   showTotal?: boolean;
+  observaciones?: string;
   items: ReventaEntregaPdfItem[];
 }) => {
   const section = buildEntregaSection(params);

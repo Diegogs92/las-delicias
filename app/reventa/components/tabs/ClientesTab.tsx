@@ -9,7 +9,7 @@ import {
   formatDateDisplay,
 } from '../../lib/dates';
 import { EntregaQuickModal } from '../entregas/EntregaQuickModal';
-import type { ReventaCliente, ReventaCadete } from '@/types/database';
+import type { ReventaCliente, ReventaCadete, ReventaProducto } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { createPortal } from 'react-dom';
 
@@ -26,6 +26,17 @@ const WEEK_DAYS = [
   { value: 6, label: 'SAB' },
   { value: 7, label: 'DOM' },
 ];
+
+const getUnidadesPermitidas = (producto?: ReventaProducto) => {
+  const permiteUn = producto?.permite_un ?? true;
+  const permiteGr = producto?.permite_gr ?? false;
+  const permiteKg = producto?.permite_kg ?? false;
+  const unidades: Array<'un' | 'gr' | 'kg'> = [];
+  if (permiteUn) unidades.push('un');
+  if (permiteGr) unidades.push('gr');
+  if (permiteKg) unidades.push('kg');
+  return unidades.length ? unidades : ['un'];
+};
 
 const getDayOfWeekFromDate = (dateValue: string) => {
   if (!dateValue) return 1;
@@ -152,6 +163,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [prearmDiasModalOpen, setPrearmDiasModalOpen] = useState(false);
   const [prearmCliente, setPrearmCliente] = useState<ReventaCliente | null>(null);
   const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un' }>>([]);
+  const [prearmObservaciones, setPrearmObservaciones] = useState('');
   const [prearmLoading, setPrearmLoading] = useState(false);
   const [prearmSaving, setPrearmSaving] = useState(false);
   const [prearmDiasSeleccionados, setPrearmDiasSeleccionados] = useState<number[]>([
@@ -1149,6 +1161,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     setPrearmModalOpen(false);
     setPrearmCliente(null);
     setPrearmItems([]);
+    setPrearmObservaciones('');
     setPrearmDiasSeleccionados([]);
     setPrearmDiaActivo(getDayOfWeekFromDate(formatDate(new Date())));
     setPrearmPlantillasMap({});
@@ -1175,17 +1188,26 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const updatePrearmItem = useCallback(
     (index: number, field: 'producto_id' | 'cantidad' | 'observaciones' | 'unidad', value: string) => {
       setPrearmItems((prev) =>
-        prev.map((item, i) =>
-          i === index
-            ? {
-                ...item,
-                [field]: field === 'cantidad' ? (value === '' ? '' : value) : value,
-              }
-            : item
-        )
+        prev.map((item, i) => {
+          if (i !== index) return item;
+          const nextItem = {
+            ...item,
+            [field]: field === 'cantidad' ? (value === '' ? '' : value) : value,
+          };
+          if (field === 'producto_id') {
+            const producto = productosOrdenados.find((prod) => prod.id === value);
+            const unidades = getUnidadesPermitidas(producto);
+            const unidadValida = unidades.includes(nextItem.unidad);
+            return {
+              ...nextItem,
+              unidad: unidadValida ? nextItem.unidad : unidades[0],
+            };
+          }
+          return nextItem;
+        })
       );
     },
-    []
+    [productosOrdenados]
   );
 
   useEffect(() => {
@@ -1198,8 +1220,17 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   useEffect(() => {
     if (!prearmModalOpen) return;
     const plantilla = prearmPlantillasMap[prearmDiaActivo] ?? prearmPlantillasMap[0];
-    setPrearmItems(plantilla?.items ?? []);
-  }, [prearmDiaActivo, prearmModalOpen, prearmPlantillasMap]);
+    const nextItems =
+      plantilla?.items?.map((item) => {
+        const producto = productosOrdenados.find((prod) => prod.id === item.producto_id);
+        const unidades = getUnidadesPermitidas(producto);
+        return unidades.includes(item.unidad) ? item : { ...item, unidad: unidades[0] };
+      }) ?? [];
+    setPrearmItems(nextItems);
+    const observacionGlobal =
+      plantilla?.items?.find((item) => item.observaciones && item.observaciones.trim())?.observaciones ?? '';
+    setPrearmObservaciones(observacionGlobal);
+  }, [prearmDiaActivo, prearmModalOpen, prearmPlantillasMap, productosOrdenados]);
 
   const handleGuardarPrearmado = useCallback(async () => {
     if (!prearmCliente) return;
@@ -1208,12 +1239,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       return;
     }
 
+    const observacionesGlobal = prearmObservaciones.trim() || null;
     const cleanItems = prearmItems
       .filter((item) => item.producto_id && Number(item.cantidad) > 0)
       .map((item) => ({
         producto_id: item.producto_id,
         cantidad: Number(item.cantidad),
-        observaciones: item.observaciones || null,
+        observaciones: observacionesGlobal,
         unidad: item.unidad,
       }));
 
@@ -1300,6 +1332,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     prearmCliente,
     prearmDiasSeleccionados,
     prearmItems,
+    prearmObservaciones,
     showToast,
     closePrearmModal,
     cargarPrearmados,
@@ -3103,32 +3136,32 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
-                        <th className="px-4 py-2 font-semibold w-[31%]">Producto</th>
-                        <th className="px-4 py-2 font-semibold w-[18%]">Observaciones</th>
-                        <th className="px-4 py-2 font-semibold w-[8%]">Cantidad</th>
-                        <th className="px-4 py-2 font-semibold w-[13%]">Unidad</th>
+                        <th className="px-4 py-2 font-semibold w-[38%]">Producto</th>
+                        <th className="px-4 py-2 font-semibold w-[10%]">Cantidad</th>
+                        <th className="px-4 py-2 font-semibold w-[14%]">Unidad</th>
                         <th className="px-4 py-2 font-semibold w-[10%]">Precio</th>
-                        <th className="px-4 py-2 font-semibold w-[10%]">Subtotal</th>
-                        <th className="px-4 py-2 font-semibold text-right w-[10%]">Acciones</th>
+                        <th className="px-4 py-2 font-semibold w-[12%]">Subtotal</th>
+                        <th className="px-4 py-2 font-semibold text-right w-[16%]">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
                       {prearmItems.length === 0 ? (
                         <tr>
-                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={7}>
+                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={6}>
                             Sin productos cargados.
                           </td>
                         </tr>
                       ) : (
                         prearmItems.map((item, index) => {
                           const producto = productosOrdenados.find((p) => p.id === item.producto_id);
+                          const unidades = getUnidadesPermitidas(producto);
                           const permiteDecimal = item.unidad === 'kg';
                           const subtotal =
                             (producto ? Number(producto.precio ?? 0) : 0) *
                             (item.cantidad === '' ? 0 : Number(item.cantidad));
                           return (
                             <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                              <td className="px-4 py-2 w-[31%]">
+                              <td className="px-4 py-2 w-[38%]">
                                 <select
                                   className="input-field"
                                   value={item.producto_id}
@@ -3142,16 +3175,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   ))}
                                 </select>
                               </td>
-                              <td className="px-4 py-2 w-[18%]">
-                                <input
-                                  type="text"
-                                  className="input-field"
-                                  value={item.observaciones}
-                                  onChange={(e) => updatePrearmItem(index, 'observaciones', e.target.value)}
-                                  placeholder="Observaciones..."
-                                />
-                              </td>
-                              <td className="px-4 py-2 w-[8%]">
+                              <td className="px-4 py-2 w-[10%]">
                                 <input
                                   type="text"
                                   min={0}
@@ -3177,24 +3201,26 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   }
                                 />
                               </td>
-                              <td className="px-4 py-2 w-[13%]">
+                              <td className="px-4 py-2 w-[14%]">
                                 <select
                                   className="input-field"
                                   value={item.unidad}
                                   onChange={(e) => updatePrearmItem(index, 'unidad', e.target.value)}
                                 >
-                                  <option value="un">un</option>
-                                  <option value="gr">gr</option>
-                                  <option value="kg">kg</option>
+                                  {unidades.map((unidad) => (
+                                    <option key={unidad} value={unidad}>
+                                      {unidad}
+                                    </option>
+                                  ))}
                                 </select>
                               </td>
                               <td className="px-4 py-2 text-primary-dark dark:text-white w-[10%]">
                                 {formatCurrency(producto?.precio ?? 0)}
                               </td>
-                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[10%]">
+                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[12%]">
                                 {formatCurrency(subtotal)}
                               </td>
-                              <td className="px-4 py-2 text-right w-[10%]">
+                              <td className="px-4 py-2 text-right w-[16%]">
                                 <button
                                   type="button"
                                   className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
@@ -3209,6 +3235,15 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       )}
                     </tbody>
                   </table>
+                </div>
+                <div className="mt-3">
+                  <label className="label-field">Observaciones</label>
+                  <textarea
+                    className="input-field min-h-[80px]"
+                    value={prearmObservaciones}
+                    onChange={(e) => setPrearmObservaciones(e.target.value)}
+                    placeholder="Observaciones generales para este pedido..."
+                  />
                 </div>
 
                 <div className="mt-4 flex justify-end gap-3">
