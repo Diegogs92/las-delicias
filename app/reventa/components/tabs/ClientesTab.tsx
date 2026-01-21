@@ -693,7 +693,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           precio: Number(productosActivos.find((p) => p.id === item.producto_id)?.precio ?? 0),
         }));
         setEntregaPedidoId(null);
-        setEntregaPedidoEncontrado(false);
+        setEntregaPedidoEncontrado(true);
         setEntregaPedidoEntregado(false);
         setEntregaPedidoReventa(null);
         if (!entregaItemsDirtyRef.current) {
