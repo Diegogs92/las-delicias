@@ -10,28 +10,27 @@ export interface ReventaEntregaPdfItem {
 
 const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => {
   if (!items.length) {
-    return `<tr><td colspan="${showPrices ? 5 : 3}">Sin items</td></tr>`;
+    return `<tr><td colspan="${showPrices ? 4 : 2}">Sin items</td></tr>`;
   }
 
   return items
     .map((item) => {
       const subtotal = Number(item.cantidad) * Number(item.precioUnitario);
       const unidad = item.unidad ?? '';
+      const cantidadLabel = unidad ? `${item.cantidad} ${unidad}` : `${item.cantidad}`;
 
       if (!showPrices) {
         return `
           <tr>
             <td class="item-nombre">${item.nombre}</td>
-            <td class="col-cant item-cantidad">${item.cantidad}</td>
-            <td class="col-unidad item-unidad">${unidad}</td>
+            <td class="col-cant item-cantidad">${cantidadLabel}</td>
           </tr>
         `;
       }
       return `
         <tr>
           <td class="item-nombre">${item.nombre}</td>
-          <td class="col-cant item-cantidad">${item.cantidad}</td>
-          <td class="col-unidad item-unidad">${unidad}</td>
+          <td class="col-cant item-cantidad">${cantidadLabel}</td>
           <td class="col-precio item-precio">${formatCurrency(item.precioUnitario)}</td>
           <td class="col-subtotal item-precio">${formatCurrency(subtotal)}</td>
         </tr>
@@ -195,15 +194,9 @@ const wrapHtml = (bodyContent: string) => `
         text-align: left;
       }
 
-      .detalle-table th.col-unidad,
-      .detalle-table td.col-unidad {
-        width: 10%;
-        text-align: left;
-      }
-
       .detalle-table th.col-cant,
       .detalle-table td.col-cant {
-        width: 12%;
+        width: 20%;
         text-align: right;
       }
 
@@ -365,8 +358,7 @@ const buildEntregaSection = (params: {
         <thead>
           <tr>
             <th>Producto</th>
-            <th class="col-cant">Cant.</th>
-            <th class="col-unidad">Unidad</th>
+            <th class="col-cant">Cant. / Unidad</th>
             ${showPrices ? '<th class="col-precio">Precio</th>' : ''}
             ${showPrices ? '<th class="col-subtotal">Subtotal</th>' : ''}
           </tr>

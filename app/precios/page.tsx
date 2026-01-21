@@ -1054,7 +1054,7 @@ export default function PreciosPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Salon y reventa</p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Lista de precios unica</h2>
+            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Lista de precios</h2>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
