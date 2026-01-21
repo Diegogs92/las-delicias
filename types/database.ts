@@ -70,6 +70,9 @@ export interface ReventaProducto {
   nombre: string;
   precio: number;
   categoria?: string | null;
+  permite_gr?: boolean | null;
+  permite_kg?: boolean | null;
+  permite_un?: boolean | null;
   activo?: boolean;
   created_at: string;
   updated_at: string;

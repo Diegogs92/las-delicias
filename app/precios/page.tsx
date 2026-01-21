@@ -28,6 +28,9 @@ type ReventaPrecio = {
   nombre: string;
   precio: number;
   categoria?: string | null;
+  permite_gr?: boolean | null;
+  permite_kg?: boolean | null;
+  permite_un?: boolean | null;
   activo?: boolean;
   updated_at?: string | null;
 };
@@ -37,6 +40,9 @@ type SalonPrecio = {
   nombre: string;
   precio: number;
   categoria?: string | null;
+  permite_gr?: boolean | null;
+  permite_kg?: boolean | null;
+  permite_un?: boolean | null;
   activo?: boolean;
   updated_at?: string | null;
 };
@@ -140,7 +146,7 @@ export default function PreciosPage() {
       const [preciosRes, historialRes] = await Promise.all([
         supabase
           .from('reventa_productos')
-          .select('id, nombre, precio, categoria, updated_at, activo')
+          .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, updated_at, activo')
           .eq('activo', true)
           .order('nombre'),
         supabase
@@ -168,7 +174,7 @@ export default function PreciosPage() {
     try {
       const { data, error } = await supabase
         .from('reventa_productos_salon')
-        .select('id, nombre, precio, categoria, updated_at, activo')
+        .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, updated_at, activo')
         .eq('activo', true)
         .order('nombre');
 
@@ -290,6 +296,17 @@ export default function PreciosPage() {
       return acc;
     }, [] as Array<{ categoria: string; rows: typeof filtradosUnificados }>);
   }, [filtradosUnificados, categoriasCatalogo]);
+
+  const obtenerUnidadesDisponibles = useCallback((row: (typeof filtradosUnificados)[number]) => {
+    const permiteGr = row.reventa?.permite_gr ?? row.salon?.permite_gr ?? false;
+    const permiteKg = row.reventa?.permite_kg ?? row.salon?.permite_kg ?? false;
+    const permiteUn = row.reventa?.permite_un ?? row.salon?.permite_un ?? false;
+    const unidades: string[] = [];
+    if (permiteGr) unidades.push('gr');
+    if (permiteKg) unidades.push('kg');
+    if (permiteUn) unidades.push('un');
+    return unidades;
+  }, []);
 
   const categoriasUnificadas = useMemo(
     () => seccionesUnificadas.map((seccion) => seccion.categoria),
@@ -895,6 +912,7 @@ export default function PreciosPage() {
                         <th className="px-4 py-2 font-semibold">Producto</th>
                         <th className="px-4 py-2 font-semibold">Precio Reventa</th>
                         <th className="px-4 py-2 font-semibold">Precio Salon</th>
+                        <th className="px-4 py-2 font-semibold">Unidades</th>
                         <th className="px-4 py-2 text-right">Acciones Reventa</th>
                         <th className="px-4 py-2 text-right">Acciones Salon</th>
                       </tr>
@@ -908,6 +926,28 @@ export default function PreciosPage() {
                           </td>
                           <td className="px-4 py-2 text-primary-dark dark:text-white">
                             {row.salon ? formatCurrency(row.salon.precio) : '-'}
+                          </td>
+                          <td className="px-4 py-2">
+                            {(() => {
+                              const unidades = obtenerUnidadesDisponibles(row);
+                              if (!unidades.length) {
+                                return (
+                                  <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">-</span>
+                                );
+                              }
+                              return (
+                                <div className="flex flex-wrap gap-2">
+                                  {unidades.map((unidad) => (
+                                    <span
+                                      key={unidad}
+                                      className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold uppercase text-primary-dark dark:border-dark-border dark:bg-dark-hover dark:text-dark-text"
+                                    >
+                                      {unidad}
+                                    </span>
+                                  ))}
+                                </div>
+                              );
+                            })()}
                           </td>
                           <td className="px-4 py-2 text-right space-x-2">
                             {row.reventa ? (
