@@ -48,6 +48,8 @@ export default function ReventaPage() {
     clienteId: string;
   };
   const clientesTabRef = useRef<ClientesTabHandle | null>(null);
+  const resumenRefreshTimeoutRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
   const [pendingClientesAction, setPendingClientesAction] = useState<ClientesResumenAction | null>(null);
 
   // Hooks de datos
@@ -55,6 +57,8 @@ export default function ReventaPage() {
   const productosHook = useProductos();
   const cadetesHook = useCadetes();
   const saldosHook = useSaldos();
+  const refetchClientes = clientesHook.refetch;
+  const refetchSaldos = saldosHook.refetch;
   const [resumenLoading, setResumenLoading] = useState(false);
   const [resumenError, setResumenError] = useState<string | null>(null);
   const [resumenCounts, setResumenCounts] = useState({
@@ -112,75 +116,122 @@ export default function ReventaPage() {
   }, []);
 
   useEffect(() => {
-    let isActive = true;
-    const cargarResumen = async () => {
-      setResumenLoading(true);
-      setResumenError(null);
-      try {
-        const [prearmadosRes, pedidosRes, entregadosRes] = await Promise.all([
-          (supabase as any)
-            .from('reventa_plantillas')
-            .select('cliente_id, cliente:reventa_clientes(nombre)')
-            .eq('day_of_week', hoyDiaSemana),
-          (supabase as any)
-            .from('reventa_pedidos_dia')
-            .select('id, pedido_reventa, cliente_id, entregado, cadete_id, cliente:reventa_clientes(nombre)')
-            .eq('fecha_entrega', hoy),
-          (supabase as any)
-            .from('reventa_pedidos_dia')
-            .select('id, pedido_reventa, cliente_id, cadete_id, cliente:reventa_clientes(nombre)')
-            .eq('fecha_entrega', hoy)
-            .eq('entregado', true),
-        ]);
-
-        if (prearmadosRes.error) throw prearmadosRes.error;
-        if (pedidosRes.error) throw pedidosRes.error;
-        if (entregadosRes.error) throw entregadosRes.error;
-
-        if (!isActive) return;
-        const prearmados = (prearmadosRes.data ?? []).map((row: any) => ({
-          clienteId: row.cliente_id,
-          nombre: row.cliente?.nombre ?? 'Cliente',
-        }));
-        const pedidos = (pedidosRes.data ?? []).map((row: any) => ({
-          id: row.id,
-          pedidoReventa: row.pedido_reventa ?? null,
-          clienteId: row.cliente_id,
-          nombre: row.cliente?.nombre ?? 'Cliente',
-          entregado: Boolean(row.entregado),
-          cadeteId: row.cadete_id ?? null,
-        }));
-        const entregados = (entregadosRes.data ?? []).map((row: any) => ({
-          id: row.id,
-          pedidoReventa: row.pedido_reventa ?? null,
-          clienteId: row.cliente_id,
-          nombre: row.cliente?.nombre ?? 'Cliente',
-          cadeteId: row.cadete_id ?? null,
-        }));
-
-        setResumenCounts({
-          prearmadosHoy: prearmados.length,
-          pedidosHoy: pedidos.length,
-          entregadosHoy: entregados.length,
-        });
-        setResumenListas({
-          prearmados,
-          pedidos,
-      entregados,
-        });
-      } catch (err) {
-        console.error('Error cargando resumen de reventa:', err);
-        if (isActive) setResumenError('No se pudo cargar el resumen.');
-      } finally {
-        if (isActive) setResumenLoading(false);
-      }
-    };
-
-    void cargarResumen();
     return () => {
-      isActive = false;
+      isMountedRef.current = false;
     };
+  }, []);
+
+  const cargarResumen = useCallback(async () => {
+    setResumenLoading(true);
+    setResumenError(null);
+    try {
+      const [prearmadosRes, pedidosRes, entregadosRes] = await Promise.all([
+        (supabase as any)
+          .from('reventa_plantillas')
+          .select('cliente_id, cliente:reventa_clientes(nombre)')
+          .eq('day_of_week', hoyDiaSemana),
+        (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('id, pedido_reventa, cliente_id, entregado, cadete_id, cliente:reventa_clientes(nombre)')
+          .eq('fecha_entrega', hoy),
+        (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('id, pedido_reventa, cliente_id, cadete_id, cliente:reventa_clientes(nombre)')
+          .eq('fecha_entrega', hoy)
+          .eq('entregado', true),
+      ]);
+
+      if (prearmadosRes.error) throw prearmadosRes.error;
+      if (pedidosRes.error) throw pedidosRes.error;
+      if (entregadosRes.error) throw entregadosRes.error;
+
+      if (!isMountedRef.current) return;
+      const prearmados = (prearmadosRes.data ?? []).map((row: any) => ({
+        clienteId: row.cliente_id,
+        nombre: row.cliente?.nombre ?? 'Cliente',
+      }));
+      const pedidos = (pedidosRes.data ?? []).map((row: any) => ({
+        id: row.id,
+        pedidoReventa: row.pedido_reventa ?? null,
+        clienteId: row.cliente_id,
+        nombre: row.cliente?.nombre ?? 'Cliente',
+        entregado: Boolean(row.entregado),
+        cadeteId: row.cadete_id ?? null,
+      }));
+      const entregados = (entregadosRes.data ?? []).map((row: any) => ({
+        id: row.id,
+        pedidoReventa: row.pedido_reventa ?? null,
+        clienteId: row.cliente_id,
+        nombre: row.cliente?.nombre ?? 'Cliente',
+        cadeteId: row.cadete_id ?? null,
+      }));
+
+      setResumenCounts({
+        prearmadosHoy: prearmados.length,
+        pedidosHoy: pedidos.length,
+        entregadosHoy: entregados.length,
+      });
+      setResumenListas({
+        prearmados,
+        pedidos,
+        entregados,
+      });
+    } catch (err) {
+      console.error('Error cargando resumen de reventa:', err);
+      if (isMountedRef.current) setResumenError('No se pudo cargar el resumen.');
+    } finally {
+      if (isMountedRef.current) setResumenLoading(false);
+    }
   }, [hoy, hoyDiaSemana]);
+
+  const triggerResumenRefresh = useCallback(() => {
+    if (resumenRefreshTimeoutRef.current) {
+      window.clearTimeout(resumenRefreshTimeoutRef.current);
+    }
+    resumenRefreshTimeoutRef.current = window.setTimeout(() => {
+      void cargarResumen();
+      void refetchSaldos();
+      void refetchClientes();
+    }, 200);
+  }, [cargarResumen, refetchSaldos, refetchClientes]);
+
+  useEffect(() => {
+    void cargarResumen();
+  }, [cargarResumen]);
+
+  useEffect(() => {
+    const channel = (supabase as any)
+      .channel('reventa-resumen-updates')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'reventa_pedidos_dia' },
+        triggerResumenRefresh,
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'reventa_plantillas' },
+        triggerResumenRefresh,
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'reventa_pagos_ajustes' },
+        triggerResumenRefresh,
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'reventa_clientes' },
+        triggerResumenRefresh,
+      )
+      .subscribe();
+
+    return () => {
+      if (resumenRefreshTimeoutRef.current) {
+        window.clearTimeout(resumenRefreshTimeoutRef.current);
+        resumenRefreshTimeoutRef.current = null;
+      }
+      (supabase as any).removeChannel(channel);
+    };
+  }, [triggerResumenRefresh]);
 
   const clientesConDeuda = useMemo(() => {
     const map = saldosHook.saldosMap;

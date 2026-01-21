@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpDown, X } from 'lucide-react';
 import { formatCurrency, formatNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
@@ -102,6 +102,7 @@ export function EntregaQuickModal({
   onRevertirEntrega,
   onConfirmar,
 }: EntregaQuickModalProps) {
+  const modalRef = useRef<HTMLDivElement | null>(null);
   const saldoPrevio = _saldoPrevio ?? 0;
   const [submitting, setSubmitting] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
@@ -114,6 +115,65 @@ export function EntregaQuickModal({
   const mostrarPago = esVistaEntrega && !esClienteEspecial && !esEntregaCadete;
   const confirmLabel = esVistaEntrega ? 'Confirmar Entrega' : 'Crear pedido del día';
   const submittingLabel = esEntregaCadete ? 'Enviando...' : 'Registrando...';
+
+  const focusEntregaField = useCallback((rowIndex: number, field: 'producto' | 'cantidad' | 'unidad') => {
+    const selector = `[data-entrega-row="${rowIndex}"][data-entrega-field="${field}"]`;
+    const element = modalRef.current?.querySelector<HTMLElement>(selector);
+    if (element) {
+      element.focus();
+    }
+  }, []);
+
+  const scheduleFocusEntregaField = useCallback(
+    (rowIndex: number, field: 'producto' | 'cantidad' | 'unidad') => {
+      window.requestAnimationFrame(() => focusEntregaField(rowIndex, field));
+    },
+    [focusEntregaField]
+  );
+
+  const handleEntregaItemKeyDown = useCallback(
+    (
+      event: KeyboardEvent<HTMLElement>,
+      index: number,
+      field: 'producto' | 'cantidad' | 'unidad'
+    ) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if ((event.ctrlKey || event.metaKey) && !event.shiftKey) {
+          onAddItem();
+          scheduleFocusEntregaField(index + 1, 'producto');
+          return;
+        }
+        if (field === 'producto') {
+          scheduleFocusEntregaField(index, 'cantidad');
+          return;
+        }
+        if (field === 'cantidad') {
+          scheduleFocusEntregaField(index, 'unidad');
+          return;
+        }
+        if (field === 'unidad') {
+          const isLastRow = index === items.length - 1;
+          if (isLastRow) {
+            onAddItem();
+            scheduleFocusEntregaField(index + 1, 'producto');
+          } else {
+            scheduleFocusEntregaField(index + 1, 'producto');
+          }
+        }
+        return;
+      }
+
+      if (field === 'cantidad' && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        event.preventDefault();
+        const nextIndex = event.key === 'ArrowDown' ? index + 1 : index - 1;
+        if (nextIndex >= 0 && nextIndex < items.length) {
+          scheduleFocusEntregaField(nextIndex, 'cantidad');
+        }
+      }
+    },
+    [items.length, onAddItem, scheduleFocusEntregaField]
+  );
 
   useEffect(() => {
     setPortalReady(true);
@@ -403,6 +463,9 @@ export function EntregaQuickModal({
                                 }
                               }}
                               disabled={pedidoEntregado}
+                              data-entrega-row={index}
+                              data-entrega-field="producto"
+                              onKeyDown={(event) => handleEntregaItemKeyDown(event, index, 'producto')}
                             >
                               <option value="">Selecciona producto</option>
                               {productos.map((prod) => (
@@ -445,6 +508,9 @@ export function EntregaQuickModal({
                                 )
                               }
                               disabled={pedidoEntregado}
+                              data-entrega-row={index}
+                              data-entrega-field="cantidad"
+                              onKeyDown={(event) => handleEntregaItemKeyDown(event, index, 'cantidad')}
                             />
                           )}
                         </td>
@@ -457,6 +523,9 @@ export function EntregaQuickModal({
                               value={item.unidad}
                               onChange={(e) => onUpdateItem(index, 'unidad', e.target.value)}
                               disabled={pedidoEntregado}
+                              data-entrega-row={index}
+                              data-entrega-field="unidad"
+                              onKeyDown={(event) => handleEntregaItemKeyDown(event, index, 'unidad')}
                             >
                               {unidades.map((unidad) => (
                                 <option key={unidad} value={unidad}>
@@ -504,7 +573,7 @@ export function EntregaQuickModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="w-full max-w-5xl rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+      <div ref={modalRef} className="w-full max-w-5xl rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-base font-semibold text-primary-dark dark:text-dark-text">
             {esVistaEntrega ? 'Entrega' : 'Pedido del día'} - {clienteNombre}

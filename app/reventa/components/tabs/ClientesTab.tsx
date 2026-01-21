@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef, forwardRef, useImperativeHandle, type KeyboardEvent } from 'react';
 import { Pencil, Trash2, Plus, ChevronRight, ChevronDown, History } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber, formatNumberInput, parseNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
@@ -192,6 +192,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [prearmadoLoading, setPrearmadoLoading] = useState(false);
   const [confirmEliminarPrearmadoOpen, setConfirmEliminarPrearmadoOpen] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const prearmModalRef = useRef<HTMLDivElement | null>(null);
 
   // Modal de entrega rápida
   const [entregaModalOpen, setEntregaModalOpen] = useState(false);
@@ -335,6 +337,53 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     setExpandedLetters((prev) => ({ ...prev, [letra]: !prev[letra] }));
   }, []);
   const isValidDateString = useCallback((value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value), []);
+
+  useEffect(() => {
+    if (!allowBuscarCliente) return undefined;
+
+    const handleSearchShortcut = (event: KeyboardEvent) => {
+      if (
+        prearmModalOpen ||
+        prearmDiasModalOpen ||
+        entregaModalOpen ||
+        devolucionModalOpen ||
+        salonPedidoOpen ||
+        salonPagoOpen ||
+        salonAgregarOpen
+      ) {
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      const isEditableTarget =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isEditableTarget) return;
+
+      const isSearchKey =
+        (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) ||
+        ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k');
+      if (!isSearchKey) return;
+
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    };
+
+    window.addEventListener('keydown', handleSearchShortcut);
+    return () => window.removeEventListener('keydown', handleSearchShortcut);
+  }, [
+    allowBuscarCliente,
+    prearmModalOpen,
+    prearmDiasModalOpen,
+    entregaModalOpen,
+    devolucionModalOpen,
+    salonPedidoOpen,
+    salonPagoOpen,
+    salonAgregarOpen,
+  ]);
 
   const prearmTotal = useMemo(
     () =>
@@ -1094,6 +1143,65 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const removePrearmItem = useCallback((index: number) => {
     setPrearmItems((prev) => prev.filter((_, i) => i !== index));
   }, []);
+
+  const focusPrearmField = useCallback((rowIndex: number, field: 'producto' | 'cantidad' | 'unidad') => {
+    const selector = `[data-prearm-row="${rowIndex}"][data-prearm-field="${field}"]`;
+    const element = prearmModalRef.current?.querySelector<HTMLElement>(selector);
+    if (element) {
+      element.focus();
+    }
+  }, []);
+
+  const scheduleFocusPrearmField = useCallback(
+    (rowIndex: number, field: 'producto' | 'cantidad' | 'unidad') => {
+      window.requestAnimationFrame(() => focusPrearmField(rowIndex, field));
+    },
+    [focusPrearmField]
+  );
+
+  const handlePrearmItemKeyDown = useCallback(
+    (
+      event: KeyboardEvent<HTMLElement>,
+      index: number,
+      field: 'producto' | 'cantidad' | 'unidad'
+    ) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if ((event.ctrlKey || event.metaKey) && !event.shiftKey) {
+          addPrearmItem();
+          scheduleFocusPrearmField(index + 1, 'producto');
+          return;
+        }
+        if (field === 'producto') {
+          scheduleFocusPrearmField(index, 'cantidad');
+          return;
+        }
+        if (field === 'cantidad') {
+          scheduleFocusPrearmField(index, 'unidad');
+          return;
+        }
+        if (field === 'unidad') {
+          const isLastRow = index === prearmItems.length - 1;
+          if (isLastRow) {
+            addPrearmItem();
+            scheduleFocusPrearmField(index + 1, 'producto');
+          } else {
+            scheduleFocusPrearmField(index + 1, 'producto');
+          }
+        }
+        return;
+      }
+
+      if (field === 'cantidad' && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        event.preventDefault();
+        const nextIndex = event.key === 'ArrowDown' ? index + 1 : index - 1;
+        if (nextIndex >= 0 && nextIndex < prearmItems.length) {
+          scheduleFocusPrearmField(nextIndex, 'cantidad');
+        }
+      }
+    },
+    [addPrearmItem, prearmItems.length, scheduleFocusPrearmField]
+  );
 
   const togglePrearmDia = useCallback((dia: number) => {
     setPrearmDiasSeleccionados((prev) =>
@@ -2467,6 +2575,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 type="text"
                 placeholder="Buscar cliente"
                 className="input-field"
+                ref={searchInputRef}
                 value={searchClientes}
                 onChange={(e) => setSearchClientes(e.target.value)}
               />
@@ -3105,7 +3214,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       {prearmModalOpen && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+          <div ref={prearmModalRef} className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <div className="space-y-1">
                 <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -3171,6 +3280,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   className="input-field"
                                   value={item.producto_id}
                                   onChange={(e) => updatePrearmItem(index, 'producto_id', e.target.value)}
+                                  data-prearm-row={index}
+                                  data-prearm-field="producto"
+                                  onKeyDown={(event) => handlePrearmItemKeyDown(event, index, 'producto')}
                                 >
                                   <option value="">Selecciona producto</option>
                                   {productosOrdenados.map((prod) => (
@@ -3204,6 +3316,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                         : stripNonDigits(e.target.value)
                                     )
                                   }
+                                  data-prearm-row={index}
+                                  data-prearm-field="cantidad"
+                                  onKeyDown={(event) => handlePrearmItemKeyDown(event, index, 'cantidad')}
                                 />
                               </td>
                               <td className="px-4 py-2 w-[14%]">
@@ -3211,6 +3326,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   className="input-field"
                                   value={item.unidad}
                                   onChange={(e) => updatePrearmItem(index, 'unidad', e.target.value)}
+                                  data-prearm-row={index}
+                                  data-prearm-field="unidad"
+                                  onKeyDown={(event) => handlePrearmItemKeyDown(event, index, 'unidad')}
                                 >
                                   {unidades.map((unidad) => (
                                     <option key={unidad} value={unidad}>
