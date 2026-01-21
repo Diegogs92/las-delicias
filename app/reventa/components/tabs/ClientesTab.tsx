@@ -241,7 +241,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       monto_pagado?: number | null;
       saldo_previo?: number | null;
       entregado?: boolean | null;
-      items: Array<{ cantidad: number; reventa_productos: { nombre: string; precio: number } }>;
+      items: Array<{ cantidad: number; unidad?: 'gr' | 'kg' | 'un' | null; reventa_productos: { nombre: string; precio: number } }>;
     }>
   >([]);
   const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
@@ -1339,7 +1339,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('id, pedido_reventa, fecha_entrega, cadete_id, monto_pagado, saldo_previo, entregado, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
+          .select('id, pedido_reventa, fecha_entrega, cadete_id, monto_pagado, saldo_previo, entregado, items:reventa_pedido_items(cantidad, unidad, reventa_productos(nombre, precio))')
           .eq('cliente_id', cliente.id)
           .order('fecha_entrega', { ascending: false });
 
@@ -1502,7 +1502,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     nota: string;
     entregaModo: 'local' | 'cadete';
     fecha: string;
-    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number }>;
+    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number; unidad: 'gr' | 'kg' | 'un' }>;
   }) => {
     if (!entregaSeleccionada || !entregaModo) return;
     if (entregaPedidoEntregado && entregaVista === 'entrega') {
@@ -1568,6 +1568,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             pedido_id: pedidoId,
             producto_id: item.producto_id,
             cantidad: item.cantidad,
+            unidad: item.unidad,
           }))
         );
 
@@ -2954,15 +2955,19 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             Detalle
                           </p>
                           <div className="space-y-1">
-                            {pedido.items.map((item, index) => (
-                              <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
-                                <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
-                                <span className="font-semibold">
-                                  {formatCurrency(item.reventa_productos?.precio ?? 0)} x
-                                  {formatCantidadReventa(item.reventa_productos?.nombre ?? '', Number(item.cantidad))}
-                                </span>
-                              </div>
-                            ))}
+                            {pedido.items.map((item, index) => {
+                              const unidadLabel = item.unidad ?? 'un';
+                              return (
+                                <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
+                                  <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
+                                  <span className="font-semibold">
+                                    {formatCurrency(item.reventa_productos?.precio ?? 0)} x
+                                    {formatCantidadReventa(item.reventa_productos?.nombre ?? '', Number(item.cantidad))}{' '}
+                                    {unidadLabel}
+                                  </span>
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
                       ) : null}

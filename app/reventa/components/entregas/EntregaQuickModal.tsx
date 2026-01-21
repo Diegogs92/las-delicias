@@ -45,7 +45,7 @@ interface EntregaQuickModalProps {
     nota?: string;
     entregaModo: 'local' | 'cadete';
     fecha: string;
-    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number }>;
+    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number; unidad: 'gr' | 'kg' | 'un' }>;
   }) => Promise<void>;
 }
 
@@ -162,6 +162,7 @@ export function EntregaQuickModal({
         producto_id: item.producto_id,
         cantidad: Number(item.cantidad),
         precioUnitario: Number(item.precio ?? 0),
+        unidad: item.unidad,
       }));
 
     if (!cleanItems.length) {
