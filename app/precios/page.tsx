@@ -111,12 +111,16 @@ export default function PreciosPage() {
   const [nuevoPrecio, setNuevoPrecio] = useState('');
   const [nuevoNombreEditar, setNuevoNombreEditar] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
-  const [nuevoDestino, setNuevoDestino] = useState<'pedidos' | 'reventa' | 'salon'>('pedidos');
+  const [nuevoDestino, setNuevoDestino] = useState({ pedidos: true, reventa: false, salon: false });
   const [nuevoPermiteGr, setNuevoPermiteGr] = useState(false);
   const [nuevoPermiteKg, setNuevoPermiteKg] = useState(false);
   const [nuevoPermiteUn, setNuevoPermiteUn] = useState(true);
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [nuevaCategoria, setNuevaCategoria] = useState<string>(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
+  const [nuevaCategoriaVariedad, setNuevaCategoriaVariedad] = useState<VariedadCategoria>(
+    VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
+  );
+  const [nuevaCategoriaCatalogo, setNuevaCategoriaCatalogo] = useState('');
+  const [nuevaCategoriaCatalogoNueva, setNuevaCategoriaCatalogoNueva] = useState('');
   const [editarVariedadNombre, setEditarVariedadNombre] = useState('');
   const [editarVariedadCategoria, setEditarVariedadCategoria] = useState<VariedadCategoria>(
     VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
@@ -135,6 +139,10 @@ export default function PreciosPage() {
     label: string;
     onConfirm: () => Promise<void> | void;
   } | null>(null);
+  const destinoPedidos = nuevoDestino.pedidos;
+  const destinoReventa = nuevoDestino.reventa;
+  const destinoSalon = nuevoDestino.salon;
+  const destinoCatalogo = destinoReventa || destinoSalon;
 
   const fetchPreciosVariedad = useCallback(async () => {
     setLoadingVariedad(true);
@@ -221,9 +229,9 @@ export default function PreciosPage() {
   }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon]);
 
   const variedadesSugeridas = useMemo(() => {
-    const categoria = VARIEDADES_CATEGORIZADAS.find((cat) => cat.label === nuevaCategoria);
+    const categoria = VARIEDADES_CATEGORIZADAS.find((cat) => cat.label === nuevaCategoriaVariedad);
     return categoria?.opciones ?? [];
-  }, [nuevaCategoria]);
+  }, [nuevaCategoriaVariedad]);
 
   const variedadesSugeridasEdicion = useMemo(() => {
     const categoria = VARIEDADES_CATEGORIZADAS.find((cat) => cat.label === editarVariedadCategoria);
@@ -241,6 +249,12 @@ export default function PreciosPage() {
     });
     return Array.from(set.values()).sort((a, b) => a.localeCompare(b, 'es'));
   }, [preciosReventa, preciosSalon]);
+
+  useEffect(() => {
+    if (!nuevaCategoriaCatalogo && categoriasCatalogo.length > 0) {
+      setNuevaCategoriaCatalogo(categoriasCatalogo[0]);
+    }
+  }, [categoriasCatalogo, nuevaCategoriaCatalogo]);
 
   const obtenerCategoriaDeVariedad = (variedad: string): VariedadCategoria =>
     VARIEDADES_CATEGORIZADAS.find((cat) => cat.opciones.some((op) => op.value === variedad))?.label ??
@@ -598,6 +612,8 @@ export default function PreciosPage() {
   const crearProducto = async () => {
     const nombre = nuevoNombre.trim();
     const precioNumber = Number(nuevoPrecio);
+    const categoriaCatalogoFinal = nuevaCategoriaCatalogoNueva.trim() || nuevaCategoriaCatalogo.trim();
+
     if (!nombre) {
       showToast('Ingresa un nombre.', 'error');
       return;
@@ -606,11 +622,19 @@ export default function PreciosPage() {
       showToast('Ingresa un precio valido', 'error');
       return;
     }
-    if (nuevoDestino !== 'pedidos' && !nuevaCategoria.trim()) {
+    if (!destinoPedidos && !destinoReventa && !destinoSalon) {
+      showToast('Selecciona al menos un destino.', 'error');
+      return;
+    }
+    if (destinoPedidos && !nuevaCategoriaVariedad.trim()) {
       showToast('Ingresa una categoria.', 'error');
       return;
     }
-    if (nuevoDestino !== 'pedidos' && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
+    if ((destinoReventa || destinoSalon) && !categoriaCatalogoFinal) {
+      showToast('Ingresa una categoria.', 'error');
+      return;
+    }
+    if ((destinoReventa || destinoSalon) && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
       showToast('Selecciona al menos una unidad de venta.', 'error');
       return;
     }
@@ -620,14 +644,14 @@ export default function PreciosPage() {
         variedad: nombre,
         precio: Math.round(precioNumber),
         activo: true,
-        categoria: nuevaCategoria.trim(),
+        categoria: nuevaCategoriaVariedad.trim(),
         destino: 'pedidos',
       };
       const { error } = await (supabase as any).from('variedad_precios').upsert(payload);
       if (error && String(error?.message || '').toLowerCase().includes('activo')) {
         const fallback = await (supabase as any)
           .from('variedad_precios')
-          .upsert({ variedad: nombre, precio: Math.round(precioNumber), categoria: nuevaCategoria.trim() });
+          .upsert({ variedad: nombre, precio: Math.round(precioNumber), categoria: nuevaCategoriaVariedad.trim() });
         if (fallback.error) throw fallback.error;
       } else if (error) {
         throw error;
@@ -639,7 +663,7 @@ export default function PreciosPage() {
         nombre,
         precio: Math.round(precioNumber),
         activo: true,
-        categoria: nuevaCategoria.trim(),
+        categoria: categoriaCatalogoFinal,
         permite_gr: nuevoPermiteGr,
         permite_kg: nuevoPermiteKg,
         permite_un: nuevoPermiteUn,
@@ -654,7 +678,7 @@ export default function PreciosPage() {
             {
               nombre,
               precio: Math.round(precioNumber),
-              categoria: nuevaCategoria.trim(),
+              categoria: categoriaCatalogoFinal,
               permite_gr: nuevoPermiteGr,
               permite_kg: nuevoPermiteKg,
               permite_un: nuevoPermiteUn,
@@ -672,7 +696,7 @@ export default function PreciosPage() {
         nombre,
         precio: Math.round(precioNumber),
         activo: true,
-        categoria: nuevaCategoria.trim(),
+        categoria: categoriaCatalogoFinal,
         permite_gr: nuevoPermiteGr,
         permite_kg: nuevoPermiteKg,
         permite_un: nuevoPermiteUn,
@@ -687,7 +711,7 @@ export default function PreciosPage() {
             {
               nombre,
               precio: Math.round(precioNumber),
-              categoria: nuevaCategoria.trim(),
+              categoria: categoriaCatalogoFinal,
               permite_gr: nuevoPermiteGr,
               permite_kg: nuevoPermiteKg,
               permite_un: nuevoPermiteUn,
@@ -702,20 +726,24 @@ export default function PreciosPage() {
 
     setSaving(true);
     try {
-      if (nuevoDestino === 'pedidos') {
+      if (destinoPedidos) {
         await upsertVariedad();
       }
-      if (nuevoDestino === 'reventa') {
+      if (destinoReventa) {
         await upsertReventa();
       }
-      if (nuevoDestino === 'salon') {
+      if (destinoSalon) {
         await upsertSalon();
       }
       showToast('Producto agregado.', 'success');
       setNuevoNombre('');
       setNuevoPrecio('');
-      setNuevoDestino('pedidos');
-      setNuevaCategoria(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
+      setNuevoDestino({ pedidos: true, reventa: false, salon: false });
+      setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
+      setNuevaCategoriaCatalogoNueva('');
+      setNuevoPermiteGr(false);
+      setNuevoPermiteKg(false);
+      setNuevoPermiteUn(true);
       setAddModalOpen(false);
       await Promise.all([fetchPreciosVariedad(), fetchPreciosReventa(), fetchPreciosSalon()]);
     } catch (err) {
@@ -1188,57 +1216,94 @@ export default function PreciosPage() {
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1 md:col-span-2">
                 <label className="label-field">Destino</label>
-                <select
-                  className="input-field"
-                  value={nuevoDestino}
-                  onChange={(e) => {
-                    const destino = e.target.value as typeof nuevoDestino;
-                    setNuevoDestino(destino);
-                    if (destino === 'pedidos') {
-                      setNuevaCategoria(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
-                    }
-                    if (destino !== 'pedidos') {
-                      setNuevoPermiteGr(false);
-                      setNuevoPermiteKg(false);
-                      setNuevoPermiteUn(true);
-                    }
-                  }}
-                >
-                  <option value="pedidos">Fiestas</option>
-                  <option value="salon">Salon</option>
-                  <option value="reventa">Reventa</option>
-                </select>
+                <div className="flex flex-wrap gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={destinoPedidos}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setNuevoDestino((prev) => ({ ...prev, pedidos: checked }));
+                        if (checked) {
+                          setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
+                        }
+                      }}
+                    />
+                    Fiestas
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={destinoSalon}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setNuevoDestino((prev) => ({ ...prev, salon: checked }));
+                        if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
+                          setNuevoPermiteUn(true);
+                        }
+                      }}
+                    />
+                    Salon
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={destinoReventa}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setNuevoDestino((prev) => ({ ...prev, reventa: checked }));
+                        if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
+                          setNuevoPermiteUn(true);
+                        }
+                      }}
+                    />
+                    Reventa
+                  </label>
+                </div>
               </div>
-              <div className="space-y-1">
-                <label className="label-field">Categoria</label>
-                {nuevoDestino === 'pedidos' ? (
-                  <select
-                    className="input-field"
-                    value={nuevaCategoria}
-                    onChange={(e) => setNuevaCategoria(e.target.value as VariedadCategoria)}
-                  >
-                    {VARIEDADES_CATEGORIZADAS.map((categoria) => (
-                      <option key={categoria.label} value={categoria.label}>
-                        {categoria.label}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <>
+              <div className="space-y-3">
+                {destinoPedidos && (
+                  <div className="space-y-1">
+                    <label className="label-field">Categoria fiestas</label>
+                    <select
+                      className="input-field"
+                      value={nuevaCategoriaVariedad}
+                      onChange={(e) => setNuevaCategoriaVariedad(e.target.value as VariedadCategoria)}
+                    >
+                      {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                        <option key={categoria.label} value={categoria.label}>
+                          {categoria.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {destinoCatalogo && (
+                  <div className="space-y-2">
+                    <label className="label-field">Categoria reventa/salon</label>
+                    <select
+                      className="input-field"
+                      value={nuevaCategoriaCatalogo}
+                      onChange={(e) => {
+                        setNuevaCategoriaCatalogo(e.target.value);
+                        if (e.target.value) setNuevaCategoriaCatalogoNueva('');
+                      }}
+                    >
+                      <option value="">Selecciona una categoria</option>
+                      {categoriasCatalogo.map((categoria) => (
+                        <option key={categoria} value={categoria}>
+                          {categoria}
+                        </option>
+                      ))}
+                    </select>
                     <input
                       type="text"
                       className="input-field"
-                      value={nuevaCategoria}
-                      onChange={(e) => setNuevaCategoria(e.target.value)}
-                      placeholder="Nueva categoria"
-                      list="categorias-catalogo"
+                      value={nuevaCategoriaCatalogoNueva}
+                      onChange={(e) => setNuevaCategoriaCatalogoNueva(e.target.value)}
+                      placeholder="O nueva categoria"
                     />
-                    <datalist id="categorias-catalogo">
-                      {categoriasCatalogo.map((categoria) => (
-                        <option key={categoria} value={categoria} />
-                      ))}
-                    </datalist>
-                  </>
+                  </div>
                 )}
               </div>
               <div className="space-y-1">
@@ -1249,15 +1314,17 @@ export default function PreciosPage() {
                   onChange={(e) => setNuevoNombre(e.target.value)}
                   className="input-field"
                   placeholder={
-                    nuevoDestino === 'reventa'
-                      ? 'Producto de reventa'
-                      : nuevoDestino === 'salon'
-                        ? 'Producto de salon'
-                        : 'Selecciona o escribe una variedad'
+                    destinoCatalogo && destinoPedidos
+                      ? 'Producto para varios destinos'
+                      : destinoReventa && !destinoPedidos
+                        ? 'Producto de reventa'
+                        : destinoSalon && !destinoPedidos
+                          ? 'Producto de salon'
+                          : 'Selecciona o escribe una variedad'
                   }
-                  list={nuevoDestino === 'reventa' || nuevoDestino === 'salon' ? undefined : 'variedades-sugeridas'}
+                  list={destinoPedidos ? 'variedades-sugeridas' : undefined}
                 />
-                {nuevoDestino !== 'reventa' && nuevoDestino !== 'salon' && (
+                {destinoPedidos && (
                   <datalist id="variedades-sugeridas">
                     {variedadesSugeridas.map((opcion) => (
                       <option key={opcion.value} value={opcion.value}>
@@ -1285,7 +1352,7 @@ export default function PreciosPage() {
                   />
                 </div>
               </div>
-              {nuevoDestino !== 'pedidos' && (
+              {destinoCatalogo && (
                 <div className="space-y-1 md:col-span-2">
                   <label className="label-field">Unidades disponibles</label>
                   <div className="flex flex-wrap gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
