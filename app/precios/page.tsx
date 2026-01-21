@@ -1245,6 +1245,7 @@ export default function PreciosPage() {
           </div>
         )}
       </section>
+      )}
 
       <section className="card space-y-3">
         <div className="flex items-center gap-2">
@@ -1273,7 +1274,6 @@ export default function PreciosPage() {
           </div>
         )}
       </section>
-      )}
 
       {addModalOpen && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4">
