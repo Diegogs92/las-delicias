@@ -194,7 +194,7 @@ export function EntregaQuickModal({
       .map((item) => {
         const producto = productos.find((prod) => prod.id === item.producto_id);
         const unidades = getUnidadesPermitidas(producto);
-        const unidad = unidades.includes(item.unidad) ? item.unidad : unidades[0];
+        const unidad = (unidades.includes(item.unidad) ? item.unidad : unidades[0]) as 'un' | 'gr' | 'kg';
         return {
           nombre: producto?.nombre ?? 'Producto',
           cantidad: Number(item.cantidad),
