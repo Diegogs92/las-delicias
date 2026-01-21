@@ -270,6 +270,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [salonPedidoItems, setSalonPedidoItems] = useState<SalonPedidoItem[]>([]);
   const [salonPedidoFecha, setSalonPedidoFecha] = useState(() => formatDate(new Date()));
   const [salonPedidoSaving, setSalonPedidoSaving] = useState(false);
+  const [salonPedidoObservaciones, setSalonPedidoObservaciones] = useState('');
   const [salonPagoOpen, setSalonPagoOpen] = useState(false);
   const [salonPagoCliente, setSalonPagoCliente] = useState<SalonCliente | null>(null);
   const [salonPagoMonto, setSalonPagoMonto] = useState('');
@@ -3378,16 +3379,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       {salonPedidoOpen && salonPedidoCliente && (
         <div className="fixed inset-0 z-[99999] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-              <div>
+            <div className="mb-4 flex flex-wrap items-start gap-3">
+              <div className="space-y-1">
                 <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  Pedido del dia
+                  Pedido
                 </p>
                 <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
                   {salonPedidoCliente.nombre}
                 </h3>
               </div>
-              <div className="flex items-start gap-3">
+              <div className="ml-auto flex items-start gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-primary-dark dark:text-white">Fecha</label>
                   <input
@@ -3407,6 +3408,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </div>
             </div>
 
+            <p className="mb-4 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+              Se guardara el pedido para el dia seleccionado.
+            </p>
+
             <div className="mb-3 flex justify-end">
               <button type="button" className="btn-primary" onClick={addSalonPedidoItem}>
                 Agregar producto
@@ -3417,11 +3422,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <table className="min-w-full text-sm">
                 <thead className="bg-primary/5 dark:bg-dark-hover">
                   <tr className="text-left text-primary-dark dark:text-white">
-                    <th className="px-4 py-2 font-semibold">Producto</th>
-                    <th className="px-4 py-2 font-semibold">Cantidad</th>
-                    <th className="px-4 py-2 font-semibold">Precio</th>
-                    <th className="px-4 py-2 font-semibold">Subtotal</th>
-                    <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                    <th className="px-4 py-2 font-semibold w-[38%]">Producto</th>
+                    <th className="px-4 py-2 font-semibold w-[16%]">Cantidad</th>
+                    <th className="px-4 py-2 font-semibold w-[12%]">Precio</th>
+                    <th className="px-4 py-2 font-semibold w-[12%]">Subtotal</th>
+                    <th className="px-4 py-2 text-right font-semibold w-[22%]">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -3482,6 +3487,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   )}
                 </tbody>
               </table>
+            </div>
+
+            <div className="mt-3">
+              <label className="label-field">Observaciones</label>
+              <textarea
+                className="input-field min-h-[80px]"
+                value={salonPedidoObservaciones}
+                onChange={(e) => setSalonPedidoObservaciones(e.target.value)}
+                placeholder="Observaciones generales para este pedido..."
+              />
             </div>
 
             <div className="mt-4 flex flex-wrap justify-end gap-3">
