@@ -109,6 +109,9 @@ export default function PreciosPage() {
   const [saving, setSaving] = useState(false);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [nuevoPrecio, setNuevoPrecio] = useState('');
+  const [nuevoPrecioPedidos, setNuevoPrecioPedidos] = useState('');
+  const [nuevoPrecioReventa, setNuevoPrecioReventa] = useState('');
+  const [nuevoPrecioSalon, setNuevoPrecioSalon] = useState('');
   const [nuevoNombreEditar, setNuevoNombreEditar] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [nuevoDestino, setNuevoDestino] = useState({ pedidos: true, reventa: false, salon: false });
@@ -132,6 +135,8 @@ export default function PreciosPage() {
   const [editarPermiteGr, setEditarPermiteGr] = useState(false);
   const [editarPermiteKg, setEditarPermiteKg] = useState(false);
   const [editarPermiteUn, setEditarPermiteUn] = useState(true);
+  const [renombrarCategoria, setRenombrarCategoria] = useState(false);
+  const [nuevoNombreCategoria, setNuevoNombreCategoria] = useState('');
   const [aplicarPrecioCategoria, setAplicarPrecioCategoria] = useState(false);
   const [search, setSearch] = useState('');
   const [filtroCategoriaVariedad, setFiltroCategoriaVariedad] = useState('Todas');
@@ -419,6 +424,8 @@ export default function PreciosPage() {
       setEditarPermiteKg(Boolean(target.permite_kg));
       setEditarPermiteUn(Boolean(target.permite_un));
     }
+    setRenombrarCategoria(false);
+    setNuevoNombreCategoria('');
     setAplicarPrecioCategoria(false);
   };
 
@@ -432,6 +439,8 @@ export default function PreciosPage() {
     setEditarPermiteGr(false);
     setEditarPermiteKg(false);
     setEditarPermiteUn(true);
+    setRenombrarCategoria(false);
+    setNuevoNombreCategoria('');
     setAplicarPrecioCategoria(false);
   };
   const guardarPrecio = async () => {
@@ -453,6 +462,14 @@ export default function PreciosPage() {
       showToast('Selecciona al menos una unidad de venta.', 'error');
       return;
     }
+    if (
+      (editTarget.tipo === 'reventa' || editTarget.tipo === 'salon') &&
+      renombrarCategoria &&
+      !nuevoNombreCategoria.trim()
+    ) {
+      showToast('Ingresa el nuevo nombre de la categoria.', 'error');
+      return;
+    }
     if (editTarget.tipo === 'variedad' && !editarVariedadNombre.trim()) {
       showToast('Ingresa una variedad.', 'error');
       return;
@@ -469,7 +486,10 @@ export default function PreciosPage() {
       let aplicarPorCategoria = aplicarPrecioCategoria;
       const precioAnterior = Math.round(Number(editTarget.precio ?? 0));
       const precioCambio = precioNuevo !== precioAnterior;
-      const categoriaProducto = editarProductoCategoria.trim();
+      const categoriaOriginal =
+        (editTarget.tipo === 'variedad' ? editarVariedadCategoria : editTarget.categoria)?.trim() ||
+        editarProductoCategoria.trim();
+      const categoriaProducto = renombrarCategoria ? nuevoNombreCategoria.trim() : editarProductoCategoria.trim();
       const categoriaActual = editTarget.tipo === 'variedad' ? editarVariedadCategoria : categoriaProducto;
       if (precioCambio && categoriaActual && !aplicarPorCategoria) {
         const confirmar = window.confirm('¿Deseas actualizar el precio de todos los productos de esta categoria?');
@@ -501,6 +521,13 @@ export default function PreciosPage() {
         if (error) throw error;
         await fetchPreciosVariedad();
       } else if (editTarget.tipo === 'salon') {
+        if (renombrarCategoria && categoriaOriginal && categoriaProducto && categoriaOriginal !== categoriaProducto) {
+          const { error: renameError } = await (supabase as any)
+            .from('reventa_productos_salon')
+            .update({ categoria: categoriaProducto })
+            .eq('categoria', categoriaOriginal);
+          if (renameError) throw renameError;
+        }
         if (aplicarPorCategoria) {
           const { error: categoriaError } = await (supabase as any)
             .from('reventa_productos_salon')
@@ -522,6 +549,13 @@ export default function PreciosPage() {
         if (error) throw error;
         await fetchPreciosSalon();
       } else {
+        if (renombrarCategoria && categoriaOriginal && categoriaProducto && categoriaOriginal !== categoriaProducto) {
+          const { error: renameError } = await (supabase as any)
+            .from('reventa_productos')
+            .update({ categoria: categoriaProducto })
+            .eq('categoria', categoriaOriginal);
+          if (renameError) throw renameError;
+        }
         if (aplicarPorCategoria) {
           const { error: categoriaError } = await (supabase as any)
             .from('reventa_productos')
@@ -612,17 +646,27 @@ export default function PreciosPage() {
 
   const crearProducto = async () => {
     const nombre = nuevoNombre.trim();
-    const precioNumber = Number(nuevoPrecio);
     const categoriaCatalogoFinal = usarCategoriaCatalogoNueva
       ? nuevaCategoriaCatalogoNueva.trim()
       : nuevaCategoriaCatalogo.trim();
+    const precioPedidosNumber = destinoPedidos ? Number(nuevoPrecioPedidos) : null;
+    const precioReventaNumber = destinoReventa ? Number(nuevoPrecioReventa) : null;
+    const precioSalonNumber = destinoSalon ? Number(nuevoPrecioSalon) : null;
 
     if (!nombre) {
       showToast('Ingresa un nombre.', 'error');
       return;
     }
-    if (!Number.isFinite(precioNumber) || precioNumber <= 0) {
-      showToast('Ingresa un precio valido', 'error');
+    if (destinoPedidos && (!Number.isFinite(precioPedidosNumber) || Number(precioPedidosNumber) <= 0)) {
+      showToast('Ingresa un precio valido para fiestas.', 'error');
+      return;
+    }
+    if (destinoReventa && (!Number.isFinite(precioReventaNumber) || Number(precioReventaNumber) <= 0)) {
+      showToast('Ingresa un precio valido para reventa.', 'error');
+      return;
+    }
+    if (destinoSalon && (!Number.isFinite(precioSalonNumber) || Number(precioSalonNumber) <= 0)) {
+      showToast('Ingresa un precio valido para salon.', 'error');
       return;
     }
     if (!destinoPedidos && !destinoReventa && !destinoSalon) {
@@ -645,7 +689,7 @@ export default function PreciosPage() {
     const upsertVariedad = async () => {
       const payload = {
         variedad: nombre,
-        precio: Math.round(precioNumber),
+        precio: Math.round(Number(precioPedidosNumber ?? 0)),
         activo: true,
         categoria: nuevaCategoriaVariedad.trim(),
         destino: 'pedidos',
@@ -654,7 +698,11 @@ export default function PreciosPage() {
       if (error && String(error?.message || '').toLowerCase().includes('activo')) {
         const fallback = await (supabase as any)
           .from('variedad_precios')
-          .upsert({ variedad: nombre, precio: Math.round(precioNumber), categoria: nuevaCategoriaVariedad.trim() });
+          .upsert({
+            variedad: nombre,
+            precio: Math.round(Number(precioPedidosNumber ?? 0)),
+            categoria: nuevaCategoriaVariedad.trim(),
+          });
         if (fallback.error) throw fallback.error;
       } else if (error) {
         throw error;
@@ -664,7 +712,7 @@ export default function PreciosPage() {
     const upsertReventa = async () => {
       const payload = {
         nombre,
-        precio: Math.round(precioNumber),
+        precio: Math.round(Number(precioReventaNumber ?? 0)),
         activo: true,
         categoria: categoriaCatalogoFinal,
         permite_gr: nuevoPermiteGr,
@@ -680,7 +728,7 @@ export default function PreciosPage() {
           .upsert(
             {
               nombre,
-              precio: Math.round(precioNumber),
+              precio: Math.round(Number(precioReventaNumber ?? 0)),
               categoria: categoriaCatalogoFinal,
               permite_gr: nuevoPermiteGr,
               permite_kg: nuevoPermiteKg,
@@ -697,7 +745,7 @@ export default function PreciosPage() {
     const upsertSalon = async () => {
       const payload = {
         nombre,
-        precio: Math.round(precioNumber),
+        precio: Math.round(Number(precioSalonNumber ?? 0)),
         activo: true,
         categoria: categoriaCatalogoFinal,
         permite_gr: nuevoPermiteGr,
@@ -713,7 +761,7 @@ export default function PreciosPage() {
           .upsert(
             {
               nombre,
-              precio: Math.round(precioNumber),
+              precio: Math.round(Number(precioSalonNumber ?? 0)),
               categoria: categoriaCatalogoFinal,
               permite_gr: nuevoPermiteGr,
               permite_kg: nuevoPermiteKg,
@@ -740,7 +788,9 @@ export default function PreciosPage() {
       }
       showToast('Producto agregado.', 'success');
       setNuevoNombre('');
-      setNuevoPrecio('');
+      setNuevoPrecioPedidos('');
+      setNuevoPrecioReventa('');
+      setNuevoPrecioSalon('');
       setNuevoDestino({ pedidos: true, reventa: false, salon: false });
       setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
       setNuevaCategoriaCatalogoNueva('');
@@ -1238,27 +1288,35 @@ export default function PreciosPage() {
                         type="checkbox"
                         checked={destino.checked}
                         onChange={(e) => {
-                          const checked = e.target.checked;
-                          if (destino.key === 'pedidos') {
-                            setNuevoDestino((prev) => ({ ...prev, pedidos: checked }));
-                            if (checked) {
-                              setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
-                            }
+                        const checked = e.target.checked;
+                        if (destino.key === 'pedidos') {
+                          setNuevoDestino((prev) => ({ ...prev, pedidos: checked }));
+                          if (checked) {
+                            setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
+                          } else {
+                            setNuevoPrecioPedidos('');
                           }
-                          if (destino.key === 'salon') {
-                            setNuevoDestino((prev) => ({ ...prev, salon: checked }));
-                            if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
-                              setNuevoPermiteUn(true);
-                            }
+                        }
+                        if (destino.key === 'salon') {
+                          setNuevoDestino((prev) => ({ ...prev, salon: checked }));
+                          if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
+                            setNuevoPermiteUn(true);
                           }
-                          if (destino.key === 'reventa') {
-                            setNuevoDestino((prev) => ({ ...prev, reventa: checked }));
-                            if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
-                              setNuevoPermiteUn(true);
-                            }
+                          if (!checked) {
+                            setNuevoPrecioSalon('');
                           }
-                        }}
-                      />
+                        }
+                        if (destino.key === 'reventa') {
+                          setNuevoDestino((prev) => ({ ...prev, reventa: checked }));
+                          if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
+                            setNuevoPermiteUn(true);
+                          }
+                          if (!checked) {
+                            setNuevoPrecioReventa('');
+                          }
+                        }
+                      }}
+                    />
                       {destino.label}
                     </label>
                   ))}
@@ -1340,6 +1398,7 @@ export default function PreciosPage() {
               </div>
               <div className="space-y-1">
                 <label className="label-field">Producto</label>
+                {destinoCatalogo && <div className="h-6" />}
                 <input
                   type="text"
                   value={nuevoNombre}
@@ -1366,22 +1425,75 @@ export default function PreciosPage() {
                   </datalist>
                 )}
               </div>
-              <div className="space-y-1 md:col-span-2">
-                <label className="label-field">Precio ($)</label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-dark/50">
-                    $
-                  </span>
-                  <input
-                    type="text"
-                    min={1}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={formatNumberInput(nuevoPrecio)}
-                    onChange={(e) => setNuevoPrecio(stripNonDigits(e.target.value))}
-                    className="input-field pl-8"
-                    placeholder="0"
-                  />
+              <div className="space-y-2 md:col-span-2">
+                <label className="label-field">Precios ($)</label>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {destinoPedidos && (
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                        Fiestas
+                      </p>
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-dark/50">
+                          $
+                        </span>
+                        <input
+                          type="text"
+                          min={1}
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          value={formatNumberInput(nuevoPrecioPedidos)}
+                          onChange={(e) => setNuevoPrecioPedidos(stripNonDigits(e.target.value))}
+                          className="input-field pl-8"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {destinoReventa && (
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                        Reventa
+                      </p>
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-dark/50">
+                          $
+                        </span>
+                        <input
+                          type="text"
+                          min={1}
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          value={formatNumberInput(nuevoPrecioReventa)}
+                          onChange={(e) => setNuevoPrecioReventa(stripNonDigits(e.target.value))}
+                          className="input-field pl-8"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {destinoSalon && (
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                        Salon
+                      </p>
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-dark/50">
+                          $
+                        </span>
+                        <input
+                          type="text"
+                          min={1}
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          value={formatNumberInput(nuevoPrecioSalon)}
+                          onChange={(e) => setNuevoPrecioSalon(stripNonDigits(e.target.value))}
+                          className="input-field pl-8"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
               {destinoCatalogo && (
@@ -1561,6 +1673,26 @@ export default function PreciosPage() {
                         <option key={categoria} value={categoria} />
                       ))}
                     </datalist>
+                    <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                      <input
+                        type="checkbox"
+                        checked={renombrarCategoria}
+                        onChange={(e) => {
+                          setRenombrarCategoria(e.target.checked);
+                          if (!e.target.checked) setNuevoNombreCategoria('');
+                        }}
+                      />
+                      Renombrar categoria en todos los productos
+                    </label>
+                    {renombrarCategoria && (
+                      <input
+                        type="text"
+                        className="input-field mt-2"
+                        value={nuevoNombreCategoria}
+                        onChange={(e) => setNuevoNombreCategoria(e.target.value)}
+                        placeholder="Nuevo nombre de categoria"
+                      />
+                    )}
                   </div>
                   <div>
                     <label className="label-field">Nombre del producto</label>
