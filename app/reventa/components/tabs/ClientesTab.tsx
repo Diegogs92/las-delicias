@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo, useRef, forwardRef, useImperativeHandle, type KeyboardEvent } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef, forwardRef, useImperativeHandle, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Pencil, Trash2, Plus, ChevronRight, ChevronDown, History } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber, formatNumberInput, parseNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
@@ -1161,7 +1161,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
   const handlePrearmItemKeyDown = useCallback(
     (
-      event: KeyboardEvent<HTMLElement>,
+      event: ReactKeyboardEvent<HTMLElement>,
       index: number,
       field: 'producto' | 'cantidad' | 'unidad'
     ) => {
