@@ -17,6 +17,17 @@ const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
 const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
 const SPECIAL_CLIENTE_SET = new Set(SPECIAL_CLIENTE_NAMES.map(normalizeClienteNombre));
 const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeClienteNombre(nombre));
+const isLegacySalonSchemaError = (error: any) => {
+  const message = typeof error?.message === 'string' ? error.message : '';
+  const details = typeof error?.details === 'string' ? error.details : '';
+  const combined = `${message} ${details}`.toLowerCase();
+  return (
+    error?.code === '42703' ||
+    error?.code === '23502' ||
+    combined.includes('cliente_id') ||
+    (combined.includes('nombre') && combined.includes('column'))
+  );
+};
 const WEEK_DAYS = [
   { value: 1, label: 'LUN' },
   { value: 2, label: 'MAR' },
@@ -449,6 +460,25 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         .filter((row: SalonCliente) => row.id);
       setSalonClientes(normalizados);
     } catch (err) {
+      if (isLegacySalonSchemaError(err)) {
+        try {
+          const { data, error } = await (supabase as any)
+            .from('reventa_clientes_salon')
+            .select('id, cliente:reventa_clientes(nombre)')
+            .order('created_at', { ascending: false });
+          if (error) throw error;
+          const normalizados = (data ?? [])
+            .map((row: any) => ({
+              id: row.id,
+              nombre: row?.cliente?.nombre ?? 'Cliente',
+            }))
+            .filter((row: SalonCliente) => row.id);
+          setSalonClientes(normalizados);
+          return;
+        } catch (fallbackErr) {
+          console.error('Error cargando clientes salon (legacy):', fallbackErr);
+        }
+      }
       console.error('Error cargando clientes salon:', err);
       showToast('No se pudieron cargar los clientes de salon.', 'error');
     }
@@ -2203,6 +2233,35 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       setSalonAgregarOpen(false);
       await cargarSalonClientes();
     } catch (err) {
+      if (isLegacySalonSchemaError(err)) {
+        const nombre = salonClienteNombre.trim();
+        try {
+          const existing = clientes.find(
+            (cliente) => normalizeClienteNombre(cliente.nombre) === normalizeClienteNombre(nombre)
+          );
+          let clienteId = existing?.id;
+          if (!clienteId) {
+            const { data: nuevoCliente, error: crearError } = await (supabase as any)
+              .from('reventa_clientes')
+              .insert({ nombre })
+              .select('id')
+              .single();
+            if (crearError) throw crearError;
+            clienteId = nuevoCliente?.id;
+          }
+          const { error: insertError } = await (supabase as any)
+            .from('reventa_clientes_salon')
+            .insert({ cliente_id: clienteId });
+          if (insertError) throw insertError;
+          showToast('Cliente agregado.', 'success');
+          setSalonClienteNombre('');
+          setSalonAgregarOpen(false);
+          await cargarSalonClientes();
+          return;
+        } catch (legacyErr) {
+          console.error('Error agregando cliente salon (legacy):', legacyErr);
+        }
+      }
       console.error('Error agregando cliente salon:', err);
       showToast('No se pudo agregar el cliente.', 'error');
     }
