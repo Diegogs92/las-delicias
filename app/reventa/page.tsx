@@ -842,7 +842,6 @@ export default function ReventaPage() {
                   <thead className="bg-primary/5 dark:bg-dark-hover">
                     <tr className="text-left text-primary-dark dark:text-white">
                       <th className="px-4 py-2 font-semibold">Producto</th>
-                      <th className="px-4 py-2 font-semibold">Observaciones</th>
                       <th className="px-4 py-2 font-semibold">Cantidad</th>
                       <th className="px-4 py-2 font-semibold">Unidad</th>
                     </tr>
@@ -851,9 +850,6 @@ export default function ReventaPage() {
                     {detallePedido.items.map((item, index) => (
                       <tr key={`${item.nombre}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
                         <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{item.nombre}</td>
-                        <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
-                          {item.observaciones || '-'}
-                        </td>
                         <td className="px-4 py-2 text-primary-dark dark:text-white">{item.cantidad}</td>
                         <td className="px-4 py-2 text-primary-dark dark:text-white">{item.unidad}</td>
                       </tr>

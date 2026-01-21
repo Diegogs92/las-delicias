@@ -664,30 +664,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             if (items.length === 0 && vista === 'pedido' && !pedidoData.entregado) {
               const plantillaItems = await cargarItemsPlantilla();
               if (plantillaItems.length) {
-                const { error: insertItemsError } = await (supabase as any)
-                  .from('reventa_pedido_items')
-                  .insert(
-                    plantillaItems.map((item: any) => ({
-                      pedido_id: pedidoData.id,
-                      producto_id: item.producto_id,
-                      cantidad: item.cantidad,
-                      observaciones: item.observaciones ?? null,
-                      unidad: item.unidad ?? 'un',
-                    }))
-                  );
-
-                if (!insertItemsError) {
-                  const hydratedItems = plantillaItems.map((item: any) => ({
-                    producto_id: item.producto_id,
-                    cantidad: item.cantidad,
-                    observaciones: item.observaciones ?? '',
-                    unidad: item.unidad ?? 'un',
-                    precio: Number(productosActivos.find((p) => p.id === item.producto_id)?.precio ?? 0),
-                  }));
-                  setEntregaItems(hydratedItems);
-                } else {
-                  setEntregaItems(items);
-                }
+                const hydratedItems = plantillaItems.map((item: any) => ({
+                  producto_id: item.producto_id,
+                  cantidad: item.cantidad,
+                  observaciones: item.observaciones ?? '',
+                  unidad: item.unidad ?? 'un',
+                  precio: Number(productosActivos.find((p) => p.id === item.producto_id)?.precio ?? 0),
+                }));
+                setEntregaItems(hydratedItems);
               } else {
                 setEntregaItems(items);
               }
@@ -701,122 +685,19 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           return;
         }
         const plantillaItems = await cargarItemsPlantilla();
-
-        const { data: pedidoRow, error: pedidoError } = await (supabase as any)
-          .from('reventa_pedidos_dia')
-          .insert({ cliente_id: clienteId, fecha_entrega: fecha, entregado: false })
-          .select('id, entregado, pedido_reventa')
-          .single();
-
-        if (pedidoError) {
-          const errorMessage = (pedidoError as any)?.message ?? '';
-          const errorCode = (pedidoError as any)?.code ?? '';
-          const isDuplicate =
-            errorCode === '23505' || errorMessage.toLowerCase().includes('duplicate');
-          if (isDuplicate) {
-            const { data: existingRow, error: existingError } = await (supabase as any)
-              .from('reventa_pedidos_dia')
-              .select('id, entregado, pedido_reventa, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
-              .eq('cliente_id', clienteId)
-              .eq('fecha_entrega', fecha)
-              .order('updated_at', { ascending: false })
-              .limit(1)
-              .maybeSingle();
-
-            if (existingError) throw existingError;
-
-            if (existingRow?.id) {
-              const { data: existingItems, error: existingItemsError } = await (supabase as any)
-                .from('reventa_pedido_items')
-                .select('producto_id, cantidad, reventa_productos(precio)')
-                .eq('pedido_id', existingRow.id);
-
-              if (existingItemsError) throw existingItemsError;
-
-              const items = (existingItems ?? []).map((item: any) => ({
-                producto_id: item.producto_id,
-                cantidad: item.cantidad,
-                precio: Number(item.reventa_productos?.precio ?? 0),
-              }));
-              if (items.length === 0 && vista === 'pedido' && !existingRow.entregado) {
-                const plantillaItems = await cargarItemsPlantilla();
-                if (plantillaItems.length) {
-                  const { error: insertItemsError } = await (supabase as any)
-                    .from('reventa_pedido_items')
-                    .insert(
-                      plantillaItems.map((item: any) => ({
-                        pedido_id: existingRow.id,
-                        producto_id: item.producto_id,
-                        cantidad: item.cantidad,
-                        observaciones: item.observaciones ?? null,
-                        unidad: item.unidad ?? 'un',
-                      }))
-                    );
-
-                  if (!insertItemsError) {
-                    const hydratedItems = plantillaItems.map((item: any) => ({
-                      producto_id: item.producto_id,
-                      cantidad: item.cantidad,
-                      observaciones: item.observaciones ?? '',
-                      unidad: item.unidad ?? 'un',
-                      precio: Number(productosActivos.find((p) => p.id === item.producto_id)?.precio ?? 0),
-                    }));
-                    setEntregaPedidoId(existingRow.id);
-                    setEntregaPedidoEncontrado(true);
-                    setEntregaPedidoEntregado(Boolean(existingRow.entregado));
-                    setEntregaPedidoReventa(existingRow.pedido_reventa ?? null);
-                    setEntregaItems(hydratedItems);
-                    return;
-                  }
-                }
-              }
-
-              setEntregaPedidoId(existingRow.id);
-              setEntregaPedidoEncontrado(true);
-              setEntregaPedidoEntregado(Boolean(existingRow.entregado));
-              setEntregaPedidoReventa(existingRow.pedido_reventa ?? null);
-              setEntregaItems(items);
-              showToast('Ya existe un pedido para esa fecha.', 'info');
-              return;
-            }
-          }
-          throw pedidoError;
-        }
-
-        const pedidoId = pedidoRow?.id;
-        if (!pedidoId) throw new Error('No se pudo crear el pedido');
-
-        if (plantillaItems.length) {
-          const { error: insertItemsError } = await (supabase as any)
-            .from('reventa_pedido_items')
-            .insert(
-              plantillaItems.map((item: any) => ({
-                pedido_id: pedidoId,
-                producto_id: item.producto_id,
-                cantidad: item.cantidad,
-                observaciones: item.observaciones ?? null,
-                unidad: item.unidad ?? 'un',
-              }))
-            );
-
-          if (insertItemsError) throw insertItemsError;
-        }
-
-        const items = plantillaItems.map((item: any) => ({
+        const hydratedItems = plantillaItems.map((item: any) => ({
           producto_id: item.producto_id,
           cantidad: item.cantidad,
+          observaciones: item.observaciones ?? '',
+          unidad: item.unidad ?? 'un',
           precio: Number(productosActivos.find((p) => p.id === item.producto_id)?.precio ?? 0),
         }));
-
-        setEntregaPedidoId(pedidoId);
-        setEntregaPedidoEncontrado(true);
-        setEntregaPedidoEntregado(Boolean(pedidoRow?.entregado));
-        setEntregaPedidoReventa(pedidoRow?.pedido_reventa ?? null);
+        setEntregaPedidoId(null);
+        setEntregaPedidoEncontrado(false);
+        setEntregaPedidoEntregado(false);
+        setEntregaPedidoReventa(null);
         if (!entregaItemsDirtyRef.current) {
-          setEntregaItems(items);
-        }
-        if (fecha === pedidosDiaFecha) {
-          setPedidosDiaMap((prev) => ({ ...prev, [clienteId]: true }));
+          setEntregaItems(hydratedItems);
         }
       } catch (err) {
         console.error('Error cargando pedido para entrega:', err);
@@ -1623,7 +1504,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     fecha: string;
     items: Array<{ producto_id: string; cantidad: number; precioUnitario: number }>;
   }) => {
-    if (!entregaSeleccionada || !entregaPedidoId || !entregaModo) return;
+    if (!entregaSeleccionada || !entregaModo) return;
     if (entregaPedidoEntregado && entregaVista === 'entrega') {
       showToast('El pedido ya fue entregado. Reverti la entrega para cargarlo de nuevo.', 'info');
       return;
@@ -1635,10 +1516,48 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     const montoPagado = registrarPago ? params.montoPagado : 0;
 
     try {
+      let pedidoId = entregaPedidoId;
+      if (!pedidoId && esVistaEntrega) {
+        showToast('No existe un pedido para entregar.', 'info');
+        return;
+      }
+      if (!pedidoId && !esVistaEntrega) {
+        const { data: pedidoRow, error: pedidoError } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .insert({ cliente_id: entregaSeleccionada.clienteId, fecha_entrega: params.fecha, entregado: false })
+          .select('id')
+          .single();
+
+        if (pedidoError) {
+          const errorMessage = (pedidoError as any)?.message ?? '';
+          const errorCode = (pedidoError as any)?.code ?? '';
+          const isDuplicate = errorCode === '23505' || errorMessage.toLowerCase().includes('duplicate');
+          if (isDuplicate) {
+            const { data: existingRow, error: existingError } = await (supabase as any)
+              .from('reventa_pedidos_dia')
+              .select('id')
+              .eq('cliente_id', entregaSeleccionada.clienteId)
+              .eq('fecha_entrega', params.fecha)
+              .order('updated_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            if (existingError) throw existingError;
+            pedidoId = existingRow?.id ?? null;
+          } else {
+            throw pedidoError;
+          }
+        } else {
+          pedidoId = pedidoRow?.id ?? null;
+        }
+      }
+
+      if (!pedidoId) throw new Error('No se pudo crear el pedido');
+
       const { error: deleteItemsError } = await (supabase as any)
         .from('reventa_pedido_items')
         .delete()
-        .eq('pedido_id', entregaPedidoId);
+        .eq('pedido_id', pedidoId);
 
       if (deleteItemsError) throw deleteItemsError;
 
@@ -1646,7 +1565,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         .from('reventa_pedido_items')
         .insert(
           params.items.map((item) => ({
-            pedido_id: entregaPedidoId,
+            pedido_id: pedidoId,
             producto_id: item.producto_id,
             cantidad: item.cantidad,
           }))
@@ -1664,7 +1583,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       let { error: updateError } = await (supabase as any)
         .from('reventa_pedidos_dia')
         .update(updatePayload)
-        .eq('id', entregaPedidoId);
+        .eq('id', pedidoId);
 
       if (updateError) {
         const message = (updateError as any)?.message ?? '';
@@ -1675,7 +1594,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               entregado: marcarEntregado,
               cadete_id: params.cadeteId || null,
             })
-            .eq('id', entregaPedidoId);
+            .eq('id', pedidoId);
           updateError = retry.error;
         }
       }
@@ -1685,7 +1604,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       // 2. Registrar ajuste de saldo
       if (esVistaEntrega && entregaSeleccionada.esEspecial) {
         const movimientosPayload = params.items.map((item) => ({
-          pedido_id: entregaPedidoId,
+          pedido_id: pedidoId,
           cliente_id: entregaSeleccionada.clienteId,
           fecha_entrega: params.fecha,
           tipo: 'entrega',
@@ -1704,7 +1623,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         }
       } else if (esVistaEntrega && registrarPago) {
         await registrarAjusteEntrega({
-          pedidoId: entregaPedidoId,
+          pedidoId,
           clienteId: entregaSeleccionada.clienteId,
           fechaPedido: params.fecha,
           montoPagado,
