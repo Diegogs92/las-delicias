@@ -64,23 +64,14 @@ type EditTarget =
       destino?: 'pedidos' | null;
     }
   | {
-      tipo: 'reventa';
-      id: string;
+      tipo: 'catalogo';
       label: string;
-      precio: number;
       nombre: string;
       categoria?: string | null;
-      permite_gr?: boolean | null;
-      permite_kg?: boolean | null;
-      permite_un?: boolean | null;
-    }
-  | {
-      tipo: 'salon';
-      id: string;
-      label: string;
-      precio: number;
-      nombre: string;
-      categoria?: string | null;
+      reventaId?: string;
+      salonId?: string;
+      precioReventa?: number;
+      precioSalon?: number;
       permite_gr?: boolean | null;
       permite_kg?: boolean | null;
       permite_un?: boolean | null;
@@ -138,14 +129,17 @@ export default function PreciosPage() {
   const [renombrarCategoria, setRenombrarCategoria] = useState(false);
   const [nuevoNombreCategoria, setNuevoNombreCategoria] = useState('');
   const [aplicarPrecioCategoria, setAplicarPrecioCategoria] = useState(false);
+  const [editarDestinoCatalogo, setEditarDestinoCatalogo] = useState<'reventa' | 'salon' | 'ambos'>('reventa');
   const [search, setSearch] = useState('');
   const [listaActiva, setListaActiva] = useState<'fiestas' | 'catalogo'>('fiestas');
   const [filtroCategoriaVariedad, setFiltroCategoriaVariedad] = useState('Todas');
   const [filtroCategoriaUnificada, setFiltroCategoriaUnificada] = useState('Todas');
   const [confirmDelete, setConfirmDelete] = useState<{
     label: string;
-    onConfirm: () => Promise<void> | void;
+    onConfirm: (destino: 'reventa' | 'salon' | 'ambos') => Promise<void> | void;
+    destinos: Array<'reventa' | 'salon'>;
   } | null>(null);
+  const [deleteDestinoCatalogo, setDeleteDestinoCatalogo] = useState<'reventa' | 'salon' | 'ambos'>('reventa');
   const destinoPedidos = nuevoDestino.pedidos;
   const destinoReventa = nuevoDestino.reventa;
   const destinoSalon = nuevoDestino.salon;
@@ -409,9 +403,9 @@ export default function PreciosPage() {
 
   const abrirEdicion = (target: EditTarget) => {
     setEditTarget(target);
-    setNuevoPrecio(String(target.precio ?? ''));
-    setNuevoNombreEditar(target.tipo === 'reventa' || target.tipo === 'salon' ? target.nombre : '');
+    setNuevoNombreEditar(target.tipo === 'catalogo' ? target.nombre : '');
     if (target.tipo === 'variedad') {
+      setNuevoPrecio(String(target.precio ?? ''));
       setEditarVariedadNombre(target.label);
       setEditarVariedadCategoria(target.categoria || obtenerCategoriaDeVariedad(target.label));
       setEditarProductoCategoria(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
@@ -424,6 +418,16 @@ export default function PreciosPage() {
       setEditarPermiteGr(Boolean(target.permite_gr));
       setEditarPermiteKg(Boolean(target.permite_kg));
       setEditarPermiteUn(Boolean(target.permite_un));
+      if (target.reventaId && target.salonId) {
+        setEditarDestinoCatalogo('ambos');
+        setNuevoPrecio(String(target.precioReventa ?? target.precioSalon ?? ''));
+      } else if (target.reventaId) {
+        setEditarDestinoCatalogo('reventa');
+        setNuevoPrecio(String(target.precioReventa ?? ''));
+      } else {
+        setEditarDestinoCatalogo('salon');
+        setNuevoPrecio(String(target.precioSalon ?? ''));
+      }
     }
     setRenombrarCategoria(false);
     setNuevoNombreCategoria('');
@@ -440,22 +444,23 @@ export default function PreciosPage() {
     setEditarPermiteGr(false);
     setEditarPermiteKg(false);
     setEditarPermiteUn(true);
+    setEditarDestinoCatalogo('reventa');
     setRenombrarCategoria(false);
     setNuevoNombreCategoria('');
     setAplicarPrecioCategoria(false);
   };
   const guardarPrecio = async () => {
     if (!editTarget) return;
-    if ((editTarget.tipo === 'reventa' || editTarget.tipo === 'salon') && !nuevoNombreEditar.trim()) {
+    if (editTarget.tipo === 'catalogo' && !nuevoNombreEditar.trim()) {
       showToast('Ingresa un nombre para el producto.', 'error');
       return;
     }
-    if ((editTarget.tipo === 'reventa' || editTarget.tipo === 'salon') && !editarProductoCategoria.trim()) {
+    if (editTarget.tipo === 'catalogo' && !editarProductoCategoria.trim()) {
       showToast('Ingresa una categoria.', 'error');
       return;
     }
     if (
-      (editTarget.tipo === 'reventa' || editTarget.tipo === 'salon') &&
+      editTarget.tipo === 'catalogo' &&
       !editarPermiteGr &&
       !editarPermiteKg &&
       !editarPermiteUn
@@ -464,7 +469,7 @@ export default function PreciosPage() {
       return;
     }
     if (
-      (editTarget.tipo === 'reventa' || editTarget.tipo === 'salon') &&
+      editTarget.tipo === 'catalogo' &&
       renombrarCategoria &&
       !nuevoNombreCategoria.trim()
     ) {
@@ -521,62 +526,77 @@ export default function PreciosPage() {
           .eq('variedad', editTarget.id);
         if (error) throw error;
         await fetchPreciosVariedad();
-      } else if (editTarget.tipo === 'salon') {
+      } else if (editTarget.tipo === 'catalogo') {
+        const aplicarReventa =
+          Boolean(editTarget.reventaId) && (editarDestinoCatalogo === 'reventa' || editarDestinoCatalogo === 'ambos');
+        const aplicarSalon =
+          Boolean(editTarget.salonId) && (editarDestinoCatalogo === 'salon' || editarDestinoCatalogo === 'ambos');
+
         if (renombrarCategoria && categoriaOriginal && categoriaProducto && categoriaOriginal !== categoriaProducto) {
-          const { error: renameError } = await (supabase as any)
-            .from('reventa_productos_salon')
-            .update({ categoria: categoriaProducto })
-            .eq('categoria', categoriaOriginal);
-          if (renameError) throw renameError;
+          if (aplicarReventa) {
+            const { error: renameError } = await (supabase as any)
+              .from('reventa_productos')
+              .update({ categoria: categoriaProducto })
+              .eq('categoria', categoriaOriginal);
+            if (renameError) throw renameError;
+          }
+          if (aplicarSalon) {
+            const { error: renameError } = await (supabase as any)
+              .from('reventa_productos_salon')
+              .update({ categoria: categoriaProducto })
+              .eq('categoria', categoriaOriginal);
+            if (renameError) throw renameError;
+          }
         }
+
         if (aplicarPorCategoria) {
-          const { error: categoriaError } = await (supabase as any)
+          if (aplicarReventa) {
+            const { error: categoriaError } = await (supabase as any)
+              .from('reventa_productos')
+              .update({ precio: precioNuevo })
+              .eq('categoria', categoriaProducto);
+            if (categoriaError) throw categoriaError;
+          }
+          if (aplicarSalon) {
+            const { error: categoriaError } = await (supabase as any)
+              .from('reventa_productos_salon')
+              .update({ precio: precioNuevo })
+              .eq('categoria', categoriaProducto);
+            if (categoriaError) throw categoriaError;
+          }
+        }
+
+        if (aplicarReventa && editTarget.reventaId) {
+          const { error } = await (supabase as any)
+            .from('reventa_productos')
+            .update({
+              precio: precioNuevo,
+              nombre: nuevoNombreEditar.trim(),
+              categoria: categoriaProducto,
+              permite_gr: editarPermiteGr,
+              permite_kg: editarPermiteKg,
+              permite_un: editarPermiteUn,
+            })
+            .eq('id', editTarget.reventaId);
+          if (error) throw error;
+        }
+
+        if (aplicarSalon && editTarget.salonId) {
+          const { error } = await (supabase as any)
             .from('reventa_productos_salon')
-            .update({ precio: precioNuevo })
-            .eq('categoria', categoriaProducto);
-          if (categoriaError) throw categoriaError;
+            .update({
+              precio: precioNuevo,
+              nombre: nuevoNombreEditar.trim(),
+              categoria: categoriaProducto,
+              permite_gr: editarPermiteGr,
+              permite_kg: editarPermiteKg,
+              permite_un: editarPermiteUn,
+            })
+            .eq('id', editTarget.salonId);
+          if (error) throw error;
         }
-        const { error } = await (supabase as any)
-          .from('reventa_productos_salon')
-          .update({
-            precio: precioNuevo,
-            nombre: nuevoNombreEditar.trim(),
-            categoria: categoriaProducto,
-            permite_gr: editarPermiteGr,
-            permite_kg: editarPermiteKg,
-            permite_un: editarPermiteUn,
-          })
-          .eq('id', editTarget.id);
-        if (error) throw error;
-        await fetchPreciosSalon();
-      } else {
-        if (renombrarCategoria && categoriaOriginal && categoriaProducto && categoriaOriginal !== categoriaProducto) {
-          const { error: renameError } = await (supabase as any)
-            .from('reventa_productos')
-            .update({ categoria: categoriaProducto })
-            .eq('categoria', categoriaOriginal);
-          if (renameError) throw renameError;
-        }
-        if (aplicarPorCategoria) {
-          const { error: categoriaError } = await (supabase as any)
-            .from('reventa_productos')
-            .update({ precio: precioNuevo })
-            .eq('categoria', categoriaProducto);
-          if (categoriaError) throw categoriaError;
-        }
-        const { error } = await (supabase as any)
-          .from('reventa_productos')
-          .update({
-            precio: precioNuevo,
-            nombre: nuevoNombreEditar.trim(),
-            categoria: categoriaProducto,
-            permite_gr: editarPermiteGr,
-            permite_kg: editarPermiteKg,
-            permite_un: editarPermiteUn,
-          })
-          .eq('id', editTarget.id);
-        if (error) throw error;
-        await fetchPreciosReventa();
+
+        await Promise.all([fetchPreciosReventa(), fetchPreciosSalon()]);
       }
       showToast('Cambios guardados correctamente.', 'success');
       cerrarEdicion();
@@ -1025,12 +1045,14 @@ export default function PreciosPage() {
                             <button
                               type="button"
                               className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
-                              onClick={() =>
+                              onClick={() => {
+                                setDeleteDestinoCatalogo('reventa');
                                 setConfirmDelete({
                                   label: row.variedad,
+                                  destinos: [],
                                   onConfirm: () => doEliminarVariedad(row),
-                                })
-                              }
+                                });
+                              }}
                               disabled={saving}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -1113,8 +1135,7 @@ export default function PreciosPage() {
                         <th className="px-4 py-2 font-semibold">Precio Reventa</th>
                         <th className="px-4 py-2 font-semibold">Precio Salon</th>
                         <th className="px-4 py-2 font-semibold">Unidades</th>
-                        <th className="px-4 py-2 text-right">Acciones Reventa</th>
-                        <th className="px-4 py-2 text-right">Acciones Salon</th>
+                        <th className="px-4 py-2 text-right">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1150,90 +1171,58 @@ export default function PreciosPage() {
                             })()}
                           </td>
                           <td className="px-4 py-2 text-right space-x-2">
-                            {row.reventa ? (
-                              <>
-                                <button
-                                  type="button"
-                                  className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
-                                  onClick={() =>
-                                    abrirEdicion({
-                                      tipo: 'reventa',
-                                      id: row.reventa?.id ?? '',
-                                      label: row.nombre,
-                                      precio: row.reventa?.precio ?? 0,
-                                      nombre: row.nombre,
-                                      categoria: (row.reventa?.categoria as VariedadCategoria | null) ?? null,
-                                      permite_gr: row.reventa?.permite_gr ?? null,
-                                      permite_kg: row.reventa?.permite_kg ?? null,
-                                      permite_un: row.reventa?.permite_un ?? null,
-                                    })
-                                  }
-                                >
-                                  <Pencil className="h-4 w-4" />
-                                  Editar
-                                </button>
-                                <button
-                                  type="button"
-                                  className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
-                                  onClick={() =>
-                                    row.reventa &&
-                                    setConfirmDelete({
-                                      label: row.reventa.nombre,
-                                      onConfirm: () => doEliminarProductoReventa(row.reventa as ReventaPrecio),
-                                    })
-                                  }
-                                  disabled={saving}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                  Eliminar
-                                </button>
-                              </>
-                            ) : (
-                              <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">-</span>
-                            )}
-                          </td>
-                          <td className="px-4 py-2 text-right space-x-2">
-                            {row.salon ? (
-                              <>
-                                <button
-                                  type="button"
-                                  className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
-                                  onClick={() =>
-                                    abrirEdicion({
-                                      tipo: 'salon',
-                                      id: row.salon?.id ?? '',
-                                      label: row.nombre,
-                                      precio: row.salon?.precio ?? 0,
-                                      nombre: row.nombre,
-                                      categoria: (row.salon?.categoria as VariedadCategoria | null) ?? null,
-                                      permite_gr: row.salon?.permite_gr ?? null,
-                                      permite_kg: row.salon?.permite_kg ?? null,
-                                      permite_un: row.salon?.permite_un ?? null,
-                                    })
-                                  }
-                                >
-                                  <Pencil className="h-4 w-4" />
-                                  Editar
-                                </button>
-                                <button
-                                  type="button"
-                                  className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
-                                  onClick={() =>
-                                    row.salon &&
-                                    setConfirmDelete({
-                                      label: row.salon.nombre,
-                                      onConfirm: () => doEliminarProductoSalon(row.salon as SalonPrecio),
-                                    })
-                                  }
-                                  disabled={saving}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                  Eliminar
-                                </button>
-                              </>
-                            ) : (
-                              <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">-</span>
-                            )}
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:border-primary hover:shadow-md dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                              onClick={() =>
+                                abrirEdicion({
+                                  tipo: 'catalogo',
+                                  label: row.nombre,
+                                  nombre: row.nombre,
+                                  categoria:
+                                    (row.reventa?.categoria as VariedadCategoria | null) ??
+                                    (row.salon?.categoria as VariedadCategoria | null) ??
+                                    null,
+                                  reventaId: row.reventa?.id,
+                                  salonId: row.salon?.id,
+                                  precioReventa: row.reventa?.precio ?? undefined,
+                                  precioSalon: row.salon?.precio ?? undefined,
+                                  permite_gr: row.reventa?.permite_gr ?? row.salon?.permite_gr ?? null,
+                                  permite_kg: row.reventa?.permite_kg ?? row.salon?.permite_kg ?? null,
+                                  permite_un: row.reventa?.permite_un ?? row.salon?.permite_un ?? null,
+                                })
+                              }
+                            >
+                              <Pencil className="h-4 w-4" />
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                              onClick={() => {
+                                const destinos: Array<'reventa' | 'salon'> = [];
+                                if (row.reventa) destinos.push('reventa');
+                                if (row.salon) destinos.push('salon');
+                                const defaultDestino = destinos.length === 2 ? 'ambos' : destinos[0] || 'reventa';
+                                setDeleteDestinoCatalogo(defaultDestino);
+                                setConfirmDelete({
+                                  label: row.nombre,
+                                  destinos,
+                                  onConfirm: async (destino) => {
+                                    if ((destino === 'reventa' || destino === 'ambos') && row.reventa) {
+                                      await doEliminarProductoReventa(row.reventa as ReventaPrecio);
+                                    }
+                                    if ((destino === 'salon' || destino === 'ambos') && row.salon) {
+                                      await doEliminarProductoSalon(row.salon as SalonPrecio);
+                                    }
+                                  },
+                                });
+                              }}
+                              disabled={saving}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Eliminar
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -1600,6 +1589,48 @@ export default function PreciosPage() {
             <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
               Esta acción lo ocultará de futuros pedidos/reventas. Puedes volver a crearlo más adelante si lo necesitas.
             </p>
+            {confirmDelete.destinos.length > 1 && (
+              <div className="mt-4 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  Aplicar en
+                </p>
+                <div className="flex flex-wrap gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
+                  {confirmDelete.destinos.includes('reventa') && (
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="destino-delete"
+                        checked={deleteDestinoCatalogo === 'reventa'}
+                        onChange={() => setDeleteDestinoCatalogo('reventa')}
+                      />
+                      Reventa
+                    </label>
+                  )}
+                  {confirmDelete.destinos.includes('salon') && (
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="destino-delete"
+                        checked={deleteDestinoCatalogo === 'salon'}
+                        onChange={() => setDeleteDestinoCatalogo('salon')}
+                      />
+                      Salon
+                    </label>
+                  )}
+                  {confirmDelete.destinos.length === 2 && (
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="destino-delete"
+                        checked={deleteDestinoCatalogo === 'ambos'}
+                        onChange={() => setDeleteDestinoCatalogo('ambos')}
+                      />
+                      Ambos
+                    </label>
+                  )}
+                </div>
+              </div>
+            )}
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
@@ -1610,7 +1641,7 @@ export default function PreciosPage() {
               </button>
               <button
                 type="button"
-                onClick={() => void confirmDelete.onConfirm()}
+                onClick={() => void confirmDelete.onConfirm(deleteDestinoCatalogo)}
                 className="btn-primary text-sm bg-red-600 hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-lg hover:shadow-red-500/30"
                 disabled={saving}
               >
@@ -1628,11 +1659,7 @@ export default function PreciosPage() {
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  {editTarget.tipo === 'variedad'
-                    ? editarVariedadCategoria
-                    : editTarget.tipo === 'salon'
-                      ? 'Salón'
-                      : 'Reventa'}
+                  {editTarget.tipo === 'variedad' ? editarVariedadCategoria : 'Reventa / Salon'}
                 </p>
                 <h4 className="text-lg font-semibold text-primary-dark dark:text-white">
                   {editTarget.tipo === 'variedad' ? editarVariedadNombre || editTarget.label : editTarget.label}
@@ -1683,7 +1710,7 @@ export default function PreciosPage() {
                   </div>
                 </>
               )}
-              {(editTarget.tipo === 'reventa' || editTarget.tipo === 'salon') && (
+              {editTarget.tipo === 'catalogo' && (
                 <>
                   <div>
                     <label className="label-field">Categoria</label>
@@ -1720,6 +1747,44 @@ export default function PreciosPage() {
                         placeholder="Nuevo nombre de categoria"
                       />
                     )}
+                  </div>
+                  <div>
+                    <label className="label-field">Aplicar cambios en</label>
+                    <div className="flex flex-wrap gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
+                      {editTarget.reventaId && (
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            name="destino-catalogo-edicion"
+                            checked={editarDestinoCatalogo === 'reventa'}
+                            onChange={() => setEditarDestinoCatalogo('reventa')}
+                          />
+                          Reventa
+                        </label>
+                      )}
+                      {editTarget.salonId && (
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            name="destino-catalogo-edicion"
+                            checked={editarDestinoCatalogo === 'salon'}
+                            onChange={() => setEditarDestinoCatalogo('salon')}
+                          />
+                          Salon
+                        </label>
+                      )}
+                      {editTarget.reventaId && editTarget.salonId && (
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            name="destino-catalogo-edicion"
+                            checked={editarDestinoCatalogo === 'ambos'}
+                            onChange={() => setEditarDestinoCatalogo('ambos')}
+                          />
+                          Ambos
+                        </label>
+                      )}
+                    </div>
                   </div>
                   <div>
                     <label className="label-field">Nombre del producto</label>
@@ -1762,7 +1827,16 @@ export default function PreciosPage() {
                 </>
               )}
               <div>
-                <label className="label-field">Nuevo precio ($)</label>
+                <label className="label-field">
+                  Nuevo precio ($)
+                  {editTarget.tipo === 'catalogo'
+                    ? editarDestinoCatalogo === 'ambos'
+                      ? ' - Reventa y Salon'
+                      : editarDestinoCatalogo === 'salon'
+                        ? ' - Salon'
+                        : ' - Reventa'
+                    : ''}
+                </label>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-dark/50">
                     $
