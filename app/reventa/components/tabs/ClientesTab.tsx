@@ -106,6 +106,7 @@ interface SalonProducto {
 interface SalonPedidoItem {
   variedad: string;
   cantidad: number | '';
+  unidad: 'un' | 'gr' | 'kg';
   precio: number;
 }
 
@@ -114,6 +115,7 @@ interface SalonPedido {
   salonClienteId: string;
   fecha: string;
   items: SalonPedidoItem[];
+  observaciones?: string | null;
 }
 
 type ClientesTabMode = 'clientes' | 'cantina' | 'fanzolato' | 'mensuales';
@@ -492,7 +494,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       const [pedidosRes, pagosRes] = await Promise.all([
         (supabase as any)
           .from('reventa_pedidos_salon')
-          .select('id, salon_cliente_id, fecha, items:reventa_pedido_salon_items(variedad, cantidad, precio)')
+          .select('id, salon_cliente_id, fecha, observaciones, items:reventa_pedido_salon_items(variedad, cantidad, unidad, precio)')
           .gte('fecha', salonMonthRange.start)
           .lte('fecha', salonMonthRange.end),
         (supabase as any)
@@ -513,6 +515,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         const items = (pedido.items ?? []).map((item: any) => ({
           variedad: item.variedad,
           cantidad: Number(item.cantidad ?? 0),
+          unidad: (item.unidad ?? 'un') as SalonPedidoItem['unidad'],
           precio: Number(item.precio ?? 0),
         }));
         pedidosMap[key] = {
@@ -520,6 +523,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           salonClienteId: pedido.salon_cliente_id,
           fecha,
           items,
+          observaciones: pedido.observaciones ?? null,
         };
         const totalPedido = items.reduce(
           (acc: number, item: SalonPedidoItem) =>
@@ -2041,11 +2045,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           existing.items.map((item) => ({
             variedad: item.variedad,
             cantidad: Number(item.cantidad ?? 0),
+            unidad: item.unidad ?? 'un',
             precio: Number(item.precio ?? 0),
           }))
         );
+        setSalonPedidoObservaciones(existing.observaciones ?? '');
       } else {
-        setSalonPedidoItems([{ variedad: '', cantidad: '', precio: 0 }]);
+        setSalonPedidoItems([{ variedad: '', cantidad: '', unidad: 'un', precio: 0 }]);
+        setSalonPedidoObservaciones('');
       }
     },
     [salonPedidosMap]
@@ -2063,10 +2070,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   }, [salonPedidoOpen, salonPedidoCliente, salonPedidoFecha, cargarSalonPedidoItems]);
 
   const addSalonPedidoItem = () => {
-    setSalonPedidoItems((prev) => [...prev, { variedad: '', cantidad: '', precio: 0 }]);
+    setSalonPedidoItems((prev) => [...prev, { variedad: '', cantidad: '', unidad: 'un', precio: 0 }]);
   };
 
-  const updateSalonPedidoItem = (index: number, field: 'variedad' | 'cantidad', value: string) => {
+  const updateSalonPedidoItem = (
+    index: number,
+    field: 'variedad' | 'cantidad' | 'unidad',
+    value: string
+  ) => {
     setSalonPedidoItems((prev) =>
       prev.map((item, idx) => {
         if (idx !== index) return item;
@@ -2076,6 +2087,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             ...item,
             variedad: value,
             precio: Number(producto?.precio ?? 0),
+          };
+        }
+        if (field === 'unidad') {
+          return {
+            ...item,
+            unidad: value as SalonPedidoItem['unidad'],
           };
         }
         const cantidad = value === '' ? '' : Number(value);
@@ -2119,6 +2136,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       .map((item) => ({
         variedad: item.variedad,
         cantidad: Number(item.cantidad ?? 0),
+        unidad: item.unidad,
         precio: Number(item.precio ?? 0),
       }));
     if (!itemsValidos.length) {
@@ -2135,6 +2153,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             salon_cliente_id: salonPedidoCliente.id,
             mes: mesPedido,
             fecha: salonPedidoFecha,
+            observaciones: salonPedidoObservaciones.trim() || null,
           },
           { onConflict: 'salon_cliente_id,fecha' }
         )
@@ -3424,15 +3443,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   <tr className="text-left text-primary-dark dark:text-white">
                     <th className="px-4 py-2 font-semibold w-[38%]">Producto</th>
                     <th className="px-4 py-2 font-semibold w-[16%]">Cantidad</th>
+                    <th className="px-4 py-2 font-semibold w-[12%]">Unidad</th>
                     <th className="px-4 py-2 font-semibold w-[12%]">Precio</th>
                     <th className="px-4 py-2 font-semibold w-[12%]">Subtotal</th>
-                    <th className="px-4 py-2 text-right font-semibold w-[22%]">Acciones</th>
+                    <th className="px-4 py-2 text-right font-semibold w-[10%]">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {salonPedidoItems.length === 0 ? (
                     <tr>
-                      <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                      <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={6}>
                         Sin productos cargados.
                       </td>
                     </tr>
@@ -3465,6 +3485,17 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               value={item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
                               onChange={(e) => updateSalonPedidoItem(index, 'cantidad', stripNonDigits(e.target.value))}
                             />
+                          </td>
+                          <td className="px-4 py-2">
+                            <select
+                              className="input-field"
+                              value={item.unidad}
+                              onChange={(e) => updateSalonPedidoItem(index, 'unidad', e.target.value)}
+                            >
+                              <option value="un">un</option>
+                              <option value="gr">gr</option>
+                              <option value="kg">kg</option>
+                            </select>
                           </td>
                           <td className="px-4 py-2 text-primary-dark dark:text-white">
                             {formatCurrency(item.precio ?? 0)}
