@@ -24,7 +24,14 @@ interface EntregaQuickModalProps {
   diaPlantilla: number;
   onDiaPlantillaChange: (value: number) => void;
   items: Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un'; precio: number }>;
-  productos: Array<{ id: string; nombre: string; precio: number }>;
+  productos: Array<{
+    id: string;
+    nombre: string;
+    precio: number;
+    permite_un?: boolean | null;
+    permite_gr?: boolean | null;
+    permite_kg?: boolean | null;
+  }>;
   loadingPedido: boolean;
   pedidoEncontrado: boolean;
   pedidoEntregado: boolean;
@@ -52,6 +59,21 @@ const WEEK_DAYS = [
   { value: 6, label: 'SAB' },
   { value: 7, label: 'DO' },
 ];
+
+const getUnidadesPermitidas = (producto?: {
+  permite_un?: boolean | null;
+  permite_gr?: boolean | null;
+  permite_kg?: boolean | null;
+}) => {
+  const permiteUn = producto?.permite_un ?? true;
+  const permiteGr = producto?.permite_gr ?? false;
+  const permiteKg = producto?.permite_kg ?? false;
+  const unidades: Array<'un' | 'gr' | 'kg'> = [];
+  if (permiteUn) unidades.push('un');
+  if (permiteGr) unidades.push('gr');
+  if (permiteKg) unidades.push('kg');
+  return unidades.length ? unidades : ['un'];
+};
 
 export function EntregaQuickModal({
   isOpen,
@@ -171,12 +193,14 @@ export function EntregaQuickModal({
       .filter((item) => item.producto_id && Number(item.cantidad) > 0)
       .map((item) => {
         const producto = productos.find((prod) => prod.id === item.producto_id);
+        const unidades = getUnidadesPermitidas(producto);
+        const unidad = unidades.includes(item.unidad) ? item.unidad : unidades[0];
         return {
           nombre: producto?.nombre ?? 'Producto',
           cantidad: Number(item.cantidad),
           precioUnitario: Number(producto?.precio ?? 0),
           observaciones: item.observaciones,
-          unidad: item.unidad,
+          unidad,
         };
       });
 
@@ -335,6 +359,7 @@ export function EntregaQuickModal({
                 <tr className="text-left text-primary-dark dark:text-white">
                   <th className="px-3 py-2 font-semibold">Producto</th>
                   <th className="px-3 py-2 font-semibold">Cantidad</th>
+                  <th className="px-3 py-2 font-semibold">Unidad</th>
                   {mostrarPrecios && (
                     <>
                       <th className="px-3 py-2 font-semibold">Precio</th>
@@ -347,13 +372,14 @@ export function EntregaQuickModal({
               <tbody>
                 {items.length === 0 ? (
                   <tr>
-                    <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPrecios ? 5 : 3}>
+                    <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPrecios ? 6 : 4}>
                       Sin productos cargados.
                     </td>
                   </tr>
                 ) : (
                   items.map((item, index) => {
                     const producto = productos.find((p) => p.id === item.producto_id);
+                    const unidades = getUnidadesPermitidas(producto);
                     const permiteDecimal = Boolean(producto?.nombre && KILO_PATTERN.test(producto.nombre));
                     const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
                     const subtotal = (producto ? Number(producto.precio ?? 0) : 0) * cantidad;
@@ -366,7 +392,15 @@ export function EntregaQuickModal({
                             <select
                               className="input-field"
                               value={item.producto_id}
-                              onChange={(e) => onUpdateItem(index, 'producto_id', e.target.value)}
+                              onChange={(e) => {
+                                const nextId = e.target.value;
+                                onUpdateItem(index, 'producto_id', nextId);
+                                const nextProducto = productos.find((prod) => prod.id === nextId);
+                                const nextUnidades = getUnidadesPermitidas(nextProducto);
+                                if (!nextUnidades.includes(item.unidad)) {
+                                  onUpdateItem(index, 'unidad', nextUnidades[0]);
+                                }
+                              }}
                               disabled={pedidoEntregado}
                             >
                               <option value="">Selecciona producto</option>
@@ -411,6 +445,24 @@ export function EntregaQuickModal({
                               }
                               disabled={pedidoEntregado}
                             />
+                          )}
+                        </td>
+                        <td className="px-3 py-2">
+                          {esVistaEntrega ? (
+                            <span className="text-primary-dark dark:text-white">{item.unidad}</span>
+                          ) : (
+                            <select
+                              className="input-field"
+                              value={item.unidad}
+                              onChange={(e) => onUpdateItem(index, 'unidad', e.target.value)}
+                              disabled={pedidoEntregado}
+                            >
+                              {unidades.map((unidad) => (
+                                <option key={unidad} value={unidad}>
+                                  {unidad}
+                                </option>
+                              ))}
+                            </select>
                           )}
                         </td>
                         {mostrarPrecios && (
