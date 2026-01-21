@@ -248,7 +248,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
           .from('reventa_pedidos_dia')
           .select('cadete_id')
           .not('cadete_id', 'is', null)
-          .eq('entregado', false),
+          .or('entregado.is.null,entregado.eq.false'),
         (supabase as any)
           .from('reventa_egresos')
           .select('cadete_id')
