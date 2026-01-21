@@ -490,7 +490,16 @@ export default function PreciosPage() {
     try {
       const precioNuevo = Math.round(precioNumber);
       let aplicarPorCategoria = aplicarPrecioCategoria;
-      const precioAnterior = Math.round(Number(editTarget.precio ?? 0));
+      const precioAnterior =
+        editTarget.tipo === 'variedad'
+          ? Math.round(Number(editTarget.precio ?? 0))
+          : Math.round(
+              Number(
+                editarDestinoCatalogo === 'salon'
+                  ? editTarget.precioSalon ?? editTarget.precioReventa ?? 0
+                  : editTarget.precioReventa ?? editTarget.precioSalon ?? 0
+              )
+            );
       const precioCambio = precioNuevo !== precioAnterior;
       const categoriaOriginal =
         (editTarget.tipo === 'variedad' ? editarVariedadCategoria : editTarget.categoria)?.trim() ||
