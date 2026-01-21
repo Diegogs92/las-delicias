@@ -121,6 +121,7 @@ export default function PreciosPage() {
   );
   const [nuevaCategoriaCatalogo, setNuevaCategoriaCatalogo] = useState('');
   const [nuevaCategoriaCatalogoNueva, setNuevaCategoriaCatalogoNueva] = useState('');
+  const [usarCategoriaCatalogoNueva, setUsarCategoriaCatalogoNueva] = useState(false);
   const [editarVariedadNombre, setEditarVariedadNombre] = useState('');
   const [editarVariedadCategoria, setEditarVariedadCategoria] = useState<VariedadCategoria>(
     VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
@@ -251,10 +252,10 @@ export default function PreciosPage() {
   }, [preciosReventa, preciosSalon]);
 
   useEffect(() => {
-    if (!nuevaCategoriaCatalogo && categoriasCatalogo.length > 0) {
+    if (!usarCategoriaCatalogoNueva && !nuevaCategoriaCatalogo && categoriasCatalogo.length > 0) {
       setNuevaCategoriaCatalogo(categoriasCatalogo[0]);
     }
-  }, [categoriasCatalogo, nuevaCategoriaCatalogo]);
+  }, [categoriasCatalogo, nuevaCategoriaCatalogo, usarCategoriaCatalogoNueva]);
 
   const obtenerCategoriaDeVariedad = (variedad: string): VariedadCategoria =>
     VARIEDADES_CATEGORIZADAS.find((cat) => cat.opciones.some((op) => op.value === variedad))?.label ??
@@ -612,7 +613,9 @@ export default function PreciosPage() {
   const crearProducto = async () => {
     const nombre = nuevoNombre.trim();
     const precioNumber = Number(nuevoPrecio);
-    const categoriaCatalogoFinal = nuevaCategoriaCatalogoNueva.trim() || nuevaCategoriaCatalogo.trim();
+    const categoriaCatalogoFinal = usarCategoriaCatalogoNueva
+      ? nuevaCategoriaCatalogoNueva.trim()
+      : nuevaCategoriaCatalogo.trim();
 
     if (!nombre) {
       showToast('Ingresa un nombre.', 'error');
@@ -741,6 +744,7 @@ export default function PreciosPage() {
       setNuevoDestino({ pedidos: true, reventa: false, salon: false });
       setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
       setNuevaCategoriaCatalogoNueva('');
+      setUsarCategoriaCatalogoNueva(false);
       setNuevoPermiteGr(false);
       setNuevoPermiteKg(false);
       setNuevoPermiteUn(true);
@@ -1216,50 +1220,52 @@ export default function PreciosPage() {
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1 md:col-span-2">
                 <label className="label-field">Destino</label>
-                <div className="flex flex-wrap gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={destinoPedidos}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setNuevoDestino((prev) => ({ ...prev, pedidos: checked }));
-                        if (checked) {
-                          setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
-                        }
-                      }}
-                    />
-                    Fiestas
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={destinoSalon}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setNuevoDestino((prev) => ({ ...prev, salon: checked }));
-                        if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
-                          setNuevoPermiteUn(true);
-                        }
-                      }}
-                    />
-                    Salon
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={destinoReventa}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setNuevoDestino((prev) => ({ ...prev, reventa: checked }));
-                        if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
-                          setNuevoPermiteUn(true);
-                        }
-                      }}
-                    />
-                    Reventa
-                  </label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { key: 'pedidos', label: 'Fiestas', checked: destinoPedidos },
+                    { key: 'salon', label: 'Salon', checked: destinoSalon },
+                    { key: 'reventa', label: 'Reventa', checked: destinoReventa },
+                  ].map((destino) => (
+                    <label
+                      key={destino.key}
+                      className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${
+                        destino.checked
+                          ? 'border-primary bg-primary/10 text-primary-dark dark:border-dark-accent dark:text-dark-text'
+                          : 'border-primary/20 text-primary-dark/70 dark:border-dark-border dark:text-dark-text-secondary'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={destino.checked}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          if (destino.key === 'pedidos') {
+                            setNuevoDestino((prev) => ({ ...prev, pedidos: checked }));
+                            if (checked) {
+                              setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
+                            }
+                          }
+                          if (destino.key === 'salon') {
+                            setNuevoDestino((prev) => ({ ...prev, salon: checked }));
+                            if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
+                              setNuevoPermiteUn(true);
+                            }
+                          }
+                          if (destino.key === 'reventa') {
+                            setNuevoDestino((prev) => ({ ...prev, reventa: checked }));
+                            if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
+                              setNuevoPermiteUn(true);
+                            }
+                          }
+                        }}
+                      />
+                      {destino.label}
+                    </label>
+                  ))}
                 </div>
+                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                  Puedes marcar m&aacute;s de un destino.
+                </p>
               </div>
               <div className="space-y-3">
                 {destinoPedidos && (
@@ -1281,28 +1287,54 @@ export default function PreciosPage() {
                 {destinoCatalogo && (
                   <div className="space-y-2">
                     <label className="label-field">Categoria reventa/salon</label>
-                    <select
-                      className="input-field"
-                      value={nuevaCategoriaCatalogo}
-                      onChange={(e) => {
-                        setNuevaCategoriaCatalogo(e.target.value);
-                        if (e.target.value) setNuevaCategoriaCatalogoNueva('');
-                      }}
-                    >
-                      <option value="">Selecciona una categoria</option>
-                      {categoriasCatalogo.map((categoria) => (
-                        <option key={categoria} value={categoria}>
-                          {categoria}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      className="input-field"
-                      value={nuevaCategoriaCatalogoNueva}
-                      onChange={(e) => setNuevaCategoriaCatalogoNueva(e.target.value)}
-                      placeholder="O nueva categoria"
-                    />
+                    <div className="flex flex-wrap gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="categoria-catalogo"
+                          checked={!usarCategoriaCatalogoNueva}
+                          onChange={() => {
+                            setUsarCategoriaCatalogoNueva(false);
+                            setNuevaCategoriaCatalogoNueva('');
+                          }}
+                        />
+                        Usar existente
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="categoria-catalogo"
+                          checked={usarCategoriaCatalogoNueva}
+                          onChange={() => {
+                            setUsarCategoriaCatalogoNueva(true);
+                            setNuevaCategoriaCatalogo('');
+                          }}
+                        />
+                        Crear nueva
+                      </label>
+                    </div>
+                    {!usarCategoriaCatalogoNueva ? (
+                      <select
+                        className="input-field"
+                        value={nuevaCategoriaCatalogo}
+                        onChange={(e) => setNuevaCategoriaCatalogo(e.target.value)}
+                      >
+                        <option value="">Selecciona una categoria</option>
+                        {categoriasCatalogo.map((categoria) => (
+                          <option key={categoria} value={categoria}>
+                            {categoria}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        className="input-field"
+                        value={nuevaCategoriaCatalogoNueva}
+                        onChange={(e) => setNuevaCategoriaCatalogoNueva(e.target.value)}
+                        placeholder="Nueva categoria"
+                      />
+                    )}
                   </div>
                 )}
               </div>
