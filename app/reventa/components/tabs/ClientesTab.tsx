@@ -1200,7 +1200,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             const unidadValida = unidades.includes(nextItem.unidad);
             return {
               ...nextItem,
-              unidad: unidadValida ? nextItem.unidad : unidades[0],
+              unidad: (unidadValida ? nextItem.unidad : unidades[0]) as 'un' | 'gr' | 'kg',
             };
           }
           return nextItem;
