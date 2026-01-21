@@ -243,18 +243,29 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
   const cargarEnviosEnCurso = useCallback(async () => {
     setEnviosLoading(true);
     try {
-      const [enviosResponse, egresosResponse] = await Promise.all([
-        (supabase as any)
-          .from('reventa_pedidos_dia')
-          .select('cadete_id')
-          .not('cadete_id', 'is', null)
-          .or('entregado.is.null,entregado.eq.false'),
-        (supabase as any)
-          .from('reventa_egresos')
-          .select('cadete_id')
-          .not('cadete_id', 'is', null)
-          .eq('egreso_realizado', false),
-      ]);
+      const enviosFilters = 'entregado.is.null,entregado.eq.false,monto_pagado.is.null,monto_pagado.eq.0';
+      let enviosResponse = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select('cadete_id')
+        .not('cadete_id', 'is', null)
+        .or(enviosFilters);
+
+      if (enviosResponse.error) {
+        const message = (enviosResponse.error as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_pagado')) {
+          enviosResponse = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .select('cadete_id')
+            .not('cadete_id', 'is', null)
+            .or('entregado.is.null,entregado.eq.false');
+        }
+      }
+
+      const egresosResponse = await (supabase as any)
+        .from('reventa_egresos')
+        .select('cadete_id')
+        .not('cadete_id', 'is', null)
+        .eq('egreso_realizado', false);
 
       if (enviosResponse.error) throw enviosResponse.error;
       const nextEnvios: Record<string, boolean> = {};
