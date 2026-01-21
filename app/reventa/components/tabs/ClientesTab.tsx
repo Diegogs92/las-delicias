@@ -1224,7 +1224,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       plantilla?.items?.map((item) => {
         const producto = productosOrdenados.find((prod) => prod.id === item.producto_id);
         const unidades = getUnidadesPermitidas(producto);
-        return unidades.includes(item.unidad) ? item : { ...item, unidad: unidades[0] };
+        return unidades.includes(item.unidad)
+          ? item
+          : { ...item, unidad: unidades[0] as 'un' | 'gr' | 'kg' };
       }) ?? [];
     setPrearmItems(nextItems);
     const observacionGlobal =
