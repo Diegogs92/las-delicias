@@ -105,13 +105,14 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       withObservaciones: boolean,
       observacionField: 'observaciones' | 'observacion'
     ) => {
+      const esLocal = !cadeteId;
       const payload: Record<string, any> = {
         fecha,
         cadete_id: cadeteId || null,
         concepto: conceptoValue,
         monto: 0,
         monto_entregado: montoEntregadoNum,
-        egreso_realizado: false,
+        egreso_realizado: esLocal,
       };
 
       if (withObservaciones && observaciones.trim()) {

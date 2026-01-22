@@ -2191,8 +2191,21 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               {prearmadoMap[cliente.id] && (
                 <button
                   type="button"
-                  className="btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
-                  onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido', pedidosDiaMap[cliente.id])}
+                  className={`btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40 ${
+                    pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]
+                      ? 'cursor-not-allowed opacity-60'
+                      : ''
+                  }`}
+                  onClick={() => {
+                    if (pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]) return;
+                    handleAbrirEntregaCliente(cliente.id, 'pedido', pedidosDiaMap[cliente.id]);
+                  }}
+                  disabled={pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]}
+                  title={
+                    pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]
+                      ? 'Entregá el pedido actual para crear otro'
+                      : undefined
+                  }
                 >
                   {pedidosDiaMap[cliente.id] ? (
                     <>
@@ -2302,8 +2315,21 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         {prearmadoMap[cliente.id] && (
           <button
             type="button"
-            className="btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
-            onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido', pedidosDiaMap[cliente.id])}
+            className={`btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40 ${
+              pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]
+                ? 'cursor-not-allowed opacity-60'
+                : ''
+            }`}
+            onClick={() => {
+              if (pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]) return;
+              handleAbrirEntregaCliente(cliente.id, 'pedido', pedidosDiaMap[cliente.id]);
+            }}
+            disabled={pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]}
+            title={
+              pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]
+                ? 'Entregá el pedido actual para crear otro'
+                : undefined
+            }
           >
             {pedidosDiaMap[cliente.id] ? (
               <>
