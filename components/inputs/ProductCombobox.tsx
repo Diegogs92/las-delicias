@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FocusEventHandler, InputHTMLAttributes, KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 
 type ProductOption = {
   id: string;
@@ -40,8 +41,11 @@ export function ProductCombobox({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const prevValueRef = useRef(value);
   const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [dropdownStyle, setDropdownStyle] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [portalReady, setPortalReady] = useState(false);
 
   useEffect(() => {
     if (prevValueRef.current !== value) {
@@ -57,6 +61,38 @@ export function ProductCombobox({
       }
     };
   }, []);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  const updateDropdownPosition = () => {
+    const input = inputRef.current;
+    if (!input) return;
+    const rect = input.getBoundingClientRect();
+    setDropdownStyle({
+      top: rect.bottom + 4,
+      left: rect.left,
+      width: rect.width,
+    });
+  };
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updateDropdownPosition();
+  }, [open, query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleScroll = () => updateDropdownPosition();
+    const handleResize = () => updateDropdownPosition();
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [open]);
 
   const filteredOptions = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
@@ -166,6 +202,7 @@ export function ProductCombobox({
     <div ref={rootRef} className="relative">
       <input
         {...inputProps}
+        ref={inputRef}
         value={query}
         onChange={(event) => handleChange(event.target.value)}
         onFocus={() => setOpen(true)}
@@ -178,31 +215,42 @@ export function ProductCombobox({
         aria-expanded={open}
         aria-haspopup="listbox"
       />
-      {open && filteredOptions.length > 0 && !disabled && (
-        <div className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-primary/20 bg-white shadow-lg dark:border-dark-border dark:bg-dark-card">
-          <ul role="listbox" className="py-1 text-sm">
-            {filteredOptions.map((option, index) => {
-              const active = index === activeIndex;
-              return (
-                <li key={option.id}>
-                  <button
-                    type="button"
-                    className={`w-full px-3 py-2 text-left transition ${
-                      active
-                        ? 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white'
-                        : 'text-primary-dark hover:bg-primary/5 dark:text-dark-text'
-                    }`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => selectOption(option)}
-                  >
-                    {option.nombre}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
+      {open && filteredOptions.length > 0 && !disabled && portalReady && dropdownStyle
+        ? createPortal(
+            <div
+              style={{
+                position: 'fixed',
+                top: dropdownStyle.top,
+                left: dropdownStyle.left,
+                width: dropdownStyle.width,
+              }}
+              className="z-[100000] max-h-64 overflow-auto rounded-lg border border-primary/20 bg-white shadow-lg dark:border-dark-border dark:bg-dark-card"
+            >
+              <ul role="listbox" className="py-1 text-sm">
+                {filteredOptions.map((option, index) => {
+                  const active = index === activeIndex;
+                  return (
+                    <li key={option.id}>
+                      <button
+                        type="button"
+                        className={`w-full px-3 py-2 text-left transition ${
+                          active
+                            ? 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white'
+                            : 'text-primary-dark hover:bg-primary/5 dark:text-dark-text'
+                        }`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => selectOption(option)}
+                      >
+                        {option.nombre}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }
