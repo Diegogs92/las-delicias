@@ -2006,7 +2006,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     return (
       <div
         key={cliente.id}
-        className="flex items-center gap-2 rounded-lg border border-primary/20 bg-white p-2 dark:border-dark-border dark:bg-dark-card"
+        className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
       >
         {esEdicion ? (
           <>
@@ -2042,17 +2042,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <span className="font-medium text-primary-dark dark:text-white">
                 {cliente.nombre}
               </span>
-              {pedidosDiaMap[cliente.id] && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] ${
-                    pedidosDiaEntregadoMap[cliente.id]
-                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200'
-                      : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-200'
-                  }`}
-                >
-                  {pedidosDiaEntregadoMap[cliente.id] ? 'Entregado hoy' : 'Pedido hoy'}
-                </span>
-              )}
               <button
                 type="button"
                 onClick={() => {
@@ -2788,7 +2777,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       {/* Sección de gestión de clientes */}
       {mode !== 'mensuales' && (
         <div className="card space-y-3">
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
               {clientesTitulo}
@@ -2844,16 +2833,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 No hay clientes cargados.
               </p>
             ) : (
-              <div className="rounded-lg border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-hover">
+              <div className="rounded-lg border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
                 {renderClienteEspecialRow(clientesVisibles[0])}
               </div>
             )}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {clientesEspeciales.length > 0 && (
               <div className="space-y-2">
-                <div className="flex w-full items-center justify-between rounded-md bg-primary/5 px-2 py-1.5 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary">
+                <div className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary">
                   <span>Especiales</span>
                   <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/50 dark:text-dark-text-secondary">
                     {formatNumber(clientesEspeciales.length)}
@@ -2872,7 +2861,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <div key={letra} className="space-y-2">
                   <button
                     type="button"
-                    className="flex w-full items-center justify-between rounded-md bg-primary/5 px-2 py-1.5 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary"
+                    className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary"
                     onClick={() => handleToggleGrupo(letra)}
                     aria-expanded={isExpanded}
                   >
