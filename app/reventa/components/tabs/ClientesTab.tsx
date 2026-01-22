@@ -2045,11 +2045,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   </div>
                   {pedidosDiaMap[cliente.id] && (
                     <div className="inline-flex items-center gap-2">
-                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
                         Pedido {etiquetaDiaHoy}
                       </span>
                       {pedidosDiaEntregadoMap[cliente.id] && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
                           Entregado
                         </span>
                       )}
@@ -2118,7 +2118,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               {prearmadoMap[cliente.id] && (
                 <button
                   type="button"
-                  className="btn-secondary group relative text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
+                  className="btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
                   onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
                 >
                   {pedidosDiaMap[cliente.id] ? (
@@ -2139,7 +2139,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               {pedidosDiaMap[cliente.id] && (
                 <button
                   type="button"
-                  className="btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
+                  className="btn-secondary group relative text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
                   onClick={() => handleAbrirEntregaCliente(cliente.id, 'entrega')}
                 >
                   {pedidosDiaEntregadoMap[cliente.id] ? (
@@ -2183,11 +2183,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </div>
             {pedidosDiaMap[cliente.id] && (
               <div className="inline-flex items-center gap-2">
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
                   Pedido {etiquetaDiaHoy}
                 </span>
                 {pedidosDiaEntregadoMap[cliente.id] && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
                     Entregado
                   </span>
                 )}
@@ -2229,9 +2229,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         {prearmadoMap[cliente.id] && (
           <button
             type="button"
-            className="btn-secondary group relative text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
-            onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
-          >
+          className="btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
+          onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
+        >
             {pedidosDiaMap[cliente.id] ? (
               <>
                 <span className="invisible whitespace-nowrap">Crear otro pedido para hoy</span>
@@ -2250,9 +2250,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         {pedidosDiaMap[cliente.id] && (
           <button
             type="button"
-            className="btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
-            onClick={() => handleAbrirEntregaCliente(cliente.id, 'entrega')}
-          >
+          className="btn-secondary group relative text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
+          onClick={() => handleAbrirEntregaCliente(cliente.id, 'entrega')}
+        >
             {pedidosDiaEntregadoMap[cliente.id] ? (
               <>
                 <span className="invisible whitespace-nowrap">Entregar otro pedido</span>
