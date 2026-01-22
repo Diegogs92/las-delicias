@@ -463,6 +463,7 @@ export function EntregaQuickModal({
                                   onUpdateItem(index, 'unidad', nextUnidades[0]);
                                 }
                               }}
+                              onSelected={() => scheduleFocusEntregaField(index, 'cantidad')}
                               disabled={pedidoEntregado}
                               data-entrega-row={index}
                               data-entrega-field="producto"

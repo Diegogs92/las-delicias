@@ -3345,6 +3345,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   value={item.producto_id}
                                   options={productosOrdenados}
                                   onChange={(nextId) => updatePrearmItem(index, 'producto_id', nextId)}
+                                  onSelected={() => scheduleFocusPrearmField(index, 'cantidad')}
                                   data-prearm-row={index}
                                   data-prearm-field="producto"
                                   onKeyDown={(event) => handlePrearmItemKeyDown(event, index, 'producto')}
@@ -3643,21 +3644,17 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       return (
                         <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
                           <td className="px-4 py-2">
-                            <input
+                            <ProductCombobox
                               className="input-field"
-                              list={`salon-productos-${index}`}
                               value={item.variedad}
-                              onChange={(e) => updateSalonPedidoItem(index, 'variedad', e.target.value)}
+                              options={salonProductos.map((prod) => ({ id: prod.nombre, nombre: prod.nombre }))}
+                              onChange={(nextValue) => updateSalonPedidoItem(index, 'variedad', nextValue)}
+                              onSelected={() => scheduleFocusSalonField(index, 'cantidad')}
                               placeholder="Selecciona producto"
                               data-salon-row={index}
                               data-salon-field="producto"
                               onKeyDown={(event) => handleSalonItemKeyDown(event, index, 'producto')}
                             />
-                            <datalist id={`salon-productos-${index}`}>
-                              {salonProductos.map((prod) => (
-                                <option key={prod.id} value={prod.nombre} />
-                              ))}
-                            </datalist>
                           </td>
                           <td className="px-4 py-2">
                             <input
