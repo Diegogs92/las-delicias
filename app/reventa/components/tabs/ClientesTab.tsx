@@ -262,6 +262,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [pedidosDiaMap, setPedidosDiaMap] = useState<Record<string, boolean>>({});
   const [pedidosDiaEntregadoMap, setPedidosDiaEntregadoMap] = useState<Record<string, boolean>>({});
   const [pedidosDiaFecha] = useState(() => formatDate(new Date()));
+  const diaSemanaHoy = useMemo(() => getDayOfWeekFromDate(pedidosDiaFecha), [pedidosDiaFecha]);
+  const etiquetaDiaHoy = useMemo(() => DAY_LABELS[diaSemanaHoy] ?? '', [diaSemanaHoy]);
   const [entregaSeleccionada, setEntregaSeleccionada] = useState<{
     clienteId: string;
     clienteNombre: string;
@@ -2035,10 +2037,24 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <History size={16} />
               </button>
               {prearmadoDiasMap[cliente.id]?.length ? (
-                <div className="flex flex-col text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  {prearmadoDiasMap[cliente.id].map((label) => (
-                    <span key={label}>{label}</span>
-                  ))}
+                <div className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  <div className="flex flex-col">
+                    {prearmadoDiasMap[cliente.id].map((label) => (
+                      <span key={label}>{label}</span>
+                    ))}
+                  </div>
+                  {pedidosDiaMap[cliente.id] && (
+                    <div className="inline-flex items-center gap-2">
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
+                        Pedido {etiquetaDiaHoy}
+                      </span>
+                      {pedidosDiaEntregadoMap[cliente.id] && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
+                          Entregado
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               ) : null}
             </div>
@@ -2159,10 +2175,24 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           Historial
         </button>
         {prearmadoDiasMap[cliente.id]?.length ? (
-          <div className="flex flex-col text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
-            {prearmadoDiasMap[cliente.id].map((label) => (
-              <span key={label}>{label}</span>
-            ))}
+          <div className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+            <div className="flex flex-col">
+              {prearmadoDiasMap[cliente.id].map((label) => (
+                <span key={label}>{label}</span>
+              ))}
+            </div>
+            {pedidosDiaMap[cliente.id] && (
+              <div className="inline-flex items-center gap-2">
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
+                  Pedido {etiquetaDiaHoy}
+                </span>
+                {pedidosDiaEntregadoMap[cliente.id] && (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
+                    Entregado
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         ) : null}
         {mode === 'fanzolato' && (
