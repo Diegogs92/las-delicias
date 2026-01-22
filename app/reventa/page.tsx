@@ -14,7 +14,7 @@ import { useClientes } from './hooks/useClientes';
 import { useProductos } from './hooks/useProductos';
 import { useCadetes } from './hooks/useCadetes';
 import { useSaldos } from './hooks/useSaldos';
-import { formatDate } from './lib/dates';
+import { formatDate, formatDateDisplay } from './lib/dates';
 
 // Componentes
 import { ClientesTab, type ClientesTabHandle } from './components/tabs/ClientesTab';
@@ -110,6 +110,7 @@ export default function ReventaPage() {
   });
 
   const hoy = useMemo(() => formatDate(new Date()), []);
+  const hoyDisplay = useMemo(() => formatDateDisplay(hoy), [hoy]);
   const hoyDiaSemana = useMemo(() => {
     const jsDay = new Date().getDay();
     return jsDay === 0 ? 7 : jsDay;
@@ -441,7 +442,7 @@ export default function ReventaPage() {
                 <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Panorama del dia</h2>
               </div>
               <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                {hoy}
+                {hoyDisplay}
               </span>
             </div>
 

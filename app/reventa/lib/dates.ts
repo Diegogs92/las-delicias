@@ -10,13 +10,13 @@ export function formatDate(date: Date): string {
 }
 
 /**
- * Formatea una fecha string a formato DD-MM-YYYY para mostrar
+ * Formatea una fecha string a formato DD/MM/YYYY para mostrar
  */
 export function formatDateDisplay(dateStr?: string | null): string {
   if (!dateStr) return '-';
   const [year, month, day] = dateStr.split('-');
   if (!year || !month || !day) return dateStr;
-  return `${day.padStart(2, '0')}-${month.padStart(2, '0')}-${year}`;
+  return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
 }
 
 /**
