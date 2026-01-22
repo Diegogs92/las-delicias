@@ -655,8 +655,8 @@ export default function ReventaPage() {
                   <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
-                        <th className="px-4 py-2 font-semibold">Cliente</th>
-                        <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                        <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Cliente</th>
+                        <th className="px-4 py-2 text-right font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -714,11 +714,11 @@ export default function ReventaPage() {
                   <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
-                        <th className="px-4 py-2 font-semibold">Pedido</th>
-                        <th className="px-4 py-2 font-semibold">Cliente</th>
-                        <th className="px-4 py-2 font-semibold">Estado</th>
-                        <th className="px-4 py-2 font-semibold">Modo</th>
-                        <th className="px-4 py-2 text-right font-semibold">Acciones</th>
+                        <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Pedido</th>
+                        <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Cliente</th>
+                        <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Estado</th>
+                        <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Modo</th>
+                        <th className="px-4 py-2 text-right font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -790,9 +790,9 @@ export default function ReventaPage() {
                   <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
-                        <th className="px-4 py-2 font-semibold">Pedido</th>
-                        <th className="px-4 py-2 font-semibold">Cliente</th>
-                        <th className="px-4 py-2 font-semibold">Modo</th>
+                        <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Pedido</th>
+                        <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Cliente</th>
+                        <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Modo</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -842,8 +842,8 @@ export default function ReventaPage() {
                   <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
-                        <th className="px-4 py-2 font-semibold">Cliente</th>
-                        <th className="px-4 py-2 font-semibold text-right">Deuda</th>
+                        <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Cliente</th>
+                        <th className="px-4 py-2 font-semibold text-right sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Deuda</th>
                       </tr>
                     </thead>
                     <tbody>

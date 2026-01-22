@@ -283,6 +283,27 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   useEffect(() => {
     setPortalReady(true);
   }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const isEditing =
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        (target && target.getAttribute('contenteditable') === 'true');
+      if (!isEditing && event.key === '/') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+      if (event.key === 'Escape' && searchClientes) {
+        setSearchClientes('');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [searchClientes]);
   const [entregaPedidoId, setEntregaPedidoId] = useState<string | null>(null);
   const [entregaPedidoEntregado, setEntregaPedidoEntregado] = useState(false);
   const [entregaPedidoReventa, setEntregaPedidoReventa] = useState<number | null>(null);
