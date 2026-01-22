@@ -61,6 +61,8 @@ export default function ReventaPage() {
   const refetchSaldos = saldosHook.refetch;
   const [resumenLoading, setResumenLoading] = useState(false);
   const [resumenError, setResumenError] = useState<string | null>(null);
+  const [resumenUpdatedAt, setResumenUpdatedAt] = useState<Date | null>(null);
+  const [resumenUpdatedLabel, setResumenUpdatedLabel] = useState<string>('');
   const [resumenCounts, setResumenCounts] = useState({
     prearmadosHoy: 0,
     pedidosHoy: 0,
@@ -176,6 +178,7 @@ export default function ReventaPage() {
         pedidos,
         entregados,
       });
+      setResumenUpdatedAt(new Date());
     } catch (err) {
       console.error('Error cargando resumen de reventa:', err);
       if (isMountedRef.current) setResumenError('No se pudo cargar el resumen.');
@@ -183,6 +186,27 @@ export default function ReventaPage() {
       if (isMountedRef.current) setResumenLoading(false);
     }
   }, [hoy, hoyDiaSemana]);
+
+  useEffect(() => {
+    if (!resumenUpdatedAt) {
+      setResumenUpdatedLabel('');
+      return;
+    }
+    const formatElapsed = () => {
+      const diffMs = Date.now() - resumenUpdatedAt.getTime();
+      const diffSec = Math.max(Math.floor(diffMs / 1000), 0);
+      if (diffSec < 60) return `${diffSec}s`;
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin}m`;
+      const diffHr = Math.floor(diffMin / 60);
+      return `${diffHr}h`;
+    };
+    setResumenUpdatedLabel(formatElapsed());
+    const interval = window.setInterval(() => {
+      setResumenUpdatedLabel(formatElapsed());
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [resumenUpdatedAt]);
 
   const triggerResumenRefresh = useCallback(() => {
     if (resumenRefreshTimeoutRef.current) {
@@ -440,9 +464,24 @@ export default function ReventaPage() {
                 </p>
                 <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Panorama del dia</h2>
               </div>
-              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                {hoy}
-              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                {resumenUpdatedLabel && (
+                  <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    Actualizado hace {resumenUpdatedLabel}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={triggerResumenRefresh}
+                  disabled={resumenLoading}
+                  className="rounded-full border border-primary/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark transition hover:-translate-y-0.5 hover:border-primary/50 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                >
+                  {resumenLoading ? 'Actualizando...' : 'Actualizar'}
+                </button>
+                <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  {hoy}
+                </span>
+              </div>
             </div>
 
             {resumenError ? (
