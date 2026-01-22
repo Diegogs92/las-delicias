@@ -2023,7 +2023,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       setEntregaPedidoId(null);
       setEntregaPedidoEncontrado(false);
       setEntregaItems([]);
-      await cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha, entregaDiaPlantilla, entregaVista);
+      await cargarPedidoEntrega(
+        entregaSeleccionada.clienteId,
+        entregaFecha,
+        entregaDiaPlantilla,
+        entregaVista,
+        false
+      );
     } catch (err) {
       console.error('Error revirtiendo entrega:', err);
       showToast('No se pudo revertir la entrega', 'error');
