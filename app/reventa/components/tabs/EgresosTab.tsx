@@ -93,11 +93,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       showToast('Fecha invalida', 'error');
       return;
     }
-    if (!cadeteId) {
-      showToast('Selecciona un cadete', 'error');
-      return;
-    }
-
     const montoEntregadoNum = parseNumberInput(montoEntregado);
 
     if (!montoEntregadoNum || montoEntregadoNum <= 0) {

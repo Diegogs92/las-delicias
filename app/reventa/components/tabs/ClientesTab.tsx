@@ -266,6 +266,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [entregaCadeteId, setEntregaCadeteId] = useState('');
   const [pedidosDiaMap, setPedidosDiaMap] = useState<Record<string, boolean>>({});
   const [pedidosDiaEntregadoMap, setPedidosDiaEntregadoMap] = useState<Record<string, boolean>>({});
+  const [entregaCrearNuevo, setEntregaCrearNuevo] = useState(false);
   const [pedidosDiaFecha] = useState(() => formatDate(new Date()));
   const diaSemanaHoy = useMemo(() => getDayOfWeekFromDate(pedidosDiaFecha), [pedidosDiaFecha]);
   const etiquetaDiaHoy = useMemo(() => DAY_LABELS[diaSemanaHoy] ?? '', [diaSemanaHoy]);
@@ -759,7 +760,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
 
   const cargarPedidoEntrega = useCallback(
-    async (clienteId: string, fecha: string, diaPlantilla: number, vista: 'pedido' | 'entrega') => {
+    async (
+      clienteId: string,
+      fecha: string,
+      diaPlantilla: number,
+      vista: 'pedido' | 'entrega',
+      forzarNuevo: boolean
+    ) => {
       if (!isValidDateString(fecha)) {
         setEntregaPedidoId(null);
         setEntregaPedidoEncontrado(false);
@@ -771,6 +778,17 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       setEntregaLoadingPedido(true);
       entregaItemsDirtyRef.current = false;
+      if (forzarNuevo && vista === 'pedido') {
+        setEntregaPedidoId(null);
+        setEntregaPedidoEncontrado(true);
+        setEntregaPedidoEntregado(false);
+        setEntregaPedidoReventa(null);
+        if (!entregaItemsDirtyRef.current) {
+          setEntregaItems([]);
+        }
+        setEntregaLoadingPedido(false);
+        return;
+      }
       const cargarItemsPlantilla = async () => {
         let plantillaData: any = null;
         let plantillaError: any = null;
@@ -912,8 +930,22 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
   useEffect(() => {
     if (!entregaModalOpen || !entregaSeleccionada) return;
-    void cargarPedidoEntrega(entregaSeleccionada.clienteId, entregaFecha, entregaDiaPlantilla, entregaVista);
-  }, [entregaModalOpen, entregaSeleccionada, entregaFecha, entregaDiaPlantilla, entregaVista, cargarPedidoEntrega]);
+    void cargarPedidoEntrega(
+      entregaSeleccionada.clienteId,
+      entregaFecha,
+      entregaDiaPlantilla,
+      entregaVista,
+      entregaCrearNuevo
+    );
+  }, [
+    entregaModalOpen,
+    entregaSeleccionada,
+    entregaFecha,
+    entregaDiaPlantilla,
+    entregaVista,
+    entregaCrearNuevo,
+    cargarPedidoEntrega,
+  ]);
 
   useEffect(() => {
     if (!isValidDateString(entregaFecha)) return;
@@ -1691,7 +1723,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     resetEntregaData();
   }, [resetEntregaData]);
 
-  const handleAbrirEntregaCliente = (clienteId: string, vista: 'pedido' | 'entrega') => {
+  const handleAbrirEntregaCliente = (clienteId: string, vista: 'pedido' | 'entrega', crearNuevo = false) => {
     const cliente = clientes.find((c) => c.id === clienteId);
     if (!cliente) return;
     const esEspecial = isSpecialCliente(cliente.nombre);
@@ -1704,6 +1736,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       esEspecial,
     });
     setEntregaFecha(formatDate(new Date()));
+    setEntregaCrearNuevo(Boolean(crearNuevo && vista === 'pedido'));
     resetEntregaData();
     setEntregaCadeteId('');
     setEntregaPaso('inicio');
@@ -2153,7 +2186,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <button
                   type="button"
                   className="btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
-                  onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
+                  onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido', pedidosDiaMap[cliente.id])}
                 >
                   {pedidosDiaMap[cliente.id] ? (
                     <>
@@ -2263,9 +2296,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         {prearmadoMap[cliente.id] && (
           <button
             type="button"
-          className="btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
-          onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido')}
-        >
+            className="btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40"
+            onClick={() => handleAbrirEntregaCliente(cliente.id, 'pedido', pedidosDiaMap[cliente.id])}
+          >
             {pedidosDiaMap[cliente.id] ? (
               <>
                 <span className="invisible whitespace-nowrap">Crear otro pedido para hoy</span>
