@@ -6,6 +6,7 @@ import { ArrowUpDown, X } from 'lucide-react';
 import { formatCurrency, formatNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
 import { buildReventaEntregaPdfHtml } from '@/lib/reventa/entregaPdf';
 import { calcularDiferenciaPago } from '../../lib/calculations';
+import { ProductCombobox } from '@/components/inputs/ProductCombobox';
 
 interface EntregaQuickModalProps {
   isOpen: boolean;
@@ -450,11 +451,11 @@ export function EntregaQuickModal({
                           {esVistaEntrega ? (
                             <span className="text-primary-dark dark:text-white">{producto?.nombre ?? 'Producto'}</span>
                           ) : (
-                            <select
+                            <ProductCombobox
                               className="input-field"
                               value={item.producto_id}
-                              onChange={(e) => {
-                                const nextId = e.target.value;
+                              options={productos}
+                              onChange={(nextId) => {
                                 onUpdateItem(index, 'producto_id', nextId);
                                 const nextProducto = productos.find((prod) => prod.id === nextId);
                                 const nextUnidades = getUnidadesPermitidas(nextProducto);
@@ -466,14 +467,8 @@ export function EntregaQuickModal({
                               data-entrega-row={index}
                               data-entrega-field="producto"
                               onKeyDown={(event) => handleEntregaItemKeyDown(event, index, 'producto')}
-                            >
-                              <option value="">Selecciona producto</option>
-                              {productos.map((prod) => (
-                                <option key={prod.id} value={prod.id}>
-                                  {prod.nombre}
-                                </option>
-                              ))}
-                            </select>
+                              placeholder="Selecciona producto"
+                            />
                           )}
                         </td>
                         <td className="px-3 py-2">

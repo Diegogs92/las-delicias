@@ -9,6 +9,7 @@ import {
   formatDateDisplay,
 } from '../../lib/dates';
 import { EntregaQuickModal } from '../entregas/EntregaQuickModal';
+import { ProductCombobox } from '@/components/inputs/ProductCombobox';
 import type { ReventaCliente, ReventaCadete, ReventaProducto } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { createPortal } from 'react-dom';
@@ -3276,21 +3277,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           return (
                             <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
                               <td className="px-4 py-2 w-[38%]">
-                                <select
+                                <ProductCombobox
                                   className="input-field"
                                   value={item.producto_id}
-                                  onChange={(e) => updatePrearmItem(index, 'producto_id', e.target.value)}
+                                  options={productosOrdenados}
+                                  onChange={(nextId) => updatePrearmItem(index, 'producto_id', nextId)}
                                   data-prearm-row={index}
                                   data-prearm-field="producto"
                                   onKeyDown={(event) => handlePrearmItemKeyDown(event, index, 'producto')}
-                                >
-                                  <option value="">Selecciona producto</option>
-                                  {productosOrdenados.map((prod) => (
-                                    <option key={prod.id} value={prod.id}>
-                                      {prod.nombre}
-                                    </option>
-                                  ))}
-                                </select>
+                                  placeholder="Selecciona producto"
+                                />
                               </td>
                               <td className="px-4 py-2 w-[10%]">
                                 <input
@@ -3581,18 +3577,18 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       return (
                         <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
                           <td className="px-4 py-2">
-                            <select
+                            <input
                               className="input-field"
+                              list={`salon-productos-${index}`}
                               value={item.variedad}
                               onChange={(e) => updateSalonPedidoItem(index, 'variedad', e.target.value)}
-                            >
-                              <option value="">Selecciona producto</option>
+                              placeholder="Selecciona producto"
+                            />
+                            <datalist id={`salon-productos-${index}`}>
                               {salonProductos.map((prod) => (
-                                <option key={prod.id} value={prod.nombre}>
-                                  {prod.nombre}
-                                </option>
+                                <option key={prod.id} value={prod.nombre} />
                               ))}
-                            </select>
+                            </datalist>
                           </td>
                           <td className="px-4 py-2">
                             <input
