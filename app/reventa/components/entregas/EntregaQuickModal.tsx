@@ -568,7 +568,10 @@ export function EntregaQuickModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div ref={modalRef} className="w-full max-w-5xl rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+      <div
+        ref={modalRef}
+        className="w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card"
+      >
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-base font-semibold text-primary-dark dark:text-dark-text">
             {esVistaEntrega ? 'Entrega' : 'Pedido del día'} - {clienteNombre}

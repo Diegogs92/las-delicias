@@ -195,6 +195,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [portalReady, setPortalReady] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const prearmModalRef = useRef<HTMLDivElement | null>(null);
+  const salonModalRef = useRef<HTMLDivElement | null>(null);
 
   // Modal de entrega rápida
   const [entregaModalOpen, setEntregaModalOpen] = useState(false);
@@ -2178,9 +2179,68 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     cargarSalonPedidoItems(salonPedidoCliente.id, salonPedidoFecha);
   }, [salonPedidoOpen, salonPedidoCliente, salonPedidoFecha, cargarSalonPedidoItems]);
 
-  const addSalonPedidoItem = () => {
+  const addSalonPedidoItem = useCallback(() => {
     setSalonPedidoItems((prev) => [...prev, { variedad: '', cantidad: '', unidad: 'un', precio: 0 }]);
-  };
+  }, []);
+
+  const focusSalonField = useCallback((rowIndex: number, field: 'producto' | 'cantidad' | 'unidad') => {
+    const selector = `[data-salon-row="${rowIndex}"][data-salon-field="${field}"]`;
+    const element = salonModalRef.current?.querySelector<HTMLElement>(selector);
+    if (element) {
+      element.focus();
+    }
+  }, []);
+
+  const scheduleFocusSalonField = useCallback(
+    (rowIndex: number, field: 'producto' | 'cantidad' | 'unidad') => {
+      window.requestAnimationFrame(() => focusSalonField(rowIndex, field));
+    },
+    [focusSalonField]
+  );
+
+  const handleSalonItemKeyDown = useCallback(
+    (
+      event: ReactKeyboardEvent<HTMLElement>,
+      index: number,
+      field: 'producto' | 'cantidad' | 'unidad'
+    ) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if ((event.ctrlKey || event.metaKey) && !event.shiftKey) {
+          addSalonPedidoItem();
+          scheduleFocusSalonField(index + 1, 'producto');
+          return;
+        }
+        if (field === 'producto') {
+          scheduleFocusSalonField(index, 'cantidad');
+          return;
+        }
+        if (field === 'cantidad') {
+          scheduleFocusSalonField(index, 'unidad');
+          return;
+        }
+        if (field === 'unidad') {
+          const isLastRow = index === salonPedidoItems.length - 1;
+          if (isLastRow) {
+            addSalonPedidoItem();
+            scheduleFocusSalonField(index + 1, 'producto');
+          } else {
+            scheduleFocusSalonField(index + 1, 'producto');
+          }
+        }
+        return;
+      }
+
+      if (field === 'cantidad' && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        event.preventDefault();
+        const nextIndex = event.key === 'ArrowDown' ? index + 1 : index - 1;
+        if (nextIndex >= 0 && nextIndex < salonPedidoItems.length) {
+          scheduleFocusSalonField(nextIndex, 'cantidad');
+        }
+      }
+    },
+    [addSalonPedidoItem, salonPedidoItems.length, scheduleFocusSalonField]
+  );
 
   const updateSalonPedidoItem = (
     index: number,
@@ -3215,7 +3275,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       {prearmModalOpen && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div ref={prearmModalRef} className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+          <div
+            ref={prearmModalRef}
+            className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card"
+          >
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <div className="space-y-1">
                 <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -3511,7 +3574,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       {salonPedidoOpen && salonPedidoCliente && (
         <div className="fixed inset-0 z-[99999] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+          <div
+            ref={salonModalRef}
+            className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card"
+          >
             <div className="mb-4 flex flex-wrap items-start gap-3">
               <div className="space-y-1">
                 <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -3583,6 +3649,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               value={item.variedad}
                               onChange={(e) => updateSalonPedidoItem(index, 'variedad', e.target.value)}
                               placeholder="Selecciona producto"
+                              data-salon-row={index}
+                              data-salon-field="producto"
+                              onKeyDown={(event) => handleSalonItemKeyDown(event, index, 'producto')}
                             />
                             <datalist id={`salon-productos-${index}`}>
                               {salonProductos.map((prod) => (
@@ -3598,6 +3667,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               className="input-field"
                               value={item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
                               onChange={(e) => updateSalonPedidoItem(index, 'cantidad', stripNonDigits(e.target.value))}
+                              data-salon-row={index}
+                              data-salon-field="cantidad"
+                              onKeyDown={(event) => handleSalonItemKeyDown(event, index, 'cantidad')}
                             />
                           </td>
                           <td className="px-4 py-2">
@@ -3605,6 +3677,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               className="input-field"
                               value={item.unidad}
                               onChange={(e) => updateSalonPedidoItem(index, 'unidad', e.target.value)}
+                              data-salon-row={index}
+                              data-salon-field="unidad"
+                              onKeyDown={(event) => handleSalonItemKeyDown(event, index, 'unidad')}
                             >
                               <option value="un">un</option>
                               <option value="gr">gr</option>
