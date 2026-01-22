@@ -547,6 +547,7 @@ export default function ReventaPage() {
             productosHook={productosHook}
             cadetesHook={cadetesHook}
             showToast={showToast}
+            onResumenRefresh={triggerResumenRefresh}
           />
         )}
 
@@ -558,6 +559,7 @@ export default function ReventaPage() {
             cadetesHook={cadetesHook}
             showToast={showToast}
             mode="cantina"
+            onResumenRefresh={triggerResumenRefresh}
           />
         )}
 
@@ -569,6 +571,7 @@ export default function ReventaPage() {
             cadetesHook={cadetesHook}
             showToast={showToast}
             mode="fanzolato"
+            onResumenRefresh={triggerResumenRefresh}
           />
         )}
 
@@ -580,6 +583,7 @@ export default function ReventaPage() {
             cadetesHook={cadetesHook}
             showToast={showToast}
             mode="mensuales"
+            onResumenRefresh={triggerResumenRefresh}
           />
         )}
 

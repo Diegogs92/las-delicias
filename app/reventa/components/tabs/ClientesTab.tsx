@@ -205,6 +205,7 @@ interface ClientesTabProps {
   };
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
   mode?: ClientesTabMode;
+  onResumenRefresh?: () => void;
 }
 
 export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(function ClientesTab({
@@ -213,6 +214,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   productosHook,
   cadetesHook,
   showToast,
+  onResumenRefresh,
   mode = 'clientes',
 }: ClientesTabProps, ref) {
   const { clientes, loading, crearCliente, actualizarCliente, eliminarCliente, desbloquearCliente } = clientesHook;
@@ -220,6 +222,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const { productosActivos } = productosHook;
   const { cadetes } = cadetesHook;
   const { isAdmin } = useAuth();
+  const triggerResumenRefresh = useCallback(() => {
+    onResumenRefresh?.();
+  }, [onResumenRefresh]);
 
   // Estado
   const [nuevoNombre, setNuevoNombre] = useState('');
@@ -1433,6 +1438,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       showToast('Pedido guardado.', 'success');
       setPrearmadoMap((prev) => ({ ...prev, [prearmCliente.id]: true }));
       await cargarPrearmados();
+      triggerResumenRefresh();
       closePrearmModal();
     } catch (err) {
       console.error('Error guardando prearmado:', err);
@@ -1448,6 +1454,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     showToast,
     closePrearmModal,
     cargarPrearmados,
+    triggerResumenRefresh,
   ]);
 
   const handleEliminarPrearmado = useCallback(() => {
@@ -1497,6 +1504,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       showToast('Pedido eliminado.', 'success');
       await cargarPrearmados();
+      triggerResumenRefresh();
       closePrearmModal();
     } catch (err) {
       console.error('Error eliminando prearmado:', err);
@@ -1511,6 +1519,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     showToast,
     closePrearmModal,
     cargarPrearmados,
+    triggerResumenRefresh,
   ]);
 
   // Handlers
@@ -1545,6 +1554,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     const result = await eliminarCliente(deleteClienteTarget.id);
     if (result.success) {
       showToast('Cliente eliminado', 'success');
+      triggerResumenRefresh();
     } else {
       showToast(result.error ?? 'Error al eliminar cliente', 'error');
     }
@@ -1623,13 +1633,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       });
       showToast('Pedido eliminado.', 'success');
       setHistorialDeleteTarget(null);
+      triggerResumenRefresh();
     } catch (err) {
       console.error('Error eliminando pedido del historial:', err);
       showToast('No se pudo eliminar el pedido.', 'error');
     } finally {
       setHistorialDeleting(false);
     }
-  }, [historialDeleteTarget, historialCliente, pedidosDiaFecha, showToast]);
+  }, [historialDeleteTarget, historialCliente, pedidosDiaFecha, showToast, triggerResumenRefresh]);
 
   const resetEntregaData = useCallback(() => {
     setEntregaPedidoId(null);
@@ -1864,6 +1875,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       await cargarPedidosDia(entregaFecha);
       showToast(esVistaEntrega ? 'Entrega registrada exitosamente' : 'Pedido del dia creado exitosamente', 'success');
+      triggerResumenRefresh();
       closeEntregaModal();
     } catch (err) {
       console.error('Error confirmando entrega:', err);
@@ -1952,6 +1964,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       await refetchSaldos();
       await cargarPedidosDia(entregaFecha);
       showToast('Entrega revertida.', 'success');
+      triggerResumenRefresh();
       setEntregaPedidoEntregado(false);
       setEntregaPedidoId(null);
       setEntregaPedidoEncontrado(false);
