@@ -415,7 +415,7 @@ export function EntregaQuickModal({
               </button>
             )}
           </div>
-          <div className="max-h-[360px] overflow-y-auto rounded-lg border border-primary/20 dark:border-dark-border">
+          <div className="rounded-lg border border-primary/20 dark:border-dark-border">
             <table className="min-w-full text-sm">
               <thead className="bg-primary/5 dark:bg-dark-hover">
                 <tr className="text-left text-primary-dark dark:text-white">

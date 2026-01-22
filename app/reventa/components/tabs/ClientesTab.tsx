@@ -2870,7 +2870,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </p>
             ) : (
               <>
-                <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
                   <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
@@ -3618,7 +3618,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+            <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
               <table className="min-w-full text-sm">
                 <thead className="bg-primary/5 dark:bg-dark-hover">
                   <tr className="text-left text-primary-dark dark:text-white">
