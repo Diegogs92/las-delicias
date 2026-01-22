@@ -38,6 +38,60 @@ const WEEK_DAYS = [
   { value: 6, label: 'SAB' },
   { value: 7, label: 'DOM' },
 ];
+const DAY_LABELS: Record<number, string> = WEEK_DAYS.reduce(
+  (acc, day) => {
+    acc[day.value] = day.label;
+    return acc;
+  },
+  {} as Record<number, string>
+);
+const formatDayRanges = (days: number[]) => {
+  const unique = Array.from(new Set(days)).sort((a, b) => a - b);
+  if (!unique.length) return '';
+  if (unique.includes(0)) return 'TODOS';
+  const ranges: Array<[number, number]> = [];
+  let start = unique[0];
+  let prev = unique[0];
+  for (let i = 1; i < unique.length; i += 1) {
+    const current = unique[i];
+    if (current === prev + 1) {
+      prev = current;
+      continue;
+    }
+    ranges.push([start, prev]);
+    start = current;
+    prev = current;
+  }
+  ranges.push([start, prev]);
+  const formatRange = (range: [number, number]) => {
+    const [from, to] = range;
+    if (from === to) return DAY_LABELS[from] ?? String(from);
+    if (to === from + 1) {
+      return `${DAY_LABELS[from] ?? from} Y ${DAY_LABELS[to] ?? to}`;
+    }
+    return `${DAY_LABELS[from] ?? from} A ${DAY_LABELS[to] ?? to}`;
+  };
+  return ranges.map((range) => formatRange(range)).join(' / ');
+};
+const buildPlantillaSignature = (items: any[]) =>
+  JSON.stringify(
+    (items ?? [])
+      .map((item: any) => ({
+        producto_id: item.producto_id ?? '',
+        cantidad: Number(item.cantidad ?? 0),
+        unidad: item.unidad ?? 'un',
+        observaciones: item.observaciones ?? '',
+      }))
+      .sort((a, b) => {
+        const producto = a.producto_id.localeCompare(b.producto_id);
+        if (producto) return producto;
+        const cantidad = a.cantidad - b.cantidad;
+        if (cantidad) return cantidad;
+        const unidad = a.unidad.localeCompare(b.unidad);
+        if (unidad) return unidad;
+        return a.observaciones.localeCompare(b.observaciones);
+      })
+  );
 
 const getUnidadesPermitidas = (producto?: ReventaProducto) => {
   const permiteUn = producto?.permite_un ?? true;
@@ -190,6 +244,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones: string; unidad: 'gr' | 'kg' | 'un' }> }>
   >({});
   const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
+  const [prearmadoDiasMap, setPrearmadoDiasMap] = useState<Record<string, string[]>>({});
   const [prearmadoLoading, setPrearmadoLoading] = useState(false);
   const [confirmEliminarPrearmadoOpen, setConfirmEliminarPrearmadoOpen] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
@@ -439,24 +494,51 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const cargarPrearmados = useCallback(async () => {
     if (!clientes.length) {
       setPrearmadoMap({});
+      setPrearmadoDiasMap({});
       return;
     }
     setPrearmadoLoading(true);
     try {
       const { data, error } = await (supabase as any)
         .from('reventa_plantillas')
-        .select('cliente_id, day_of_week');
+        .select('cliente_id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones, unidad)');
 
       if (error) throw error;
 
       const nextMap: Record<string, boolean> = {};
+      const groupMap: Record<string, Map<string, number[]>> = {};
       (data ?? []).forEach((row: any) => {
-        if (row?.cliente_id) nextMap[row.cliente_id] = true;
+        if (!row?.cliente_id) return;
+        nextMap[row.cliente_id] = true;
+        const signature = buildPlantillaSignature(row.reventa_plantilla_items ?? []);
+        if (!groupMap[row.cliente_id]) {
+          groupMap[row.cliente_id] = new Map();
+        }
+        const current = groupMap[row.cliente_id].get(signature) ?? [];
+        const dayValue = Number(row.day_of_week ?? 0);
+        if (!current.includes(dayValue)) {
+          current.push(dayValue);
+        }
+        groupMap[row.cliente_id].set(signature, current);
       });
       setPrearmadoMap(nextMap);
+
+      const nextDiasMap: Record<string, string[]> = {};
+      Object.entries(groupMap).forEach(([clienteId, groups]) => {
+        const labels = Array.from(groups.values())
+          .map((days) => ({
+            label: formatDayRanges(days),
+            minDay: Math.min(...days.filter((day) => day !== 0)),
+          }))
+          .filter((entry) => entry.label);
+        labels.sort((a, b) => a.minDay - b.minDay);
+        nextDiasMap[clienteId] = labels.map((entry) => entry.label);
+      });
+      setPrearmadoDiasMap(nextDiasMap);
     } catch (err) {
       console.error('Error cargando prearmados:', err);
       showToast('No se pudo cargar el estado de prearmados.', 'error');
+      setPrearmadoDiasMap({});
     } finally {
       setPrearmadoLoading(false);
     }
@@ -1952,6 +2034,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               >
                 <History size={16} />
               </button>
+              {prearmadoDiasMap[cliente.id]?.length ? (
+                <div className="flex flex-col text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  {prearmadoDiasMap[cliente.id].map((label) => (
+                    <span key={label}>{label}</span>
+                  ))}
+                </div>
+              ) : null}
             </div>
 
             {!esEspecial && Math.abs(saldo) > 0.01 && (
@@ -2069,6 +2158,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         >
           Historial
         </button>
+        {prearmadoDiasMap[cliente.id]?.length ? (
+          <div className="flex flex-col text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+            {prearmadoDiasMap[cliente.id].map((label) => (
+              <span key={label}>{label}</span>
+            ))}
+          </div>
+        ) : null}
         {mode === 'fanzolato' && (
           <button
             type="button"
