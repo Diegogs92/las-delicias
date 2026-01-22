@@ -30,6 +30,16 @@ interface Egreso {
 const CONCEPTOS = ['Insumos Casa Central', 'Insumos Cantina', 'Impuestos/Servicios', 'Otros egresos'];
 const NORMALIZE_CONCEPTO = (concepto: string) =>
   concepto === 'Insumos Reventa' ? 'Insumos Cantina' : concepto;
+const getEgresoMontos = (egreso: Egreso) => {
+  const isLocal = !egreso.cadete_id;
+  const montoGastadoRaw = Number(egreso.monto ?? 0);
+  const montoEntregadoRaw = Number((egreso as any).monto_entregado ?? egreso.monto ?? 0);
+  const montoLocal = montoGastadoRaw > 0 ? montoGastadoRaw : Number((egreso as any).monto_entregado ?? 0);
+  const montoGastado = isLocal ? montoLocal : montoGastadoRaw;
+  const montoEntregado = isLocal ? montoLocal : montoEntregadoRaw;
+  const diferencia = isLocal ? 0 : montoEntregado - montoGastadoRaw;
+  return { isLocal, montoGastado, montoEntregado, diferencia };
+};
 
 export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const { cadetes } = cadetesHook;
@@ -110,7 +120,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
         fecha,
         cadete_id: cadeteId || null,
         concepto: conceptoValue,
-        monto: 0,
+        monto: esLocal ? montoEntregadoNum : 0,
         monto_entregado: montoEntregadoNum,
         egreso_realizado: esLocal,
       };
@@ -249,9 +259,12 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const egresosRealizados = egresosFiltrados.filter((egreso) =>
     Boolean((egreso as any).egreso_realizado)
   );
-  const totalEgresos = egresosRealizados.reduce((acc, e) => acc + Number(e.monto ?? 0), 0);
+  const totalEgresos = egresosRealizados.reduce(
+    (acc, e) => acc + getEgresoMontos(e).montoGastado,
+    0
+  );
   const totalEntregado = egresosRealizados.reduce(
-    (acc, e) => acc + Number((e as any).monto_entregado ?? e.monto ?? 0),
+    (acc, e) => acc + getEgresoMontos(e).montoEntregado,
     0
   );
   const totalDiferencia = totalEntregado - totalEgresos;
@@ -344,9 +357,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 ((egreso as any).observaciones as string | null | undefined) ??
                 ((egreso as any).observacion as string | null | undefined);
               const observacionTexto = typeof observacion === 'string' ? observacion.trim() : '';
-              const montoGastadoItem = Number(egreso.monto ?? 0);
-              const montoEntregadoItem = Number((egreso as any).monto_entregado ?? egreso.monto ?? 0);
-              const diferencia = montoEntregadoItem - montoGastadoItem;
+              const { isLocal, montoGastado, montoEntregado, diferencia } = getEgresoMontos(egreso);
               const realizado = Boolean((egreso as any).egreso_realizado);
 
               return (
@@ -367,27 +378,35 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                       ) : null}
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                          realizado
+                          isLocal || realizado
                             ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                             : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
                         }`}
                       >
-                        {realizado ? 'Realizado' : 'Pendiente'}
+                        {isLocal ? 'Gastado' : realizado ? 'Realizado' : 'Pendiente'}
                       </span>
-                      {cadete && (
+                      {isLocal ? (
+                        <span className="text-sm text-primary-dark/60 dark:text-white/60">Local</span>
+                      ) : cadete ? (
                         <span className="text-sm text-primary-dark/60 dark:text-white/60">
                           Cadete: {cadete.nombre}
                         </span>
-                      )}
+                      ) : null}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-primary-dark/70 dark:text-white/70">
-                      <span>Entregado: {formatCurrency(montoEntregadoItem)}</span>
-                      <span>Gastado: {formatCurrency(montoGastadoItem)}</span>
-                      {realizado && Math.abs(diferencia) > 0.01 && (
-                        <span>
-                          {diferencia > 0 ? 'Devuelve' : 'Reintegro'}:{' '}
-                          {formatCurrency(Math.abs(diferencia))}
-                        </span>
+                      {isLocal ? (
+                        <span>Gastado: {formatCurrency(montoGastado)}</span>
+                      ) : (
+                        <>
+                          <span>Entregado: {formatCurrency(montoEntregado)}</span>
+                          <span>Gastado: {formatCurrency(montoGastado)}</span>
+                          {realizado && Math.abs(diferencia) > 0.01 && (
+                            <span>
+                              {diferencia > 0 ? 'Devuelve' : 'Reintegro'}:{' '}
+                              {formatCurrency(Math.abs(diferencia))}
+                            </span>
+                          )}
+                        </>
                       )}
                       
                     </div>
@@ -398,7 +417,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                     )}
                   </div>
                   <div className="font-semibold text-primary-dark dark:text-white">
-                    {formatCurrency(montoGastadoItem)}
+                    {formatCurrency(montoGastado)}
                   </div>
                   <button
                     type="button"
@@ -621,7 +640,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 </div>
 
                 <div>
-                  <label className="label-field text-xs">Monto entregado</label>
+                  <label className="label-field text-xs">
+                    {cadeteId ? 'Monto entregado' : 'Monto gastado'}
+                  </label>
                   <input
                     type="text"
                     inputMode="numeric"

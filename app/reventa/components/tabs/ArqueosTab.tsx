@@ -28,6 +28,16 @@ const BILLETE_IMAGENES: Record<number, string> = {
   10000: '/10000 pesos.jpg',
   20000: '/20000 pesos.jpg',
 };
+const getEgresoGastado = (egreso: {
+  cadete_id?: string | null;
+  monto?: number | null;
+  monto_entregado?: number | null;
+}) => {
+  const monto = Number(egreso.monto ?? 0);
+  if (egreso.cadete_id) return monto;
+  const entregado = Number(egreso.monto_entregado ?? 0);
+  return monto > 0 ? monto : entregado;
+};
 
 type ArqueoCounts = Record<number, number>;
 
@@ -110,7 +120,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
       let { data: egresosData, error: egresosError } = await (supabase as any)
         .from('reventa_egresos')
-        .select('monto, monto_entregado')
+        .select('monto, monto_entregado, cadete_id')
         .eq('fecha', fechaSeleccionada);
 
       if (egresosError) {
@@ -118,7 +128,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         if (message.toLowerCase().includes('monto_entregado')) {
           const retry = await (supabase as any)
             .from('reventa_egresos')
-            .select('monto')
+            .select('monto, cadete_id')
             .eq('fecha', fechaSeleccionada);
           egresosError = retry.error;
           egresosData = retry.data;
@@ -128,10 +138,11 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       if (egresosError) throw egresosError;
 
       const totalEgresos = (egresosData ?? []).reduce(
-        (acc: number, row: any) => acc + Number(row.monto ?? 0),
+        (acc: number, row: any) => acc + getEgresoGastado(row),
         0
       );
       const totalDevoluciones = (egresosData ?? []).reduce((acc: number, row: any) => {
+        if (!row.cadete_id) return acc;
         const entregado = Number(row.monto_entregado ?? row.monto ?? 0);
         const gastado = Number(row.monto ?? 0);
         const diferencia = entregado - gastado;
@@ -140,9 +151,9 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
       const hayCobros = (pedidosData ?? []).some((row: any) => Number(row.monto_pagado ?? 0) > 0);
       const hayEgresos = (egresosData ?? []).some((row: any) => {
-        const monto = Number(row.monto ?? 0);
+        const monto = getEgresoGastado(row);
         const entregado = Number(row.monto_entregado ?? row.monto ?? 0);
-        return monto > 0 || entregado > 0;
+        return monto > 0 || (row.cadete_id ? entregado > 0 : false);
       });
       setSinMovimientos(!hayCobros && !hayEgresos);
       setTotalRendiciones(totalCobrado + totalDevoluciones - totalEgresos);
@@ -224,7 +235,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
       let { data: egresosData, error: egresosError } = await (supabase as any)
         .from('reventa_egresos')
-        .select('fecha, monto, monto_entregado')
+        .select('fecha, monto, monto_entregado, cadete_id')
         .in('fecha', fechas);
 
       if (egresosError) {
@@ -232,7 +243,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         if (message.toLowerCase().includes('monto_entregado')) {
           const retry = await (supabase as any)
             .from('reventa_egresos')
-            .select('fecha, monto')
+            .select('fecha, monto, cadete_id')
             .in('fecha', fechas);
           egresosError = retry.error;
           egresosData = retry.data;
@@ -252,13 +263,14 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       (egresosData ?? []).forEach((row: any) => {
         const key = row.fecha;
         if (!key) return;
-        const gastado = Number(row.monto ?? 0);
+        const gastado = getEgresoGastado(row);
         egresosMap.set(key, (egresosMap.get(key) ?? 0) + gastado);
       });
       const devolucionesMap = new Map<string, number>();
       (egresosData ?? []).forEach((row: any) => {
         const key = row.fecha;
         if (!key) return;
+        if (!row.cadete_id) return;
         const entregado = Number(row.monto_entregado ?? row.monto ?? 0);
         const gastado = Number(row.monto ?? 0);
         const diferencia = entregado - gastado;

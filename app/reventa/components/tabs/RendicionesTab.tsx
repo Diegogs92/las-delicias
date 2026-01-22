@@ -12,6 +12,24 @@ const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
 const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
 const SPECIAL_CLIENTE_SET = new Set(SPECIAL_CLIENTE_NAMES.map(normalizeClienteNombre));
 const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeClienteNombre(nombre));
+const getEgresoGastado = (egreso: {
+  cadete_id?: string | null;
+  monto?: number | null;
+  monto_entregado?: number | null;
+}) => {
+  const monto = Number(egreso.monto ?? 0);
+  if (egreso.cadete_id) return monto;
+  const entregado = Number(egreso.monto_entregado ?? 0);
+  return monto > 0 ? monto : entregado;
+};
+const getEgresoEntregado = (egreso: {
+  cadete_id?: string | null;
+  monto?: number | null;
+  monto_entregado?: number | null;
+}) => {
+  if (!egreso.cadete_id) return getEgresoGastado(egreso);
+  return Number(egreso.monto_entregado ?? egreso.monto ?? 0);
+};
 const formatMonthInput = (date: Date) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -201,8 +219,12 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         setArqueoRegistrado(Boolean(arqueoData?.id));
       }
 
-      const totalEgresos = (egresosData ?? []).reduce((acc: number, row: any) => acc + Number(row.monto ?? 0), 0);
+      const totalEgresos = (egresosData ?? []).reduce(
+        (acc: number, row: any) => acc + getEgresoGastado(row),
+        0
+      );
       const totalDevoluciones = (egresosData ?? []).reduce((acc: number, row: any) => {
+        if (!row.cadete_id) return acc;
         const entregado = Number(row.monto_entregado ?? row.monto ?? 0);
         const gastado = Number(row.monto ?? 0);
         const devuelto = entregado - gastado;
@@ -221,7 +243,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       (egresosData ?? []).forEach((egreso: any) => {
         const cadeteId = egreso.cadete_id;
         if (!cadeteId) return;
-        const monto = Number(egreso.monto ?? 0);
+        const monto = getEgresoGastado(egreso);
         egresosPorCadete[cadeteId] = (egresosPorCadete[cadeteId] ?? 0) + monto;
       });
 
@@ -812,9 +834,10 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                                 </p>
                               ) : (
                                 egresosGrupo.map((egreso) => {
-                                  const montoGastado = Number(egreso.monto ?? 0);
-                                  const montoEntregado = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
-                                  const diferencia = montoEntregado - montoGastado;
+                                  const isLocal = !egreso.cadete_id;
+                                  const montoGastado = getEgresoGastado(egreso);
+                                  const montoEntregado = getEgresoEntregado(egreso);
+                                  const diferencia = isLocal ? 0 : montoEntregado - montoGastado;
                                   return (
                                     <div
                                       key={egreso.id}
@@ -825,22 +848,28 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                                           {NORMALIZE_CONCEPTO(egreso.concepto)}
                                         </span>
                                         <div className="text-primary-dark/60 dark:text-white/60">
-                                          Entregado: {formatCurrency(montoEntregado)} - Gastado: {formatCurrency(montoGastado)}
-                                          {Math.abs(diferencia) > 0.01 ? (
-                                            <>
-                                              {' - '}
-                                              <span
-                                                className={
-                                                  diferencia > 0
-                                                    ? 'text-emerald-700 dark:text-emerald-300'
-                                                    : 'text-amber-700 dark:text-amber-300'
-                                                }
-                                              >
-                                                {diferencia > 0 ? 'Devuelve' : 'Reintegro'}: {formatCurrency(Math.abs(diferencia))}
-                                              </span>
-                                            </>
+                                          {isLocal ? (
+                                            <>Gastado: {formatCurrency(montoGastado)}</>
                                           ) : (
-                                            ''
+                                            <>
+                                              Entregado: {formatCurrency(montoEntregado)} - Gastado: {formatCurrency(montoGastado)}
+                                              {Math.abs(diferencia) > 0.01 ? (
+                                                <>
+                                                  {' - '}
+                                                  <span
+                                                    className={
+                                                      diferencia > 0
+                                                        ? 'text-emerald-700 dark:text-emerald-300'
+                                                        : 'text-amber-700 dark:text-amber-300'
+                                                    }
+                                                  >
+                                                    {diferencia > 0 ? 'Devuelve' : 'Reintegro'}: {formatCurrency(Math.abs(diferencia))}
+                                                  </span>
+                                                </>
+                                              ) : (
+                                                ''
+                                              )}
+                                            </>
                                           )}
                                         </div>
                                         {egreso.observaciones && (
@@ -851,9 +880,11 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                                       </div>
                                       <div className="text-right text-primary-dark dark:text-white">
                                         <span className="font-semibold">
-                                          {diferencia >= 0
-                                            ? formatCurrency(diferencia)
-                                            : `-${formatCurrency(Math.abs(diferencia))}`}
+                                          {isLocal
+                                            ? formatCurrency(montoGastado)
+                                            : diferencia >= 0
+                                              ? formatCurrency(diferencia)
+                                              : `-${formatCurrency(Math.abs(diferencia))}`}
                                         </span>
                                       </div>
                                     </div>
