@@ -1147,8 +1147,13 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                             </div>
                           </div>
                         )}
-                        <div className="mt-3 text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
-                          Total recibido: {formatCurrency(totalRecibido)}
+                        <div className="mt-4 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-100">
+                          <span className="text-xs font-semibold uppercase tracking-[0.35em]">
+                            Total recibido
+                          </span>
+                          <span className="text-xl font-extrabold tracking-wide">
+                            {formatCurrency(totalRecibido)}
+                          </span>
                         </div>
                       </div>
 
