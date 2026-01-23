@@ -385,5 +385,5 @@ export const buildReventaEntregaPdfHtml = (params: {
   items: ReventaEntregaPdfItem[];
 }) => {
   const section = buildEntregaSection(params);
-  return wrapHtml(section + section);
+  return wrapHtml(section);
 };
