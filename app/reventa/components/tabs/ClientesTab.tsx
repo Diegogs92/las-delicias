@@ -250,6 +250,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   >({});
   const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
   const [prearmadoDiasMap, setPrearmadoDiasMap] = useState<Record<string, string[]>>({});
+  const [prearmadoDiasPermitidosMap, setPrearmadoDiasPermitidosMap] = useState<Record<string, number[]>>({});
   const [prearmadoLoading, setPrearmadoLoading] = useState(false);
   const [confirmEliminarPrearmadoOpen, setConfirmEliminarPrearmadoOpen] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
@@ -524,6 +525,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     if (!clientes.length) {
       setPrearmadoMap({});
       setPrearmadoDiasMap({});
+      setPrearmadoDiasPermitidosMap({});
       return;
     }
     setPrearmadoLoading(true);
@@ -553,7 +555,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       setPrearmadoMap(nextMap);
 
       const nextDiasMap: Record<string, string[]> = {};
+      const nextPermitidosMap: Record<string, number[]> = {};
       Object.entries(groupMap).forEach(([clienteId, groups]) => {
+        const permitidos = new Set<number>();
+        groups.forEach((days) => {
+          days.forEach((day) => permitidos.add(day));
+        });
+        nextPermitidosMap[clienteId] = Array.from(permitidos.values());
         const labels = Array.from(groups.values())
           .map((days) => ({
             label: formatDayRanges(days),
@@ -564,10 +572,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         nextDiasMap[clienteId] = labels.map((entry) => entry.label);
       });
       setPrearmadoDiasMap(nextDiasMap);
+      setPrearmadoDiasPermitidosMap(nextPermitidosMap);
     } catch (err) {
       console.error('Error cargando prearmados:', err);
       showToast('No se pudo cargar el estado de prearmados.', 'error');
       setPrearmadoDiasMap({});
+      setPrearmadoDiasPermitidosMap({});
     } finally {
       setPrearmadoLoading(false);
     }
@@ -2041,6 +2051,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     const esEdicion = editandoId === cliente.id;
     const mostrarDevolucion = isFanzolato(cliente.nombre);
     const esEspecial = isSpecialCliente(cliente.nombre);
+    const diasPermitidos = prearmadoDiasPermitidosMap[cliente.id] ?? [];
+    const puedeCrearPedidoHoy =
+      !diasPermitidos.length || diasPermitidos.includes(0) || diasPermitidos.includes(diaSemanaHoy);
+    const bloqueoPorPedido = pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id];
+    const bloqueoPorDia = !puedeCrearPedidoHoy;
+    const disableCrearPedido = bloqueoPorPedido || bloqueoPorDia;
+    const diasPermitidosLabel = prearmadoDiasMap[cliente.id]?.join(' / ') ?? '';
 
     return (
       <div
@@ -2192,19 +2209,21 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <button
                   type="button"
                   className={`btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40 ${
-                    pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]
+                    disableCrearPedido
                       ? 'cursor-not-allowed opacity-60'
                       : ''
                   }`}
                   onClick={() => {
-                    if (pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]) return;
+                    if (disableCrearPedido) return;
                     handleAbrirEntregaCliente(cliente.id, 'pedido', pedidosDiaMap[cliente.id]);
                   }}
-                  disabled={pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]}
+                  disabled={disableCrearPedido}
                   title={
-                    pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]
+                    bloqueoPorPedido
                       ? 'Entregá el pedido actual para crear otro'
-                      : undefined
+                      : bloqueoPorDia
+                        ? `El pedido prearmado es para ${diasPermitidosLabel || 'otro día'}`
+                        : undefined
                   }
                 >
                   {pedidosDiaMap[cliente.id] ? (
@@ -2251,6 +2270,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   };
 
   const renderClienteEspecialRow = (cliente: ReventaCliente) => {
+    const diasPermitidos = prearmadoDiasPermitidosMap[cliente.id] ?? [];
+    const puedeCrearPedidoHoy =
+      !diasPermitidos.length || diasPermitidos.includes(0) || diasPermitidos.includes(diaSemanaHoy);
+    const bloqueoPorPedido = pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id];
+    const bloqueoPorDia = !puedeCrearPedidoHoy;
+    const disableCrearPedido = bloqueoPorPedido || bloqueoPorDia;
+    const diasPermitidosLabel = prearmadoDiasMap[cliente.id]?.join(' / ') ?? '';
     return (
       <div key={cliente.id} className="flex flex-wrap items-center gap-2">
         <button
@@ -2316,19 +2342,21 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           <button
             type="button"
             className={`btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40 ${
-              pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]
+              disableCrearPedido
                 ? 'cursor-not-allowed opacity-60'
                 : ''
             }`}
             onClick={() => {
-              if (pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]) return;
+              if (disableCrearPedido) return;
               handleAbrirEntregaCliente(cliente.id, 'pedido', pedidosDiaMap[cliente.id]);
             }}
-            disabled={pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]}
+            disabled={disableCrearPedido}
             title={
-              pedidosDiaMap[cliente.id] && !pedidosDiaEntregadoMap[cliente.id]
+              bloqueoPorPedido
                 ? 'Entregá el pedido actual para crear otro'
-                : undefined
+                : bloqueoPorDia
+                  ? `El pedido prearmado es para ${diasPermitidosLabel || 'otro día'}`
+                  : undefined
             }
           >
             {pedidosDiaMap[cliente.id] ? (
