@@ -5,7 +5,7 @@ export interface ReventaEntregaPdfItem {
   cantidad: number;
   precioUnitario: number;
   observaciones?: string;
-  unidad?: 'gr' | 'kg' | 'un';
+  unidad?: 'gr' | 'kg' | 'un' | 'paq';
 }
 
 const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => {
@@ -16,7 +16,10 @@ const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => 
   return items
     .map((item) => {
       const subtotal = Number(item.cantidad) * Number(item.precioUnitario);
-      const unidad = item.unidad ?? '';
+      const unidad =
+        item.unidad === 'paq'
+          ? 'Paquetes'
+          : item.unidad ?? '';
       const cantidadLabel = unidad ? `${item.cantidad} ${unidad}` : `${item.cantidad}`;
 
       if (!showPrices) {
