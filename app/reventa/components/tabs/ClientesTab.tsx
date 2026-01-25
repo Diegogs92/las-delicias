@@ -97,8 +97,8 @@ const getUnidadesPermitidas = (producto?: ReventaProducto) => {
   const permiteUn = producto?.permite_un ?? true;
   const permiteGr = producto?.permite_gr ?? false;
   const permiteKg = producto?.permite_kg ?? false;
-  const unidades: Array<'un' | 'gr' | 'kg'> = [];
-  if (permiteUn) unidades.push('un');
+  const unidades: Array<'un' | 'paq' | 'gr' | 'kg'> = [];
+  if (permiteUn) unidades.push('un', 'paq');
   if (permiteGr) unidades.push('gr');
   if (permiteKg) unidades.push('kg');
   return unidades.length ? unidades : ['un'];
@@ -161,7 +161,7 @@ interface SalonProducto {
 interface SalonPedidoItem {
   variedad: string;
   cantidad: number | '';
-  unidad: 'un' | 'gr' | 'kg';
+  unidad: 'un' | 'paq' | 'gr' | 'kg';
   precio: number;
 }
 
@@ -235,7 +235,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [prearmModalOpen, setPrearmModalOpen] = useState(false);
   const [prearmDiasModalOpen, setPrearmDiasModalOpen] = useState(false);
   const [prearmCliente, setPrearmCliente] = useState<ReventaCliente | null>(null);
-  const [prearmItems, setPrearmItems] = useState<Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un' }>>([]);
+  const [prearmItems, setPrearmItems] = useState<
+    Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq' }>
+  >([]);
   const [prearmObservaciones, setPrearmObservaciones] = useState('');
   const [prearmLoading, setPrearmLoading] = useState(false);
   const [prearmSaving, setPrearmSaving] = useState(false);
@@ -246,7 +248,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     getDayOfWeekFromDate(formatDate(new Date()))
   );
   const [prearmPlantillasMap, setPrearmPlantillasMap] = useState<
-    Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones: string; unidad: 'gr' | 'kg' | 'un' }> }>
+    Record<
+      number,
+      { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq' }> }
+    >
   >({});
   const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
   const [prearmadoDiasMap, setPrearmadoDiasMap] = useState<Record<string, string[]>>({});
@@ -309,7 +314,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [entregaPedidoId, setEntregaPedidoId] = useState<string | null>(null);
   const [entregaPedidoEntregado, setEntregaPedidoEntregado] = useState(false);
   const [entregaPedidoReventa, setEntregaPedidoReventa] = useState<number | null>(null);
-  const [entregaItems, setEntregaItems] = useState<Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un'; precio: number }>>([]);
+  const [entregaItems, setEntregaItems] = useState<
+    Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq'; precio: number }>
+  >([]);
   const [entregaLoadingPedido, setEntregaLoadingPedido] = useState(false);
   const [entregaPedidoEncontrado, setEntregaPedidoEncontrado] = useState(false);
   const entregaItemsDirtyRef = useRef(false);
@@ -343,7 +350,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       monto_pagado?: number | null;
       saldo_previo?: number | null;
       entregado?: boolean | null;
-      items: Array<{ cantidad: number; unidad?: 'gr' | 'kg' | 'un' | null; reventa_productos: { nombre: string; precio: number } }>;
+      items: Array<{ cantidad: number; unidad?: 'gr' | 'kg' | 'un' | 'paq' | null; reventa_productos: { nombre: string; precio: number } }>;
     }>
   >([]);
   const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
@@ -1228,7 +1235,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
         if (error) throw error;
 
-        const nextMap: Record<number, { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones: string; unidad: 'gr' | 'kg' | 'un' }> }> = {};
+        const nextMap: Record<
+          number,
+          { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq' }> }
+        > = {};
         (data ?? []).forEach((row: any) => {
           if (!row?.id) return;
           const day = Number(row.day_of_week ?? 0);
@@ -1378,7 +1388,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             const unidadValida = unidades.includes(nextItem.unidad);
             return {
               ...nextItem,
-              unidad: (unidadValida ? nextItem.unidad : unidades[0]) as 'un' | 'gr' | 'kg',
+              unidad: (unidadValida ? nextItem.unidad : unidades[0]) as 'un' | 'paq' | 'gr' | 'kg',
             };
           }
           return nextItem;
@@ -1404,7 +1414,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         const unidades = getUnidadesPermitidas(producto);
         return unidades.includes(item.unidad)
           ? item
-          : { ...item, unidad: unidades[0] as 'un' | 'gr' | 'kg' };
+          : { ...item, unidad: unidades[0] as 'un' | 'paq' | 'gr' | 'kg' };
       }) ?? [];
     setPrearmItems(nextItems);
     const observacionGlobal =
@@ -1806,7 +1816,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     nota: string;
     entregaModo: 'local' | 'cadete';
     fecha: string;
-    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number; unidad: 'gr' | 'kg' | 'un' }>;
+    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number; unidad: 'gr' | 'kg' | 'un' | 'paq' }>;
   }) => {
     if (!entregaSeleccionada || !entregaModo) return;
     if (entregaPedidoEntregado && entregaVista === 'entrega') {
@@ -3458,7 +3468,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           </p>
                           <div className="space-y-1">
                             {pedido.items.map((item, index) => {
-                              const unidadLabel = item.unidad ?? 'un';
+                              const unidadLabel = item.unidad === 'paq' ? 'Paquetes' : item.unidad ?? 'un';
                               return (
                                 <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
                                   <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
@@ -3645,7 +3655,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                 >
                                   {unidades.map((unidad) => (
                                     <option key={unidad} value={unidad}>
-                                      {unidad}
+                                      {unidad === 'paq' ? 'Paquetes' : unidad}
                                     </option>
                                   ))}
                                 </select>
@@ -3932,6 +3942,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               onKeyDown={(event) => handleSalonItemKeyDown(event, index, 'unidad')}
                             >
                               <option value="un">un</option>
+                              <option value="paq">Paquetes</option>
                               <option value="gr">gr</option>
                               <option value="kg">kg</option>
                             </select>

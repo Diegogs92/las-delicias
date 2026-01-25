@@ -345,7 +345,7 @@ export default function PreciosPage() {
     const unidades: string[] = [];
     if (permiteGr) unidades.push('gr');
     if (permiteKg) unidades.push('kg');
-    if (permiteUn) unidades.push('un');
+    if (permiteUn) unidades.push('un', 'paq');
     return unidades;
   }, []);
 
@@ -1172,7 +1172,7 @@ export default function PreciosPage() {
                                       key={unidad}
                                       className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold uppercase text-primary-dark dark:border-dark-border dark:bg-dark-hover dark:text-dark-text"
                                     >
-                                      {unidad}
+                                      {unidad === 'paq' ? 'Paquetes' : unidad}
                                     </span>
                                   ))}
                                 </div>
@@ -1523,7 +1523,7 @@ export default function PreciosPage() {
               </div>
               {destinoCatalogo && (
                 <div className="space-y-1 md:col-span-2">
-                  <label className="label-field">Unidades disponibles</label>
+                  <label className="label-field">Unidades / Paquetes disponibles</label>
                   <div className="flex flex-wrap gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
                     <label className="flex items-center gap-2">
                       <input
@@ -1547,7 +1547,7 @@ export default function PreciosPage() {
                         checked={nuevoPermiteUn}
                         onChange={(e) => setNuevoPermiteUn(e.target.checked)}
                       />
-                      Unidades
+                      Unidades / Paquetes
                     </label>
                   </div>
                 </div>
@@ -1805,7 +1805,7 @@ export default function PreciosPage() {
                     />
                   </div>
                   <div>
-                    <label className="label-field">Unidades disponibles</label>
+                    <label className="label-field">Unidades / Paquetes disponibles</label>
                     <div className="flex flex-wrap gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
                       <label className="flex items-center gap-2">
                         <input
@@ -1829,7 +1829,7 @@ export default function PreciosPage() {
                           checked={editarPermiteUn}
                           onChange={(e) => setEditarPermiteUn(e.target.checked)}
                         />
-                        Unidades
+                        Unidades / Paquetes
                       </label>
                     </div>
                   </div>

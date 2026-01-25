@@ -24,7 +24,7 @@ interface EntregaQuickModalProps {
   onFechaChange: (value: string) => void;
   diaPlantilla: number;
   onDiaPlantillaChange: (value: number) => void;
-  items: Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un'; precio: number }>;
+  items: Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq'; precio: number }>;
   productos: Array<{
     id: string;
     nombre: string;
@@ -46,7 +46,7 @@ interface EntregaQuickModalProps {
     nota?: string;
     entregaModo: 'local' | 'cadete';
     fecha: string;
-    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number; unidad: 'gr' | 'kg' | 'un' }>;
+    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number; unidad: 'gr' | 'kg' | 'un' | 'paq' }>;
   }) => Promise<void>;
 }
 
@@ -69,8 +69,8 @@ const getUnidadesPermitidas = (producto?: {
   const permiteUn = producto?.permite_un ?? true;
   const permiteGr = producto?.permite_gr ?? false;
   const permiteKg = producto?.permite_kg ?? false;
-  const unidades: Array<'un' | 'gr' | 'kg'> = [];
-  if (permiteUn) unidades.push('un');
+  const unidades: Array<'un' | 'paq' | 'gr' | 'kg'> = [];
+  if (permiteUn) unidades.push('un', 'paq');
   if (permiteGr) unidades.push('gr');
   if (permiteKg) unidades.push('kg');
   return unidades.length ? unidades : ['un'];
@@ -256,7 +256,7 @@ export function EntregaQuickModal({
       .map((item) => {
         const producto = productos.find((prod) => prod.id === item.producto_id);
         const unidades = getUnidadesPermitidas(producto);
-        const unidad = (unidades.includes(item.unidad) ? item.unidad : unidades[0]) as 'un' | 'gr' | 'kg';
+        const unidad = (unidades.includes(item.unidad) ? item.unidad : unidades[0]) as 'un' | 'paq' | 'gr' | 'kg';
         return {
           nombre: producto?.nombre ?? 'Producto',
           cantidad: Number(item.cantidad),
@@ -512,7 +512,9 @@ export function EntregaQuickModal({
                         </td>
                         <td className="px-3 py-2">
                           {esVistaEntrega ? (
-                            <span className="text-primary-dark dark:text-white">{item.unidad}</span>
+                            <span className="text-primary-dark dark:text-white">
+                              {item.unidad === 'paq' ? 'Paquetes' : item.unidad}
+                            </span>
                           ) : (
                             <select
                               className="input-field"
@@ -525,7 +527,7 @@ export function EntregaQuickModal({
                             >
                               {unidades.map((unidad) => (
                                 <option key={unidad} value={unidad}>
-                                  {unidad}
+                                  {unidad === 'paq' ? 'Paquetes' : unidad}
                                 </option>
                               ))}
                             </select>

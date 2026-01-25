@@ -907,7 +907,9 @@ export default function ReventaPage() {
                       <tr key={`${item.nombre}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
                         <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{item.nombre}</td>
                         <td className="px-4 py-2 text-primary-dark dark:text-white">{item.cantidad}</td>
-                        <td className="px-4 py-2 text-primary-dark dark:text-white">{item.unidad}</td>
+                        <td className="px-4 py-2 text-primary-dark dark:text-white">
+                          {item.unidad === 'paq' ? 'Paquetes' : item.unidad}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
