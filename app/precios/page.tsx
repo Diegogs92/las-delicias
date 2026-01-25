@@ -5,7 +5,7 @@ import { BadgeDollarSign, Clock3, Pencil, ShieldAlert, Trash2, X } from 'lucide-
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
-import { formatCurrency, formatNumberInput, stripNonDigits } from '@/lib/format';
+import { formatCurrency, formatNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
 import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
 
 type VariedadPrecio = {
@@ -54,6 +54,17 @@ type ReventaPrecioHistorial = {
   reventa_productos?: { nombre?: string | null } | null;
 };
 
+type PromocionPrecio = {
+  id: string;
+  producto: string;
+  cantidad: number;
+  precio: number;
+  destino: 'pedidos' | 'salon' | 'reventa';
+  activo?: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+};
+
 type EditTarget =
   | {
       tipo: 'variedad';
@@ -92,12 +103,15 @@ export default function PreciosPage() {
   const [preciosVariedad, setPreciosVariedad] = useState<VariedadPrecio[]>([]);
   const [preciosReventa, setPreciosReventa] = useState<ReventaPrecio[]>([]);
   const [preciosSalon, setPreciosSalon] = useState<SalonPrecio[]>([]);
+  const [promociones, setPromociones] = useState<PromocionPrecio[]>([]);
   const [historialVariedad, setHistorialVariedad] = useState<VariedadPrecioHistorial[]>([]);
   const [historialReventa, setHistorialReventa] = useState<ReventaPrecioHistorial[]>([]);
   const [loadingVariedad, setLoadingVariedad] = useState(false);
   const [loadingReventa, setLoadingReventa] = useState(false);
   const [loadingSalon, setLoadingSalon] = useState(false);
+  const [loadingPromociones, setLoadingPromociones] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingPromocion, setSavingPromocion] = useState(false);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [nuevoPrecio, setNuevoPrecio] = useState('');
   const [nuevoPrecioPedidos, setNuevoPrecioPedidos] = useState('');
@@ -131,9 +145,13 @@ export default function PreciosPage() {
   const [aplicarPrecioCategoria, setAplicarPrecioCategoria] = useState(false);
   const [editarDestinoCatalogo, setEditarDestinoCatalogo] = useState<'reventa' | 'salon' | 'ambos'>('reventa');
   const [search, setSearch] = useState('');
-  const [listaActiva, setListaActiva] = useState<'fiestas' | 'catalogo'>('fiestas');
+  const [listaActiva, setListaActiva] = useState<'fiestas' | 'catalogo' | 'promociones'>('fiestas');
   const [filtroCategoriaVariedad, setFiltroCategoriaVariedad] = useState('Todas');
   const [filtroCategoriaUnificada, setFiltroCategoriaUnificada] = useState('Todas');
+  const [promoProducto, setPromoProducto] = useState('');
+  const [promoCantidad, setPromoCantidad] = useState('');
+  const [promoPrecio, setPromoPrecio] = useState('');
+  const [promoDestino, setPromoDestino] = useState<'pedidos' | 'salon' | 'reventa'>('pedidos');
   const [confirmDelete, setConfirmDelete] = useState<{
     label: string;
     onConfirm: (destino: 'reventa' | 'salon' | 'ambos') => Promise<void> | void;
@@ -223,11 +241,30 @@ export default function PreciosPage() {
     }
   }, [showToast]);
 
+  const fetchPromociones = useCallback(async () => {
+    setLoadingPromociones(true);
+    try {
+      const { data, error } = await supabase
+        .from('promociones')
+        .select('id, producto, cantidad, precio, destino, updated_at, activo, created_at')
+        .eq('activo', true)
+        .order('producto', { ascending: true });
+      if (error) throw error;
+      if (data) setPromociones(data as PromocionPrecio[]);
+    } catch (err) {
+      console.error('Error cargando promociones:', err);
+      showToast('No se pudieron cargar las promociones.', 'error');
+    } finally {
+      setLoadingPromociones(false);
+    }
+  }, [showToast]);
+
   useEffect(() => {
     void fetchPreciosVariedad();
     void fetchPreciosReventa();
     void fetchPreciosSalon();
-  }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon]);
+    void fetchPromociones();
+  }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon, fetchPromociones]);
 
   const variedadesSugeridas = useMemo(() => {
     const categoria = VARIEDADES_CATEGORIZADAS.find((cat) => cat.label === nuevaCategoriaVariedad);
@@ -250,6 +287,23 @@ export default function PreciosPage() {
     });
     return Array.from(set.values()).sort((a, b) => a.localeCompare(b, 'es'));
   }, [preciosReventa, preciosSalon]);
+
+  const promocionesFiltradas = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return promociones;
+    return promociones.filter((promo) => promo.producto.toLowerCase().includes(term));
+  }, [promociones, search]);
+
+  const opcionesProductoPromo = useMemo(() => {
+    const fiestas = preciosVariedad.map((row) => row.variedad);
+    const reventa = preciosReventa.map((row) => row.nombre);
+    const salon = preciosSalon.map((row) => row.nombre);
+    return {
+      pedidos: Array.from(new Set(fiestas)).sort((a, b) => a.localeCompare(b, 'es')),
+      reventa: Array.from(new Set(reventa)).sort((a, b) => a.localeCompare(b, 'es')),
+      salon: Array.from(new Set(salon)).sort((a, b) => a.localeCompare(b, 'es')),
+    };
+  }, [preciosVariedad, preciosReventa, preciosSalon]);
 
   useEffect(() => {
     if (!usarCategoriaCatalogoNueva && !nuevaCategoriaCatalogo && categoriasCatalogo.length > 0) {
@@ -394,12 +448,77 @@ export default function PreciosPage() {
         { event: '*', schema: 'public', table: 'reventa_productos_salon' },
         () => void fetchPreciosSalon()
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'promociones' },
+        () => void fetchPromociones()
+      )
       .subscribe();
 
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon]);
+  }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon, fetchPromociones]);
+
+  const crearPromocion = async () => {
+    const producto = promoProducto.trim();
+    const cantidadNumber = Number(promoCantidad);
+    const precioNumber = Number(promoPrecio);
+    if (!producto) {
+      showToast('Ingresa un producto para la promo.', 'error');
+      return;
+    }
+    if (!Number.isFinite(cantidadNumber) || cantidadNumber <= 0) {
+      showToast('Ingresa una cantidad valida para la promo.', 'error');
+      return;
+    }
+    if (!Number.isFinite(precioNumber) || precioNumber <= 0) {
+      showToast('Ingresa un precio valido para la promo.', 'error');
+      return;
+    }
+
+    setSavingPromocion(true);
+    try {
+      const payload = {
+        producto,
+        cantidad: Number(cantidadNumber),
+        precio: Math.round(precioNumber),
+        destino: promoDestino,
+        activo: true,
+      };
+      const { error } = await (supabase as any).from('promociones').insert(payload);
+      if (error) throw error;
+      showToast('Promocion creada.', 'success');
+      setPromoProducto('');
+      setPromoCantidad('');
+      setPromoPrecio('');
+      setPromoDestino('pedidos');
+      await fetchPromociones();
+    } catch (err) {
+      console.error('Error creando promocion:', err);
+      showToast('No se pudo crear la promocion.', 'error');
+    } finally {
+      setSavingPromocion(false);
+    }
+  };
+
+  const eliminarPromocion = async (promo: PromocionPrecio) => {
+    setSavingPromocion(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('promociones')
+        .update({ activo: false })
+        .eq('id', promo.id);
+      if (error) throw error;
+      showToast('Promocion eliminada.', 'success');
+      await fetchPromociones();
+    } catch (err) {
+      console.error('Error eliminando promocion:', err);
+      showToast('No se pudo eliminar la promocion.', 'error');
+    } finally {
+      setSavingPromocion(false);
+    }
+  };
 
   const abrirEdicion = (target: EditTarget) => {
     setEditTarget(target);
@@ -941,6 +1060,7 @@ export default function PreciosPage() {
           {[
             { key: 'fiestas', label: 'Fiestas' },
             { key: 'catalogo', label: 'Reventa / Salon' },
+            { key: 'promociones', label: 'Promociones' },
           ].map((item) => (
             <button
               key={item.key}
@@ -1243,6 +1363,144 @@ export default function PreciosPage() {
           </div>
         )}
       </section>
+      )}
+
+      {listaActiva === 'promociones' && (
+        <section className="card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">Promociones</p>
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Promos por destino</h2>
+            </div>
+            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+              Resultados {promocionesFiltradas.length}/{promociones.length}
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
+            <div className="mb-3">
+              <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Crear promocion
+              </p>
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Producto, cantidad y precio</h3>
+            </div>
+            <div className="grid gap-4 md:grid-cols-4">
+              <div className="space-y-1 md:col-span-2">
+                <label className="label-field">Producto</label>
+                <input
+                  type="text"
+                  className="input-field"
+                  value={promoProducto}
+                  onChange={(e) => setPromoProducto(e.target.value)}
+                  list={`promo-productos-${promoDestino}`}
+                  placeholder="Ej. Docena facturas"
+                />
+                <datalist id={`promo-productos-${promoDestino}`}>
+                  {(opcionesProductoPromo[promoDestino] ?? []).map((opcion) => (
+                    <option key={opcion} value={opcion} />
+                  ))}
+                </datalist>
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Cantidad</label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  pattern="[0-9]*[.,]?[0-9]*"
+                  className="input-field"
+                  value={promoCantidad}
+                  onChange={(e) => setPromoCantidad(stripNonDigitsAllowDecimal(e.target.value))}
+                  placeholder="1"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Precio promo ($)</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  className="input-field"
+                  value={formatNumberInput(promoPrecio)}
+                  onChange={(e) => setPromoPrecio(stripNonDigits(e.target.value))}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Destino</label>
+                <select
+                  className="input-field"
+                  value={promoDestino}
+                  onChange={(e) => setPromoDestino(e.target.value as typeof promoDestino)}
+                >
+                  <option value="pedidos">Fiestas</option>
+                  <option value="salon">Salon</option>
+                  <option value="reventa">Reventa</option>
+                </select>
+              </div>
+              <div className="md:col-span-4 flex justify-end">
+                <button
+                  type="button"
+                  className="btn-primary hover:-translate-y-0.5 hover:shadow-lg"
+                  onClick={() => void crearPromocion()}
+                  disabled={savingPromocion}
+                >
+                  {savingPromocion ? 'Guardando...' : 'Crear promocion'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {loadingPromociones ? (
+            <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando promociones...</p>
+            </div>
+          ) : promocionesFiltradas.length === 0 ? (
+            <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <p className="p-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay promociones configuradas.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <table className="min-w-full text-sm">
+                <thead className="bg-primary/5 dark:bg-dark-hover">
+                  <tr className="text-left text-primary-dark dark:text-white">
+                    <th className="px-4 py-2 font-semibold">Producto</th>
+                    <th className="px-4 py-2 font-semibold">Cantidad</th>
+                    <th className="px-4 py-2 font-semibold">Precio promo</th>
+                    <th className="px-4 py-2 font-semibold">Destino</th>
+                    <th className="px-4 py-2 font-semibold">Actualizado</th>
+                    <th className="px-4 py-2 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {promocionesFiltradas.map((promo) => (
+                    <tr key={promo.id} className="border-t border-primary/10 dark:border-dark-border">
+                      <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{promo.producto}</td>
+                      <td className="px-4 py-2 text-primary-dark dark:text-white">{promo.cantidad}</td>
+                      <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(promo.precio)}</td>
+                      <td className="px-4 py-2 text-primary-dark dark:text-white">
+                        {promo.destino === 'pedidos' ? 'Fiestas' : promo.destino === 'salon' ? 'Salon' : 'Reventa'}
+                      </td>
+                      <td className="px-4 py-2 text-primary-dark/70 dark:text-dark-text-secondary">
+                        {formatDateTime(promo.updated_at)}
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
+                          onClick={() => void eliminarPromocion(promo)}
+                          disabled={savingPromocion}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          Eliminar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
 
       <section className="card space-y-3">
