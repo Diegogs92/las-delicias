@@ -3990,7 +3990,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           const promoUnidades = promo ? Number(promo.cantidad ?? 0) * cantidad : 0;
                           return (
                             <tr key={`${item.promocion_id || 'promo'}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                              <td className="px-4 py-2 w-[45%]">
+                              <td className="px-4 py-2 w-[45%] align-top">
                                 <ProductCombobox
                                   className="input-field"
                                   value={item.promocion_id}
@@ -3999,7 +3999,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   placeholder="Selecciona promocion"
                                 />
                               </td>
-                              <td className="px-4 py-2 w-[15%]">
+                              <td className="px-4 py-2 w-[15%] align-top">
                                 <div className="space-y-1">
                                   <input
                                     type="text"
@@ -4016,13 +4016,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   )}
                                 </div>
                               </td>
-                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[15%]">
+                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[15%] align-top">
                                 {formatCurrency(promo?.precio ?? 0)}
                               </td>
-                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[15%]">
+                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[15%] align-top">
                                 {formatCurrency(subtotal)}
                               </td>
-                              <td className="px-4 py-2 text-right w-[10%]">
+                              <td className="px-4 py-2 text-right w-[10%] align-top">
                                 <button
                                   type="button"
                                   className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"

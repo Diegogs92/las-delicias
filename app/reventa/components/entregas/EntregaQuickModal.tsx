@@ -637,7 +637,7 @@ export function EntregaQuickModal({
                       const promoUnidades = promo ? Number(promo.cantidad ?? 0) * cantidad : 0;
                       return (
                         <tr key={`${item.promocion_id || 'promo'}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                          <td className="px-3 py-2">
+                          <td className="px-3 py-2 align-top">
                             {esVistaEntrega ? (
                               <span className="text-primary-dark dark:text-white">{promo?.producto ?? 'Promocion'}</span>
                             ) : (
@@ -653,7 +653,7 @@ export function EntregaQuickModal({
                               />
                             )}
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-3 py-2 align-top">
                             <div className="space-y-1">
                               {esVistaEntrega ? (
                                 <span className="text-primary-dark dark:text-white">
@@ -681,16 +681,16 @@ export function EntregaQuickModal({
                           </td>
                           {mostrarPrecios && (
                             <>
-                              <td className="px-3 py-2 text-primary-dark dark:text-white">
+                              <td className="px-3 py-2 align-top text-primary-dark dark:text-white">
                                 {formatCurrency(promo?.precio ?? 0)}
                               </td>
-                              <td className="px-3 py-2 text-primary-dark dark:text-white">
+                              <td className="px-3 py-2 align-top text-primary-dark dark:text-white">
                                 {formatCurrency(subtotal)}
                               </td>
                             </>
                           )}
                           {!esVistaEntrega && (
-                            <td className="px-3 py-2 text-right">
+                            <td className="px-3 py-2 align-top text-right">
                               <button
                                 type="button"
                                 className="btn-secondary text-xs border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-amber-900/40 dark:hover:bg-amber-900/30 dark:hover:text-amber-100"
