@@ -114,7 +114,7 @@ export function usePreciosCatalogo() {
       .subscribe();
 
     return () => {
-      void supabase.removeChannel(channel);
+      void supabaseAny.removeChannel(channel);
     };
   }, [fetchReventa, fetchSalon]);
 
@@ -267,7 +267,7 @@ export function usePreciosCatalogo() {
     async (id: string) => {
       setSaving(true);
       try {
-        const { error } = await supabase.from('reventa_productos').update({ activo: false }).eq('id', id);
+        const { error } = await supabaseAny.from('reventa_productos').update({ activo: false }).eq('id', id);
         if (error) throw error;
         await fetchReventa();
       } finally {
@@ -281,7 +281,7 @@ export function usePreciosCatalogo() {
     async (id: string) => {
       setSaving(true);
       try {
-        const { error } = await supabase.from('reventa_productos_salon').update({ activo: false }).eq('id', id);
+        const { error } = await supabaseAny.from('reventa_productos_salon').update({ activo: false }).eq('id', id);
         if (error) throw error;
         await fetchSalon();
       } finally {
@@ -296,10 +296,10 @@ export function usePreciosCatalogo() {
       setSaving(true);
       try {
         if (producto.reventa) {
-          await supabase.from('reventa_productos').update({ activo: false }).eq('id', producto.reventa.id);
+          await supabaseAny.from('reventa_productos').update({ activo: false }).eq('id', producto.reventa.id);
         }
         if (producto.salon) {
-          await supabase.from('reventa_productos_salon').update({ activo: false }).eq('id', producto.salon.id);
+          await supabaseAny.from('reventa_productos_salon').update({ activo: false }).eq('id', producto.salon.id);
         }
         await fetchAll();
       } finally {
@@ -317,7 +317,7 @@ export function usePreciosCatalogo() {
 
         for (const producto of productosCategoria) {
           const nuevoPrecio = Math.round(producto.precio * (1 + porcentaje / 100));
-          await supabase.from('reventa_productos').update({ precio: nuevoPrecio }).eq('id', producto.id);
+          await supabaseAny.from('reventa_productos').update({ precio: nuevoPrecio }).eq('id', producto.id);
         }
 
         await fetchReventa();
@@ -336,7 +336,7 @@ export function usePreciosCatalogo() {
 
         for (const producto of productosCategoria) {
           const nuevoPrecio = Math.round(producto.precio * (1 + porcentaje / 100));
-          await supabase.from('reventa_productos_salon').update({ precio: nuevoPrecio }).eq('id', producto.id);
+          await supabaseAny.from('reventa_productos_salon').update({ precio: nuevoPrecio }).eq('id', producto.id);
         }
 
         await fetchSalon();
@@ -356,12 +356,12 @@ export function usePreciosCatalogo() {
           const salonExistente = preciosSalon.find((s) => s.nombre === reventa.nombre);
 
           if (salonExistente) {
-            await supabase
+            await supabaseAny
               .from('reventa_productos_salon')
               .update({ precio: nuevoPrecio })
               .eq('id', salonExistente.id);
           } else {
-            await supabase.from('reventa_productos_salon').insert({
+            await supabaseAny.from('reventa_productos_salon').insert({
               nombre: reventa.nombre,
               precio: nuevoPrecio,
               categoria: reventa.categoria,
@@ -396,7 +396,7 @@ export function usePreciosCatalogo() {
       setSaving(true);
       try {
         if (datos.enReventa && datos.precioReventa) {
-          const { error } = await supabase.from('reventa_productos').upsert(
+          const { error } = await supabaseAny.from('reventa_productos').upsert(
             {
               nombre: datos.nombre.trim(),
               precio: Math.round(datos.precioReventa),
@@ -412,7 +412,7 @@ export function usePreciosCatalogo() {
         }
 
         if (datos.enSalon && datos.precioSalon) {
-          const { error } = await supabase.from('reventa_productos_salon').upsert(
+          const { error } = await supabaseAny.from('reventa_productos_salon').upsert(
             {
               nombre: datos.nombre.trim(),
               precio: Math.round(datos.precioSalon),
@@ -439,12 +439,12 @@ export function usePreciosCatalogo() {
     async (categoriaActual: string, categoriaNueva: string) => {
       setSaving(true);
       try {
-        await supabase
+        await supabaseAny
           .from('reventa_productos')
           .update({ categoria: categoriaNueva })
           .eq('categoria', categoriaActual);
 
-        await supabase
+        await supabaseAny
           .from('reventa_productos_salon')
           .update({ categoria: categoriaNueva })
           .eq('categoria', categoriaActual);
