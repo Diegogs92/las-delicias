@@ -24,7 +24,7 @@ export function DashboardStats({ stats }: DashboardStatsProps) {
         subtitle="productos"
       />
       <StatCard
-        label="SalÃ³n"
+        label="Salón"
         value={stats.totalSalon}
         icon={<Coffee className="h-5 w-5" />}
         subtitle="productos"
@@ -33,12 +33,12 @@ export function DashboardStats({ stats }: DashboardStatsProps) {
         label="Margen"
         value={`${stats.promedioMargenSalon}%`}
         icon={<TrendingUp className="h-5 w-5" />}
-        subtitle="promedio SalÃ³n"
+        subtitle="promedio Salón"
         trend={
           stats.promedioMargenSalon > 0
-            ? { value: 'SalÃ³n vs Reventa', direction: 'up' }
+            ? { value: 'Salón vs Reventa', direction: 'up' }
             : stats.promedioMargenSalon < 0
-              ? { value: 'SalÃ³n vs Reventa', direction: 'down' }
+              ? { value: 'Salón vs Reventa', direction: 'down' }
               : undefined
         }
       />
