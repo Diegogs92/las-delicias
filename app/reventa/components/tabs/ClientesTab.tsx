@@ -9,6 +9,7 @@ import {
   formatDateDisplay,
 } from '../../lib/dates';
 import { EntregaQuickModal } from '../entregas/EntregaQuickModal';
+import { buildReventaEntregaPdfHtml } from '@/lib/reventa/entregaPdf';
 import { ProductCombobox } from '@/components/inputs/ProductCombobox';
 import type { ReventaCliente, ReventaCadete, ReventaProducto } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
@@ -249,6 +250,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [prearmItems, setPrearmItems] = useState<
     Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq' }>
   >([]);
+  const [prearmPromos, setPrearmPromos] = useState<EntregaPromocionItem[]>([]);
   const [prearmObservaciones, setPrearmObservaciones] = useState('');
   const [prearmLoading, setPrearmLoading] = useState(false);
   const [prearmSaving, setPrearmSaving] = useState(false);
@@ -261,7 +263,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [prearmPlantillasMap, setPrearmPlantillasMap] = useState<
     Record<
       number,
-      { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq' }> }
+      {
+        id: string;
+        items: Array<{ producto_id: string; cantidad: number; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq' }>;
+        promos: Array<{ promocion_id: string; cantidad: number }>;
+      }
     >
   >({});
   const [prearmadoMap, setPrearmadoMap] = useState<Record<string, boolean>>({});
@@ -493,14 +499,24 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     salonAgregarOpen,
   ]);
 
+  const prearmTotalPromos = useMemo(
+    () =>
+      prearmPromos.reduce((acc, item) => {
+        const promo = promocionesReventa.find((p) => p.id === item.promocion_id);
+        const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
+        return acc + Number(promo?.precio ?? 0) * cantidad;
+      }, 0),
+    [prearmPromos, promocionesReventa]
+  );
+
   const prearmTotal = useMemo(
     () =>
       prearmItems.reduce((acc, item) => {
         const producto = productosOrdenados.find((p) => p.id === item.producto_id);
         const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
         return acc + (producto ? Number(producto.precio ?? 0) : 0) * cantidad;
-      }, 0),
-    [prearmItems, productosOrdenados]
+      }, 0) + prearmTotalPromos,
+    [prearmItems, productosOrdenados, prearmTotalPromos]
   );
 
   const cargarPedidosDia = useCallback(
@@ -860,7 +876,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
         const plantillaResponse = await (supabase as any)
           .from('reventa_plantillas')
-          .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones, unidad)')
+          .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones, unidad), reventa_plantilla_promociones(promocion_id, cantidad)')
           .eq('cliente_id', clienteId)
           .eq('day_of_week', diaPlantilla)
           .maybeSingle();
@@ -871,7 +887,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         if (!plantillaError && !plantillaData) {
           const fallbackResponse = await (supabase as any)
             .from('reventa_plantillas')
-            .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones, unidad)')
+            .select('id, day_of_week, reventa_plantilla_items(producto_id, cantidad, observaciones, unidad), reventa_plantilla_promociones(promocion_id, cantidad)')
             .eq('cliente_id', clienteId)
             .eq('day_of_week', 0)
             .maybeSingle();
@@ -881,7 +897,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
         if (plantillaError) throw plantillaError;
 
-        return (plantillaData?.reventa_plantilla_items ?? [])
+        const items = (plantillaData?.reventa_plantilla_items ?? [])
           .map((item: any) => ({
             producto_id: item.producto_id,
             cantidad: Number(item.cantidad ?? 0),
@@ -889,6 +905,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             unidad: item.unidad ?? 'un',
           }))
           .filter((item: any) => item.producto_id && item.cantidad > 0);
+        const promos = (plantillaData?.reventa_plantilla_promociones ?? [])
+          .map((promo: any) => ({
+            promocion_id: promo.promocion_id,
+            cantidad: Number(promo.cantidad ?? 0),
+          }))
+          .filter((promo: any) => promo.promocion_id && promo.cantidad > 0);
+        return { items, promos };
       };
 
       try {
@@ -948,9 +971,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           setEntregaPedidoReventa(pedidoData.pedido_reventa ?? null);
           if (!entregaItemsDirtyRef.current) {
             if (items.length === 0 && vista === 'pedido' && !pedidoData.entregado) {
-              const plantillaItems = await cargarItemsPlantilla();
-              if (plantillaItems.length) {
-                const hydratedItems = plantillaItems.map((item: any) => ({
+              const plantillaData = await cargarItemsPlantilla();
+              if (plantillaData.items.length) {
+                const hydratedItems = plantillaData.items.map((item: any) => ({
                   producto_id: item.producto_id,
                   cantidad: item.cantidad,
                   observaciones: item.observaciones ?? '',
@@ -961,23 +984,29 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               } else {
                 setEntregaItems(items);
               }
+              setEntregaPromos(
+                plantillaData.promos.map((promo: any) => ({
+                  promocion_id: promo.promocion_id ?? '',
+                  cantidad: promo.cantidad ?? '',
+                }))
+              );
             } else {
               setEntregaItems(items);
+              setEntregaPromos(
+                (promosData ?? []).map((promo: any) => ({
+                  promocion_id: promo.promocion_id ?? '',
+                  cantidad: promo.cantidad ?? '',
+                }))
+              );
             }
-            setEntregaPromos(
-              (promosData ?? []).map((promo: any) => ({
-                promocion_id: promo.promocion_id ?? '',
-                cantidad: promo.cantidad ?? '',
-              }))
-            );
           }
           if (fecha === pedidosDiaFecha) {
             setPedidosDiaMap((prev) => ({ ...prev, [clienteId]: true }));
           }
           return;
         }
-        const plantillaItems = await cargarItemsPlantilla();
-        const hydratedItems = plantillaItems.map((item: any) => ({
+        const plantillaData = await cargarItemsPlantilla();
+        const hydratedItems = plantillaData.items.map((item: any) => ({
           producto_id: item.producto_id,
           cantidad: item.cantidad,
           observaciones: item.observaciones ?? '',
@@ -990,7 +1019,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         setEntregaPedidoReventa(null);
         if (!entregaItemsDirtyRef.current) {
           setEntregaItems(hydratedItems);
-          setEntregaPromos([]);
+          setEntregaPromos(
+            plantillaData.promos.map((promo: any) => ({
+              promocion_id: promo.promocion_id ?? '',
+              cantidad: promo.cantidad ?? '',
+            }))
+          );
         }
       } catch (err) {
         console.error('Error cargando pedido para entrega:', err);
@@ -1319,14 +1353,20 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_plantillas')
-          .select('id, day_of_week, reventa_plantilla_items (producto_id, cantidad, observaciones, unidad)')
+          .select(
+            'id, day_of_week, reventa_plantilla_items (producto_id, cantidad, observaciones, unidad), reventa_plantilla_promociones (promocion_id, cantidad)'
+          )
           .eq('cliente_id', cliente.id);
 
         if (error) throw error;
 
         const nextMap: Record<
           number,
-          { id: string; items: Array<{ producto_id: string; cantidad: number; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq' }> }
+          {
+            id: string;
+            items: Array<{ producto_id: string; cantidad: number; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq' }>;
+            promos: Array<{ promocion_id: string; cantidad: number }>;
+          }
         > = {};
         (data ?? []).forEach((row: any) => {
           if (!row?.id) return;
@@ -1338,6 +1378,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               cantidad: Number(item.cantidad ?? 0),
               observaciones: item.observaciones ?? '',
               unidad: item.unidad ?? 'un',
+            })),
+            promos: (row.reventa_plantilla_promociones ?? []).map((promo: any) => ({
+              promocion_id: promo.promocion_id,
+              cantidad: Number(promo.cantidad ?? 0),
             })),
           };
         });
@@ -1379,6 +1423,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     setPrearmModalOpen(false);
     setPrearmCliente(null);
     setPrearmItems([]);
+    setPrearmPromos([]);
     setPrearmObservaciones('');
     setPrearmDiasSeleccionados([]);
     setPrearmDiaActivo(getDayOfWeekFromDate(formatDate(new Date())));
@@ -1395,6 +1440,26 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
   const removePrearmItem = useCallback((index: number) => {
     setPrearmItems((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const addPrearmPromo = useCallback(() => {
+    setPrearmPromos((prev) => [...prev, { promocion_id: '', cantidad: '' }]);
+  }, []);
+
+  const removePrearmPromo = useCallback((index: number) => {
+    setPrearmPromos((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const updatePrearmPromo = useCallback((index: number, field: 'promocion_id' | 'cantidad', value: string) => {
+    setPrearmPromos((prev) =>
+      prev.map((item, i) => {
+        if (i !== index) return item;
+        if (field === 'promocion_id') {
+          return { ...item, promocion_id: value };
+        }
+        return { ...item, cantidad: value === '' ? '' : Number(value) };
+      })
+    );
   }, []);
 
   const focusPrearmField = useCallback((rowIndex: number, field: 'producto' | 'cantidad' | 'unidad') => {
@@ -1487,6 +1552,53 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     [productosOrdenados]
   );
 
+  const handleImprimirPrearmado = useCallback(() => {
+    if (!prearmCliente) return;
+    const detalleItems = prearmItems
+      .filter((item) => item.producto_id && Number(item.cantidad) > 0)
+      .map((item) => {
+        const producto = productosOrdenados.find((prod) => prod.id === item.producto_id);
+        return {
+          nombre: producto?.nombre ?? 'Producto',
+          cantidad: Number(item.cantidad ?? 0),
+          precioUnitario: Number(producto?.precio ?? 0),
+          unidad: item.unidad,
+          observaciones: item.observaciones,
+        };
+      });
+    const detallePromos = prearmPromos
+      .filter((promo) => promo.promocion_id && Number(promo.cantidad) > 0)
+      .map((promo) => {
+        const promoData = promocionesReventa.find((p) => p.id === promo.promocion_id);
+        return {
+          nombre: promoData ? `Promo: ${promoData.producto}` : 'Promo',
+          cantidad: Number(promo.cantidad ?? 0),
+          precioUnitario: Number(promoData?.precio ?? 0),
+          unidad: 'un' as const,
+        };
+      });
+    if (!detalleItems.length && !detallePromos.length) return;
+
+    const html = buildReventaEntregaPdfHtml({
+      pedidoId: null,
+      pedidoReventa: null,
+      fecha: formatDate(new Date()),
+      clienteNombre: prearmCliente.nombre,
+      includeSaldo: false,
+      showPrices: true,
+      showTotal: true,
+      observaciones: prearmObservaciones.trim() || undefined,
+      items: [...detalleItems, ...detallePromos],
+    });
+    const ventanaImpresion = window.open('', '_blank');
+    if (ventanaImpresion) {
+      ventanaImpresion.document.write(html);
+      ventanaImpresion.document.close();
+      ventanaImpresion.focus();
+      ventanaImpresion.print();
+    }
+  }, [prearmCliente, prearmItems, prearmPromos, prearmObservaciones, productosOrdenados, promocionesReventa]);
+
   useEffect(() => {
     if (!prearmDiasSeleccionados.length) return;
     if (!prearmDiasSeleccionados.includes(prearmDiaActivo)) {
@@ -1506,6 +1618,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           : { ...item, unidad: unidades[0] as 'un' | 'paq' | 'gr' | 'kg' };
       }) ?? [];
     setPrearmItems(nextItems);
+    const nextPromos =
+      plantilla?.promos?.map((promo) => ({
+        promocion_id: promo.promocion_id,
+        cantidad: promo.cantidad ?? 0,
+      })) ?? [];
+    setPrearmPromos(nextPromos);
     const observacionGlobal =
       plantilla?.items?.find((item) => item.observaciones && item.observaciones.trim())?.observaciones ?? '';
     setPrearmObservaciones(observacionGlobal);
@@ -1527,8 +1645,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         observaciones: observacionesGlobal,
         unidad: item.unidad,
       }));
+    const cleanPromos = prearmPromos
+      .filter((promo) => promo.promocion_id && Number(promo.cantidad) > 0)
+      .map((promo) => ({
+        promocion_id: promo.promocion_id,
+        cantidad: Number(promo.cantidad),
+      }));
 
-    if (!cleanItems.length) {
+    if (!cleanItems.length && !cleanPromos.length) {
       showToast('Agrega al menos un producto.', 'info');
       return;
     }
@@ -1555,11 +1679,28 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
         if (deletePlantillaItemsError) throw deletePlantillaItemsError;
 
-        const { error: insertPlantillaItemsError } = await (supabase as any)
-          .from('reventa_plantilla_items')
-          .insert(cleanItems.map((item) => ({ ...item, plantilla_id: plantillaId })));
+        if (cleanItems.length) {
+          const { error: insertPlantillaItemsError } = await (supabase as any)
+            .from('reventa_plantilla_items')
+            .insert(cleanItems.map((item) => ({ ...item, plantilla_id: plantillaId })));
 
-        if (insertPlantillaItemsError) throw insertPlantillaItemsError;
+          if (insertPlantillaItemsError) throw insertPlantillaItemsError;
+        }
+
+        const { error: deletePlantillaPromosError } = await (supabase as any)
+          .from('reventa_plantilla_promociones')
+          .delete()
+          .eq('plantilla_id', plantillaId);
+
+        if (deletePlantillaPromosError) throw deletePlantillaPromosError;
+
+        if (cleanPromos.length) {
+          const { error: insertPlantillaPromosError } = await (supabase as any)
+            .from('reventa_plantilla_promociones')
+            .insert(cleanPromos.map((promo) => ({ ...promo, plantilla_id: plantillaId })));
+
+          if (insertPlantillaPromosError) throw insertPlantillaPromosError;
+        }
       }
 
       const today = formatDate(new Date());
@@ -1578,20 +1719,37 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
           if (pendingError) throw pendingError;
 
-          if (pendingPedido?.id) {
-            const { error: deleteItemsError } = await (supabase as any)
-              .from('reventa_pedido_items')
-              .delete()
-              .eq('pedido_id', pendingPedido.id);
+            if (pendingPedido?.id) {
+              const { error: deleteItemsError } = await (supabase as any)
+                .from('reventa_pedido_items')
+                .delete()
+                .eq('pedido_id', pendingPedido.id);
 
-            if (deleteItemsError) throw deleteItemsError;
+              if (deleteItemsError) throw deleteItemsError;
 
-            const { error: insertItemsError } = await (supabase as any)
-              .from('reventa_pedido_items')
-              .insert(cleanItems.map((item) => ({ ...item, pedido_id: pendingPedido.id })));
+              if (cleanItems.length) {
+                const { error: insertItemsError } = await (supabase as any)
+                  .from('reventa_pedido_items')
+                  .insert(cleanItems.map((item) => ({ ...item, pedido_id: pendingPedido.id })));
 
-            if (insertItemsError) throw insertItemsError;
-          }
+                if (insertItemsError) throw insertItemsError;
+              }
+
+              const { error: deletePromosError } = await (supabase as any)
+                .from('reventa_pedido_promociones')
+                .delete()
+                .eq('pedido_id', pendingPedido.id);
+
+              if (deletePromosError) throw deletePromosError;
+
+              if (cleanPromos.length) {
+                const { error: insertPromosError } = await (supabase as any)
+                  .from('reventa_pedido_promociones')
+                  .insert(cleanPromos.map((promo) => ({ ...promo, pedido_id: pendingPedido.id })));
+
+                if (insertPromosError) throw insertPromosError;
+              }
+            }
         } catch (err) {
           console.error('Error sincronizando pedido pendiente:', err);
         }
@@ -1612,6 +1770,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     prearmCliente,
     prearmDiasSeleccionados,
     prearmItems,
+    prearmPromos,
     prearmObservaciones,
     showToast,
     closePrearmModal,
@@ -3687,9 +3846,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <p className="mb-4 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
                   Se guardara el mismo pedido para los dias seleccionados.
                 </p>
-                <div className="mb-3 flex justify-end">
+                <div className="mb-3 flex justify-end gap-2">
                   <button type="button" className="btn-primary" onClick={addPrearmItem}>
                     Agregar producto
+                  </button>
+                  <button type="button" className="btn-secondary" onClick={addPrearmPromo}>
+                    Agregar promocion
                   </button>
                 </div>
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
@@ -3801,6 +3963,72 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     </tbody>
                   </table>
                 </div>
+                <div className="mt-4 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <tr className="text-left text-primary-dark dark:text-white">
+                        <th className="px-4 py-2 font-semibold w-[45%]">Promocion</th>
+                        <th className="px-4 py-2 font-semibold w-[15%]">Cantidad</th>
+                        <th className="px-4 py-2 font-semibold w-[15%]">Precio</th>
+                        <th className="px-4 py-2 font-semibold w-[15%]">Subtotal</th>
+                        <th className="px-4 py-2 font-semibold text-right w-[10%]">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {prearmPromos.length === 0 ? (
+                        <tr>
+                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                            Sin promociones cargadas.
+                          </td>
+                        </tr>
+                      ) : (
+                        prearmPromos.map((item, index) => {
+                          const promo = promocionesReventa.find((p) => p.id === item.promocion_id);
+                          const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
+                          const subtotal = Number(promo?.precio ?? 0) * cantidad;
+                          return (
+                            <tr key={`${item.promocion_id || 'promo'}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                              <td className="px-4 py-2 w-[45%]">
+                                <ProductCombobox
+                                  className="input-field"
+                                  value={item.promocion_id}
+                                  options={promocionesReventa.map((promoItem) => ({ id: promoItem.id, nombre: promoItem.producto }))}
+                                  onChange={(nextId) => updatePrearmPromo(index, 'promocion_id', nextId)}
+                                  placeholder="Selecciona promocion"
+                                />
+                              </td>
+                              <td className="px-4 py-2 w-[15%]">
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  className="input-field"
+                                  value={item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
+                                  onChange={(e) => updatePrearmPromo(index, 'cantidad', stripNonDigits(e.target.value))}
+                                />
+                              </td>
+                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[15%]">
+                                {formatCurrency(promo?.precio ?? 0)}
+                              </td>
+                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[15%]">
+                                {formatCurrency(subtotal)}
+                              </td>
+                              <td className="px-4 py-2 text-right w-[10%]">
+                                <button
+                                  type="button"
+                                  className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
+                                  onClick={() => removePrearmPromo(index)}
+                                >
+                                  Quitar
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
                 <div className="mt-3">
                   <label className="label-field">Observaciones</label>
                   <textarea
@@ -3826,6 +4054,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       </button>
                     )}
                   </div>
+                  <button type="button" className="btn-secondary" onClick={handleImprimirPrearmado} disabled={prearmSaving}>
+                    Imprimir pedido
+                  </button>
                   <button type="button" className="btn-secondary" onClick={closePrearmModal} disabled={prearmSaving}>
                     Cancelar
                   </button>
