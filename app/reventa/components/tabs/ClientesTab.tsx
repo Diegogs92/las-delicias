@@ -146,6 +146,7 @@ interface DevolucionItem {
   precio: number;
   cantidadOriginal: number;
   cantidadDevolver: number | '';
+  unidad: 'gr' | 'kg' | 'un' | 'paq' | null;
 }
 
 interface SalonCliente {
@@ -1082,7 +1083,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('id, entregado, items:reventa_pedido_items(id, producto_id, cantidad, reventa_productos(nombre, precio))')
+          .select('id, entregado, items:reventa_pedido_items(id, producto_id, cantidad, unidad, reventa_productos(nombre, precio))')
           .eq('cliente_id', clienteId)
           .eq('fecha_entrega', fecha)
           .eq('entregado', true)
@@ -1107,6 +1108,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           precio: Number(item.reventa_productos?.precio ?? 0),
           cantidadOriginal: Number(item.cantidad ?? 0),
           cantidadDevolver: '',
+          unidad: item.unidad ?? null,
         }));
 
         setDevolucionPedidoId(data.id);
@@ -3438,26 +3440,39 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         devolucionItems.map((item, index) => {
                           const cantidadDevolver = item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver);
                           const subtotal = Number(item.precio ?? 0) * cantidadDevolver;
+                          const permiteDecimal =
+                            item.unidad === 'kg' || (item.nombre && KILO_PATTERN.test(item.nombre));
                           return (
                             <tr key={item.itemId} className="border-t border-primary/10 dark:border-dark-border">
                               <td className="px-4 py-2">{item.nombre}</td>
-                              <td className="px-4 py-2">{formatNumber(item.cantidadOriginal)}</td>
+                              <td className="px-4 py-2">
+                                {permiteDecimal
+                                  ? formatCantidadReventa(item.nombre, item.cantidadOriginal)
+                                  : formatNumber(item.cantidadOriginal)}
+                              </td>
                               <td className="px-4 py-2">
                                 <input
                                   type="text"
                                   min={0}
                                   max={item.cantidadOriginal}
-                                  step="1"
-                                  inputMode="numeric"
-                                  pattern="[0-9]*"
+                                  step={permiteDecimal ? '0.01' : '1'}
+                                  inputMode={permiteDecimal ? 'decimal' : 'numeric'}
+                                  pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
                                   className="input-field"
                                   value={
                                     item.cantidadDevolver === ''
                                       ? ''
-                                      : formatNumberInput(item.cantidadDevolver)
+                                      : permiteDecimal
+                                        ? String(item.cantidadDevolver)
+                                        : formatNumberInput(item.cantidadDevolver)
                                   }
                                   onChange={(e) =>
-                                    updateDevolucionItem(index, stripNonDigits(e.target.value))
+                                    updateDevolucionItem(
+                                      index,
+                                      permiteDecimal
+                                        ? stripNonDigitsAllowDecimal(e.target.value)
+                                        : stripNonDigits(e.target.value)
+                                    )
                                   }
                                 />
                               </td>
