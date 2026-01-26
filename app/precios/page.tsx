@@ -386,35 +386,6 @@ export default function PreciosPage() {
     [preciosSalon, fetchPreciosSalon]
   );
 
-  const handleCopiarReventaASalon = useCallback(
-    async (margenPorcentaje: number) => {
-      setSaving(true);
-      try {
-        for (const reventa of preciosReventa) {
-          const nuevoPrecio = Math.round(reventa.precio * (1 + margenPorcentaje / 100));
-          const salonExistente = preciosSalon.find((s) => s.nombre === reventa.nombre);
-
-          if (salonExistente) {
-            await (supabase as any).from('reventa_productos_salon').update({ precio: nuevoPrecio }).eq('id', salonExistente.id);
-          } else {
-            await (supabase as any).from('reventa_productos_salon').insert({
-              nombre: reventa.nombre,
-              precio: nuevoPrecio,
-              categoria: reventa.categoria,
-              permite_gr: reventa.permite_gr,
-              permite_kg: reventa.permite_kg,
-              permite_un: reventa.permite_un,
-              activo: true,
-            });
-          }
-        }
-        await Promise.all([fetchPreciosReventa(), fetchPreciosSalon()]);
-      } finally {
-        setSaving(false);
-      }
-    },
-    [preciosReventa, preciosSalon, fetchPreciosReventa, fetchPreciosSalon]
-  );
 
   const handleRenombrarCategoria = useCallback(
     async (categoriaActual: string, categoriaNueva: string) => {
@@ -1238,7 +1209,6 @@ export default function PreciosPage() {
         onAjustarFiestas={handleAjustarFiestas}
         onAjustarReventa={handleAjustarReventa}
         onAjustarSalon={handleAjustarSalon}
-        onCopiarReventaASalon={handleCopiarReventaASalon}
         onRenombrarCategoria={handleRenombrarCategoria}
         onShowToast={showToast}
         onOpenImportExport={() => setShowImportExport(true)}
@@ -2402,6 +2372,4 @@ export default function PreciosPage() {
     </div>
   );
 }
-
-
 
