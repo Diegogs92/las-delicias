@@ -1299,7 +1299,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           if (field === 'promocion_id') {
             return { ...item, promocion_id: value };
           }
-          return { ...item, cantidad: value === '' ? '' : value };
+          return { ...item, cantidad: value === '' ? '' : Number(value) };
         })
       );
     },
