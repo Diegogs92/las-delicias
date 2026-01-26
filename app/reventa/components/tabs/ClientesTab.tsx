@@ -158,6 +158,17 @@ interface SalonProducto {
   precio: number;
 }
 
+interface ReventaPromocion {
+  id: string;
+  producto: string;
+  precio: number;
+}
+
+interface EntregaPromocionItem {
+  promocion_id: string;
+  cantidad: number | '';
+}
+
 interface SalonPedidoItem {
   variedad: string;
   cantidad: number | '';
@@ -317,6 +328,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [entregaItems, setEntregaItems] = useState<
     Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq'; precio: number }>
   >([]);
+  const [entregaPromos, setEntregaPromos] = useState<EntregaPromocionItem[]>([]);
   const [entregaLoadingPedido, setEntregaLoadingPedido] = useState(false);
   const [entregaPedidoEncontrado, setEntregaPedidoEncontrado] = useState(false);
   const entregaItemsDirtyRef = useRef(false);
@@ -356,6 +368,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
   const [salonClientes, setSalonClientes] = useState<SalonCliente[]>([]);
   const [salonProductos, setSalonProductos] = useState<SalonProducto[]>([]);
+  const [promocionesReventa, setPromocionesReventa] = useState<ReventaPromocion[]>([]);
+  const [promocionesLoading, setPromocionesLoading] = useState(false);
   const [salonPedidosMap, setSalonPedidosMap] = useState<Record<string, SalonPedido>>({});
   const [salonPedidosTotales, setSalonPedidosTotales] = useState<Record<string, number>>({});
   const [salonPagosMap, setSalonPagosMap] = useState<Record<string, number>>({});
@@ -666,6 +680,27 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
   }, [showToast]);
 
+  const cargarPromocionesReventa = useCallback(async () => {
+    setPromocionesLoading(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('promociones')
+        .select('id, producto, precio, destino, activo')
+        .eq('activo', true)
+        .eq('destino', 'reventa')
+        .order('producto', { ascending: true });
+
+      if (error) throw error;
+
+      setPromocionesReventa((data ?? []) as ReventaPromocion[]);
+    } catch (err) {
+      console.error('Error cargando promociones de reventa:', err);
+      showToast('No se pudieron cargar las promociones.', 'error');
+    } finally {
+      setPromocionesLoading(false);
+    }
+  }, [showToast]);
+
   const cargarSalonResumen = useCallback(async () => {
     if (!salonMonthRange) return;
     setSalonLoading(true);
@@ -733,7 +768,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   useEffect(() => {
     void cargarSalonProductos();
     void cargarSalonClientes();
-  }, [cargarSalonProductos, cargarSalonClientes]);
+    void cargarPromocionesReventa();
+  }, [cargarSalonProductos, cargarSalonClientes, cargarPromocionesReventa]);
 
   useEffect(() => {
     void cargarSalonResumen();
@@ -753,13 +789,23 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     return historialPedidos.filter((pedido) => pedido.fecha_entrega === historialFechaFiltro);
   }, [historialFechaFiltro, historialPedidos, isValidDateString]);
 
+  const entregaTotalPromos = useMemo(
+    () =>
+      entregaPromos.reduce((acc, item) => {
+        const promo = promocionesReventa.find((p) => p.id === item.promocion_id);
+        const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
+        return acc + Number(promo?.precio ?? 0) * cantidad;
+      }, 0),
+    [entregaPromos, promocionesReventa]
+  );
+
   const entregaTotalPedido = useMemo(
     () =>
       entregaItems.reduce((acc, item) => {
         const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
         return acc + Number(item.precio ?? 0) * cantidad;
-      }, 0),
-    [entregaItems]
+      }, 0) + entregaTotalPromos,
+    [entregaItems, entregaTotalPromos]
   );
 
   const devolucionTotal = useMemo(
@@ -789,6 +835,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         setEntregaPedidoEncontrado(false);
         setEntregaPedidoEntregado(false);
         setEntregaItems([]);
+        setEntregaPromos([]);
         setEntregaLoadingPedido(false);
         return;
       }
@@ -802,6 +849,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         setEntregaPedidoReventa(null);
         if (!entregaItemsDirtyRef.current) {
           setEntregaItems([]);
+          setEntregaPromos([]);
         }
         setEntregaLoadingPedido(false);
         return;
@@ -887,6 +935,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             precio: Number(item.reventa_productos?.precio ?? 0),
           }));
 
+          const { data: promosData, error: promosError } = await (supabase as any)
+            .from('reventa_pedido_promociones')
+            .select('promocion_id, cantidad')
+            .eq('pedido_id', pedidoData.id);
+
+          if (promosError) throw promosError;
+
           setEntregaPedidoId(pedidoData.id);
           setEntregaPedidoEncontrado(true);
           setEntregaPedidoEntregado(Boolean(pedidoData.entregado));
@@ -909,6 +964,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             } else {
               setEntregaItems(items);
             }
+            setEntregaPromos(
+              (promosData ?? []).map((promo: any) => ({
+                promocion_id: promo.promocion_id ?? '',
+                cantidad: promo.cantidad ?? '',
+              }))
+            );
           }
           if (fecha === pedidosDiaFecha) {
             setPedidosDiaMap((prev) => ({ ...prev, [clienteId]: true }));
@@ -929,6 +990,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         setEntregaPedidoReventa(null);
         if (!entregaItemsDirtyRef.current) {
           setEntregaItems(hydratedItems);
+          setEntregaPromos([]);
         }
       } catch (err) {
         console.error('Error cargando pedido para entrega:', err);
@@ -938,6 +1000,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         setEntregaPedidoEntregado(false);
         setEntregaPedidoReventa(null);
         setEntregaItems([]);
+        setEntregaPromos([]);
       } finally {
         setEntregaLoadingPedido(false);
       }
@@ -1215,6 +1278,32 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       );
     },
     [productosActivos]
+  );
+
+  const addEntregaPromo = useCallback(() => {
+    entregaItemsDirtyRef.current = true;
+    setEntregaPromos((prev) => [...prev, { promocion_id: '', cantidad: '' }]);
+  }, []);
+
+  const removeEntregaPromo = useCallback((index: number) => {
+    entregaItemsDirtyRef.current = true;
+    setEntregaPromos((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const updateEntregaPromo = useCallback(
+    (index: number, field: 'promocion_id' | 'cantidad', value: string) => {
+      entregaItemsDirtyRef.current = true;
+      setEntregaPromos((prev) =>
+        prev.map((item, i) => {
+          if (i !== index) return item;
+          if (field === 'promocion_id') {
+            return { ...item, promocion_id: value };
+          }
+          return { ...item, cantidad: value === '' ? '' : value };
+        })
+      );
+    },
+    []
   );
 
   const cargarPrearmadoCliente = useCallback(
@@ -1720,6 +1809,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     setEntregaPedidoEncontrado(false);
     setEntregaPedidoEntregado(false);
     setEntregaItems([]);
+    setEntregaPromos([]);
     setEntregaLoadingPedido(false);
   }, []);
 
@@ -1817,6 +1907,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     entregaModo: 'local' | 'cadete';
     fecha: string;
     items: Array<{ producto_id: string; cantidad: number; precioUnitario: number; unidad: 'gr' | 'kg' | 'un' | 'paq' }>;
+    promos: Array<{ promocion_id: string; cantidad: number; precioUnitario: number }>;
   }) => {
     if (!entregaSeleccionada || !entregaModo) return;
     if (entregaPedidoEntregado && entregaVista === 'entrega') {
@@ -1875,18 +1966,41 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       if (deleteItemsError) throw deleteItemsError;
 
-      const { error: insertItemsError } = await (supabase as any)
-        .from('reventa_pedido_items')
-        .insert(
-          params.items.map((item) => ({
-            pedido_id: pedidoId,
-            producto_id: item.producto_id,
-            cantidad: item.cantidad,
-            unidad: item.unidad,
-          }))
-        );
+      if (params.items.length) {
+        const { error: insertItemsError } = await (supabase as any)
+          .from('reventa_pedido_items')
+          .insert(
+            params.items.map((item) => ({
+              pedido_id: pedidoId,
+              producto_id: item.producto_id,
+              cantidad: item.cantidad,
+              unidad: item.unidad,
+            }))
+          );
 
-      if (insertItemsError) throw insertItemsError;
+        if (insertItemsError) throw insertItemsError;
+      }
+
+      const { error: deletePromosError } = await (supabase as any)
+        .from('reventa_pedido_promociones')
+        .delete()
+        .eq('pedido_id', pedidoId);
+
+      if (deletePromosError) throw deletePromosError;
+
+      if (params.promos.length) {
+        const { error: insertPromosError } = await (supabase as any)
+          .from('reventa_pedido_promociones')
+          .insert(
+            params.promos.map((promo) => ({
+              pedido_id: pedidoId,
+              promocion_id: promo.promocion_id,
+              cantidad: promo.cantidad,
+            }))
+          );
+
+        if (insertPromosError) throw insertPromosError;
+      }
 
       // 1. Marcar pedido como entregado
       const updatePayload: Record<string, any> = {
@@ -3060,33 +3174,38 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       )}
 
       {entregaSeleccionada && entregaModo && (
-        <EntregaQuickModal
-          isOpen={entregaModalOpen}
-          onClose={closeEntregaModal}
-          vista={entregaVista}
-          clienteNombre={entregaSeleccionada.clienteNombre}
-          esClienteEspecial={entregaSeleccionada.esEspecial}
-          totalPedido={entregaTotalPedido}
-          saldoPrevio={entregaSeleccionada.saldoPrevio}
-          entregaModo={entregaModo}
-          cadeteId={entregaCadeteId}
-          pedidoId={entregaPedidoId}
-          pedidoReventa={entregaPedidoReventa}
-          fecha={entregaFecha}
-          onFechaChange={setEntregaFecha}
-          diaPlantilla={entregaDiaPlantilla}
-          onDiaPlantillaChange={setEntregaDiaPlantilla}
-          items={entregaItems}
-          productos={productosOrdenados}
-          loadingPedido={entregaLoadingPedido}
-          pedidoEncontrado={entregaPedidoEncontrado}
-          pedidoEntregado={entregaPedidoEntregado}
-          onAddItem={addEntregaItem}
-          onRemoveItem={removeEntregaItem}
-          onUpdateItem={updateEntregaItem}
-          onRevertirEntrega={handleRevertirEntrega}
-          onConfirmar={handleConfirmarEntrega}
-        />
+          <EntregaQuickModal
+            isOpen={entregaModalOpen}
+            onClose={closeEntregaModal}
+            vista={entregaVista}
+            clienteNombre={entregaSeleccionada.clienteNombre}
+            esClienteEspecial={entregaSeleccionada.esEspecial}
+            totalPedido={entregaTotalPedido}
+            saldoPrevio={entregaSeleccionada.saldoPrevio}
+            entregaModo={entregaModo}
+            cadeteId={entregaCadeteId}
+            pedidoId={entregaPedidoId}
+            pedidoReventa={entregaPedidoReventa}
+            fecha={entregaFecha}
+            onFechaChange={setEntregaFecha}
+            diaPlantilla={entregaDiaPlantilla}
+            onDiaPlantillaChange={setEntregaDiaPlantilla}
+            items={entregaItems}
+            productos={productosOrdenados}
+            promociones={promocionesReventa}
+            promoItems={entregaPromos}
+            loadingPedido={entregaLoadingPedido}
+            pedidoEncontrado={entregaPedidoEncontrado}
+            pedidoEntregado={entregaPedidoEntregado}
+            onAddItem={addEntregaItem}
+            onAddPromo={addEntregaPromo}
+            onRemoveItem={removeEntregaItem}
+            onRemovePromo={removeEntregaPromo}
+            onUpdateItem={updateEntregaItem}
+            onUpdatePromo={updateEntregaPromo}
+            onRevertirEntrega={handleRevertirEntrega}
+            onConfirmar={handleConfirmarEntrega}
+          />
       )}
 
 {devolucionModalOpen && devolucionCliente && (

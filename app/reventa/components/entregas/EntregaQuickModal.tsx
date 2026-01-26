@@ -33,12 +33,21 @@ interface EntregaQuickModalProps {
     permite_gr?: boolean | null;
     permite_kg?: boolean | null;
   }>;
+  promociones: Array<{
+    id: string;
+    producto: string;
+    precio: number;
+  }>;
+  promoItems: Array<{ promocion_id: string; cantidad: number | string | '' }>;
   loadingPedido: boolean;
   pedidoEncontrado: boolean;
   pedidoEntregado: boolean;
   onAddItem: () => void;
+  onAddPromo: () => void;
   onRemoveItem: (index: number) => void;
+  onRemovePromo: (index: number) => void;
   onUpdateItem: (index: number, field: 'producto_id' | 'cantidad' | 'observaciones' | 'unidad', value: string) => void;
+  onUpdatePromo: (index: number, field: 'promocion_id' | 'cantidad', value: string) => void;
   onRevertirEntrega?: () => void;
   onConfirmar: (params: {
     montoPagado: number;
@@ -47,6 +56,7 @@ interface EntregaQuickModalProps {
     entregaModo: 'local' | 'cadete';
     fecha: string;
     items: Array<{ producto_id: string; cantidad: number; precioUnitario: number; unidad: 'gr' | 'kg' | 'un' | 'paq' }>;
+    promos: Array<{ promocion_id: string; cantidad: number; precioUnitario: number }>;
   }) => Promise<void>;
 }
 
@@ -94,12 +104,17 @@ export function EntregaQuickModal({
   onDiaPlantillaChange,
   items,
   productos,
+  promociones,
+  promoItems,
   loadingPedido,
   pedidoEncontrado,
   pedidoEntregado,
   onAddItem,
+  onAddPromo,
   onRemoveItem,
+  onRemovePromo,
   onUpdateItem,
+  onUpdatePromo,
   onRevertirEntrega,
   onConfirmar,
 }: EntregaQuickModalProps) {
@@ -226,7 +241,15 @@ export function EntregaQuickModal({
         unidad: item.unidad,
       }));
 
-    if (!cleanItems.length) {
+    const cleanPromos = promoItems
+      .filter((item) => item.promocion_id && Number(item.cantidad) > 0)
+      .map((item) => ({
+        promocion_id: item.promocion_id,
+        cantidad: Number(item.cantidad),
+        precioUnitario: Number(promociones.find((promo) => promo.id === item.promocion_id)?.precio ?? 0),
+      }));
+
+    if (!cleanItems.length && !cleanPromos.length) {
       return;
     }
 
@@ -239,6 +262,7 @@ export function EntregaQuickModal({
         entregaModo,
         fecha,
         items: cleanItems,
+        promos: cleanPromos,
       });
       onClose();
     } finally {
@@ -405,14 +429,24 @@ export function EntregaQuickModal({
               Productos
             </p>
             {!esVistaEntrega && (
-              <button
-                type="button"
-                className="btn-secondary text-xs border-primary/30 hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
-                onClick={onAddItem}
-                disabled={pedidoEntregado}
-              >
-                Agregar producto
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary text-xs border-primary/30 hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                  onClick={onAddItem}
+                  disabled={pedidoEntregado}
+                >
+                  Agregar producto
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary text-xs border-primary/30 hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                  onClick={onAddPromo}
+                  disabled={pedidoEntregado}
+                >
+                  Agregar promocion
+                </button>
+              </div>
             )}
           </div>
           <div className="rounded-lg border border-primary/20 dark:border-dark-border">
@@ -442,7 +476,8 @@ export function EntregaQuickModal({
                   items.map((item, index) => {
                     const producto = productos.find((p) => p.id === item.producto_id);
                     const unidades = getUnidadesPermitidas(producto);
-                    const permiteDecimal = Boolean(producto?.nombre && KILO_PATTERN.test(producto.nombre));
+                    const permiteDecimal =
+                      item.unidad === 'kg' || Boolean(producto?.nombre && KILO_PATTERN.test(producto.nombre));
                     const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
                     const subtotal = (producto ? Number(producto.precio ?? 0) : 0) * cantidad;
                     return (
@@ -561,6 +596,107 @@ export function EntregaQuickModal({
                 )}
               </tbody>
             </table>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Promociones
+              </p>
+            </div>
+            <div className="rounded-lg border border-primary/20 dark:border-dark-border">
+              <table className="min-w-full text-sm">
+                <thead className="bg-primary/5 dark:bg-dark-hover">
+                  <tr className="text-left text-primary-dark dark:text-white">
+                    <th className="px-3 py-2 font-semibold">Promocion</th>
+                    <th className="px-3 py-2 font-semibold">Cantidad</th>
+                    {mostrarPrecios && (
+                      <>
+                        <th className="px-3 py-2 font-semibold">Precio</th>
+                        <th className="px-3 py-2 font-semibold">Subtotal</th>
+                      </>
+                    )}
+                    {!esVistaEntrega && <th className="px-3 py-2 font-semibold text-right">Acciones</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {promoItems.length === 0 ? (
+                    <tr>
+                      <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPrecios ? 5 : 3}>
+                        Sin promociones cargadas.
+                      </td>
+                    </tr>
+                  ) : (
+                    promoItems.map((item, index) => {
+                      const promo = promociones.find((p) => p.id === item.promocion_id);
+                      const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
+                      const subtotal = (promo ? Number(promo.precio ?? 0) : 0) * cantidad;
+                      return (
+                        <tr key={`${item.promocion_id || 'promo'}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                          <td className="px-3 py-2">
+                            {esVistaEntrega ? (
+                              <span className="text-primary-dark dark:text-white">{promo?.producto ?? 'Promocion'}</span>
+                            ) : (
+                              <ProductCombobox
+                                className="input-field"
+                                value={item.promocion_id}
+                                options={promociones.map((p) => ({ id: p.id, nombre: p.producto }))}
+                                onChange={(nextId) => onUpdatePromo(index, 'promocion_id', nextId)}
+                                disabled={pedidoEntregado}
+                                data-entrega-row={index}
+                                data-entrega-field="promocion"
+                                placeholder="Selecciona promocion"
+                              />
+                            )}
+                          </td>
+                          <td className="px-3 py-2">
+                            {esVistaEntrega ? (
+                              <span className="text-primary-dark dark:text-white">
+                                {item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
+                              </span>
+                            ) : (
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                className="input-field"
+                                value={item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
+                                onChange={(e) => onUpdatePromo(index, 'cantidad', stripNonDigits(e.target.value))}
+                                disabled={pedidoEntregado}
+                                data-entrega-row={index}
+                                data-entrega-field="cantidad"
+                              />
+                            )}
+                          </td>
+                          {mostrarPrecios && (
+                            <>
+                              <td className="px-3 py-2 text-primary-dark dark:text-white">
+                                {formatCurrency(promo?.precio ?? 0)}
+                              </td>
+                              <td className="px-3 py-2 text-primary-dark dark:text-white">
+                                {formatCurrency(subtotal)}
+                              </td>
+                            </>
+                          )}
+                          {!esVistaEntrega && (
+                            <td className="px-3 py-2 text-right">
+                              <button
+                                type="button"
+                                className="btn-secondary text-xs border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-amber-900/40 dark:hover:bg-amber-900/30 dark:hover:text-amber-100"
+                                onClick={() => onRemovePromo(index)}
+                                disabled={pedidoEntregado}
+                              >
+                                Quitar
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
