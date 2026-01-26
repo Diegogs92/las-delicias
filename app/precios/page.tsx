@@ -8,6 +8,14 @@ import { useToast } from '@/hooks/useToast';
 import { formatCurrency, formatNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
 import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
 
+import { DashboardStats } from './components/DashboardStats';
+import { AccionesRapidas } from './components/AccionesRapidas';
+import { TabHistorial } from './components/TabHistorial';
+import { ImportExportModal } from './components/ImportExportModal';
+import { usePreciosStats } from './hooks/usePreciosStats';
+import { useHistorialUnificado } from './hooks/useHistorialUnificado';
+import type { ParsedCSVRow } from './lib/csv';
+
 type VariedadPrecio = {
   variedad: string;
   precio: number;
@@ -145,7 +153,8 @@ export default function PreciosPage() {
   const [aplicarPrecioCategoria, setAplicarPrecioCategoria] = useState(false);
   const [editarDestinoCatalogo, setEditarDestinoCatalogo] = useState<'reventa' | 'salon' | 'ambos'>('reventa');
   const [search, setSearch] = useState('');
-  const [listaActiva, setListaActiva] = useState<'fiestas' | 'catalogo' | 'promociones'>('fiestas');
+  const [listaActiva, setListaActiva] = useState<'fiestas' | 'catalogo' | 'promociones' | 'historial'>('fiestas');
+  const [showImportExport, setShowImportExport] = useState(false);
   const [filtroCategoriaVariedad, setFiltroCategoriaVariedad] = useState('Todas');
   const [filtroCategoriaUnificada, setFiltroCategoriaUnificada] = useState('Todas');
   const [promoProducto, setPromoProducto] = useState('');
@@ -265,6 +274,212 @@ export default function PreciosPage() {
     void fetchPreciosSalon();
     void fetchPromociones();
   }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon, fetchPromociones]);
+
+  const productosUnificados = useMemo(() => {
+    const map = new Map<string, {
+      nombre: string;
+      reventa?: ReventaPrecio;
+      salon?: SalonPrecio;
+      categoria: string;
+      diferenciaPorcentual: number | null;
+    }>();
+
+    preciosReventa.forEach((item) => {
+      map.set(item.nombre, {
+        nombre: item.nombre,
+        reventa: item,
+        categoria: item.categoria ?? 'Sin categoría',
+        diferenciaPorcentual: null,
+      });
+    });
+
+    preciosSalon.forEach((item) => {
+      const existing = map.get(item.nombre);
+      if (existing) {
+        existing.salon = item;
+        if (existing.reventa && item.precio > 0) {
+          existing.diferenciaPorcentual = Math.round(
+            ((item.precio - existing.reventa.precio) / existing.reventa.precio) * 100
+          );
+        }
+      } else {
+        map.set(item.nombre, {
+          nombre: item.nombre,
+          salon: item,
+          categoria: item.categoria ?? 'Sin categoría',
+          diferenciaPorcentual: null,
+        });
+      }
+    });
+
+    return Array.from(map.values());
+  }, [preciosReventa, preciosSalon]);
+
+  const preciosStats = usePreciosStats(preciosVariedad, preciosReventa, preciosSalon, productosUnificados);
+  const historialUnificado = useHistorialUnificado(historialVariedad, historialReventa);
+
+  const categoriasFiestas = useMemo(() => {
+    const map = new Map<string, number>();
+    preciosVariedad.forEach((p) => {
+      const cat = p.categoria ?? 'Sin categoría';
+      map.set(cat, (map.get(cat) ?? 0) + 1);
+    });
+    return Array.from(map.entries()).map(([nombre, cantidad]) => ({ nombre, cantidad }));
+  }, [preciosVariedad]);
+
+  const categoriasCatalogoContadas = useMemo(() => {
+    const map = new Map<string, number>();
+    productosUnificados.forEach((p) => {
+      map.set(p.categoria, (map.get(p.categoria) ?? 0) + 1);
+    });
+    return Array.from(map.entries()).map(([nombre, cantidad]) => ({ nombre, cantidad }));
+  }, [productosUnificados]);
+
+  const handleAjustarFiestas = useCallback(
+    async (categoria: string, porcentaje: number) => {
+      setSaving(true);
+      try {
+        const productosCategoria = preciosVariedad.filter((p) => (p.categoria ?? 'Sin categoría') === categoria);
+        for (const producto of productosCategoria) {
+          const nuevoPrecio = Math.round(producto.precio * (1 + porcentaje / 100));
+          await (supabase as any).from('variedad_precios').update({ precio: nuevoPrecio }).eq('variedad', producto.variedad);
+        }
+        await fetchPreciosVariedad();
+      } finally {
+        setSaving(false);
+      }
+    },
+    [preciosVariedad, fetchPreciosVariedad]
+  );
+
+  const handleAjustarReventa = useCallback(
+    async (categoria: string, porcentaje: number) => {
+      setSaving(true);
+      try {
+        const productosCategoria = preciosReventa.filter((p) => (p.categoria ?? 'Sin categoría') === categoria);
+        for (const producto of productosCategoria) {
+          const nuevoPrecio = Math.round(producto.precio * (1 + porcentaje / 100));
+          await (supabase as any).from('reventa_productos').update({ precio: nuevoPrecio }).eq('id', producto.id);
+        }
+        await fetchPreciosReventa();
+      } finally {
+        setSaving(false);
+      }
+    },
+    [preciosReventa, fetchPreciosReventa]
+  );
+
+  const handleAjustarSalon = useCallback(
+    async (categoria: string, porcentaje: number) => {
+      setSaving(true);
+      try {
+        const productosCategoria = preciosSalon.filter((p) => (p.categoria ?? 'Sin categoría') === categoria);
+        for (const producto of productosCategoria) {
+          const nuevoPrecio = Math.round(producto.precio * (1 + porcentaje / 100));
+          await (supabase as any).from('reventa_productos_salon').update({ precio: nuevoPrecio }).eq('id', producto.id);
+        }
+        await fetchPreciosSalon();
+      } finally {
+        setSaving(false);
+      }
+    },
+    [preciosSalon, fetchPreciosSalon]
+  );
+
+  const handleCopiarReventaASalon = useCallback(
+    async (margenPorcentaje: number) => {
+      setSaving(true);
+      try {
+        for (const reventa of preciosReventa) {
+          const nuevoPrecio = Math.round(reventa.precio * (1 + margenPorcentaje / 100));
+          const salonExistente = preciosSalon.find((s) => s.nombre === reventa.nombre);
+
+          if (salonExistente) {
+            await (supabase as any).from('reventa_productos_salon').update({ precio: nuevoPrecio }).eq('id', salonExistente.id);
+          } else {
+            await (supabase as any).from('reventa_productos_salon').insert({
+              nombre: reventa.nombre,
+              precio: nuevoPrecio,
+              categoria: reventa.categoria,
+              permite_gr: reventa.permite_gr,
+              permite_kg: reventa.permite_kg,
+              permite_un: reventa.permite_un,
+              activo: true,
+            });
+          }
+        }
+        await Promise.all([fetchPreciosReventa(), fetchPreciosSalon()]);
+      } finally {
+        setSaving(false);
+      }
+    },
+    [preciosReventa, preciosSalon, fetchPreciosReventa, fetchPreciosSalon]
+  );
+
+  const handleRenombrarCategoria = useCallback(
+    async (categoriaActual: string, categoriaNueva: string) => {
+      setSaving(true);
+      try {
+        await (supabase as any).from('reventa_productos').update({ categoria: categoriaNueva }).eq('categoria', categoriaActual);
+        await (supabase as any).from('reventa_productos_salon').update({ categoria: categoriaNueva }).eq('categoria', categoriaActual);
+        await Promise.all([fetchPreciosReventa(), fetchPreciosSalon()]);
+      } finally {
+        setSaving(false);
+      }
+    },
+    [fetchPreciosReventa, fetchPreciosSalon]
+  );
+
+  const handleImportarCatalogo = useCallback(
+    async (rows: ParsedCSVRow[]) => {
+      setSaving(true);
+      try {
+        for (const row of rows) {
+          if (row.precioReventa) {
+            await (supabase as any).from('reventa_productos').upsert({
+              nombre: row.nombre,
+              precio: row.precioReventa,
+              categoria: row.categoria ?? 'Sin categoría',
+              activo: true,
+            }, { onConflict: 'nombre' });
+          }
+          if (row.precioSalon) {
+            await (supabase as any).from('reventa_productos_salon').upsert({
+              nombre: row.nombre,
+              precio: row.precioSalon,
+              categoria: row.categoria ?? 'Sin categoría',
+              activo: true,
+            }, { onConflict: 'nombre' });
+          }
+        }
+        await Promise.all([fetchPreciosReventa(), fetchPreciosSalon()]);
+      } finally {
+        setSaving(false);
+      }
+    },
+    [fetchPreciosReventa, fetchPreciosSalon]
+  );
+
+  const handleImportarFiestas = useCallback(
+    async (rows: ParsedCSVRow[]) => {
+      setSaving(true);
+      try {
+        for (const row of rows) {
+          await (supabase as any).from('variedad_precios').upsert({
+            variedad: row.nombre,
+            precio: row.precio,
+            categoria: row.categoria ?? 'Sin categoría',
+            destino: 'pedidos',
+            activo: true,
+          }, { onConflict: 'variedad' });
+        }
+        await fetchPreciosVariedad();
+      } finally {
+        setSaving(false);
+      }
+    },
+    [fetchPreciosVariedad]
+  );
 
   const variedadesSugeridas = useMemo(() => {
     const categoria = VARIEDADES_CATEGORIZADAS.find((cat) => cat.label === nuevaCategoriaVariedad);
@@ -1012,6 +1227,23 @@ export default function PreciosPage() {
         </div>
       </div>
 
+      <DashboardStats stats={preciosStats} />
+
+      <AccionesRapidas
+        categoriasFiestas={categoriasFiestas}
+        categoriasCatalogo={categoriasCatalogoContadas}
+        preciosFiestas={preciosVariedad}
+        preciosReventa={preciosReventa}
+        preciosSalon={preciosSalon}
+        onAjustarFiestas={handleAjustarFiestas}
+        onAjustarReventa={handleAjustarReventa}
+        onAjustarSalon={handleAjustarSalon}
+        onCopiarReventaASalon={handleCopiarReventaASalon}
+        onRenombrarCategoria={handleRenombrarCategoria}
+        onShowToast={showToast}
+        onOpenImportExport={() => setShowImportExport(true)}
+      />
+
       <div className="card space-y-4">
         <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
@@ -1061,6 +1293,7 @@ export default function PreciosPage() {
             { key: 'fiestas', label: 'Fiestas' },
             { key: 'catalogo', label: 'Reventa / Salon' },
             { key: 'promociones', label: 'Promociones' },
+            { key: 'historial', label: 'Historial' },
           ].map((item) => (
             <button
               key={item.key}
@@ -2150,6 +2383,20 @@ export default function PreciosPage() {
           </div>
         </div>
       )}
+
+      {listaActiva === 'historial' && (
+        <TabHistorial historial={historialUnificado} busqueda={search} />
+      )}
+
+      <ImportExportModal
+        isOpen={showImportExport}
+        onClose={() => setShowImportExport(false)}
+        productosCatalogo={productosUnificados}
+        productosFiestas={preciosVariedad}
+        onImportarCatalogo={handleImportarCatalogo}
+        onImportarFiestas={handleImportarFiestas}
+        onShowToast={showToast}
+      />
 
       <ToastContainer />
     </div>
