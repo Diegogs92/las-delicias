@@ -163,6 +163,7 @@ interface ReventaPromocion {
   id: string;
   producto: string;
   precio: number;
+  cantidad: number;
 }
 
 interface EntregaPromocionItem {
@@ -701,7 +702,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     try {
       const { data, error } = await (supabase as any)
         .from('promociones')
-        .select('id, producto, precio, destino, activo')
+        .select('id, producto, precio, cantidad, destino, activo')
         .eq('activo', true)
         .eq('destino', 'reventa')
         .order('producto', { ascending: true });
@@ -3986,6 +3987,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           const promo = promocionesReventa.find((p) => p.id === item.promocion_id);
                           const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
                           const subtotal = Number(promo?.precio ?? 0) * cantidad;
+                          const promoUnidades = promo ? Number(promo.cantidad ?? 0) * cantidad : 0;
                           return (
                             <tr key={`${item.promocion_id || 'promo'}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
                               <td className="px-4 py-2 w-[45%]">
@@ -3998,14 +4000,21 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                 />
                               </td>
                               <td className="px-4 py-2 w-[15%]">
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  pattern="[0-9]*"
-                                  className="input-field"
-                                  value={item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
-                                  onChange={(e) => updatePrearmPromo(index, 'cantidad', stripNonDigits(e.target.value))}
-                                />
+                                <div className="space-y-1">
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    className="input-field"
+                                    value={item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
+                                    onChange={(e) => updatePrearmPromo(index, 'cantidad', stripNonDigits(e.target.value))}
+                                  />
+                                  {promo && promoUnidades > 0 && (
+                                    <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                      {formatNumberInput(String(promoUnidades))} {promo.producto}
+                                    </p>
+                                  )}
+                                </div>
                               </td>
                               <td className="px-4 py-2 text-primary-dark dark:text-white w-[15%]">
                                 {formatCurrency(promo?.precio ?? 0)}

@@ -37,6 +37,7 @@ interface EntregaQuickModalProps {
     id: string;
     producto: string;
     precio: number;
+    cantidad: number;
   }>;
   promoItems: Array<{ promocion_id: string; cantidad: number | string | '' }>;
   loadingPedido: boolean;
@@ -318,6 +319,8 @@ export function EntregaQuickModal({
     if (ventanaImpresion) {
       ventanaImpresion.document.write(html);
       ventanaImpresion.document.close();
+      ventanaImpresion.focus();
+      ventanaImpresion.print();
     }
   };
 
@@ -631,6 +634,7 @@ export function EntregaQuickModal({
                       const promo = promociones.find((p) => p.id === item.promocion_id);
                       const cantidad = item.cantidad === '' ? 0 : Number(item.cantidad);
                       const subtotal = (promo ? Number(promo.precio ?? 0) : 0) * cantidad;
+                      const promoUnidades = promo ? Number(promo.cantidad ?? 0) * cantidad : 0;
                       return (
                         <tr key={`${item.promocion_id || 'promo'}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
                           <td className="px-3 py-2">
@@ -650,23 +654,30 @@ export function EntregaQuickModal({
                             )}
                           </td>
                           <td className="px-3 py-2">
-                            {esVistaEntrega ? (
-                              <span className="text-primary-dark dark:text-white">
-                                {item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
-                              </span>
-                            ) : (
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                pattern="[0-9]*"
-                                className="input-field"
-                                value={item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
-                                onChange={(e) => onUpdatePromo(index, 'cantidad', stripNonDigits(e.target.value))}
-                                disabled={pedidoEntregado}
-                                data-entrega-row={index}
-                                data-entrega-field="cantidad"
-                              />
-                            )}
+                            <div className="space-y-1">
+                              {esVistaEntrega ? (
+                                <span className="text-primary-dark dark:text-white">
+                                  {item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
+                                </span>
+                              ) : (
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  className="input-field"
+                                  value={item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
+                                  onChange={(e) => onUpdatePromo(index, 'cantidad', stripNonDigits(e.target.value))}
+                                  disabled={pedidoEntregado}
+                                  data-entrega-row={index}
+                                  data-entrega-field="cantidad"
+                                />
+                              )}
+                              {promo && promoUnidades > 0 && (
+                                <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                  {formatNumberInput(String(promoUnidades))} {promo.producto}
+                                </p>
+                              )}
+                            </div>
                           </td>
                           {mostrarPrecios && (
                             <>
