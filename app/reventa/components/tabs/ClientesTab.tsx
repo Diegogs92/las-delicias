@@ -160,6 +160,15 @@ interface SalonProducto {
   precio: number;
 }
 
+interface HistorialDevolucion {
+  id: string;
+  fecha_entrega: string;
+  cantidad: number;
+  precio_unitario?: number | null;
+  subtotal?: number | null;
+  producto?: { nombre?: string | null } | null;
+}
+
 interface ReventaPromocion {
   id: string;
   producto: string;
@@ -373,6 +382,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       items: Array<{ cantidad: number; unidad?: 'gr' | 'kg' | 'un' | 'paq' | null; reventa_productos: { nombre: string; precio: number } }>;
     }>
   >([]);
+  const [historialDevoluciones, setHistorialDevoluciones] = useState<HistorialDevolucion[]>([]);
   const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
   const [salonClientes, setSalonClientes] = useState<SalonCliente[]>([]);
   const [salonProductos, setSalonProductos] = useState<SalonProducto[]>([]);
@@ -806,6 +816,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
     return historialPedidos.filter((pedido) => pedido.fecha_entrega === historialFechaFiltro);
   }, [historialFechaFiltro, historialPedidos, isValidDateString]);
+  const historialDevolucionesFiltradas = useMemo(() => {
+    if (!historialFechaFiltro || !isValidDateString(historialFechaFiltro)) {
+      return historialDevoluciones;
+    }
+    return historialDevoluciones.filter((devolucion) => devolucion.fecha_entrega === historialFechaFiltro);
+  }, [historialDevoluciones, historialFechaFiltro, isValidDateString]);
 
   const entregaTotalPromos = useMemo(
     () =>
@@ -1900,18 +1916,32 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       setHistorialLoading(true);
       setHistorialFechaFiltro('');
       try {
-        const { data, error } = await (supabase as any)
+        const pedidosPromise = (supabase as any)
           .from('reventa_pedidos_dia')
           .select('id, pedido_reventa, fecha_entrega, cadete_id, monto_pagado, saldo_previo, entregado, items:reventa_pedido_items(cantidad, unidad, reventa_productos(nombre, precio))')
           .eq('cliente_id', cliente.id)
           .order('fecha_entrega', { ascending: false });
+        const devolucionesPromise = isFanzolato(cliente.nombre)
+          ? (supabase as any)
+              .from('reventa_pedido_movimientos')
+              .select('id, fecha_entrega, cantidad, precio_unitario, subtotal, producto:reventa_productos(nombre)')
+              .eq('cliente_id', cliente.id)
+              .eq('tipo', 'devolucion')
+              .order('fecha_entrega', { ascending: false })
+          : Promise.resolve({ data: [], error: null });
 
-        if (error) throw error;
-        setHistorialPedidos(data ?? []);
+        const [pedidosRes, devolucionesRes] = await Promise.all([pedidosPromise, devolucionesPromise]);
+
+        if (pedidosRes.error) throw pedidosRes.error;
+        if (devolucionesRes.error) throw devolucionesRes.error;
+
+        setHistorialPedidos(pedidosRes.data ?? []);
+        setHistorialDevoluciones((devolucionesRes.data ?? []) as HistorialDevolucion[]);
       } catch (err) {
         console.error('Error cargando historial de pedidos:', err);
         showToast('No se pudo cargar el historial.', 'error');
         setHistorialPedidos([]);
+        setHistorialDevoluciones([]);
       } finally {
         setHistorialLoading(false);
       }
@@ -3663,124 +3693,164 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     Ver todas
                   </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHistorialCliente(null);
-                    setHistorialPedidos([]);
-                  }}
-                  className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
-                >
-                  X
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHistorialCliente(null);
+                      setHistorialPedidos([]);
+                      setHistorialDevoluciones([]);
+                    }}
+                    className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                  >
+                    X
+                  </button>
               </div>
             </div>
 
             {historialLoading ? (
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando historial...</p>
-            ) : historialPedidosFiltrados.length === 0 ? (
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                No hay pedidos registrados.
-              </p>
             ) : (
               <div className="flex-1 overflow-y-auto pr-1">
                 <div className="space-y-2">
-                {historialPedidosFiltrados.map((pedido) => {
-                  const totalPedido = (pedido.items ?? []).reduce(
-                    (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
-                    0
-                  );
-                  const entregado = Boolean(pedido.entregado);
-                  const saldoPrevio = Number(pedido.saldo_previo ?? 0);
-                  const totalEsperado = totalPedido - saldoPrevio;
-                  const montoPagado = pedido.monto_pagado;
-                  const diferencia = montoPagado !== null && montoPagado !== undefined ? montoPagado - totalEsperado : null;
-                  const estadoPago =
-                    diferencia === null
-                      ? 'Sin pago'
-                      : Math.abs(diferencia) < 0.01
-                        ? 'Al dia'
-                        : diferencia < 0
-                          ? 'Con deuda'
-                          : 'A favor';
-                  const cadeteNombre = pedido.cadete_id
-                    ? cadetes.find((cadete) => cadete.id === pedido.cadete_id)?.nombre ?? 'Cadete'
-                    : 'En local';
-                  const modoEntregaLabel = entregado ? cadeteNombre : 'Sin definir';
+                  {historialPedidosFiltrados.length === 0 ? (
+                    <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                      No hay pedidos registrados.
+                    </p>
+                  ) : (
+                    historialPedidosFiltrados.map((pedido) => {
+                      const totalPedido = (pedido.items ?? []).reduce(
+                        (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
+                        0
+                      );
+                      const entregado = Boolean(pedido.entregado);
+                      const saldoPrevio = Number(pedido.saldo_previo ?? 0);
+                      const totalEsperado = totalPedido - saldoPrevio;
+                      const montoPagado = pedido.monto_pagado;
+                      const diferencia = montoPagado !== null && montoPagado !== undefined ? montoPagado - totalEsperado : null;
+                      const estadoPago =
+                        diferencia === null
+                          ? 'Sin pago'
+                          : Math.abs(diferencia) < 0.01
+                            ? 'Al dia'
+                            : diferencia < 0
+                              ? 'Con deuda'
+                              : 'A favor';
+                      const cadeteNombre = pedido.cadete_id
+                        ? cadetes.find((cadete) => cadete.id === pedido.cadete_id)?.nombre ?? 'Cadete'
+                        : 'En local';
+                      const modoEntregaLabel = entregado ? cadeteNombre : 'Sin definir';
 
-                  return (
-                    <div key={pedido.id} className="rounded-xl border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <div className="space-y-1">
-                          <div className="text-sm font-semibold text-primary-dark dark:text-white">
-                            {pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido'}
+                      return (
+                        <div key={pedido.id} className="rounded-xl border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                            <div className="space-y-1">
+                              <div className="text-sm font-semibold text-primary-dark dark:text-white">
+                                {pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido'}
+                              </div>
+                              <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                Fecha: {formatDateDisplay(pedido.fecha_entrega)}
+                              </div>
+                              <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                Estado: {entregado ? 'Entregado' : 'Pendiente'}
+                              </div>
+                              <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                                Modo: {modoEntregaLabel}
+                              </div>
+                            </div>
+                            <div className="text-right text-xs">
+                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                                Total pedido: {formatCurrency(totalPedido)}
+                              </div>
+                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                                Saldo previo: {formatCurrency(saldoPrevio)}
+                              </div>
+                              <div className="font-semibold text-primary-dark dark:text-white">
+                                Total esperado: {formatCurrency(totalEsperado)}
+                              </div>
+                            </div>
+                            <div className="text-right text-xs">
+                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                                Pagado: {montoPagado !== null && montoPagado !== undefined ? formatCurrency(montoPagado) : '--'}
+                              </div>
+                              <div className="font-semibold text-primary-dark dark:text-white">
+                                Estado: {estadoPago}
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <button
+                                type="button"
+                                className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:bg-dark-bg dark:text-red-300 dark:hover:bg-red-900/30"
+                                onClick={() => setHistorialDeleteTarget(pedido)}
+                              >
+                                Eliminar
+                              </button>
+                            </div>
                           </div>
-                          <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                            Fecha: {formatDateDisplay(pedido.fecha_entrega)}
-                          </div>
-                          <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                            Estado: {entregado ? 'Entregado' : 'Pendiente'}
-                          </div>
-                          <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                            Modo: {modoEntregaLabel}
-                          </div>
-                        </div>
-                        <div className="text-right text-xs">
-                          <div className="text-primary-dark/70 dark:text-dark-text-secondary">
-                            Total pedido: {formatCurrency(totalPedido)}
-                          </div>
-                          <div className="text-primary-dark/70 dark:text-dark-text-secondary">
-                            Saldo previo: {formatCurrency(saldoPrevio)}
-                          </div>
-                          <div className="font-semibold text-primary-dark dark:text-white">
-                            Total esperado: {formatCurrency(totalEsperado)}
-                          </div>
-                        </div>
-                        <div className="text-right text-xs">
-                          <div className="text-primary-dark/70 dark:text-dark-text-secondary">
-                            Pagado: {montoPagado !== null && montoPagado !== undefined ? formatCurrency(montoPagado) : '--'}
-                          </div>
-                          <div className="font-semibold text-primary-dark dark:text-white">
-                            Estado: {estadoPago}
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <button
-                            type="button"
-                            className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:bg-dark-bg dark:text-red-300 dark:hover:bg-red-900/30"
-                            onClick={() => setHistorialDeleteTarget(pedido)}
-                          >
-                            Eliminar
-                          </button>
-                        </div>
-                      </div>
 
-                      {pedido.items?.length ? (
-                        <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
-                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                            Detalle
-                          </p>
-                          <div className="space-y-1">
-                            {pedido.items.map((item, index) => {
-                              const unidadLabel = item.unidad === 'paq' ? 'Paquetes' : item.unidad ?? 'un';
-                              return (
-                                <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
-                                  <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
-                                  <span className="font-semibold">
-                                    {formatCurrency(item.reventa_productos?.precio ?? 0)} x
-                                    {formatCantidadReventa(item.reventa_productos?.nombre ?? '', Number(item.cantidad))}{' '}
-                                    {unidadLabel}
-                                  </span>
-                                </div>
-                              );
-                            })}
-                          </div>
+                          {pedido.items?.length ? (
+                            <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                                Detalle
+                              </p>
+                              <div className="space-y-1">
+                                {pedido.items.map((item, index) => {
+                                  const unidadLabel = item.unidad === 'paq' ? 'Paquetes' : item.unidad ?? 'un';
+                                  return (
+                                    <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
+                                      <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
+                                      <span className="font-semibold">
+                                        {formatCurrency(item.reventa_productos?.precio ?? 0)} x
+                                        {formatCantidadReventa(item.reventa_productos?.nombre ?? '', Number(item.cantidad))}{' '}
+                                        {unidadLabel}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ) : null}
                         </div>
-                      ) : null}
-                    </div>
-                  );
-                })}
+                      );
+                    })
+                  )}
                 </div>
+
+                {historialCliente && isFanzolato(historialCliente.nombre) && (
+                  <div className="mt-4 rounded-xl border border-purple-200 bg-purple-50 p-3 text-sm text-purple-900 dark:border-purple-900/40 dark:bg-purple-950/30 dark:text-purple-100">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-purple-700/70 dark:text-purple-200/70">
+                      Devoluciones registradas
+                    </p>
+                    {historialDevolucionesFiltradas.length === 0 ? (
+                      <p className="text-xs text-purple-800/70 dark:text-purple-200/70">
+                        No hay devoluciones registradas.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {historialDevolucionesFiltradas.map((mov) => {
+                          const nombreProducto = mov.producto?.nombre ?? 'Producto';
+                          return (
+                            <div key={mov.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-purple-200/60 bg-white/70 p-2 text-xs dark:border-purple-900/40 dark:bg-dark-card">
+                              <div>
+                                <div className="font-semibold">{nombreProducto}</div>
+                                <div className="text-[11px] text-purple-800/70 dark:text-purple-200/70">
+                                  Fecha: {formatDateDisplay(mov.fecha_entrega)}
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                <div>
+                                  Cantidad: {formatCantidadReventa(nombreProducto, Number(mov.cantidad ?? 0))}
+                                </div>
+                                <div className="font-semibold">
+                                  {formatCurrency(Number(mov.subtotal ?? (Number(mov.precio_unitario ?? 0) * Number(mov.cantidad ?? 0))))}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
