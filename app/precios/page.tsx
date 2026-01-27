@@ -192,6 +192,11 @@ export default function PreciosPage() {
     onConfirm: (destino: 'reventa' | 'salon' | 'ambos') => Promise<void> | void;
     destinos: Array<'reventa' | 'salon'>;
   } | null>(null);
+  const [confirmCategoria, setConfirmCategoria] = useState<{
+    categoria: string;
+    destino: 'fiestas' | 'reventa' | 'salon';
+    onConfirm: (aplicarATodos: boolean) => void;
+  } | null>(null);
   const [deleteDestinoCatalogo, setDeleteDestinoCatalogo] = useState<'reventa' | 'salon' | 'ambos'>('reventa');
   const destinoPedidos = nuevoDestino.pedidos;
   const destinoReventa = nuevoDestino.reventa;
@@ -898,7 +903,7 @@ export default function PreciosPage() {
     setNuevoNombreCategoria('');
     setAplicarPrecioCategoria(false);
   };
-  const guardarPrecio = async () => {
+  const guardarPrecio = async (forceAplicarCategoria = false) => {
     if (!editTarget) return;
     if (editTarget.tipo === 'catalogo' && !nuevoNombreEditar.trim()) {
       showToast('Ingresa un nombre para el producto.', 'error');
@@ -936,10 +941,8 @@ export default function PreciosPage() {
       return;
     }
 
-    setSaving(true);
-    try {
-      const precioNuevo = Math.round(precioNumber);
-      let aplicarPorCategoria = aplicarPrecioCategoria;
+    const precioNuevo = Math.round(precioNumber);
+    let aplicarPorCategoria = forceAplicarCategoria ? true : aplicarPrecioCategoria;
       const precioAnterior =
         editTarget.tipo === 'variedad'
           ? Math.round(Number(editTarget.precio ?? 0))
@@ -956,13 +959,29 @@ export default function PreciosPage() {
         editarProductoCategoria.trim();
       const categoriaProducto = renombrarCategoria ? nuevoNombreCategoria.trim() : editarProductoCategoria.trim();
       const categoriaActual = editTarget.tipo === 'variedad' ? editarVariedadCategoria : categoriaProducto;
-      if (precioCambio && categoriaActual && !aplicarPorCategoria) {
-        const confirmar = window.confirm('¿Deseas actualizar el precio de todos los productos de esta categoria?');
-        if (confirmar) {
-          aplicarPorCategoria = true;
-          setAplicarPrecioCategoria(true);
-        }
+      if (precioCambio && categoriaActual && !aplicarPorCategoria && !forceAplicarCategoria) {
+        const destino =
+          editTarget.tipo === 'variedad'
+            ? 'fiestas'
+            : editarDestinoCatalogo === 'salon'
+              ? 'salon'
+              : 'reventa';
+        setConfirmCategoria({
+          categoria: categoriaActual,
+          destino,
+          onConfirm: (aplicarATodos) => {
+            setConfirmCategoria(null);
+            if (aplicarATodos) {
+              setAplicarPrecioCategoria(true);
+            }
+            void guardarPrecio(aplicarATodos);
+          },
+        });
+        return;
       }
+
+    setSaving(true);
+    try {
       if (editTarget.tipo === 'variedad') {
         const variedadNueva = editarVariedadNombre.trim();
         if (aplicarPorCategoria) {
@@ -2584,6 +2603,63 @@ export default function PreciosPage() {
               >
                 <Trash2 className="h-4 w-4" />
                 Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmCategoria && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div
+            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+            onClick={() => setConfirmCategoria(null)}
+          />
+          <div className="relative w-full max-w-md rounded-2xl border border-primary/10 bg-white p-5 text-primary-dark shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.25em] text-primary-dark/70 dark:text-dark-text-secondary">
+                  Actualizar categoria
+                </p>
+                <h3 className="text-lg font-semibold">¿Aplicar el nuevo precio a toda la categoria?</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmCategoria(null)}
+                className="rounded-full p-1 text-primary-dark/70 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mb-4 space-y-2 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+              <p>
+                Estás editando <span className="font-semibold text-primary-dark dark:text-dark-text">{confirmCategoria.categoria}</span>.
+              </p>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <span className="rounded-full border border-primary/20 px-2 py-1 dark:border-dark-border">
+                  {confirmCategoria.destino === 'fiestas'
+                    ? 'Fiestas'
+                    : confirmCategoria.destino === 'salon'
+                      ? 'Salon'
+                      : 'Reventa'}
+                </span>
+              </div>
+              <p>Podés aplicar el precio solo a este producto o a toda la categoria.</p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => confirmCategoria.onConfirm(false)}
+                className="btn-secondary text-sm hover:-translate-y-0.5 hover:shadow-md"
+              >
+                Solo este producto
+              </button>
+              <button
+                type="button"
+                onClick={() => confirmCategoria.onConfirm(true)}
+                className="btn-primary text-sm hover:-translate-y-0.5 hover:shadow-lg"
+              >
+                Actualizar toda la categoria
               </button>
             </div>
           </div>
