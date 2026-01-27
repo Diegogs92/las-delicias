@@ -12,6 +12,7 @@ import { DashboardStats } from './components/DashboardStats';
 import { AccionesRapidas } from './components/AccionesRapidas';
 import { TabHistorial } from './components/TabHistorial';
 import { ImportExportModal } from './components/ImportExportModal';
+import { ProductCombobox } from '@/components/inputs/ProductCombobox';
 import { usePreciosStats } from './hooks/usePreciosStats';
 import { useHistorialUnificado } from './hooks/useHistorialUnificado';
 import type { ParsedCSVRow } from './lib/csv';
@@ -1741,19 +1742,16 @@ export default function PreciosPage() {
             <div className="grid gap-4 md:grid-cols-4">
               <div className="space-y-1 md:col-span-2">
                 <label className="label-field">Producto</label>
-                <input
-                  type="text"
+                <ProductCombobox
                   className="input-field"
                   value={promoProducto}
-                  onChange={(e) => setPromoProducto(e.target.value)}
-                  list={`promo-productos-${promoDestino}`}
-                  placeholder="Ej. Docena facturas"
+                  options={(opcionesProductoPromo[promoDestino] ?? []).map((opcion) => ({
+                    id: opcion,
+                    nombre: opcion,
+                  }))}
+                  onChange={(nextId) => setPromoProducto(nextId)}
+                  placeholder="Selecciona promocion"
                 />
-                <datalist id={`promo-productos-${promoDestino}`}>
-                  {(opcionesProductoPromo[promoDestino] ?? []).map((opcion) => (
-                    <option key={opcion} value={opcion} />
-                  ))}
-                </datalist>
               </div>
               <div className="space-y-1">
                 <label className="label-field">Cantidad</label>
@@ -2022,19 +2020,16 @@ export default function PreciosPage() {
             <div className="grid gap-4 md:grid-cols-4">
               <div className="space-y-1 md:col-span-2">
                 <label className="label-field">Producto</label>
-                <input
-                  type="text"
+                <ProductCombobox
                   className="input-field"
                   value={editPromoProducto}
-                  onChange={(e) => setEditPromoProducto(e.target.value)}
-                  list={`promo-productos-edit-${editPromoDestino}`}
-                  placeholder="Ej. Docena facturas"
+                  options={(opcionesProductoPromo[editPromoDestino] ?? []).map((opcion) => ({
+                    id: opcion,
+                    nombre: opcion,
+                  }))}
+                  onChange={(nextId) => setEditPromoProducto(nextId)}
+                  placeholder="Selecciona promocion"
                 />
-                <datalist id={`promo-productos-edit-${editPromoDestino}`}>
-                  {(opcionesProductoPromo[editPromoDestino] ?? []).map((opcion) => (
-                    <option key={opcion} value={opcion} />
-                  ))}
-                </datalist>
               </div>
               <div className="space-y-1">
                 <label className="label-field">Cantidad</label>
