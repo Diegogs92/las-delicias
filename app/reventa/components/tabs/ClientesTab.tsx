@@ -149,6 +149,17 @@ const formatPromocionDetalle = (detalle?: ReventaPromocion['detalle']) => {
   return items.map((item) => `${item.nombre}: ${item.cantidad}`).join(', ');
 };
 
+const formatPromoTotalLabel = (total: number, unidad?: ReventaPromocion['unidad']) => {
+  if (!Number.isFinite(total)) return '0';
+  if (unidad === 'kg' || unidad === 'gr') {
+    return total.toLocaleString('es-AR', {
+      minimumFractionDigits: total % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+  }
+  return formatNumberInput(String(total));
+};
+
 interface DevolucionItem {
   itemId: string;
   productoId: string;
@@ -184,6 +195,7 @@ interface ReventaPromocion {
   producto: string;
   precio: number;
   cantidad: number;
+  unidad?: 'un' | 'kg' | 'paq' | 'gr' | null;
   detalle?: {
     tipo: 'surtidas' | 'detalle';
     items?: Array<{ nombre: string; cantidad: number }>;
@@ -727,7 +739,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     try {
       const { data, error } = await (supabase as any)
         .from('promociones')
-        .select('id, producto, precio, cantidad, destino, activo, detalle')
+        .select('id, producto, precio, cantidad, unidad, destino, activo, detalle')
         .eq('activo', true)
         .eq('destino', 'reventa')
         .order('producto', { ascending: true });
@@ -1613,8 +1625,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       .filter((promo) => promo.promocion_id && Number(promo.cantidad) > 0)
       .map((promo) => {
         const promoData = promocionesReventa.find((p) => p.id === promo.promocion_id);
+        const totalPromo = Number(promo.cantidad ?? 0) * Number(promoData?.cantidad ?? 0);
+        const unidadPromo = promoData?.unidad ?? 'un';
+        const totalLabel = formatPromoTotalLabel(totalPromo, unidadPromo);
+        const unidadLabel = unidadPromo === 'paq' ? 'paquetes' : unidadPromo;
         return {
-          nombre: promoData ? `Promo: ${promoData.producto}` : 'Promo',
+          nombre: promoData
+            ? `Promo: ${promoData.producto} (${totalLabel} ${unidadLabel})`
+            : 'Promo',
           cantidad: Number(promo.cantidad ?? 0),
           precioUnitario: Number(promoData?.precio ?? 0),
           unidad: 'un' as const,

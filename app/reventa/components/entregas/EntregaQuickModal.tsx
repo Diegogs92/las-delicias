@@ -39,6 +39,7 @@ interface EntregaQuickModalProps {
     producto: string;
     precio: number;
     cantidad: number;
+    unidad?: 'un' | 'kg' | 'paq' | 'gr' | null;
     detalle?: {
       tipo: 'surtidas' | 'detalle';
       items?: Array<{ nombre: string; cantidad: number }>;
@@ -101,6 +102,20 @@ const formatPromocionDetalle = (detalle?: EntregaQuickModalProps['promociones'][
   const items = detalle.items ?? [];
   if (!items.length) return '';
   return items.map((item) => `${item.nombre}: ${item.cantidad}`).join(', ');
+};
+
+const formatPromoTotalLabel = (
+  total: number,
+  unidad?: EntregaQuickModalProps['promociones'][number]['unidad']
+) => {
+  if (!Number.isFinite(total)) return '0';
+  if (unidad === 'kg' || unidad === 'gr') {
+    return total.toLocaleString('es-AR', {
+      minimumFractionDigits: total % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+  }
+  return formatNumberInput(String(total));
 };
 
 export function EntregaQuickModal({
@@ -307,7 +322,25 @@ export function EntregaQuickModal({
         };
       });
 
-    if (!detalleItems.length) {
+    const detallePromos = promoItems
+      .filter((item) => item.promocion_id && Number(item.cantidad) > 0)
+      .map((item) => {
+        const promoData = promociones.find((promo) => promo.id === item.promocion_id);
+        const totalPromo = Number(item.cantidad ?? 0) * Number(promoData?.cantidad ?? 0);
+        const unidadPromo = promoData?.unidad ?? 'un';
+        const totalLabel = formatPromoTotalLabel(totalPromo, unidadPromo);
+        const unidadLabel = unidadPromo === 'paq' ? 'paquetes' : unidadPromo;
+        return {
+          nombre: promoData
+            ? `Promo: ${promoData.producto} (${totalLabel} ${unidadLabel})`
+            : 'Promo',
+          cantidad: Number(item.cantidad ?? 0),
+          precioUnitario: Number(promoData?.precio ?? 0),
+          unidad: 'un' as const,
+        };
+      });
+
+    if (!detalleItems.length && !detallePromos.length) {
       return;
     }
 
@@ -329,7 +362,7 @@ export function EntregaQuickModal({
       showPrices: esVistaEntrega,
       showTotal: esVistaEntrega,
       observaciones,
-      items: detalleItems,
+      items: [...detalleItems, ...detallePromos],
     });
     const ventanaImpresion = window.open('', '_blank');
     if (ventanaImpresion) {
