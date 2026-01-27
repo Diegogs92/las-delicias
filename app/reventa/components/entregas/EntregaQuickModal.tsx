@@ -46,6 +46,8 @@ interface EntregaQuickModalProps {
     } | null;
   }>;
   promoItems: Array<{ promocion_id: string; cantidad: number | string | '' }>;
+  observaciones: string;
+  onObservacionesChange: (value: string) => void;
   loadingPedido: boolean;
   pedidoEncontrado: boolean;
   pedidoEntregado: boolean;
@@ -62,7 +64,13 @@ interface EntregaQuickModalProps {
     nota?: string;
     entregaModo: 'local' | 'cadete';
     fecha: string;
-    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number; unidad: 'gr' | 'kg' | 'un' | 'paq' }>;
+    items: Array<{
+      producto_id: string;
+      cantidad: number;
+      precioUnitario: number;
+      unidad: 'gr' | 'kg' | 'un' | 'paq';
+      observaciones?: string;
+    }>;
     promos: Array<{ promocion_id: string; cantidad: number; precioUnitario: number }>;
   }) => Promise<void>;
 }
@@ -138,6 +146,8 @@ export function EntregaQuickModal({
   productos,
   promociones,
   promoItems,
+  observaciones,
+  onObservacionesChange,
   loadingPedido,
   pedidoEncontrado,
   pedidoEntregado,
@@ -264,6 +274,7 @@ export function EntregaQuickModal({
       return;
     }
 
+    const observacionesTexto = observaciones.trim();
     const cleanItems = items
       .filter((item) => item.producto_id && Number(item.cantidad) > 0)
       .map((item) => ({
@@ -271,6 +282,7 @@ export function EntregaQuickModal({
         cantidad: Number(item.cantidad),
         precioUnitario: Number(item.precio ?? 0),
         unidad: item.unidad,
+        observaciones: observacionesTexto || undefined,
       }));
 
     const cleanPromos = promoItems
@@ -290,7 +302,7 @@ export function EntregaQuickModal({
       await onConfirmar({
         montoPagado: monto,
         cadeteId,
-        nota: '',
+        nota: observacionesTexto || '',
         entregaModo,
         fecha,
         items: cleanItems,
@@ -307,6 +319,7 @@ export function EntregaQuickModal({
       return;
     }
 
+    const observacionesTexto = observaciones.trim();
     const detalleItems = items
       .filter((item) => item.producto_id && Number(item.cantidad) > 0)
       .map((item) => {
@@ -317,7 +330,7 @@ export function EntregaQuickModal({
           nombre: producto?.nombre ?? 'Producto',
           cantidad: Number(item.cantidad),
           precioUnitario: Number(producto?.precio ?? 0),
-          observaciones: item.observaciones,
+          observaciones: observacionesTexto || item.observaciones,
           unidad,
         };
       });
@@ -344,13 +357,15 @@ export function EntregaQuickModal({
       return;
     }
 
-    const observaciones = Array.from(
-      new Set(
-        detalleItems
-          .map((item) => item.observaciones?.trim())
-          .filter((value): value is string => Boolean(value))
-      )
-    ).join(' | ');
+    const observacionesPdf = observacionesTexto
+      ? observacionesTexto
+      : Array.from(
+          new Set(
+            detalleItems
+              .map((item) => item.observaciones?.trim())
+              .filter((value): value is string => Boolean(value))
+          )
+        ).join(' | ');
 
     const html = buildReventaEntregaPdfHtml({
       pedidoId,
@@ -361,7 +376,7 @@ export function EntregaQuickModal({
       includeSaldo: esVistaEntrega,
       showPrices: esVistaEntrega,
       showTotal: esVistaEntrega,
-      observaciones,
+      observaciones: observacionesPdf,
       items: [...detalleItems, ...detallePromos],
     });
     const ventanaImpresion = window.open('', '_blank');
@@ -772,6 +787,20 @@ export function EntregaQuickModal({
               </table>
             </div>
           </div>
+          {!esVistaEntrega && (
+            <div className="space-y-1">
+              <label className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Observaciones
+              </label>
+              <textarea
+                className="input-field min-h-[70px]"
+                value={observaciones}
+                onChange={(e) => onObservacionesChange(e.target.value)}
+                placeholder="Observaciones generales para este pedido..."
+                disabled={pedidoEntregado}
+              />
+            </div>
+          )}
         </div>
       )}
     </>

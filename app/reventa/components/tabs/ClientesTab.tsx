@@ -371,10 +371,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [entregaItems, setEntregaItems] = useState<
     Array<{ producto_id: string; cantidad: number | string | ''; observaciones: string; unidad: 'gr' | 'kg' | 'un' | 'paq'; precio: number }>
   >([]);
+  const [entregaObservaciones, setEntregaObservaciones] = useState('');
   const [entregaPromos, setEntregaPromos] = useState<EntregaPromocionItem[]>([]);
   const [entregaLoadingPedido, setEntregaLoadingPedido] = useState(false);
   const [entregaPedidoEncontrado, setEntregaPedidoEncontrado] = useState(false);
   const entregaItemsDirtyRef = useRef(false);
+  const entregaObservacionesDirtyRef = useRef(false);
   const [devolucionModalOpen, setDevolucionModalOpen] = useState(false);
   const [devolucionCliente, setDevolucionCliente] = useState<ReventaCliente | null>(null);
   const [devolucionFecha, setDevolucionFecha] = useState(() => formatDate(new Date()));
@@ -895,6 +897,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         setEntregaPedidoEncontrado(false);
         setEntregaPedidoEntregado(false);
         setEntregaItems([]);
+        setEntregaObservaciones('');
         setEntregaPromos([]);
         setEntregaLoadingPedido(false);
         return;
@@ -909,6 +912,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         setEntregaPedidoReventa(null);
         if (!entregaItemsDirtyRef.current) {
           setEntregaItems([]);
+          setEntregaObservaciones('');
           setEntregaPromos([]);
         }
         setEntregaLoadingPedido(false);
@@ -1044,6 +1048,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               );
             }
           }
+          if (!entregaObservacionesDirtyRef.current) {
+            const obs =
+              items.find((item: any) => item.observaciones && item.observaciones.trim())?.observaciones ??
+              '';
+            setEntregaObservaciones(obs);
+          }
           if (fecha === pedidosDiaFecha) {
             setPedidosDiaMap((prev) => ({ ...prev, [clienteId]: true }));
           }
@@ -1070,6 +1080,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             }))
           );
         }
+        if (!entregaObservacionesDirtyRef.current) {
+          const obs =
+            plantillaData.items.find((item: any) => item.observaciones && item.observaciones.trim())
+              ?.observaciones ?? '';
+          setEntregaObservaciones(obs);
+        }
       } catch (err) {
         console.error('Error cargando pedido para entrega:', err);
         showToast('No se pudo cargar el pedido.', 'error');
@@ -1078,6 +1094,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         setEntregaPedidoEntregado(false);
         setEntregaPedidoReventa(null);
         setEntregaItems([]);
+        setEntregaObservaciones('');
         setEntregaPromos([]);
       } finally {
         setEntregaLoadingPedido(false);
@@ -1394,6 +1411,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     },
     []
   );
+
+  const handleEntregaObservacionesChange = useCallback((value: string) => {
+    entregaObservacionesDirtyRef.current = true;
+    setEntregaObservaciones(value);
+  }, []);
 
   const cargarPrearmadoCliente = useCallback(
     async (cliente: ReventaCliente) => {
@@ -2043,8 +2065,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     setEntregaPedidoEncontrado(false);
     setEntregaPedidoEntregado(false);
     setEntregaItems([]);
+    setEntregaObservaciones('');
     setEntregaPromos([]);
     setEntregaLoadingPedido(false);
+    entregaItemsDirtyRef.current = false;
+    entregaObservacionesDirtyRef.current = false;
   }, []);
 
   const closeEntregaTipoModal = useCallback(() => {
@@ -2140,7 +2165,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     nota: string;
     entregaModo: 'local' | 'cadete';
     fecha: string;
-    items: Array<{ producto_id: string; cantidad: number; precioUnitario: number; unidad: 'gr' | 'kg' | 'un' | 'paq' }>;
+    items: Array<{
+      producto_id: string;
+      cantidad: number;
+      precioUnitario: number;
+      unidad: 'gr' | 'kg' | 'un' | 'paq';
+      observaciones?: string;
+    }>;
     promos: Array<{ promocion_id: string; cantidad: number; precioUnitario: number }>;
   }) => {
     if (!entregaSeleccionada || !entregaModo) return;
@@ -2209,6 +2240,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               producto_id: item.producto_id,
               cantidad: item.cantidad,
               unidad: item.unidad,
+              observaciones: item.observaciones ?? null,
             }))
           );
 
@@ -3428,6 +3460,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             productos={productosOrdenados}
             promociones={promocionesReventa}
             promoItems={entregaPromos}
+            observaciones={entregaObservaciones}
+            onObservacionesChange={handleEntregaObservacionesChange}
             loadingPedido={entregaLoadingPedido}
             pedidoEncontrado={entregaPedidoEncontrado}
             pedidoEntregado={entregaPedidoEntregado}
