@@ -39,6 +39,7 @@ type ReventaPrecio = {
   permite_gr?: boolean | null;
   permite_kg?: boolean | null;
   permite_un?: boolean | null;
+  permite_paq?: boolean | null;
   activo?: boolean;
   updated_at?: string | null;
 };
@@ -51,6 +52,7 @@ type SalonPrecio = {
   permite_gr?: boolean | null;
   permite_kg?: boolean | null;
   permite_un?: boolean | null;
+  permite_paq?: boolean | null;
   activo?: boolean;
   updated_at?: string | null;
 };
@@ -94,6 +96,7 @@ type EditTarget =
       permite_gr?: boolean | null;
       permite_kg?: boolean | null;
       permite_un?: boolean | null;
+      permite_paq?: boolean | null;
     };
 
 type VariedadCategoria = (typeof VARIEDADES_CATEGORIZADAS)[number]['label'];
@@ -131,6 +134,7 @@ export default function PreciosPage() {
   const [nuevoPermiteGr, setNuevoPermiteGr] = useState(false);
   const [nuevoPermiteKg, setNuevoPermiteKg] = useState(false);
   const [nuevoPermiteUn, setNuevoPermiteUn] = useState(true);
+  const [nuevoPermitePaq, setNuevoPermitePaq] = useState(true);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [nuevaCategoriaVariedad, setNuevaCategoriaVariedad] = useState<VariedadCategoria>(
     VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches'
@@ -148,6 +152,7 @@ export default function PreciosPage() {
   const [editarPermiteGr, setEditarPermiteGr] = useState(false);
   const [editarPermiteKg, setEditarPermiteKg] = useState(false);
   const [editarPermiteUn, setEditarPermiteUn] = useState(true);
+  const [editarPermitePaq, setEditarPermitePaq] = useState(true);
   const [renombrarCategoria, setRenombrarCategoria] = useState(false);
   const [nuevoNombreCategoria, setNuevoNombreCategoria] = useState('');
   const [aplicarPrecioCategoria, setAplicarPrecioCategoria] = useState(false);
@@ -208,7 +213,7 @@ export default function PreciosPage() {
       const [preciosRes, historialRes] = await Promise.all([
         supabase
           .from('reventa_productos')
-          .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, updated_at, activo')
+          .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, permite_paq, updated_at, activo')
           .eq('activo', true)
           .order('nombre'),
         supabase
@@ -236,7 +241,7 @@ export default function PreciosPage() {
     try {
       const { data, error } = await supabase
         .from('reventa_productos_salon')
-        .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, updated_at, activo')
+        .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, permite_paq, updated_at, activo')
         .eq('activo', true)
         .order('nombre');
 
@@ -582,10 +587,12 @@ export default function PreciosPage() {
     const permiteGr = row.reventa?.permite_gr ?? row.salon?.permite_gr ?? false;
     const permiteKg = row.reventa?.permite_kg ?? row.salon?.permite_kg ?? false;
     const permiteUn = row.reventa?.permite_un ?? row.salon?.permite_un ?? false;
+    const permitePaq = row.reventa?.permite_paq ?? row.salon?.permite_paq ?? false;
     const unidades: string[] = [];
     if (permiteGr) unidades.push('gr');
     if (permiteKg) unidades.push('kg');
-    if (permiteUn) unidades.push('un', 'paq');
+    if (permiteUn) unidades.push('un');
+    if (permitePaq) unidades.push('paq');
     return unidades;
   }, []);
 
@@ -717,12 +724,14 @@ export default function PreciosPage() {
       setEditarPermiteGr(false);
       setEditarPermiteKg(false);
       setEditarPermiteUn(true);
+      setEditarPermitePaq(true);
     } else {
       setEditarProductoCategoria(target.categoria ?? VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
       setEditarVariedadNombre('');
       setEditarPermiteGr(Boolean(target.permite_gr));
       setEditarPermiteKg(Boolean(target.permite_kg));
       setEditarPermiteUn(Boolean(target.permite_un));
+      setEditarPermitePaq(Boolean(target.permite_paq));
       if (target.reventaId && target.salonId) {
         setEditarDestinoCatalogo('ambos');
         setNuevoPrecio(String(target.precioReventa ?? target.precioSalon ?? ''));
@@ -768,7 +777,8 @@ export default function PreciosPage() {
       editTarget.tipo === 'catalogo' &&
       !editarPermiteGr &&
       !editarPermiteKg &&
-      !editarPermiteUn
+      !editarPermiteUn &&
+      !editarPermitePaq
     ) {
       showToast('Selecciona al menos una unidad de venta.', 'error');
       return;
@@ -890,6 +900,7 @@ export default function PreciosPage() {
               permite_gr: editarPermiteGr,
               permite_kg: editarPermiteKg,
               permite_un: editarPermiteUn,
+              permite_paq: editarPermitePaq,
             })
             .eq('id', editTarget.reventaId);
           if (error) throw error;
@@ -905,6 +916,7 @@ export default function PreciosPage() {
               permite_gr: editarPermiteGr,
               permite_kg: editarPermiteKg,
               permite_un: editarPermiteUn,
+              permite_paq: editarPermitePaq,
             })
             .eq('id', editTarget.salonId);
           if (error) throw error;
@@ -1016,7 +1028,7 @@ export default function PreciosPage() {
       showToast('Ingresa una categoria.', 'error');
       return;
     }
-    if ((destinoReventa || destinoSalon) && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
+    if ((destinoReventa || destinoSalon) && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn && !nuevoPermitePaq) {
       showToast('Selecciona al menos una unidad de venta.', 'error');
       return;
     }
@@ -1053,6 +1065,7 @@ export default function PreciosPage() {
         permite_gr: nuevoPermiteGr,
         permite_kg: nuevoPermiteKg,
         permite_un: nuevoPermiteUn,
+        permite_paq: nuevoPermitePaq,
       };
       const { error } = await (supabase as any)
         .from('reventa_productos')
@@ -1068,6 +1081,7 @@ export default function PreciosPage() {
               permite_gr: nuevoPermiteGr,
               permite_kg: nuevoPermiteKg,
               permite_un: nuevoPermiteUn,
+              permite_paq: nuevoPermitePaq,
             },
             { onConflict: 'nombre' }
           );
@@ -1086,6 +1100,7 @@ export default function PreciosPage() {
         permite_gr: nuevoPermiteGr,
         permite_kg: nuevoPermiteKg,
         permite_un: nuevoPermiteUn,
+        permite_paq: nuevoPermitePaq,
       };
       const { error } = await (supabase as any)
         .from('reventa_productos_salon')
@@ -1101,6 +1116,7 @@ export default function PreciosPage() {
               permite_gr: nuevoPermiteGr,
               permite_kg: nuevoPermiteKg,
               permite_un: nuevoPermiteUn,
+              permite_paq: nuevoPermitePaq,
             },
             { onConflict: 'nombre' }
           );
@@ -1522,6 +1538,7 @@ export default function PreciosPage() {
                                   permite_gr: row.reventa?.permite_gr ?? row.salon?.permite_gr ?? null,
                                   permite_kg: row.reventa?.permite_kg ?? row.salon?.permite_kg ?? null,
                                   permite_un: row.reventa?.permite_un ?? row.salon?.permite_un ?? null,
+                                  permite_paq: row.reventa?.permite_paq ?? row.salon?.permite_paq ?? null,
                                 })
                               }
                             >
@@ -1785,7 +1802,7 @@ export default function PreciosPage() {
                         }
                         if (destino.key === 'salon') {
                           setNuevoDestino((prev) => ({ ...prev, salon: checked }));
-                          if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
+                          if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn && !nuevoPermitePaq) {
                             setNuevoPermiteUn(true);
                           }
                           if (!checked) {
@@ -1794,7 +1811,7 @@ export default function PreciosPage() {
                         }
                         if (destino.key === 'reventa') {
                           setNuevoDestino((prev) => ({ ...prev, reventa: checked }));
-                          if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn) {
+                          if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn && !nuevoPermitePaq) {
                             setNuevoPermiteUn(true);
                           }
                           if (!checked) {
@@ -1984,7 +2001,7 @@ export default function PreciosPage() {
               </div>
               {destinoCatalogo && (
                 <div className="space-y-1 md:col-span-2">
-                  <label className="label-field">Unidades / Paquetes disponibles</label>
+                  <label className="label-field">Unidades disponibles</label>
                   <div className="flex flex-wrap gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
                     <label className="flex items-center gap-2">
                       <input
@@ -2008,7 +2025,15 @@ export default function PreciosPage() {
                         checked={nuevoPermiteUn}
                         onChange={(e) => setNuevoPermiteUn(e.target.checked)}
                       />
-                      Unidades / Paquetes
+                      Unidades
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={nuevoPermitePaq}
+                        onChange={(e) => setNuevoPermitePaq(e.target.checked)}
+                      />
+                      Paquetes
                     </label>
                   </div>
                 </div>
@@ -2266,7 +2291,7 @@ export default function PreciosPage() {
                     />
                   </div>
                   <div>
-                    <label className="label-field">Unidades / Paquetes disponibles</label>
+                    <label className="label-field">Unidades disponibles</label>
                     <div className="flex flex-wrap gap-3 text-sm text-primary-dark dark:text-dark-text-secondary">
                       <label className="flex items-center gap-2">
                         <input
@@ -2290,7 +2315,15 @@ export default function PreciosPage() {
                           checked={editarPermiteUn}
                           onChange={(e) => setEditarPermiteUn(e.target.checked)}
                         />
-                        Unidades / Paquetes
+                        Unidades
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={editarPermitePaq}
+                          onChange={(e) => setEditarPermitePaq(e.target.checked)}
+                        />
+                        Paquetes
                       </label>
                     </div>
                   </div>

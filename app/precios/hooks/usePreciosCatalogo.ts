@@ -11,6 +11,7 @@ export type ReventaPrecio = {
   permite_gr?: boolean | null;
   permite_kg?: boolean | null;
   permite_un?: boolean | null;
+  permite_paq?: boolean | null;
   activo?: boolean;
   updated_at?: string | null;
 };
@@ -23,6 +24,7 @@ export type SalonPrecio = {
   permite_gr?: boolean | null;
   permite_kg?: boolean | null;
   permite_un?: boolean | null;
+  permite_paq?: boolean | null;
   activo?: boolean;
   updated_at?: string | null;
 };
@@ -54,7 +56,7 @@ export function usePreciosCatalogo() {
     const [preciosRes, historialRes] = await Promise.all([
       supabase
         .from('reventa_productos')
-        .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, updated_at, activo')
+        .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, permite_paq, updated_at, activo')
         .eq('activo', true)
         .order('nombre'),
       supabase
@@ -74,7 +76,7 @@ export function usePreciosCatalogo() {
   const fetchSalon = useCallback(async () => {
     const { data, error } = await supabase
       .from('reventa_productos_salon')
-      .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, updated_at, activo')
+      .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, permite_paq, updated_at, activo')
       .eq('activo', true)
       .order('nombre');
 
@@ -221,6 +223,7 @@ export function usePreciosCatalogo() {
         permite_gr: boolean;
         permite_kg: boolean;
         permite_un: boolean;
+        permite_paq: boolean;
       }
     ) => {
       setSaving(true);
@@ -235,6 +238,7 @@ export function usePreciosCatalogo() {
               permite_gr: datos.permite_gr,
               permite_kg: datos.permite_kg,
               permite_un: datos.permite_un,
+              permite_paq: datos.permite_paq,
             })
             .eq('id', producto.reventa.id);
           if (error) throw error;
@@ -250,6 +254,7 @@ export function usePreciosCatalogo() {
               permite_gr: datos.permite_gr,
               permite_kg: datos.permite_kg,
               permite_un: datos.permite_un,
+              permite_paq: datos.permite_paq,
             })
             .eq('id', producto.salon.id);
           if (error) throw error;
@@ -368,6 +373,7 @@ export function usePreciosCatalogo() {
               permite_gr: reventa.permite_gr,
               permite_kg: reventa.permite_kg,
               permite_un: reventa.permite_un,
+              permite_paq: reventa.permite_paq,
               activo: true,
             });
           }
@@ -390,6 +396,7 @@ export function usePreciosCatalogo() {
       permite_gr: boolean;
       permite_kg: boolean;
       permite_un: boolean;
+      permite_paq: boolean;
       enReventa: boolean;
       enSalon: boolean;
     }) => {
@@ -404,6 +411,7 @@ export function usePreciosCatalogo() {
               permite_gr: datos.permite_gr,
               permite_kg: datos.permite_kg,
               permite_un: datos.permite_un,
+              permite_paq: datos.permite_paq,
               activo: true,
             },
             { onConflict: 'nombre' }
@@ -420,6 +428,7 @@ export function usePreciosCatalogo() {
               permite_gr: datos.permite_gr,
               permite_kg: datos.permite_kg,
               permite_un: datos.permite_un,
+              permite_paq: datos.permite_paq,
               activo: true,
             },
             { onConflict: 'nombre' }

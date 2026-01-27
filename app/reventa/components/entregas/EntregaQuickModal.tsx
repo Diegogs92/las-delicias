@@ -30,6 +30,7 @@ interface EntregaQuickModalProps {
     nombre: string;
     precio: number;
     permite_un?: boolean | null;
+    permite_paq?: boolean | null;
     permite_gr?: boolean | null;
     permite_kg?: boolean | null;
   }>;
@@ -74,14 +75,17 @@ const WEEK_DAYS = [
 
 const getUnidadesPermitidas = (producto?: {
   permite_un?: boolean | null;
+  permite_paq?: boolean | null;
   permite_gr?: boolean | null;
   permite_kg?: boolean | null;
 }) => {
   const permiteUn = producto?.permite_un ?? true;
+  const permitePaq = producto?.permite_paq ?? true;
   const permiteGr = producto?.permite_gr ?? false;
   const permiteKg = producto?.permite_kg ?? false;
   const unidades: Array<'un' | 'paq' | 'gr' | 'kg'> = [];
-  if (permiteUn) unidades.push('un', 'paq');
+  if (permiteUn) unidades.push('un');
+  if (permitePaq) unidades.push('paq');
   if (permiteGr) unidades.push('gr');
   if (permiteKg) unidades.push('kg');
   return unidades.length ? unidades : ['un'];
