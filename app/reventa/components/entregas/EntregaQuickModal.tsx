@@ -39,6 +39,10 @@ interface EntregaQuickModalProps {
     producto: string;
     precio: number;
     cantidad: number;
+    detalle?: {
+      tipo: 'surtidas' | 'detalle';
+      items?: Array<{ nombre: string; cantidad: number }>;
+    } | null;
   }>;
   promoItems: Array<{ promocion_id: string; cantidad: number | string | '' }>;
   loadingPedido: boolean;
@@ -89,6 +93,14 @@ const getUnidadesPermitidas = (producto?: {
   if (permiteGr) unidades.push('gr');
   if (permiteKg) unidades.push('kg');
   return unidades.length ? unidades : ['un'];
+};
+
+const formatPromocionDetalle = (detalle?: EntregaQuickModalProps['promociones'][number]['detalle']) => {
+  if (!detalle) return '';
+  if (detalle.tipo === 'surtidas') return 'Surtidas';
+  const items = detalle.items ?? [];
+  if (!items.length) return '';
+  return items.map((item) => `${item.nombre}: ${item.cantidad}`).join(', ');
 };
 
 export function EntregaQuickModal({
@@ -643,18 +655,32 @@ export function EntregaQuickModal({
                         <tr key={`${item.promocion_id || 'promo'}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
                           <td className="px-3 py-2 align-top">
                             {esVistaEntrega ? (
-                              <span className="text-primary-dark dark:text-white">{promo?.producto ?? 'Promocion'}</span>
+                              <div className="space-y-1">
+                                <span className="text-primary-dark dark:text-white">{promo?.producto ?? 'Promocion'}</span>
+                                {promo && formatPromocionDetalle(promo.detalle) && (
+                                  <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                    {formatPromocionDetalle(promo.detalle)}
+                                  </p>
+                                )}
+                              </div>
                             ) : (
-                              <ProductCombobox
-                                className="input-field"
-                                value={item.promocion_id}
-                                options={promociones.map((p) => ({ id: p.id, nombre: p.producto }))}
-                                onChange={(nextId) => onUpdatePromo(index, 'promocion_id', nextId)}
-                                disabled={pedidoEntregado}
-                                data-entrega-row={index}
-                                data-entrega-field="promocion"
-                                placeholder="Selecciona promocion"
-                              />
+                              <div className="space-y-1">
+                                <ProductCombobox
+                                  className="input-field"
+                                  value={item.promocion_id}
+                                  options={promociones.map((p) => ({ id: p.id, nombre: p.producto }))}
+                                  onChange={(nextId) => onUpdatePromo(index, 'promocion_id', nextId)}
+                                  disabled={pedidoEntregado}
+                                  data-entrega-row={index}
+                                  data-entrega-field="promocion"
+                                  placeholder="Selecciona promocion"
+                                />
+                                {promo && formatPromocionDetalle(promo.detalle) && (
+                                  <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                    {formatPromocionDetalle(promo.detalle)}
+                                  </p>
+                                )}
+                              </div>
                             )}
                           </td>
                           <td className="px-3 py-2 align-top">
@@ -874,5 +900,3 @@ export function EntregaQuickModal({
     document.body
   );
 }
-
-

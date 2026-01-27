@@ -1781,15 +1781,32 @@ export default function PreciosPage() {
               </div>
               <div className="space-y-1">
                 <label className="label-field">Destino</label>
-                <select
-                  className="input-field"
-                  value={promoDestino}
-                  onChange={(e) => setPromoDestino(e.target.value as typeof promoDestino)}
-                >
-                  <option value="pedidos">Fiestas</option>
-                  <option value="salon">Salon</option>
-                  <option value="reventa">Reventa</option>
-                </select>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { key: 'pedidos', label: 'Fiestas' },
+                    { key: 'salon', label: 'Salon' },
+                    { key: 'reventa', label: 'Reventa' },
+                  ].map((destino) => {
+                    const checked = promoDestino === destino.key;
+                    return (
+                      <label
+                        key={destino.key}
+                        className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${
+                          checked
+                            ? 'border-primary bg-primary/10 text-primary-dark dark:border-dark-accent dark:text-dark-text'
+                            : 'border-primary/20 text-primary-dark/70 dark:border-dark-border dark:text-dark-text-secondary'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => setPromoDestino(destino.key as typeof promoDestino)}
+                        />
+                        {destino.label}
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
               <div className="space-y-1 md:col-span-2">
                 <label className="label-field">Detalle</label>
@@ -2045,15 +2062,32 @@ export default function PreciosPage() {
               </div>
               <div className="space-y-1">
                 <label className="label-field">Destino</label>
-                <select
-                  className="input-field"
-                  value={editPromoDestino}
-                  onChange={(e) => setEditPromoDestino(e.target.value as typeof editPromoDestino)}
-                >
-                  <option value="pedidos">Fiestas</option>
-                  <option value="salon">Salon</option>
-                  <option value="reventa">Reventa</option>
-                </select>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { key: 'pedidos', label: 'Fiestas' },
+                    { key: 'salon', label: 'Salon' },
+                    { key: 'reventa', label: 'Reventa' },
+                  ].map((destino) => {
+                    const checked = editPromoDestino === destino.key;
+                    return (
+                      <label
+                        key={destino.key}
+                        className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${
+                          checked
+                            ? 'border-primary bg-primary/10 text-primary-dark dark:border-dark-accent dark:text-dark-text'
+                            : 'border-primary/20 text-primary-dark/70 dark:border-dark-border dark:text-dark-text-secondary'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => setEditPromoDestino(destino.key as typeof editPromoDestino)}
+                        />
+                        {destino.label}
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
               <div className="space-y-1 md:col-span-2">
                 <label className="label-field">Detalle</label>

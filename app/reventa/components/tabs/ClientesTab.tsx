@@ -141,6 +141,14 @@ const formatCantidadReventa = (nombre: string, cantidad: number) => {
   return formatNumber(cantidad);
 };
 
+const formatPromocionDetalle = (detalle?: ReventaPromocion['detalle']) => {
+  if (!detalle) return '';
+  if (detalle.tipo === 'surtidas') return 'Surtidas';
+  const items = detalle.items ?? [];
+  if (!items.length) return '';
+  return items.map((item) => `${item.nombre}: ${item.cantidad}`).join(', ');
+};
+
 interface DevolucionItem {
   itemId: string;
   productoId: string;
@@ -176,6 +184,10 @@ interface ReventaPromocion {
   producto: string;
   precio: number;
   cantidad: number;
+  detalle?: {
+    tipo: 'surtidas' | 'detalle';
+    items?: Array<{ nombre: string; cantidad: number }>;
+  } | null;
 }
 
 interface EntregaPromocionItem {
@@ -715,7 +727,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     try {
       const { data, error } = await (supabase as any)
         .from('promociones')
-        .select('id, producto, precio, cantidad, destino, activo')
+        .select('id, producto, precio, cantidad, destino, activo, detalle')
         .eq('activo', true)
         .eq('destino', 'reventa')
         .order('producto', { ascending: true });
@@ -4085,6 +4097,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   onChange={(nextId) => updatePrearmPromo(index, 'promocion_id', nextId)}
                                   placeholder="Selecciona promocion"
                                 />
+                                {promo && formatPromocionDetalle(promo.detalle) && (
+                                  <p className="mt-1 text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                    {formatPromocionDetalle(promo.detalle)}
+                                  </p>
+                                )}
                               </td>
                               <td className="px-4 py-2 w-[15%] align-top">
                                 <div className="space-y-1">
