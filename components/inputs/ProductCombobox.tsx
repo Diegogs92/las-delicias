@@ -14,6 +14,7 @@ type ProductComboboxProps = {
   options: ProductOption[];
   onChange: (id: string) => void;
   onSelected?: (id: string) => void;
+  allowCustomValue?: boolean;
   placeholder?: string;
   disabled?: boolean;
 } & Omit<
@@ -26,6 +27,7 @@ export function ProductCombobox({
   options,
   onChange,
   onSelected,
+  allowCustomValue = false,
   placeholder = 'Selecciona producto',
   disabled = false,
   onBlur,
@@ -36,7 +38,7 @@ export function ProductCombobox({
     () => options.find((option) => option.id === value) ?? null,
     [options, value]
   );
-  const selectedName = selected?.nombre ?? '';
+  const selectedName = allowCustomValue ? value : selected?.nombre ?? '';
   const [query, setQuery] = useState(selectedName);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -106,6 +108,10 @@ export function ProductCombobox({
     setQuery(nextValue);
     setOpen(true);
     setActiveIndex(0);
+    if (allowCustomValue) {
+      onChange(nextValue);
+      return;
+    }
     const trimmed = nextValue.trim();
     if (!trimmed) {
       onChange('');
@@ -121,7 +127,11 @@ export function ProductCombobox({
 
   const selectOption = (option: ProductOption) => {
     setQuery(option.nombre);
-    onChange(option.id);
+    if (allowCustomValue) {
+      onChange(option.nombre);
+    } else {
+      onChange(option.id);
+    }
     setOpen(false);
     onSelected?.(option.id);
   };
@@ -182,15 +192,17 @@ export function ProductCombobox({
       clearTimeout(blurTimeoutRef.current);
     }
     blurTimeoutRef.current = setTimeout(() => {
-      const trimmed = query.trim();
-      if (!trimmed) {
-        setQuery('');
-      } else {
-        const match = options.find(
-          (option) => option.nombre.toLowerCase() === trimmed.toLowerCase()
-        );
-        if (!match) {
-          setQuery(selectedName);
+      if (!allowCustomValue) {
+        const trimmed = query.trim();
+        if (!trimmed) {
+          setQuery('');
+        } else {
+          const match = options.find(
+            (option) => option.nombre.toLowerCase() === trimmed.toLowerCase()
+          );
+          if (!match) {
+            setQuery(selectedName);
+          }
         }
       }
       setOpen(false);

@@ -1771,6 +1771,7 @@ export default function PreciosPage() {
                     nombre: opcion,
                   }))}
                   onChange={(nextId) => setPromoProducto(nextId)}
+                  allowCustomValue
                   placeholder="Selecciona promocion"
                 />
               </div>
@@ -2049,6 +2050,7 @@ export default function PreciosPage() {
                     nombre: opcion,
                   }))}
                   onChange={(nextId) => setEditPromoProducto(nextId)}
+                  allowCustomValue
                   placeholder="Selecciona promocion"
                 />
               </div>
