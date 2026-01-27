@@ -903,7 +903,7 @@ export default function PreciosPage() {
     setNuevoNombreCategoria('');
     setAplicarPrecioCategoria(false);
   };
-  const guardarPrecio = async (forceAplicarCategoria = false) => {
+  const guardarPrecio = async (decisionAplicarCategoria?: boolean) => {
     if (!editTarget) return;
     if (editTarget.tipo === 'catalogo' && !nuevoNombreEditar.trim()) {
       showToast('Ingresa un nombre para el producto.', 'error');
@@ -942,7 +942,9 @@ export default function PreciosPage() {
     }
 
     const precioNuevo = Math.round(precioNumber);
-    let aplicarPorCategoria = forceAplicarCategoria ? true : aplicarPrecioCategoria;
+    const skipConfirm = decisionAplicarCategoria !== undefined;
+    let aplicarPorCategoria =
+      decisionAplicarCategoria !== undefined ? decisionAplicarCategoria : aplicarPrecioCategoria;
       const precioAnterior =
         editTarget.tipo === 'variedad'
           ? Math.round(Number(editTarget.precio ?? 0))
@@ -959,7 +961,7 @@ export default function PreciosPage() {
         editarProductoCategoria.trim();
       const categoriaProducto = renombrarCategoria ? nuevoNombreCategoria.trim() : editarProductoCategoria.trim();
       const categoriaActual = editTarget.tipo === 'variedad' ? editarVariedadCategoria : categoriaProducto;
-      if (precioCambio && categoriaActual && !aplicarPorCategoria && !forceAplicarCategoria) {
+      if (precioCambio && categoriaActual && !aplicarPorCategoria && !skipConfirm) {
         const destino =
           editTarget.tipo === 'variedad'
             ? 'fiestas'
