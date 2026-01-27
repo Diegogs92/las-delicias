@@ -69,6 +69,7 @@ type PromocionPrecio = {
   id: string;
   producto: string;
   cantidad: number;
+  unidad?: 'un' | 'kg' | 'paq' | 'gr';
   precio: number;
   destino: 'pedidos' | 'salon' | 'reventa';
   detalle?: PromocionDetalle | null;
@@ -176,6 +177,7 @@ export default function PreciosPage() {
   const [filtroCategoriaUnificada, setFiltroCategoriaUnificada] = useState('Todas');
   const [promoProducto, setPromoProducto] = useState('');
   const [promoCantidad, setPromoCantidad] = useState('');
+  const [promoUnidad, setPromoUnidad] = useState<'un' | 'kg' | 'paq' | 'gr'>('un');
   const [promoPrecio, setPromoPrecio] = useState('');
   const [promoDestino] = useState<'pedidos' | 'salon' | 'reventa'>('reventa');
   const [promoDetalleTipo, setPromoDetalleTipo] = useState<'surtidas' | 'detalle'>('surtidas');
@@ -183,6 +185,7 @@ export default function PreciosPage() {
   const [editPromo, setEditPromo] = useState<PromocionPrecio | null>(null);
   const [editPromoProducto, setEditPromoProducto] = useState('');
   const [editPromoCantidad, setEditPromoCantidad] = useState('');
+  const [editPromoUnidad, setEditPromoUnidad] = useState<'un' | 'kg' | 'paq' | 'gr'>('un');
   const [editPromoPrecio, setEditPromoPrecio] = useState('');
   const [editPromoDestino, setEditPromoDestino] = useState<'pedidos' | 'salon' | 'reventa'>('pedidos');
   const [editPromoDetalleTipo, setEditPromoDetalleTipo] = useState<'surtidas' | 'detalle'>('surtidas');
@@ -286,7 +289,7 @@ export default function PreciosPage() {
     try {
       const { data, error } = await supabase
         .from('promociones')
-        .select('id, producto, cantidad, precio, destino, detalle, updated_at, activo, created_at')
+        .select('id, producto, cantidad, unidad, precio, destino, detalle, updated_at, activo, created_at')
         .eq('activo', true)
         .order('producto', { ascending: true });
       if (error) throw error;
@@ -538,16 +541,6 @@ export default function PreciosPage() {
     return { tipo: 'detalle', items: normalizados };
   };
 
-  const getDetalleLabel = (detalle?: PromocionDetalle | null) => {
-    if (!detalle) return '';
-    if (detalle.tipo === 'surtidas') return 'Surtidas';
-    const items = detalle.items ?? [];
-    if (!items.length) return '';
-    return items
-      .map((item) => `${item.nombre}: ${item.cantidad}`)
-      .join(', ');
-  };
-
   useEffect(() => {
     if (!usarCategoriaCatalogoNueva && !nuevaCategoriaCatalogo && categoriasCatalogo.length > 0) {
       setNuevaCategoriaCatalogo(categoriasCatalogo[0]);
@@ -736,6 +729,7 @@ export default function PreciosPage() {
       const payload = {
         producto,
         cantidad: Number(cantidadNumber),
+        unidad: promoUnidad,
         precio: Math.round(precioNumber),
         destino: promoDestino,
         detalle: construirDetallePromo(promoDetalleTipo, promoDetalleItems),
@@ -747,6 +741,7 @@ export default function PreciosPage() {
       setPromoProducto('');
       setPromoCantidad('');
       setPromoPrecio('');
+      setPromoUnidad('un');
       setPromoDetalleTipo('surtidas');
       setPromoDetalleItems([]);
       await fetchPromociones();
@@ -762,6 +757,7 @@ export default function PreciosPage() {
     setEditPromo(promo);
     setEditPromoProducto(promo.producto ?? '');
     setEditPromoCantidad(String(promo.cantidad ?? ''));
+    setEditPromoUnidad((promo.unidad ?? 'un') as 'un' | 'kg' | 'paq' | 'gr');
     setEditPromoPrecio(String(promo.precio ?? ''));
     setEditPromoDestino(promo.destino ?? 'pedidos');
     const detalle = promo.detalle ?? { tipo: 'surtidas' as const };
@@ -776,6 +772,7 @@ export default function PreciosPage() {
     setEditPromo(null);
     setEditPromoProducto('');
     setEditPromoCantidad('');
+    setEditPromoUnidad('un');
     setEditPromoPrecio('');
     setEditPromoDestino('pedidos');
     setEditPromoDetalleTipo('surtidas');
@@ -814,6 +811,7 @@ export default function PreciosPage() {
       const payload = {
         producto,
         cantidad: Number(cantidadNumber),
+        unidad: editPromoUnidad,
         precio: Math.round(precioNumber),
         destino: editPromoDestino,
         detalle: construirDetallePromo(editPromoDetalleTipo, editPromoDetalleItems),
@@ -1759,7 +1757,7 @@ export default function PreciosPage() {
               </p>
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Producto, cantidad y precio</h3>
             </div>
-            <div className="grid gap-4 md:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-5">
               <div className="space-y-1 md:col-span-2">
                 <label className="label-field">Producto</label>
                 <ProductCombobox
@@ -1788,6 +1786,19 @@ export default function PreciosPage() {
                   onChange={(e) => setPromoCantidad(stripNonDigitsAllowDecimal(e.target.value))}
                   placeholder="1"
                 />
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Unidad</label>
+                <select
+                  className="input-field"
+                  value={promoUnidad}
+                  onChange={(e) => setPromoUnidad(e.target.value as typeof promoUnidad)}
+                >
+                  <option value="un">Unidades</option>
+                  <option value="paq">Paquetes</option>
+                  <option value="kg">Kg</option>
+                  <option value="gr">Gr</option>
+                </select>
               </div>
               <div className="space-y-1">
                 <label className="label-field">Precio promo ($)</label>
@@ -1840,8 +1851,8 @@ export default function PreciosPage() {
                   <tr className="text-left text-primary-dark dark:text-white">
                     <th className="px-4 py-2 font-semibold">Producto</th>
                     <th className="px-4 py-2 font-semibold">Cantidad</th>
+                    <th className="px-4 py-2 font-semibold">Unidad</th>
                     <th className="px-4 py-2 font-semibold">Precio promo</th>
-                    <th className="px-4 py-2 font-semibold">Detalle</th>
                     <th className="px-4 py-2 font-semibold">Destino</th>
                     <th className="px-4 py-2 font-semibold">Actualizado</th>
                     <th className="px-4 py-2 text-right">Acciones</th>
@@ -1852,10 +1863,10 @@ export default function PreciosPage() {
                     <tr key={promo.id} className="border-t border-primary/10 dark:border-dark-border">
                       <td className="px-4 py-2 font-medium text-primary-dark dark:text-white">{promo.producto}</td>
                       <td className="px-4 py-2 text-primary-dark dark:text-white">{promo.cantidad}</td>
-                      <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(promo.precio)}</td>
                       <td className="px-4 py-2 text-primary-dark dark:text-white">
-                        {getDetalleLabel(promo.detalle) || '-'}
+                        {promo.unidad === 'paq' ? 'Paquetes' : promo.unidad ?? 'un'}
                       </td>
+                      <td className="px-4 py-2 text-primary-dark dark:text-white">{formatCurrency(promo.precio)}</td>
                       <td className="px-4 py-2 text-primary-dark dark:text-white">
                         {promo.destino === 'pedidos' ? 'Fiestas' : promo.destino === 'salon' ? 'Salon' : 'Reventa'}
                       </td>
@@ -1938,7 +1949,7 @@ export default function PreciosPage() {
               </button>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-5">
               <div className="space-y-1 md:col-span-2">
                 <label className="label-field">Producto</label>
                 <ProductCombobox
@@ -1964,6 +1975,19 @@ export default function PreciosPage() {
                   onChange={(e) => setEditPromoCantidad(stripNonDigitsAllowDecimal(e.target.value))}
                   placeholder="1"
                 />
+              </div>
+              <div className="space-y-1">
+                <label className="label-field">Unidad</label>
+                <select
+                  className="input-field"
+                  value={editPromoUnidad}
+                  onChange={(e) => setEditPromoUnidad(e.target.value as typeof editPromoUnidad)}
+                >
+                  <option value="un">Unidades</option>
+                  <option value="paq">Paquetes</option>
+                  <option value="kg">Kg</option>
+                  <option value="gr">Gr</option>
+                </select>
               </div>
               <div className="space-y-1">
                 <label className="label-field">Precio promo ($)</label>
