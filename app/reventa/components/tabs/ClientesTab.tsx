@@ -1113,10 +1113,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('id, entregado, items:reventa_pedido_items(id, producto_id, cantidad, unidad, reventa_productos(nombre, precio))')
+          .select('id, entregado, fecha_entrega, items:reventa_pedido_items(id, producto_id, cantidad, unidad, reventa_productos(nombre, precio))')
           .eq('cliente_id', clienteId)
-          .eq('fecha_entrega', fecha)
           .eq('entregado', true)
+          .lte('fecha_entrega', fecha)
+          .order('fecha_entrega', { ascending: false })
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -1331,11 +1332,20 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           if (i !== index) return item;
           if (field === 'producto_id') {
             const producto = productosActivos.find((p) => p.id === value);
+            const unidades = getUnidadesPermitidas(producto);
+            const unidadValida = unidades.includes(item.unidad);
             return {
               ...item,
               producto_id: value,
               precio: Number(producto?.precio ?? 0),
+              unidad: (unidadValida ? item.unidad : unidades[0]) as 'un' | 'paq' | 'gr' | 'kg',
             };
+          }
+          if (field === 'unidad') {
+            return { ...item, unidad: value as 'un' | 'paq' | 'gr' | 'kg' };
+          }
+          if (field === 'observaciones') {
+            return { ...item, observaciones: value };
           }
           return {
             ...item,
@@ -3486,13 +3496,15 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           const subtotal = Number(item.precio ?? 0) * cantidadDevolver;
                           const permiteDecimal =
                             item.unidad === 'kg' || (item.nombre && KILO_PATTERN.test(item.nombre));
+                          const unidadLabel =
+                            item.unidad === 'paq' ? 'paq' : item.unidad === 'un' ? 'un' : item.unidad ?? '';
                           return (
                             <tr key={item.itemId} className="border-t border-primary/10 dark:border-dark-border">
                               <td className="px-4 py-2">{item.nombre}</td>
                               <td className="px-4 py-2">
                                 {permiteDecimal
-                                  ? formatCantidadReventa(item.nombre, item.cantidadOriginal)
-                                  : formatNumber(item.cantidadOriginal)}
+                                  ? `${formatCantidadReventa(item.nombre, item.cantidadOriginal)} ${unidadLabel}`.trim()
+                                  : `${formatNumber(item.cantidadOriginal)} ${unidadLabel}`.trim()}
                               </td>
                               <td className="px-4 py-2">
                                 <input
