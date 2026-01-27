@@ -177,7 +177,7 @@ export default function PreciosPage() {
   const [promoProducto, setPromoProducto] = useState('');
   const [promoCantidad, setPromoCantidad] = useState('');
   const [promoPrecio, setPromoPrecio] = useState('');
-  const [promoDestino, setPromoDestino] = useState<'pedidos' | 'salon' | 'reventa'>('pedidos');
+  const [promoDestino] = useState<'pedidos' | 'salon' | 'reventa'>('reventa');
   const [promoDetalleTipo, setPromoDetalleTipo] = useState<'surtidas' | 'detalle'>('surtidas');
   const [promoDetalleItems, setPromoDetalleItems] = useState<Array<{ nombre: string; cantidad: string }>>([]);
   const [editPromo, setEditPromo] = useState<PromocionPrecio | null>(null);
@@ -747,7 +747,6 @@ export default function PreciosPage() {
       setPromoProducto('');
       setPromoCantidad('');
       setPromoPrecio('');
-      setPromoDestino('pedidos');
       setPromoDetalleTipo('surtidas');
       setPromoDetalleItems([]);
       await fetchPromociones();
@@ -1772,8 +1771,11 @@ export default function PreciosPage() {
                   }))}
                   onChange={(nextId) => setPromoProducto(nextId)}
                   allowCustomValue
-                  placeholder="Selecciona promocion"
+                  placeholder="Escribe o selecciona una promocion"
                 />
+                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                  Puedes escribir un nombre nuevo aunque no esté en la lista.
+                </p>
               </div>
               <div className="space-y-1">
                 <label className="label-field">Cantidad</label>
@@ -1799,120 +1801,17 @@ export default function PreciosPage() {
                   placeholder="0"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 md:col-span-2">
                 <label className="label-field">Destino</label>
                 <div className="flex flex-wrap gap-2">
-                  {[
-                    { key: 'pedidos', label: 'Fiestas' },
-                    { key: 'salon', label: 'Salon' },
-                    { key: 'reventa', label: 'Reventa' },
-                  ].map((destino) => {
-                    const checked = promoDestino === destino.key;
-                    return (
-                      <label
-                        key={destino.key}
-                        className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${
-                          checked
-                            ? 'border-primary bg-primary/10 text-primary-dark dark:border-dark-accent dark:text-dark-text'
-                            : 'border-primary/20 text-primary-dark/70 dark:border-dark-border dark:text-dark-text-secondary'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => setPromoDestino(destino.key as typeof promoDestino)}
-                        />
-                        {destino.label}
-                      </label>
-                    );
-                  })}
+                  <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm font-semibold text-primary-dark dark:border-dark-accent dark:text-dark-text">
+                    Reventa
+                  </span>
+                  <span className="text-xs text-primary-dark/60 dark:text-dark-text-secondary self-center">
+                    Todas las promociones se crean para reventa.
+                  </span>
                 </div>
               </div>
-              <div className="space-y-1 md:col-span-2">
-                <label className="label-field">Detalle</label>
-                <select
-                  className="input-field"
-                  value={promoDetalleTipo}
-                  onChange={(e) => {
-                    const value = e.target.value as typeof promoDetalleTipo;
-                    setPromoDetalleTipo(value);
-                    if (value === 'detalle' && promoDetalleItems.length === 0) {
-                      setPromoDetalleItems([{ nombre: '', cantidad: '' }]);
-                    }
-                    if (value === 'surtidas') {
-                      setPromoDetalleItems([]);
-                    }
-                  }}
-                >
-                  <option value="surtidas">Surtidas</option>
-                  <option value="detalle">Especificar</option>
-                </select>
-                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                  Surtidas permite combinar productos. Especificar define cantidades por producto.
-                </p>
-              </div>
-              {promoDetalleTipo === 'detalle' && (
-                <div className="space-y-2 md:col-span-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                      Detalle de productos
-                    </p>
-                    <button
-                      type="button"
-                      className="rounded-full border border-primary/30 px-3 py-1 text-xs font-semibold text-primary-dark transition hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:border-dark-border dark:text-dark-text-secondary dark:hover:bg-white/10"
-                      onClick={() =>
-                        setPromoDetalleItems((prev) => [...prev, { nombre: '', cantidad: '' }])
-                      }
-                    >
-                      Agregar detalle
-                    </button>
-                  </div>
-                  <div className="space-y-2">
-                    {promoDetalleItems.map((item, index) => (
-                      <div key={`promo-detalle-${index}`} className="grid gap-2 md:grid-cols-[1fr_140px_auto]">
-                        <input
-                          type="text"
-                          className="input-field"
-                          placeholder="Ej. Medialunas"
-                          value={item.nombre}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            setPromoDetalleItems((prev) =>
-                              prev.map((row, rowIndex) => (rowIndex === index ? { ...row, nombre: value } : row))
-                            );
-                          }}
-                        />
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          pattern="[0-9]*[.,]?[0-9]*"
-                          className="input-field"
-                          placeholder="Cantidad"
-                          value={item.cantidad}
-                          onChange={(e) => {
-                            const value = stripNonDigitsAllowDecimal(e.target.value);
-                            setPromoDetalleItems((prev) =>
-                              prev.map((row, rowIndex) => (rowIndex === index ? { ...row, cantidad: value } : row))
-                            );
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-2 rounded-full border border-red-400 px-3 py-1 text-xs font-semibold text-red-600 transition hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-sm dark:border-red-500/70 dark:text-red-200 dark:hover:bg-red-900/30"
-                          onClick={() =>
-                            setPromoDetalleItems((prev) => prev.filter((_, rowIndex) => rowIndex !== index))
-                          }
-                          disabled={promoDetalleItems.length === 1}
-                          title={promoDetalleItems.length === 1 ? 'Debe quedar al menos un detalle' : 'Quitar'}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                          Quitar
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
               <div className="md:col-span-4 flex justify-end">
                 <button
                   type="button"
@@ -2107,91 +2006,6 @@ export default function PreciosPage() {
                   })}
                 </div>
               </div>
-              <div className="space-y-1 md:col-span-2">
-                <label className="label-field">Detalle</label>
-                <select
-                  className="input-field"
-                  value={editPromoDetalleTipo}
-                  onChange={(e) => {
-                    const value = e.target.value as typeof editPromoDetalleTipo;
-                    setEditPromoDetalleTipo(value);
-                    if (value === 'detalle' && editPromoDetalleItems.length === 0) {
-                      setEditPromoDetalleItems([{ nombre: '', cantidad: '' }]);
-                    }
-                    if (value === 'surtidas') {
-                      setEditPromoDetalleItems([]);
-                    }
-                  }}
-                >
-                  <option value="surtidas">Surtidas</option>
-                  <option value="detalle">Especificar</option>
-                </select>
-                <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                  Surtidas permite combinar productos. Especificar define cantidades por producto.
-                </p>
-              </div>
-              {editPromoDetalleTipo === 'detalle' && (
-                <div className="space-y-2 md:col-span-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                      Detalle de productos
-                    </p>
-                    <button
-                      type="button"
-                      className="rounded-full border border-primary/30 px-3 py-1 text-xs font-semibold text-primary-dark transition hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:border-dark-border dark:text-dark-text-secondary dark:hover:bg-white/10"
-                      onClick={() =>
-                        setEditPromoDetalleItems((prev) => [...prev, { nombre: '', cantidad: '' }])
-                      }
-                    >
-                      Agregar detalle
-                    </button>
-                  </div>
-                  <div className="space-y-2">
-                    {editPromoDetalleItems.map((item, index) => (
-                      <div key={`promo-edit-detalle-${index}`} className="grid gap-2 md:grid-cols-[1fr_140px_auto]">
-                        <input
-                          type="text"
-                          className="input-field"
-                          placeholder="Ej. Medialunas"
-                          value={item.nombre}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            setEditPromoDetalleItems((prev) =>
-                              prev.map((row, rowIndex) => (rowIndex === index ? { ...row, nombre: value } : row))
-                            );
-                          }}
-                        />
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          pattern="[0-9]*[.,]?[0-9]*"
-                          className="input-field"
-                          placeholder="Cantidad"
-                          value={item.cantidad}
-                          onChange={(e) => {
-                            const value = stripNonDigitsAllowDecimal(e.target.value);
-                            setEditPromoDetalleItems((prev) =>
-                              prev.map((row, rowIndex) => (rowIndex === index ? { ...row, cantidad: value } : row))
-                            );
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-2 rounded-full border border-red-400 px-3 py-1 text-xs font-semibold text-red-600 transition hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-sm dark:border-red-500/70 dark:text-red-200 dark:hover:bg-red-900/30"
-                          onClick={() =>
-                            setEditPromoDetalleItems((prev) => prev.filter((_, rowIndex) => rowIndex !== index))
-                          }
-                          disabled={editPromoDetalleItems.length === 1}
-                          title={editPromoDetalleItems.length === 1 ? 'Debe quedar al menos un detalle' : 'Quitar'}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                          Quitar
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
 
             <div className="mt-6 flex flex-wrap justify-end gap-2">
