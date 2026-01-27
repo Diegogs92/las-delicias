@@ -3474,7 +3474,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       <tr className="text-left text-primary-dark dark:text-white">
                         <th className="px-4 py-2 font-semibold">Producto</th>
                         <th className="px-4 py-2 font-semibold">Cantidad</th>
-                        <th className="px-4 py-2 font-semibold">Devolver</th>
+                        <th className="px-4 py-2 font-semibold w-[140px]">Devolver</th>
                         {mostrarPreciosDevolucion && (
                           <>
                             <th className="px-4 py-2 font-semibold">Precio</th>
@@ -3514,7 +3514,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   step={permiteDecimal ? '0.01' : '1'}
                                   inputMode={permiteDecimal ? 'decimal' : 'numeric'}
                                   pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
-                                  className="input-field"
+                                  className="input-field w-28"
                                   value={
                                     item.cantidadDevolver === ''
                                       ? ''
@@ -4109,7 +4109,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   onChange={(nextId) => updatePrearmPromo(index, 'promocion_id', nextId)}
                                   placeholder="Selecciona promocion"
                                 />
-                                {promo && formatPromocionDetalle(promo.detalle) && (
+                                {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
                                   <p className="mt-1 text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
                                     {formatPromocionDetalle(promo.detalle)}
                                   </p>
@@ -4126,7 +4126,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                     onChange={(e) => updatePrearmPromo(index, 'cantidad', stripNonDigits(e.target.value))}
                                   />
                                   {promo && promoUnidades > 0 && (
-                                    <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                    <p className="text-[11px] font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
                                       {formatNumberInput(String(promoUnidades))} {promo.producto}
                                     </p>
                                   )}

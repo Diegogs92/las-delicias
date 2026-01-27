@@ -657,7 +657,7 @@ export function EntregaQuickModal({
                             {esVistaEntrega ? (
                               <div className="space-y-1">
                                 <span className="text-primary-dark dark:text-white">{promo?.producto ?? 'Promocion'}</span>
-                                {promo && formatPromocionDetalle(promo.detalle) && (
+                                {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
                                   <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
                                     {formatPromocionDetalle(promo.detalle)}
                                   </p>
@@ -675,7 +675,7 @@ export function EntregaQuickModal({
                                   data-entrega-field="promocion"
                                   placeholder="Selecciona promocion"
                                 />
-                                {promo && formatPromocionDetalle(promo.detalle) && (
+                                {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
                                   <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
                                     {formatPromocionDetalle(promo.detalle)}
                                   </p>
@@ -703,7 +703,7 @@ export function EntregaQuickModal({
                                 />
                               )}
                               {promo && promoUnidades > 0 && (
-                                <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                <p className="text-[11px] font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
                                   {formatNumberInput(String(promoUnidades))} {promo.producto}
                                 </p>
                               )}
