@@ -61,8 +61,8 @@ const wrapHtml = (bodyContent: string) => `
       }
 
       @page {
-        size: A4 portrait;
-        margin: 12mm;
+        size: 80mm auto;
+        margin: 4mm;
       }
 
       body {
@@ -70,13 +70,13 @@ const wrapHtml = (bodyContent: string) => `
         color: var(--primary-ink);
         font-family: 'Poppins', 'Inter', 'Segoe UI', sans-serif;
         margin: 0;
-        padding: 14px 12px;
+        padding: 4mm 3mm;
       }
 
       .comandas-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px 10px;
+        grid-template-columns: 1fr;
+        gap: 6px;
         justify-items: stretch;
         align-content: start;
         width: 100%;
@@ -90,8 +90,8 @@ const wrapHtml = (bodyContent: string) => `
         display: flex;
         flex-direction: column;
         gap: 6px;
-        min-height: 240px;
-        padding: 12px 14px;
+        min-height: 0;
+        padding: 8px 8px;
         page-break-inside: avoid;
         break-inside: avoid;
         width: 100%;
@@ -107,15 +107,15 @@ const wrapHtml = (bodyContent: string) => `
       }
 
       .pedido-title {
-        font-size: 20px;
+        font-size: 14px;
         font-weight: 800;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
       }
 
       .pedido-meta {
         text-align: right;
-        font-size: 11px;
+        font-size: 9px;
         font-weight: 700;
         letter-spacing: 0.2em;
         text-transform: uppercase;
@@ -138,16 +138,16 @@ const wrapHtml = (bodyContent: string) => `
       }
 
       .info-table td.label {
-        font-size: 11px;
+        font-size: 9px;
         font-weight: 600;
-        letter-spacing: 0.28em;
+        letter-spacing: 0.2em;
         text-transform: uppercase;
         width: 45%;
         color: var(--accent-warm);
       }
 
       .info-table td.value {
-        font-size: 14px;
+        font-size: 12px;
         font-weight: 700;
         text-transform: uppercase;
         color: var(--primary-dark);
@@ -155,9 +155,9 @@ const wrapHtml = (bodyContent: string) => `
       }
 
       .detalle-title {
-        font-size: 11px;
+        font-size: 9px;
         font-weight: 700;
-        letter-spacing: 0.3em;
+        letter-spacing: 0.2em;
         text-transform: uppercase;
         color: var(--accent-warm);
         margin: 4px 0 2px;
@@ -166,7 +166,7 @@ const wrapHtml = (bodyContent: string) => `
       .observaciones {
         display: flex;
         gap: 6px;
-        font-size: 12px;
+        font-size: 10px;
         margin: 6px 0 2px;
       }
 
@@ -186,11 +186,11 @@ const wrapHtml = (bodyContent: string) => `
       .detalle-table td {
         border-top: 1px solid var(--border);
         padding: 6px 0;
-        font-size: 13px;
+        font-size: 11px;
       }
 
       .detalle-table th {
-        font-size: 10px;
+        font-size: 9px;
         text-transform: uppercase;
         letter-spacing: 0.2em;
         color: var(--accent-warm);
@@ -238,7 +238,7 @@ const wrapHtml = (bodyContent: string) => `
       .total-row {
         display: flex;
         justify-content: space-between;
-        font-size: 14px;
+        font-size: 12px;
         font-weight: 800;
         border-top: 1px solid var(--border);
         padding-top: 8px;
@@ -248,7 +248,7 @@ const wrapHtml = (bodyContent: string) => `
         display: flex;
         align-items: center;
         gap: 8px;
-        font-size: 12px;
+        font-size: 10px;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.2em;
