@@ -1,9 +1,6 @@
 import type { Pedido, Sandwich } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
-import { getSeasonalLogo } from '@/lib/seasonalAssets';
-
-const seasonalLogo = getSeasonalLogo();
 
 const describeSandwichForDisplay = (sandwich: Sandwich) => {
   const cantidad = Number(sandwich.cantidad ?? 0);
@@ -122,7 +119,7 @@ const wrapHtml = (bodyContent: string) => {
         border-bottom: 1px solid var(--border);
         display: flex;
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
         justify-content: flex-start;
         gap: 4px;
         padding-bottom: 6px;
@@ -153,9 +150,13 @@ const wrapHtml = (bodyContent: string) => {
         text-transform: uppercase;
       }
 
-      .pedido-logo {
-        height: 22px;
-        width: auto;
+      .pedido-fecha {
+        font-size: 16px;
+        font-weight: 900;
+        color: var(--accent-warm);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        text-align: right;
       }
 
       .pedido-table {
@@ -183,12 +184,6 @@ const wrapHtml = (bodyContent: string) => {
         text-transform: uppercase;
         color: var(--primary-dark);
         letter-spacing: 0.08em;
-      }
-
-      .info-table td.value.value-date {
-        font-size: 18px;
-        font-weight: 900;
-        letter-spacing: 0.1em;
       }
 
       .info-table tr:last-child td {
@@ -238,6 +233,8 @@ const wrapHtml = (bodyContent: string) => {
 const buildPedidoSection = (pedido: Pedido) => {
   const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Sin nombre';
   const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`);
+  const codigoLimpio = codigoPedido.replace(/^#/, '');
+  const codigoDisplay = `P${codigoLimpio}`;
   const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
   const totalSandwiches = sandwiches.reduce((acc, item) => acc + Number(item.cantidad ?? 0), 0);
 
@@ -250,11 +247,25 @@ const buildPedidoSection = (pedido: Pedido) => {
     : 'Sin fecha';
   const horaRetiro = formatHoraRetiroDisplay(pedido.hora_retiro);
   const fechaEntregaValue = horaRetiro ? `${fechaRetiro} - ${horaRetiro}` : fechaRetiro;
+  const fechaHeaderLabel = (() => {
+    if (!pedido.fecha_retiro) return '';
+    const date = new Date(`${pedido.fecha_retiro}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return '';
+    const dayLabel = date
+      .toLocaleDateString('es-AR', { weekday: 'short' })
+      .replace('.', '')
+      .toUpperCase();
+    const dateLabel = date.toLocaleDateString('es-AR', {
+      day: '2-digit',
+      month: '2-digit',
+    });
+    return `${dayLabel} ${dateLabel}`;
+  })();
 
   const varietyRows = buildVariedadRows(sandwiches);
   const orderFields = [
-    { value: fechaEntregaValue, className: 'value-date' },
     { value: `${totalSandwiches} ${totalSandwiches === 1 ? 'unidad' : 'unidades'}` },
+    { value: fechaEntregaValue },
   ];
 
   const orderFieldsMarkup = orderFields
@@ -271,8 +282,8 @@ const buildPedidoSection = (pedido: Pedido) => {
       <header class="pedido-header">
         <div class="cliente-title">${formatTableValue(nombreCliente)}</div>
         <div class="pedido-meta-row">
-          <span class="pedido-code">${codigoPedido}</span>
-          <img class="pedido-logo" src="${seasonalLogo}" alt="Logo" />
+          <span class="pedido-code">${codigoDisplay}</span>
+          <span class="pedido-fecha">${fechaHeaderLabel}</span>
         </div>
       </header>
       <table class="pedido-table info-table">
