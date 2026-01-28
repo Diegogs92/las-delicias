@@ -129,6 +129,20 @@ const formatMonthLabel = (monthValue: string) => {
   const label = date.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
   return label.charAt(0).toUpperCase() + label.slice(1);
 };
+const normalizeSignedNumberInput = (value: string) => {
+  const trimmed = value.trim();
+  const isNegative = trimmed.startsWith('-');
+  const digits = trimmed.replace(/[^\d]/g, '');
+  if (!digits) return isNegative ? '-' : '';
+  return `${isNegative ? '-' : ''}${digits}`;
+};
+const parseSignedNumberInput = (value: string) => {
+  const normalized = normalizeSignedNumberInput(value);
+  const isNegative = normalized.startsWith('-');
+  const digits = normalized.replace(/[^\d]/g, '');
+  const amount = digits ? Number(digits) : 0;
+  return isNegative ? -amount : amount;
+};
 const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
 const formatCantidadReventa = (nombre: string, cantidad: number) => {
   if (!Number.isFinite(cantidad)) return '0';
@@ -421,6 +435,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   >([]);
   const [historialDevoluciones, setHistorialDevoluciones] = useState<HistorialDevolucion[]>([]);
   const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
+  const [saldoEditTarget, setSaldoEditTarget] = useState<ReventaCliente | null>(null);
+  const [saldoEditValue, setSaldoEditValue] = useState('');
+  const [saldoEditSaving, setSaldoEditSaving] = useState(false);
   const [salonClientes, setSalonClientes] = useState<SalonCliente[]>([]);
   const [salonProductos, setSalonProductos] = useState<SalonProducto[]>([]);
   const [promocionesReventa, setPromocionesReventa] = useState<ReventaPromocion[]>([]);
@@ -2174,6 +2191,60 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
   }, [historialDevolucionDeleteTarget, showToast]);
 
+  const openEditarSaldo = useCallback(
+    (cliente: ReventaCliente) => {
+      const saldoActual = saldosMap[cliente.id] ?? 0;
+      setSaldoEditTarget(cliente);
+      setSaldoEditValue(saldoActual ? String(Math.round(saldoActual)) : '');
+    },
+    [saldosMap]
+  );
+
+  const handleGuardarSaldo = useCallback(async () => {
+    if (!saldoEditTarget) return;
+    const saldoActual = saldosMap[saldoEditTarget.id] ?? 0;
+    const nuevoSaldo = parseSignedNumberInput(saldoEditValue);
+    const diferencia = nuevoSaldo - saldoActual;
+    if (Math.abs(diferencia) < 0.01) {
+      showToast('Sin cambios de saldo.', 'info');
+      setSaldoEditTarget(null);
+      setSaldoEditValue('');
+      return;
+    }
+
+    const fechaPedido = formatDate(new Date());
+    const fechaAlerta = (() => {
+      const date = new Date(`${fechaPedido}T00:00:00`);
+      date.setDate(date.getDate() + 1);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    })();
+
+    setSaldoEditSaving(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_pagos_ajustes')
+        .insert({
+          cliente_id: saldoEditTarget.id,
+          monto: diferencia,
+          nota: 'Ajuste manual de saldo',
+          alertar_en_fecha: fechaAlerta,
+          pedido_fecha: fechaPedido,
+        });
+
+      if (error) throw error;
+
+      await refetchSaldos();
+      showToast('Saldo actualizado.', 'success');
+      setSaldoEditTarget(null);
+      setSaldoEditValue('');
+    } catch (err) {
+      console.error('Error actualizando saldo:', err);
+      showToast('No se pudo actualizar el saldo.', 'error');
+    } finally {
+      setSaldoEditSaving(false);
+    }
+  }, [refetchSaldos, saldoEditTarget, saldoEditValue, saldosMap, showToast]);
+
   const resetEntregaData = useCallback(() => {
     setEntregaPedidoId(null);
     setEntregaPedidoEncontrado(false);
@@ -2653,17 +2724,29 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               ) : null}
             </div>
 
-            {!esEspecial && Math.abs(saldo) > 0.01 && (
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  saldo > 0
-                    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                    : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                }`}
-              >
-                {saldo > 0 ? 'A favor: ' : 'Deuda: '}
-                {formatCurrency(Math.abs(saldo))}
-              </span>
+            {!esEspecial && (
+              <div className="flex items-center gap-2">
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    Math.abs(saldo) < 0.01
+                      ? 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-200'
+                      : saldo > 0
+                        ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                        : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                  }`}
+                >
+                  {Math.abs(saldo) < 0.01
+                    ? 'Al día'
+                    : `${saldo > 0 ? 'A favor: ' : 'Deuda: '}${formatCurrency(Math.abs(saldo))}`}
+                </span>
+                <button
+                  type="button"
+                  className="rounded-full border border-primary/20 px-2.5 py-1 text-[11px] font-semibold text-primary-dark transition hover:border-primary/40 hover:bg-primary/10 dark:border-dark-border dark:text-dark-text"
+                  onClick={() => openEditarSaldo(cliente)}
+                >
+                  Editar saldo
+                </button>
+              </div>
             )}
 
             {cliente.bloqueado && (
@@ -4140,6 +4223,67 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 disabled={historialDevolucionDeleting}
               >
                 {historialDevolucionDeleting ? 'Eliminando...' : 'Eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+
+      {saldoEditTarget && portalReady && createPortal(
+        <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Editar saldo
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setSaldoEditTarget(null);
+                  setSaldoEditValue('');
+                }}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+              Cliente: {saldoEditTarget.nombre}
+            </p>
+            <div className="mt-4 space-y-1">
+              <label className="text-xs font-semibold text-primary-dark dark:text-white">
+                Saldo final (usar negativo para deuda)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="-?[0-9]*"
+                className="input-field"
+                value={saldoEditValue}
+                onChange={(e) => setSaldoEditValue(normalizeSignedNumberInput(e.target.value))}
+                placeholder="0"
+              />
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary text-sm"
+                onClick={() => {
+                  setSaldoEditTarget(null);
+                  setSaldoEditValue('');
+                }}
+                disabled={saldoEditSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary text-sm"
+                onClick={() => void handleGuardarSaldo()}
+                disabled={saldoEditSaving}
+              >
+                {saldoEditSaving ? 'Guardando...' : 'Guardar'}
               </button>
             </div>
           </div>
