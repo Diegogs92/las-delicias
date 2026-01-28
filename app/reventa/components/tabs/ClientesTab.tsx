@@ -405,6 +405,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     fecha_entrega: string;
     pedido_reventa?: number | null;
   } | null>(null);
+  const [historialDevolucionDeleteTarget, setHistorialDevolucionDeleteTarget] = useState<HistorialDevolucion | null>(null);
+  const [historialDevolucionDeleting, setHistorialDevolucionDeleting] = useState(false);
   const [historialPedidos, setHistorialPedidos] = useState<
     Array<{
       id: string;
@@ -2148,6 +2150,30 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
   }, [historialDeleteTarget, historialCliente, pedidosDiaFecha, showToast, triggerResumenRefresh]);
 
+  const handleEliminarHistorialDevolucion = useCallback(async () => {
+    if (!historialDevolucionDeleteTarget) return;
+    setHistorialDevolucionDeleting(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_pedido_movimientos')
+        .delete()
+        .eq('id', historialDevolucionDeleteTarget.id);
+
+      if (error) throw error;
+
+      setHistorialDevoluciones((prev) =>
+        prev.filter((mov) => mov.id !== historialDevolucionDeleteTarget.id)
+      );
+      showToast('Devolucion eliminada.', 'success');
+      setHistorialDevolucionDeleteTarget(null);
+    } catch (err) {
+      console.error('Error eliminando devolucion del historial:', err);
+      showToast('No se pudo eliminar la devolucion.', 'error');
+    } finally {
+      setHistorialDevolucionDeleting(false);
+    }
+  }, [historialDevolucionDeleteTarget, showToast]);
+
   const resetEntregaData = useCallback(() => {
     setEntregaPedidoId(null);
     setEntregaPedidoEncontrado(false);
@@ -3869,6 +3895,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       setHistorialCliente(null);
                       setHistorialPedidos([]);
                       setHistorialDevoluciones([]);
+                      setHistorialDevolucionDeleteTarget(null);
                     }}
                     className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
                   >
@@ -4006,13 +4033,22 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   Fecha: {formatDateDisplay(mov.fecha_entrega)}
                                 </div>
                               </div>
-                              <div className="text-right">
+                              <div className="flex items-center gap-3 text-right">
                                 <div>
-                                  Cantidad: {formatCantidadReventa(nombreProducto, Number(mov.cantidad ?? 0))}
+                                  <div>
+                                    Cantidad: {formatCantidadReventa(nombreProducto, Number(mov.cantidad ?? 0))}
+                                  </div>
+                                  <div className="font-semibold">
+                                    {formatCurrency(Number(mov.subtotal ?? (Number(mov.precio_unitario ?? 0) * Number(mov.cantidad ?? 0))))}
+                                  </div>
                                 </div>
-                                <div className="font-semibold">
-                                  {formatCurrency(Number(mov.subtotal ?? (Number(mov.precio_unitario ?? 0) * Number(mov.cantidad ?? 0))))}
-                                </div>
+                                <button
+                                  type="button"
+                                  className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-600 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:bg-dark-bg dark:text-red-300 dark:hover:bg-red-900/30"
+                                  onClick={() => setHistorialDevolucionDeleteTarget(mov)}
+                                >
+                                  Eliminar
+                                </button>
                               </div>
                             </div>
                           );
@@ -4063,6 +4099,47 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 disabled={historialDeleting}
               >
                 {historialDeleting ? 'Eliminando...' : 'Eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+
+      {historialDevolucionDeleteTarget && portalReady && createPortal(
+        <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                Eliminar devolucion
+              </h3>
+              <button
+                type="button"
+                onClick={() => setHistorialDevolucionDeleteTarget(null)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+            <p className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Se eliminara la devolucion del {formatDateDisplay(historialDevolucionDeleteTarget.fecha_entrega)}.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary text-sm"
+                onClick={() => setHistorialDevolucionDeleteTarget(null)}
+                disabled={historialDevolucionDeleting}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                onClick={() => void handleEliminarHistorialDevolucion()}
+                disabled={historialDevolucionDeleting}
+              >
+                {historialDevolucionDeleting ? 'Eliminando...' : 'Eliminar'}
               </button>
             </div>
           </div>

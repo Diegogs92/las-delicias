@@ -499,7 +499,7 @@ export function EntregaQuickModal({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  className="btn-secondary text-xs border-primary/30 hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                  className="btn-primary text-xs"
                   onClick={onAddItem}
                   disabled={pedidoEntregado}
                 >
@@ -507,7 +507,7 @@ export function EntregaQuickModal({
                 </button>
                 <button
                   type="button"
-                  className="btn-secondary text-xs border-primary/30 hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                  className="btn-secondary text-xs"
                   onClick={onAddPromo}
                   disabled={pedidoEntregado}
                 >
@@ -520,16 +520,16 @@ export function EntregaQuickModal({
             <table className="min-w-full text-xs">
               <thead className="bg-primary/5 dark:bg-dark-hover">
                 <tr className="text-left text-primary-dark dark:text-white">
-                  <th className="px-3 py-2 font-semibold">Producto</th>
-                  <th className="px-3 py-2 font-semibold w-[12%]">Cantidad</th>
-                  <th className="px-3 py-2 font-semibold">Unidad</th>
+                  <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
+                  <th className="px-3 py-1.5 font-semibold w-[12%]">Cantidad</th>
+                  <th className="px-3 py-1.5 font-semibold w-[14%]">Unidad</th>
                   {mostrarPrecios && (
                     <>
-                      <th className="px-3 py-2 font-semibold">Precio</th>
-                      <th className="px-3 py-2 font-semibold">Subtotal</th>
+                      <th className="px-3 py-1.5 font-semibold w-[10%]">Precio</th>
+                      <th className="px-3 py-1.5 font-semibold w-[12%]">Subtotal</th>
                     </>
                   )}
-                  {!esVistaEntrega && <th className="px-3 py-2 font-semibold text-right">Acciones</th>}
+                  {!esVistaEntrega && <th className="px-3 py-1.5 font-semibold text-right w-[12%]">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
@@ -549,7 +549,7 @@ export function EntregaQuickModal({
                     const subtotal = (producto ? Number(producto.precio ?? 0) : 0) * cantidad;
                     return (
                       <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                          <td className="px-3 py-2 w-[12%]">
+                        <td className="px-3 py-1.5 w-[38%]">
                           {esVistaEntrega ? (
                             <span className="text-primary-dark dark:text-white">{producto?.nombre ?? 'Producto'}</span>
                           ) : (
@@ -574,7 +574,7 @@ export function EntregaQuickModal({
                             />
                           )}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-3 py-1.5 w-[12%]">
                           {esVistaEntrega ? (
                             <span className="text-primary-dark dark:text-white">
                               {item.cantidad === ''
@@ -612,7 +612,7 @@ export function EntregaQuickModal({
                             />
                           )}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-3 py-1.5 w-[14%]">
                           {esVistaEntrega ? (
                             <span className="text-primary-dark dark:text-white">
                               {item.unidad === 'paq' ? 'Paquetes' : item.unidad}
@@ -637,19 +637,19 @@ export function EntregaQuickModal({
                         </td>
                         {mostrarPrecios && (
                           <>
-                            <td className="px-3 py-2 text-primary-dark dark:text-white">
+                            <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[10%]">
                               {formatCurrency(producto?.precio ?? 0)}
                             </td>
-                            <td className="px-3 py-2 text-primary-dark dark:text-white">
+                            <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[12%]">
                               {formatCurrency(subtotal)}
                             </td>
                           </>
                         )}
                         {!esVistaEntrega && (
-                          <td className="px-3 py-2 text-right">
+                          <td className="px-3 py-1.5 text-right w-[12%]">
                             <button
                               type="button"
-                              className="btn-secondary text-xs border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-amber-900/40 dark:hover:bg-amber-900/30 dark:hover:text-amber-100"
+                              className="rounded-lg border border-red-300 bg-white px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
                               onClick={() => onRemoveItem(index)}
                               disabled={pedidoEntregado}
                             >
@@ -675,15 +675,15 @@ export function EntregaQuickModal({
               <table className="min-w-full text-xs">
                 <thead className="bg-primary/5 dark:bg-dark-hover">
                   <tr className="text-left text-primary-dark dark:text-white">
-                    <th className="px-3 py-2 font-semibold">Promocion</th>
-                    <th className="px-3 py-2 font-semibold">Cantidad</th>
+                    <th className="px-3 py-1.5 font-semibold w-[45%]">Promocion</th>
+                    <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
                     {mostrarPrecios && (
                       <>
-                        <th className="px-3 py-2 font-semibold">Precio</th>
-                        <th className="px-3 py-2 font-semibold">Subtotal</th>
+                        <th className="px-3 py-1.5 font-semibold w-[15%]">Precio</th>
+                        <th className="px-3 py-1.5 font-semibold w-[15%]">Subtotal</th>
                       </>
                     )}
-                    {!esVistaEntrega && <th className="px-3 py-2 font-semibold text-right">Acciones</th>}
+                    {!esVistaEntrega && <th className="px-3 py-1.5 font-semibold text-right w-[10%]">Acciones</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -701,7 +701,7 @@ export function EntregaQuickModal({
                       const promoUnidades = promo ? Number(promo.cantidad ?? 0) * cantidad : 0;
                       return (
                         <tr key={`${item.promocion_id || 'promo'}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                          <td className="px-3 py-2 align-top">
+                          <td className="px-3 py-1.5 w-[45%] align-top">
                             {esVistaEntrega ? (
                               <div className="space-y-1">
                                 <span className="text-primary-dark dark:text-white">{promo?.producto ?? 'Promocion'}</span>
@@ -711,7 +711,7 @@ export function EntregaQuickModal({
                                   </p>
                                 )}
                               </div>
-                            ) : (
+                          ) : (
                               <div className="space-y-1">
                                 <ProductCombobox
                                   className="input-field"
@@ -731,7 +731,7 @@ export function EntregaQuickModal({
                               </div>
                             )}
                           </td>
-                          <td className="px-3 py-2 align-top">
+                          <td className="px-3 py-1.5 w-[15%] align-top">
                             <div className="space-y-1">
                               {esVistaEntrega ? (
                                 <span className="text-primary-dark dark:text-white">
@@ -759,19 +759,19 @@ export function EntregaQuickModal({
                           </td>
                           {mostrarPrecios && (
                             <>
-                              <td className="px-3 py-2 align-top text-primary-dark dark:text-white">
+                              <td className="px-3 py-1.5 w-[15%] align-top text-primary-dark dark:text-white">
                                 {formatCurrency(promo?.precio ?? 0)}
                               </td>
-                              <td className="px-3 py-2 align-top text-primary-dark dark:text-white">
+                              <td className="px-3 py-1.5 w-[15%] align-top text-primary-dark dark:text-white">
                                 {formatCurrency(subtotal)}
                               </td>
                             </>
                           )}
                           {!esVistaEntrega && (
-                            <td className="px-3 py-2 align-top text-right">
+                            <td className="px-3 py-1.5 w-[10%] align-top text-right">
                               <button
                                 type="button"
-                                className="btn-secondary text-xs border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-amber-900/40 dark:hover:bg-amber-900/30 dark:hover:text-amber-100"
+                                className="rounded-lg border border-red-300 bg-white px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
                                 onClick={() => onRemovePromo(index)}
                                 disabled={pedidoEntregado}
                               >
