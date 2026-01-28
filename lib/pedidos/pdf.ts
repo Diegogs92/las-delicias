@@ -263,7 +263,7 @@ const buildPedidoSection = (pedido: Pedido) => {
   })();
 
   const varietyRows = buildVariedadRows(sandwiches);
-  const orderFields = [
+  const orderFields: Array<{ value: string; className?: string }> = [
     { value: `${totalSandwiches} ${totalSandwiches === 1 ? 'unidad' : 'unidades'}` },
     { value: fechaEntregaValue },
   ];
