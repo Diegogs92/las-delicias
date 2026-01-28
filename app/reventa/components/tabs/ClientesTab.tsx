@@ -162,6 +162,7 @@ const formatPromoTotalLabel = (total: number, unidad?: ReventaPromocion['unidad'
 
 interface DevolucionItem {
   itemId: string;
+  pedidoId: string;
   productoId: string;
   nombre: string;
   precio: number;
@@ -1145,15 +1146,32 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           .select('id, entregado, fecha_entrega, items:reventa_pedido_items(id, producto_id, cantidad, unidad, reventa_productos(nombre, precio))')
           .eq('cliente_id', clienteId)
           .eq('entregado', true)
-          .lte('fecha_entrega', fecha)
           .order('fecha_entrega', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+          .order('created_at', { ascending: false });
 
         if (error) throw error;
 
-        if (!data?.id) {
+        const pedidos = (data ?? []) as Array<{
+          id: string;
+          entregado?: boolean | null;
+          fecha_entrega?: string | null;
+          items?: any[];
+        }>;
+
+        const items = pedidos.flatMap((pedido) =>
+          (pedido.items ?? []).map((item: any) => ({
+            itemId: item.id,
+            pedidoId: pedido.id,
+            productoId: item.producto_id,
+            nombre: item.reventa_productos?.nombre ?? 'Producto',
+            precio: Number(item.reventa_productos?.precio ?? 0),
+            cantidadOriginal: Number(item.cantidad ?? 0),
+            cantidadDevolver: '',
+            unidad: item.unidad ?? null,
+          }))
+        );
+
+        if (!items.length) {
           setDevolucionPedidoId(null);
           setDevolucionPedidoEncontrado(false);
           setDevolucionPedidoEntregado(false);
@@ -1161,19 +1179,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           return;
         }
 
-        const items = (data.items ?? []).map((item: any) => ({
-          itemId: item.id,
-          productoId: item.producto_id,
-          nombre: item.reventa_productos?.nombre ?? 'Producto',
-          precio: Number(item.reventa_productos?.precio ?? 0),
-          cantidadOriginal: Number(item.cantidad ?? 0),
-          cantidadDevolver: '',
-          unidad: item.unidad ?? null,
-        }));
-
-        setDevolucionPedidoId(data.id);
+        setDevolucionPedidoId(null);
         setDevolucionPedidoEncontrado(true);
-        setDevolucionPedidoEntregado(Boolean(data.entregado));
+        setDevolucionPedidoEntregado(true);
         setDevolucionItems(items);
       } catch (err) {
         console.error('Error cargando pedido para devolucion:', err);
@@ -1229,7 +1237,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   }, []);
 
   const handleConfirmarDevolucion = useCallback(async () => {
-    if (!devolucionCliente || !devolucionPedidoId || !devolucionPedidoEncontrado) return;
+    if (!devolucionCliente || !devolucionPedidoEncontrado) return;
     if (!devolucionPedidoEntregado) {
       showToast('El pedido no esta entregado.', 'info');
       return;
@@ -1302,7 +1310,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           if (ajusteError) throw ajusteError;
         } else {
           const movimientosPayload = itemsADevolver.map((item) => ({
-            pedido_id: devolucionPedidoId,
+            pedido_id: item.pedidoId,
             cliente_id: devolucionCliente.id,
             fecha_entrega: devolucionFecha,
             tipo: 'devolucion',
@@ -1338,7 +1346,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     devolucionItems,
     devolucionPedidoEntregado,
     devolucionPedidoEncontrado,
-    devolucionPedidoId,
     refetchSaldos,
     showToast,
   ]);
@@ -3478,13 +3485,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
 {devolucionModalOpen && devolucionCliente && (
         <div className="fixed inset-0 z-[99999] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
-            <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className="w-full max-w-3xl rounded-2xl bg-white p-4 shadow-xl dark:bg-dark-card">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
               <div className="space-y-1">
-                <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Devolucion de productos
                 </p>
-                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
                   {devolucionCliente.nombre}
                 </h3>
               </div>
@@ -3521,16 +3528,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             ) : (
               <>
                 <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
-                  <table className="min-w-full text-sm">
+                  <table className="min-w-full text-xs">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
-                        <th className="px-4 py-2 font-semibold">Producto</th>
-                        <th className="px-4 py-2 font-semibold">Cantidad</th>
-                        <th className="px-4 py-2 font-semibold w-[140px]">Devolver</th>
+                        <th className="px-3 py-1.5 font-semibold">Producto</th>
+                        <th className="px-3 py-1.5 font-semibold">Cantidad</th>
+                        <th className="px-3 py-1.5 font-semibold w-[120px]">Devolver</th>
                         {mostrarPreciosDevolucion && (
                           <>
-                            <th className="px-4 py-2 font-semibold">Precio</th>
-                            <th className="px-4 py-2 font-semibold">Subtotal</th>
+                            <th className="px-3 py-1.5 font-semibold">Precio</th>
+                            <th className="px-3 py-1.5 font-semibold">Subtotal</th>
                           </>
                         )}
                       </tr>
@@ -3538,7 +3545,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     <tbody>
                       {devolucionItems.length === 0 ? (
                         <tr>
-                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPreciosDevolucion ? 5 : 3}>
+                          <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPreciosDevolucion ? 5 : 3}>
                             Sin productos.
                           </td>
                         </tr>
@@ -3552,13 +3559,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             item.unidad === 'paq' ? 'paq' : item.unidad === 'un' ? 'un' : item.unidad ?? '';
                           return (
                             <tr key={item.itemId} className="border-t border-primary/10 dark:border-dark-border">
-                              <td className="px-4 py-2">{item.nombre}</td>
-                              <td className="px-4 py-2">
+                              <td className="px-3 py-1.5">{item.nombre}</td>
+                              <td className="px-3 py-1.5">
                                 {permiteDecimal
                                   ? `${formatCantidadReventa(item.nombre, item.cantidadOriginal)} ${unidadLabel}`.trim()
                                   : `${formatNumber(item.cantidadOriginal)} ${unidadLabel}`.trim()}
                               </td>
-                              <td className="px-4 py-2">
+                              <td className="px-3 py-1.5">
                                 <input
                                   type="text"
                                   min={0}
@@ -3566,7 +3573,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   step={permiteDecimal ? '0.01' : '1'}
                                   inputMode={permiteDecimal ? 'decimal' : 'numeric'}
                                   pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
-                                  className="input-field w-28"
+                                  className="input-field w-24"
                                   value={
                                     item.cantidadDevolver === ''
                                       ? ''
@@ -3586,10 +3593,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               </td>
                               {mostrarPreciosDevolucion && (
                                 <>
-                                  <td className="px-4 py-2 text-primary-dark dark:text-white">
+                                  <td className="px-3 py-1.5 text-primary-dark dark:text-white">
                                     {formatCurrency(item.precio ?? 0)}
                                   </td>
-                                  <td className="px-4 py-2 text-primary-dark dark:text-white">
+                                  <td className="px-3 py-1.5 text-primary-dark dark:text-white">
                                     {formatCurrency(subtotal)}
                                   </td>
                                 </>
@@ -3603,19 +3610,19 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 </div>
 
                 {mostrarPreciosDevolucion && (
-                  <div className="mt-4 flex items-center justify-between text-sm font-semibold text-primary-dark dark:text-white">
-                    <span>Total a devolver:</span>
-                    <span>{formatCurrency(devolucionTotal)}</span>
-                  </div>
-                )}
+                <div className="mt-3 flex items-center justify-between text-xs font-semibold text-primary-dark dark:text-white">
+                  <span>Total a devolver:</span>
+                  <span>{formatCurrency(devolucionTotal)}</span>
+                </div>
+              )}
 
-                <div className="mt-4 flex justify-end gap-3">
-                  <button type="button" className="btn-secondary" onClick={closeDevolucionModal} disabled={devolucionSaving}>
+                <div className="mt-3 flex justify-end gap-2">
+                  <button type="button" className="btn-secondary text-xs" onClick={closeDevolucionModal} disabled={devolucionSaving}>
                     Cancelar
                   </button>
                   <button
                     type="button"
-                    className="btn-primary"
+                    className="btn-primary text-xs"
                     onClick={() => void handleConfirmarDevolucion()}
                     disabled={devolucionSaving || (mostrarPreciosDevolucion ? devolucionTotal <= 0 : !devolucionTieneItems)}
                   >
@@ -3982,14 +3989,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div
             ref={prearmModalRef}
-            className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card"
+            className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl dark:bg-dark-card"
           >
-            <div className="mb-4 flex flex-wrap items-center gap-3">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
               <div className="space-y-1">
-                <p className="text-sm uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Pedido
                 </p>
-                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
                   {prearmCliente?.nombre ?? 'Cliente'}
                 </h3>
               </div>
@@ -4004,36 +4011,36 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </div>
 
             {prearmLoading ? (
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
+              <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
             ) : (
               <>
-                <p className="mb-4 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="mb-2 text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
                   Se guardara el mismo pedido para los dias seleccionados.
                 </p>
-                <div className="mb-3 flex justify-end gap-2">
-                  <button type="button" className="btn-primary" onClick={addPrearmItem}>
+                <div className="mb-2 flex justify-end gap-2">
+                  <button type="button" className="btn-primary text-xs" onClick={addPrearmItem}>
                     Agregar producto
                   </button>
-                  <button type="button" className="btn-secondary" onClick={addPrearmPromo}>
+                  <button type="button" className="btn-secondary text-xs" onClick={addPrearmPromo}>
                     Agregar promocion
                   </button>
                 </div>
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-                  <table className="min-w-full text-sm">
+                  <table className="min-w-full text-xs">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
-                        <th className="px-4 py-2 font-semibold w-[38%]">Producto</th>
-                        <th className="px-4 py-2 font-semibold w-[10%]">Cantidad</th>
-                        <th className="px-4 py-2 font-semibold w-[14%]">Unidad</th>
-                        <th className="px-4 py-2 font-semibold w-[10%]">Precio</th>
-                        <th className="px-4 py-2 font-semibold w-[12%]">Subtotal</th>
-                        <th className="px-4 py-2 font-semibold text-right w-[16%]">Acciones</th>
+                        <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
+                        <th className="px-3 py-1.5 font-semibold w-[10%]">Cantidad</th>
+                        <th className="px-3 py-1.5 font-semibold w-[14%]">Unidad</th>
+                        <th className="px-3 py-1.5 font-semibold w-[10%]">Precio</th>
+                        <th className="px-3 py-1.5 font-semibold w-[12%]">Subtotal</th>
+                        <th className="px-3 py-1.5 font-semibold text-right w-[16%]">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
                       {prearmItems.length === 0 ? (
                         <tr>
-                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={6}>
+                          <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={6}>
                             Sin productos cargados.
                           </td>
                         </tr>
@@ -4047,7 +4054,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             (item.cantidad === '' ? 0 : Number(item.cantidad));
                           return (
                             <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                              <td className="px-4 py-2 w-[38%]">
+                              <td className="px-3 py-1.5 w-[38%]">
                                 <ProductCombobox
                                   className="input-field"
                                   value={item.producto_id}
@@ -4060,7 +4067,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   placeholder="Selecciona producto"
                                 />
                               </td>
-                              <td className="px-4 py-2 w-[10%]">
+                              <td className="px-3 py-1.5 w-[10%]">
                                 <input
                                   type="text"
                                   min={0}
@@ -4089,7 +4096,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   onKeyDown={(event) => handlePrearmItemKeyDown(event, index, 'cantidad')}
                                 />
                               </td>
-                              <td className="px-4 py-2 w-[14%]">
+                              <td className="px-3 py-1.5 w-[14%]">
                                 <select
                                   className="input-field"
                                   value={item.unidad}
@@ -4105,16 +4112,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   ))}
                                 </select>
                               </td>
-                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[10%]">
+                              <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[10%]">
                                 {formatCurrency(producto?.precio ?? 0)}
                               </td>
-                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[12%]">
+                              <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[12%]">
                                 {formatCurrency(subtotal)}
                               </td>
-                              <td className="px-4 py-2 text-right w-[16%]">
+                              <td className="px-3 py-1.5 text-right w-[16%]">
                                 <button
                                   type="button"
-                                  className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
+                                  className="rounded-lg border border-red-300 bg-white px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
                                   onClick={() => removePrearmItem(index)}
                                 >
                                   Quitar
@@ -4127,21 +4134,21 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     </tbody>
                   </table>
                 </div>
-                <div className="mt-4 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-                  <table className="min-w-full text-sm">
+                <div className="mt-3 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                  <table className="min-w-full text-xs">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
-                        <th className="px-4 py-2 font-semibold w-[45%]">Promocion</th>
-                        <th className="px-4 py-2 font-semibold w-[15%]">Cantidad</th>
-                        <th className="px-4 py-2 font-semibold w-[15%]">Precio</th>
-                        <th className="px-4 py-2 font-semibold w-[15%]">Subtotal</th>
-                        <th className="px-4 py-2 font-semibold text-right w-[10%]">Acciones</th>
+                        <th className="px-3 py-1.5 font-semibold w-[45%]">Promocion</th>
+                        <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
+                        <th className="px-3 py-1.5 font-semibold w-[15%]">Precio</th>
+                        <th className="px-3 py-1.5 font-semibold w-[15%]">Subtotal</th>
+                        <th className="px-3 py-1.5 font-semibold text-right w-[10%]">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
                       {prearmPromos.length === 0 ? (
                         <tr>
-                          <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                          <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
                             Sin promociones cargadas.
                           </td>
                         </tr>
@@ -4153,7 +4160,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           const promoUnidades = promo ? Number(promo.cantidad ?? 0) * cantidad : 0;
                           return (
                             <tr key={`${item.promocion_id || 'promo'}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                              <td className="px-4 py-2 w-[45%] align-top">
+                              <td className="px-3 py-1.5 w-[45%] align-top">
                                 <ProductCombobox
                                   className="input-field"
                                   value={item.promocion_id}
@@ -4167,7 +4174,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   </p>
                                 )}
                               </td>
-                              <td className="px-4 py-2 w-[15%] align-top">
+                              <td className="px-3 py-1.5 w-[15%] align-top">
                                 <div className="space-y-1">
                                   <input
                                     type="text"
@@ -4184,16 +4191,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   )}
                                 </div>
                               </td>
-                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[15%] align-top">
+                              <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[15%] align-top">
                                 {formatCurrency(promo?.precio ?? 0)}
                               </td>
-                              <td className="px-4 py-2 text-primary-dark dark:text-white w-[15%] align-top">
+                              <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[15%] align-top">
                                 {formatCurrency(subtotal)}
                               </td>
-                              <td className="px-4 py-2 text-right w-[10%] align-top">
+                              <td className="px-3 py-1.5 text-right w-[10%] align-top">
                                 <button
                                   type="button"
-                                  className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
+                                  className="rounded-lg border border-red-300 bg-white px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
                                   onClick={() => removePrearmPromo(index)}
                                 >
                                   Quitar
@@ -4206,24 +4213,24 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     </tbody>
                   </table>
                 </div>
-                <div className="mt-3">
+                <div className="mt-2">
                   <label className="label-field">Observaciones</label>
                   <textarea
-                    className="input-field min-h-[80px]"
+                    className="input-field min-h-[70px]"
                     value={prearmObservaciones}
                     onChange={(e) => setPrearmObservaciones(e.target.value)}
                     placeholder="Observaciones generales para este pedido..."
                   />
                 </div>
 
-                <div className="mt-4 flex justify-end gap-3">
-                  <div className="mr-auto flex flex-wrap items-center gap-2 text-sm font-semibold text-primary-dark dark:text-white">
+                <div className="mt-3 flex justify-end gap-2">
+                  <div className="mr-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-primary-dark dark:text-white">
                     <span>Total:</span>
                     <span>{formatCurrency(prearmTotal)}</span>
                     {prearmCliente && prearmadoMap[prearmCliente.id] && (
                       <button
                         type="button"
-                        className="btn-secondary border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
+                        className="btn-secondary text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
                         onClick={() => void handleEliminarPrearmado()}
                         disabled={prearmSaving}
                       >
@@ -4231,13 +4238,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       </button>
                     )}
                   </div>
-                  <button type="button" className="btn-secondary" onClick={handleImprimirPrearmado} disabled={prearmSaving}>
+                  <button type="button" className="btn-secondary text-xs" onClick={handleImprimirPrearmado} disabled={prearmSaving}>
                     Imprimir pedido
                   </button>
-                  <button type="button" className="btn-secondary" onClick={closePrearmModal} disabled={prearmSaving}>
+                  <button type="button" className="btn-secondary text-xs" onClick={closePrearmModal} disabled={prearmSaving}>
                     Cancelar
                   </button>
-                  <button type="button" className="btn-primary" onClick={() => void handleGuardarPrearmado()} disabled={prearmSaving}>
+                  <button type="button" className="btn-primary text-xs" onClick={() => void handleGuardarPrearmado()} disabled={prearmSaving}>
                     {prearmSaving ? 'Guardando...' : 'Guardar pedido'}
                   </button>
                 </div>
@@ -4250,13 +4257,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       {prearmDiasModalOpen && prearmCliente && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
-            <div className="mb-4 flex items-center justify-between">
+          <div className="w-full max-w-md rounded-xl bg-white p-4 shadow-xl dark:bg-dark-card">
+            <div className="mb-2 flex items-center justify-between">
               <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                   {prearmadoMap[prearmCliente.id] ? 'Editar pedido para' : 'Pedido para'}
                 </p>
-                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                <h3 className="text-base font-semibold text-primary-dark dark:text-white">
                   {prearmCliente.nombre}
                 </h3>
               </div>
@@ -4272,9 +4279,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
             ) : (
               <>
-                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                  Selecciona los dias para los que se guardara el pedido.
-                </p>
+              <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+                Selecciona los dias para los que se guardara el pedido.
+              </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {WEEK_DAYS.map((dia) => {
                     const activo = prearmDiasSeleccionados.includes(dia.value);
