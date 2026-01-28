@@ -302,7 +302,7 @@ const buildEntregaSection = (params: {
     0
   );
   const totalCobrar = totalPedido - saldoAnterior;
-  const pedidoLabel = '';
+  const pedidoLabel = params.pedidoReventa ? `R${params.pedidoReventa}` : '';
   const fechaLabel = (() => {
     if (!params.fecha) return '';
     const date = new Date(`${params.fecha}T00:00:00`);
@@ -366,6 +366,7 @@ const buildEntregaSection = (params: {
       <header class="pedido-header">
         <div class="cliente-title">${params.clienteNombre}</div>
         <div class="pedido-meta-row">
+          ${pedidoLabel ? `<div class="pedido-code">${pedidoLabel}</div>` : ''}
           <div class="pedido-meta">${fechaLabel}</div>
         </div>
       </header>
