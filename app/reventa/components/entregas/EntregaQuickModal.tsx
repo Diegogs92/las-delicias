@@ -297,6 +297,7 @@ export function EntregaQuickModal({
       return;
     }
 
+    const ventanaImpresion = typeof window !== 'undefined' ? window.open('', '_blank') : null;
     setSubmitting(true);
     try {
       await onConfirmar({
@@ -308,14 +309,20 @@ export function EntregaQuickModal({
         items: cleanItems,
         promos: cleanPromos,
       });
+      handleImprimirPedido(ventanaImpresion);
       onClose();
+    } catch (err) {
+      if (ventanaImpresion) {
+        ventanaImpresion.close();
+      }
+      throw err;
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleImprimirPedido = () => {
-    if (!pedidoEncontrado || pedidoEntregado) {
+  const handleImprimirPedido = (targetWindow?: Window | null) => {
+    if (esVistaEntrega && pedidoEntregado) {
       return;
     }
 
@@ -349,7 +356,7 @@ export function EntregaQuickModal({
             : 'Promo',
           cantidad: Number(item.cantidad ?? 0),
           precioUnitario: Number(promoData?.precio ?? 0),
-          unidad: 'un' as const,
+          unidad: 'pr' as const,
         };
       });
 
@@ -379,7 +386,7 @@ export function EntregaQuickModal({
       observaciones: observacionesPdf,
       items: [...detalleItems, ...detallePromos],
     });
-    const ventanaImpresion = window.open('', '_blank');
+    const ventanaImpresion = targetWindow ?? window.open('', '_blank');
     if (ventanaImpresion) {
       ventanaImpresion.document.write(html);
       ventanaImpresion.document.close();

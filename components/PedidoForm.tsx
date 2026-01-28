@@ -28,6 +28,7 @@ import {
 } from '@/lib/pedidos/turnos';
 import { formatFechaCortaEs, getCapacidadPorFecha } from '@/lib/capacidad';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
+import { buildPedidosPdfHtml } from '@/lib/pedidos/pdf';
 import { isCodigoDuplicateError } from '@/lib/pedidos/form-utils';
 
 registerLocale('es', es);
@@ -876,6 +877,49 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     };
   };
 
+  const imprimirComandaDesdeFormulario = (params: {
+    pedidoId: string;
+    codigo: string;
+    clienteNombre: string;
+    fechaRetiro: string;
+    horaRetiro: string;
+    observaciones: string | null;
+    sandwiches: SandwichInput[];
+  }, targetWindow?: Window | null) => {
+    if (typeof window === 'undefined') return;
+
+    const sandwichesNormalizados = params.sandwiches
+      .map((sandwich) => normalizarSandwichParaPayload(sandwich))
+      .filter((sandwich) => Boolean(sandwich.variedad));
+
+    if (!sandwichesNormalizados.length) return;
+
+    const pedidoParaImprimir = {
+      id: params.pedidoId,
+      codigo: params.codigo,
+      cliente: { apellido_nombre: params.clienteNombre },
+      fecha_retiro: params.fechaRetiro,
+      hora_retiro: params.horaRetiro,
+      observaciones: params.observaciones,
+      sandwiches: sandwichesNormalizados.map((sandwich) => ({
+        variedad: sandwich.variedad,
+        cantidad: sandwich.cantidad,
+        tipo_pan: sandwich.tipo_pan,
+      })),
+    } as Pedido;
+
+    const htmlComanda = buildPedidosPdfHtml([pedidoParaImprimir]);
+    const ventanaImpresion = targetWindow ?? window.open('', '_blank');
+    if (!ventanaImpresion) {
+      showToast('No se pudo abrir la ventana para imprimir la comanda.', 'error');
+      return;
+    }
+    ventanaImpresion.document.write(htmlComanda);
+    ventanaImpresion.document.close();
+    ventanaImpresion.focus();
+    ventanaImpresion.print();
+  };
+
 
   const validarFormulario = () => {
     const horaNormalizada = normalizeHoraRetiro(horaRetiro);
@@ -974,6 +1018,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     setMostrarConfirmacion(false);
 
     const horaRetiroNormalizada = normalizeHoraRetiro(horaRetiro);
+    const debeImprimir = !paymentOnly && !pedido;
+    const ventanaImpresion =
+      debeImprimir && typeof window !== 'undefined' ? window.open('', '_blank') : null;
+    let impresionCompletada = false;
 
     try {
       let clienteId = selectedClienteId;
@@ -1233,6 +1281,19 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         total: formatCurrency(totalRedondeado),
       });
 
+      if (!paymentOnly && !pedido && pedidoId && codigoActual) {
+        imprimirComandaDesdeFormulario({
+          pedidoId,
+          codigo: codigoActual,
+          clienteNombre: clienteResumenNombre,
+          fechaRetiro,
+          horaRetiro: horaRetiroNormalizada,
+          observaciones: observaciones.trim() || null,
+          sandwiches,
+        }, ventanaImpresion);
+        impresionCompletada = true;
+      }
+
       if (!pedido) {
         setSandwiches([crearSandwichVacio(getPrecioVariedadActual)]);
         setSelectedClienteId('');
@@ -1270,6 +1331,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       showToast(mensaje, 'error');
       setPendingSuccessFlag(null);
     } finally {
+      if (ventanaImpresion && !impresionCompletada) {
+        ventanaImpresion.close();
+      }
       setGuardando(false);
     }
   };

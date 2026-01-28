@@ -1764,7 +1764,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             : 'Promo',
           cantidad: Number(promo.cantidad ?? 0),
           precioUnitario: Number(promoData?.precio ?? 0),
-          unidad: 'un' as const,
+          unidad: 'pr' as const,
         };
       });
     if (!detalleItems.length && !detallePromos.length) return;
@@ -1775,8 +1775,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       fecha: formatDate(new Date()),
       clienteNombre: prearmCliente.nombre,
       includeSaldo: false,
-      showPrices: true,
-      showTotal: true,
+      showPrices: false,
+      showTotal: false,
       observaciones: prearmObservaciones.trim() || undefined,
       items: [...detalleItems, ...detallePromos],
     });

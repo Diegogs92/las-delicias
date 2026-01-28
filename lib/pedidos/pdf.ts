@@ -51,9 +51,8 @@ const formatTableValue = (value?: string | number | null) => {
   return text === '' ? '&nbsp;' : text;
 };
 
-const buildTableRow = (label: string, value?: string | number | null) => `
+const buildTableRow = (value?: string | number | null) => `
     <tr>
-      <td class="label">${label}</td>
       <td class="value">${formatTableValue(value)}</td>
     </tr>
   `;
@@ -64,7 +63,7 @@ const wrapHtml = (bodyContent: string) => {
 <html lang="es">
 <head>
     <meta charset="utf-8" />
-    <title>Pedidos</title>
+    <title>Comandas</title>
     <style>
       :root {
         color-scheme: only light;
@@ -87,6 +86,8 @@ const wrapHtml = (bodyContent: string) => {
         background: var(--sheet-bg);
         color: var(--primary-ink);
         font-family: 'Poppins', 'Inter', 'Segoe UI', sans-serif;
+        font-size: 13px;
+        font-weight: 700;
         margin: 0;
         padding: 2mm 2mm;
       }
@@ -119,33 +120,41 @@ const wrapHtml = (bodyContent: string) => {
       .pedido-header {
         border-bottom: 1px solid var(--border);
         display: flex;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 4px;
         padding-bottom: 6px;
       }
 
-      .pedido-number {
-        flex: 0 0 auto;
+      .cliente-title {
+        font-size: 18px;
+        font-weight: 900;
+        color: var(--accent-warm);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        line-height: 1.15;
       }
 
-      .pedido-number-value {
-        font-size: 36px;
+      .pedido-meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        width: 100%;
+      }
+
+      .pedido-code {
+        font-size: 16px;
         font-weight: 800;
-        color: var(--accent-warm);
-        letter-spacing: 0.05em;
-        line-height: 1;
+        color: var(--primary-dark);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
       }
 
       .pedido-logo {
-        height: 34px;
+        height: 22px;
         width: auto;
-      }
-
-      .pedido-logo-wrapper {
-        display: flex;
-        justify-content: center;
-        flex: 1;
       }
 
       .pedido-table {
@@ -167,18 +176,9 @@ const wrapHtml = (bodyContent: string) => {
         border-bottom: 1px solid var(--muted-line);
       }
 
-      .info-table td.label {
-        font-size: 9px;
-        font-weight: 600;
-        letter-spacing: 0.2em;
-        text-transform: uppercase;
-        width: 45%;
-        color: var(--accent-warm);
-      }
-
       .info-table td.value {
-        font-size: 12px;
-        font-weight: 700;
+        font-size: 13px;
+        font-weight: 800;
         text-transform: uppercase;
         color: var(--primary-dark);
         letter-spacing: 0.08em;
@@ -192,8 +192,8 @@ const wrapHtml = (bodyContent: string) => {
       .variedades-table td {
         border-top: 1px solid var(--border);
         padding: 4px 0;
-        font-size: 13px;
-        font-weight: 600;
+        font-size: 14px;
+        font-weight: 800;
         color: var(--primary-dark);
         letter-spacing: 0.04em;
       }
@@ -229,7 +229,7 @@ const wrapHtml = (bodyContent: string) => {
 };
 
 const buildPedidoSection = (pedido: Pedido) => {
-  const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Cliente desconocido';
+  const nombreCliente = pedido.cliente?.apellido_nombre ?? 'Sin nombre';
   const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`);
   const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
   const totalSandwiches = sandwiches.reduce((acc, item) => acc + Number(item.cantidad ?? 0), 0);
@@ -246,34 +246,26 @@ const buildPedidoSection = (pedido: Pedido) => {
 
   const varietyRows = buildVariedadRows(sandwiches);
   const orderFields = [
-    { label: 'CLIENTE:', value: nombreCliente },
-    {
-      label: 'CANTIDAD TOTAL:',
-      value: `${totalSandwiches} ${totalSandwiches === 1 ? 'unidad' : 'unidades'}`,
-    },
-    { label: 'FECHA DE ENTREGA:', value: fechaEntregaValue },
-  ].filter((field) => {
-    if (field.label !== 'OBSERVACIONES:') return true;
-    return Boolean(pedido.observaciones?.trim());
-  });
+    `${totalSandwiches} ${totalSandwiches === 1 ? 'unidad' : 'unidades'}`,
+    fechaEntregaValue,
+  ];
 
   if (pedido.observaciones && pedido.observaciones.trim().length > 0) {
-    orderFields.push({ label: 'OBSERVACIONES:', value: pedido.observaciones.trim() });
+    orderFields.push(pedido.observaciones.trim());
   }
 
-  const orderFieldsMarkup = orderFields.map((field) => buildTableRow(field.label, field.value)).join('');
+  const orderFieldsMarkup = orderFields.map((field) => buildTableRow(field)).join('');
   const varietyFieldsMarkup = varietyRows.map((value) => `<tr><td>${formatTableValue(value)}</td></tr>`).join('');
 
   return `
     <section class="pedido">
       <header class="pedido-header">
-        <div class="pedido-number">
-          <span class="pedido-number-value">${codigoPedido}</span>
-        </div>
-          <div class="pedido-logo-wrapper">
+        <div class="cliente-title">${formatTableValue(nombreCliente)}</div>
+        <div class="pedido-meta-row">
+          <span class="pedido-code">${codigoPedido}</span>
           <img class="pedido-logo" src="${seasonalLogo}" alt="Logo" />
-          </div>
-        </header>
+        </div>
+      </header>
       <table class="pedido-table info-table">
         <tbody>
           ${orderFieldsMarkup}
@@ -292,7 +284,7 @@ export const buildPedidoPdfHtml = (pedido: Pedido) => wrapHtml(buildPedidoSectio
 
 export const buildPedidosPdfHtml = (pedidos: Pedido[]) => {
   if (!Array.isArray(pedidos) || pedidos.length === 0) {
-    return wrapHtml('<p>No hay pedidos seleccionados.</p>');
+    return wrapHtml('<p>No hay comandas seleccionadas.</p>');
   }
 
   const bodyContent = pedidos.map((pedido) => buildPedidoSection(pedido)).join('');

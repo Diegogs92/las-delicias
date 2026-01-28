@@ -5,7 +5,7 @@ export interface ReventaEntregaPdfItem {
   cantidad: number;
   precioUnitario: number;
   observaciones?: string;
-  unidad?: 'gr' | 'kg' | 'un' | 'paq';
+  unidad?: 'gr' | 'kg' | 'un' | 'paq' | 'pr';
 }
 
 const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => {
@@ -18,8 +18,10 @@ const buildItemsRows = (items: ReventaEntregaPdfItem[], showPrices: boolean) => 
       const subtotal = Number(item.cantidad) * Number(item.precioUnitario);
       const unidad =
         item.unidad === 'paq'
-          ? 'Paquetes'
-          : item.unidad ?? '';
+          ? 'paq'
+          : item.unidad === 'pr'
+            ? 'pr.'
+            : item.unidad ?? '';
       const cantidadLabel = unidad ? `${item.cantidad} ${unidad}` : `${item.cantidad}`;
 
       if (!showPrices) {
@@ -69,6 +71,8 @@ const wrapHtml = (bodyContent: string) => `
         background: var(--sheet-bg);
         color: var(--primary-ink);
         font-family: 'Poppins', 'Inter', 'Segoe UI', sans-serif;
+        font-size: 13px;
+        font-weight: 700;
         margin: 0;
         padding: 2mm 2mm;
       }
@@ -106,18 +110,32 @@ const wrapHtml = (bodyContent: string) => `
         padding-bottom: 6px;
       }
 
-      .pedido-title {
-        font-size: 14px;
-        font-weight: 800;
+      .cliente-title {
+        font-size: 18px;
+        font-weight: 900;
         letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .pedido-meta-row {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+      }
+
+      .pedido-code {
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.2em;
         text-transform: uppercase;
       }
 
       .pedido-meta {
         text-align: right;
-        font-size: 9px;
-        font-weight: 700;
-        letter-spacing: 0.2em;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.18em;
         text-transform: uppercase;
         color: var(--accent-warm);
       }
@@ -138,26 +156,26 @@ const wrapHtml = (bodyContent: string) => `
       }
 
       .info-table td.label {
-        font-size: 9px;
-        font-weight: 600;
-        letter-spacing: 0.2em;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
         text-transform: uppercase;
         width: 45%;
         color: var(--accent-warm);
       }
 
       .info-table td.value {
-        font-size: 12px;
-        font-weight: 700;
+        font-size: 13px;
+        font-weight: 800;
         text-transform: uppercase;
         color: var(--primary-dark);
         letter-spacing: 0.08em;
       }
 
       .detalle-title {
-        font-size: 9px;
-        font-weight: 700;
-        letter-spacing: 0.2em;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.22em;
         text-transform: uppercase;
         color: var(--accent-warm);
         margin: 2px 0 2px;
@@ -166,14 +184,9 @@ const wrapHtml = (bodyContent: string) => `
       .observaciones {
         display: flex;
         gap: 6px;
-        font-size: 10px;
-        margin: 4px 0 2px;
-      }
-
-      .observaciones .label {
+        font-size: 11px;
         font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.15em;
+        margin: 4px 0 2px;
       }
 
       .detalle-table {
@@ -186,15 +199,11 @@ const wrapHtml = (bodyContent: string) => `
       .detalle-table td {
         border-top: 1px solid var(--border);
         padding: 4px 0;
-        font-size: 11px;
+        font-size: 12px;
       }
 
       .detalle-table th {
-        font-size: 9px;
-        text-transform: uppercase;
-        letter-spacing: 0.2em;
-        color: var(--accent-warm);
-        text-align: left;
+        display: none;
       }
 
       .detalle-table th.col-cant,
@@ -238,7 +247,7 @@ const wrapHtml = (bodyContent: string) => `
       .total-row {
         display: flex;
         justify-content: space-between;
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 800;
         border-top: 1px solid var(--border);
         padding-top: 6px;
@@ -248,7 +257,7 @@ const wrapHtml = (bodyContent: string) => `
         display: flex;
         align-items: center;
         gap: 8px;
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.2em;
@@ -293,10 +302,10 @@ const buildEntregaSection = (params: {
   );
   const totalCobrar = totalPedido - saldoAnterior;
   const pedidoLabel = params.pedidoReventa
-    ? `Pedido R${params.pedidoReventa}`
+    ? `R${params.pedidoReventa}`
     : params.pedidoId
-      ? `Pedido ${params.pedidoId.slice(0, 6).toUpperCase()}`
-      : 'Pedido';
+      ? `${params.pedidoId.slice(0, 6).toUpperCase()}`
+      : 'REVENTA';
   const fechaLabel = params.fecha
     ? params.fecha.split('-').reverse().join('/')
     : '';
@@ -331,7 +340,6 @@ const buildEntregaSection = (params: {
   const observacionesSection = observaciones
     ? `
       <div class="observaciones">
-        <span class="label">Observaciones:</span>
         <span class="value">${observaciones}</span>
       </div>
     `
@@ -348,24 +356,15 @@ const buildEntregaSection = (params: {
   return `
     <section class="pedido">
       <header class="pedido-header">
-        <div>
-          <div class="pedido-title">${pedidoLabel}</div>
-          <div class="pedido-meta">Cliente: ${params.clienteNombre}</div>
+        <div class="cliente-title">${params.clienteNombre}</div>
+        <div class="pedido-meta-row">
+          <div class="pedido-code">${pedidoLabel}</div>
+          <div class="pedido-meta">Fecha: ${fechaLabel}</div>
         </div>
-        <div class="pedido-meta">Fecha: ${fechaLabel}</div>
       </header>
       ${saldoSection}
       ${observacionesSection}
-      <div class="detalle-title">Detalle del pedido</div>
       <table class="detalle-table">
-        <thead>
-          <tr>
-            <th>Producto</th>
-            <th class="col-cant">Cant. / Unidad</th>
-            ${showPrices ? '<th class="col-precio">Precio</th>' : ''}
-            ${showPrices ? '<th class="col-subtotal">Subtotal</th>' : ''}
-          </tr>
-        </thead>
         <tbody>
           ${itemsRows}
         </tbody>
