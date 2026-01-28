@@ -1166,7 +1166,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             nombre: item.reventa_productos?.nombre ?? 'Producto',
             precio: Number(item.reventa_productos?.precio ?? 0),
             cantidadOriginal: Number(item.cantidad ?? 0),
-            cantidadDevolver: '',
+            cantidadDevolver: '' as '',
             unidad: item.unidad ?? null,
           }))
         );
