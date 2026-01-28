@@ -2633,6 +2633,20 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     const bloqueoPorDia = !puedeCrearPedidoHoy;
     const disableCrearPedido = bloqueoPorPedido || bloqueoPorDia;
     const diasPermitidosLabel = prearmadoDiasMap[cliente.id]?.join(' / ') ?? '';
+    const tienePedidoHoy = Boolean(pedidosDiaMap[cliente.id]);
+    const pedidoEntregadoHoy = Boolean(pedidosDiaEntregadoMap[cliente.id]);
+    const mostrarAccionPedido = prearmadoMap[cliente.id] || tienePedidoHoy;
+    const accionPedidoLabel = !tienePedidoHoy
+      ? 'Crear pedido para hoy'
+      : pedidoEntregadoHoy
+        ? 'Entregar otro pedido'
+        : 'Entregar pedido';
+    const accionPedidoDisabled = (!tienePedidoHoy || pedidoEntregadoHoy) ? disableCrearPedido : false;
+    const accionPedidoTitle = accionPedidoDisabled
+      ? bloqueoPorDia
+        ? `El pedido prearmado es para ${diasPermitidosLabel || 'otro día'}`
+        : 'Entregá el pedido actual para crear otro'
+      : undefined;
 
     return (
       <div
@@ -2792,61 +2806,24 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   )}
                 </button>
               )}
-              {prearmadoMap[cliente.id] && (
+              {mostrarAccionPedido && (
                 <button
                   type="button"
-                  className={`btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40 ${
-                    disableCrearPedido
-                      ? 'cursor-not-allowed opacity-60'
-                      : ''
+                  className={`btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40 ${
+                    accionPedidoDisabled ? 'cursor-not-allowed opacity-60' : ''
                   }`}
                   onClick={() => {
-                    if (disableCrearPedido) return;
-                    handleAbrirEntregaCliente(cliente.id, 'pedido', pedidosDiaMap[cliente.id]);
+                    if (accionPedidoDisabled) return;
+                    if (!tienePedidoHoy || pedidoEntregadoHoy) {
+                      handleAbrirEntregaCliente(cliente.id, 'pedido', tienePedidoHoy);
+                      return;
+                    }
+                    handleAbrirEntregaCliente(cliente.id, 'entrega');
                   }}
-                  disabled={disableCrearPedido}
-                  title={
-                    bloqueoPorPedido
-                      ? 'Entregá el pedido actual para crear otro'
-                      : bloqueoPorDia
-                        ? `El pedido prearmado es para ${diasPermitidosLabel || 'otro día'}`
-                        : undefined
-                  }
+                  disabled={accionPedidoDisabled}
+                  title={accionPedidoTitle}
                 >
-                  {pedidosDiaMap[cliente.id] ? (
-                    <>
-                      <span className="invisible whitespace-nowrap">Crear otro pedido para hoy</span>
-                      <span className="absolute inset-0 flex items-center justify-center opacity-100 transition-opacity group-hover:opacity-0">
-                        Pedido creado
-                      </span>
-                      <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
-                        Crear otro pedido para hoy
-                      </span>
-                    </>
-                  ) : (
-                    'Crear pedido para hoy'
-                  )}
-                </button>
-              )}
-              {pedidosDiaMap[cliente.id] && (
-                <button
-                  type="button"
-                  className="btn-secondary group relative text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
-                  onClick={() => handleAbrirEntregaCliente(cliente.id, 'entrega')}
-                >
-                  {pedidosDiaEntregadoMap[cliente.id] ? (
-                    <>
-                      <span className="invisible whitespace-nowrap">Entregar otro pedido</span>
-                      <span className="absolute inset-0 flex items-center justify-center opacity-100 transition-opacity group-hover:opacity-0">
-                        Pedido del día entregado
-                      </span>
-                      <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
-                        Entregar otro pedido
-                      </span>
-                    </>
-                  ) : (
-                    'Entregar pedido'
-                  )}
+                  {accionPedidoLabel}
                 </button>
               )}
             </div>
@@ -2864,6 +2841,20 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     const bloqueoPorDia = !puedeCrearPedidoHoy;
     const disableCrearPedido = bloqueoPorPedido || bloqueoPorDia;
     const diasPermitidosLabel = prearmadoDiasMap[cliente.id]?.join(' / ') ?? '';
+    const tienePedidoHoy = Boolean(pedidosDiaMap[cliente.id]);
+    const pedidoEntregadoHoy = Boolean(pedidosDiaEntregadoMap[cliente.id]);
+    const mostrarAccionPedido = prearmadoMap[cliente.id] || tienePedidoHoy;
+    const accionPedidoLabel = !tienePedidoHoy
+      ? 'Crear pedido para hoy'
+      : pedidoEntregadoHoy
+        ? 'Entregar otro pedido'
+        : 'Entregar pedido';
+    const accionPedidoDisabled = (!tienePedidoHoy || pedidoEntregadoHoy) ? disableCrearPedido : false;
+    const accionPedidoTitle = accionPedidoDisabled
+      ? bloqueoPorDia
+        ? `El pedido prearmado es para ${diasPermitidosLabel || 'otro d?a'}`
+        : 'Entreg? el pedido actual para crear otro'
+      : undefined;
     return (
       <div key={cliente.id} className="flex flex-wrap items-center gap-2">
         <button
@@ -2925,61 +2916,24 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             )}
           </button>
         )}
-        {prearmadoMap[cliente.id] && (
+        {mostrarAccionPedido && (
           <button
             type="button"
-            className={`btn-secondary group relative text-xs border-amber-200 text-amber-700 hover:-translate-y-0.5 hover:border-amber-600 hover:bg-amber-600 hover:text-white hover:shadow-md hover:shadow-amber-300/40 focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700 dark:hover:text-white dark:hover:shadow-amber-700/40 ${
-              disableCrearPedido
-                ? 'cursor-not-allowed opacity-60'
-                : ''
+            className={`btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40 ${
+              accionPedidoDisabled ? 'cursor-not-allowed opacity-60' : ''
             }`}
             onClick={() => {
-              if (disableCrearPedido) return;
-              handleAbrirEntregaCliente(cliente.id, 'pedido', pedidosDiaMap[cliente.id]);
+              if (accionPedidoDisabled) return;
+              if (!tienePedidoHoy || pedidoEntregadoHoy) {
+                handleAbrirEntregaCliente(cliente.id, 'pedido', tienePedidoHoy);
+                return;
+              }
+              handleAbrirEntregaCliente(cliente.id, 'entrega');
             }}
-            disabled={disableCrearPedido}
-            title={
-              bloqueoPorPedido
-                ? 'Entregá el pedido actual para crear otro'
-                : bloqueoPorDia
-                  ? `El pedido prearmado es para ${diasPermitidosLabel || 'otro día'}`
-                  : undefined
-            }
+            disabled={accionPedidoDisabled}
+            title={accionPedidoTitle}
           >
-            {pedidosDiaMap[cliente.id] ? (
-              <>
-                <span className="invisible whitespace-nowrap">Crear otro pedido para hoy</span>
-                <span className="absolute inset-0 flex items-center justify-center opacity-100 transition-opacity group-hover:opacity-0">
-                  Pedido creado
-                </span>
-                <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
-                  Crear otro pedido para hoy
-                </span>
-              </>
-            ) : (
-              'Crear pedido para hoy'
-            )}
-          </button>
-        )}
-        {pedidosDiaMap[cliente.id] && (
-          <button
-            type="button"
-          className="btn-secondary group relative text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40"
-          onClick={() => handleAbrirEntregaCliente(cliente.id, 'entrega')}
-        >
-            {pedidosDiaEntregadoMap[cliente.id] ? (
-              <>
-                <span className="invisible whitespace-nowrap">Entregar otro pedido</span>
-                <span className="absolute inset-0 flex items-center justify-center opacity-100 transition-opacity group-hover:opacity-0">
-                  Pedido del día entregado
-                </span>
-                <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
-                  Entregar otro pedido
-                </span>
-              </>
-            ) : (
-              'Entregar pedido'
-            )}
+            {accionPedidoLabel}
           </button>
         )}
       </div>
