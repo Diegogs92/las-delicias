@@ -375,13 +375,13 @@ const buildEntregaSection = (params: {
         </div>
       </header>
       ${saldoSection}
-      ${observacionesSection}
       <table class="detalle-table">
         <tbody>
           ${itemsRows}
         </tbody>
       </table>
       ${totalRow}
+      ${observacionesSection}
     </section>
   `;
 };

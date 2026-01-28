@@ -257,14 +257,14 @@ const buildPedidoSection = (pedido: Pedido) => {
     { value: `${totalSandwiches} ${totalSandwiches === 1 ? 'unidad' : 'unidades'}` },
   ];
 
-  if (pedido.observaciones && pedido.observaciones.trim().length > 0) {
-    orderFields.push({ value: pedido.observaciones.trim() });
-  }
-
   const orderFieldsMarkup = orderFields
     .map((field) => buildTableRow(field.value, field.className ?? ''))
     .join('');
   const varietyFieldsMarkup = varietyRows.map((value) => `<tr><td>${formatTableValue(value)}</td></tr>`).join('');
+  const observacionesMarkup =
+    pedido.observaciones && pedido.observaciones.trim().length > 0
+      ? `<div class="observaciones">${formatTableValue(pedido.observaciones.trim())}</div>`
+      : '';
 
   return `
     <section class="pedido">
@@ -285,6 +285,7 @@ const buildPedidoSection = (pedido: Pedido) => {
           ${varietyFieldsMarkup}
         </tbody>
       </table>
+      ${observacionesMarkup}
     </section>
   `;
 };
