@@ -4680,14 +4680,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4">
           <div
             ref={salonModalRef}
-            className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card"
+            className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl dark:bg-dark-card"
           >
-            <div className="mb-4 flex flex-wrap items-start gap-3">
+            <div className="mb-2 flex flex-wrap items-start gap-2">
               <div className="space-y-1">
-                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Pedido
                 </p>
-                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
                   {salonPedidoCliente.nombre}
                 </h3>
               </div>
@@ -4711,32 +4711,32 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </div>
             </div>
 
-            <p className="mb-4 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+            <p className="mb-2 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
               Se guardara el pedido para el dia seleccionado.
             </p>
 
-            <div className="mb-3 flex justify-end">
-              <button type="button" className="btn-primary" onClick={addSalonPedidoItem}>
+            <div className="mb-2 flex justify-end">
+              <button type="button" className="btn-primary text-xs" onClick={addSalonPedidoItem}>
                 Agregar producto
               </button>
             </div>
 
             <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
-              <table className="min-w-full text-sm">
+              <table className="min-w-full text-xs">
                 <thead className="bg-primary/5 dark:bg-dark-hover">
                   <tr className="text-left text-primary-dark dark:text-white">
-                    <th className="px-4 py-2 font-semibold w-[38%]">Producto</th>
-                    <th className="px-4 py-2 font-semibold w-[16%]">Cantidad</th>
-                    <th className="px-4 py-2 font-semibold w-[12%]">Unidad</th>
-                    <th className="px-4 py-2 font-semibold w-[12%]">Precio</th>
-                    <th className="px-4 py-2 font-semibold w-[12%]">Subtotal</th>
-                    <th className="px-4 py-2 text-right font-semibold w-[10%]">Acciones</th>
+                    <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
+                    <th className="px-3 py-1.5 font-semibold w-[12%]">Cantidad</th>
+                    <th className="px-3 py-1.5 font-semibold w-[14%]">Unidad</th>
+                    <th className="px-3 py-1.5 font-semibold w-[10%]">Precio</th>
+                    <th className="px-3 py-1.5 font-semibold w-[12%]">Subtotal</th>
+                    <th className="px-3 py-1.5 text-right font-semibold w-[12%]">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {salonPedidoItems.length === 0 ? (
                     <tr>
-                      <td className="px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={6}>
+                      <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={6}>
                         Sin productos cargados.
                       </td>
                     </tr>
@@ -4746,7 +4746,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         Number(item.precio ?? 0) * (item.cantidad === '' ? 0 : Number(item.cantidad));
                       return (
                         <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                          <td className="px-4 py-2">
+                          <td className="px-3 py-1.5 w-[38%]">
                             <ProductCombobox
                               className="input-field"
                               value={item.variedad}
@@ -4759,7 +4759,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               onKeyDown={(event) => handleSalonItemKeyDown(event, index, 'producto')}
                             />
                           </td>
-                          <td className="px-4 py-2">
+                          <td className="px-3 py-1.5 w-[12%]">
                             <input
                               type="text"
                               inputMode="numeric"
@@ -4772,7 +4772,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               onKeyDown={(event) => handleSalonItemKeyDown(event, index, 'cantidad')}
                             />
                           </td>
-                          <td className="px-4 py-2">
+                          <td className="px-3 py-1.5 w-[14%]">
                             <select
                               className="input-field"
                               value={item.unidad}
@@ -4787,16 +4787,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               <option value="kg">kg</option>
                             </select>
                           </td>
-                          <td className="px-4 py-2 text-primary-dark dark:text-white">
+                          <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[10%]">
                             {formatCurrency(item.precio ?? 0)}
                           </td>
-                          <td className="px-4 py-2 text-primary-dark dark:text-white">
+                          <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[12%]">
                             {formatCurrency(subtotal)}
                           </td>
-                          <td className="px-4 py-2 text-right">
+                          <td className="px-3 py-1.5 text-right w-[12%]">
                             <button
                               type="button"
-                              className="btn-secondary text-sm"
+                              className="rounded-lg border border-red-300 bg-white px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
                               onClick={() => removeSalonPedidoItem(index)}
                             >
                               Quitar
@@ -4813,22 +4813,22 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             <div className="mt-3">
               <label className="label-field">Observaciones</label>
               <textarea
-                className="input-field min-h-[80px]"
+                className="input-field min-h-[70px]"
                 value={salonPedidoObservaciones}
                 onChange={(e) => setSalonPedidoObservaciones(e.target.value)}
                 placeholder="Observaciones generales para este pedido..."
               />
             </div>
 
-            <div className="mt-4 flex flex-wrap justify-end gap-3">
-              <div className="mr-auto flex items-center gap-2 text-sm font-semibold text-primary-dark dark:text-white">
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
+              <div className="mr-auto flex items-center gap-2 text-xs font-semibold text-primary-dark dark:text-white">
                 <span>Total:</span>
                 <span>{formatCurrency(totalSalonPedido)}</span>
               </div>
               {salonPedidoActual?.id && (
                 <button
                   type="button"
-                  className="btn-secondary border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
+                  className="btn-secondary text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
                   onClick={() => void handleEliminarSalonPedido(salonPedidoCliente.id, salonPedidoFecha)}
                 >
                   Eliminar pedido del dia
@@ -4836,7 +4836,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               )}
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary text-xs"
                 onClick={() => setSalonPedidoOpen(false)}
                 disabled={salonPedidoSaving}
               >
@@ -4844,7 +4844,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary text-xs"
                 onClick={() => void handleGuardarSalonPedido()}
                 disabled={salonPedidoSaving}
               >
