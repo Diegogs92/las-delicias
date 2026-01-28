@@ -169,6 +169,12 @@ interface DevolucionItem {
   cantidadOriginal: number;
   cantidadDevolver: number | '';
   unidad: 'gr' | 'kg' | 'un' | 'paq' | null;
+  fuentes?: Array<{
+    itemId: string;
+    pedidoId: string;
+    cantidadOriginal: number;
+    precio: number;
+  }>;
 }
 
 interface SalonCliente {
@@ -1129,7 +1135,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   }, [entregaFecha, isValidDateString]);
 
   const cargarPedidoDevolucion = useCallback(
-    async (clienteId: string, fecha: string) => {
+    async (clienteId: string, fecha: string, agruparPorProducto: boolean) => {
       if (!isValidDateString(fecha)) {
         setDevolucionPedidoId(null);
         setDevolucionPedidoEncontrado(false);
@@ -1141,11 +1147,17 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       setDevolucionLoading(true);
       try {
-        const { data, error } = await (supabase as any)
+        let query = (supabase as any)
           .from('reventa_pedidos_dia')
           .select('id, entregado, fecha_entrega, items:reventa_pedido_items(id, producto_id, cantidad, unidad, reventa_productos(nombre, precio))')
           .eq('cliente_id', clienteId)
-          .eq('entregado', true)
+          .eq('entregado', true);
+
+        if (!agruparPorProducto) {
+          query = query.eq('fecha_entrega', fecha);
+        }
+
+        const { data, error } = await query
           .order('fecha_entrega', { ascending: false })
           .order('created_at', { ascending: false });
 
@@ -1158,7 +1170,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           items?: any[];
         }>;
 
-        const items = pedidos.flatMap((pedido) =>
+        const rawItems = pedidos.flatMap((pedido) =>
           (pedido.items ?? []).map((item: any) => ({
             itemId: item.id,
             pedidoId: pedido.id,
@@ -1170,6 +1182,47 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             unidad: item.unidad ?? null,
           }))
         );
+
+        const items = agruparPorProducto
+          ? Array.from(
+              rawItems.reduce((acc, item) => {
+                const key = `${item.productoId}::${item.unidad ?? ''}`;
+                const existente = acc.get(key);
+                if (!existente) {
+                  acc.set(key, {
+                    itemId: key,
+                    pedidoId: item.pedidoId,
+                    productoId: item.productoId,
+                    nombre: item.nombre,
+                    precio: item.precio,
+                    cantidadOriginal: Number(item.cantidadOriginal ?? 0),
+                    cantidadDevolver: '' as '',
+                    unidad: item.unidad ?? null,
+                    fuentes: [
+                      {
+                        itemId: item.itemId,
+                        pedidoId: item.pedidoId,
+                        cantidadOriginal: Number(item.cantidadOriginal ?? 0),
+                        precio: item.precio,
+                      },
+                    ],
+                  });
+                } else {
+                  existente.cantidadOriginal += Number(item.cantidadOriginal ?? 0);
+                  existente.fuentes = [
+                    ...(existente.fuentes ?? []),
+                    {
+                      itemId: item.itemId,
+                      pedidoId: item.pedidoId,
+                      cantidadOriginal: Number(item.cantidadOriginal ?? 0),
+                      precio: item.precio,
+                    },
+                  ];
+                }
+                return acc;
+              }, new Map<string, DevolucionItem>())
+            ).map(([, value]) => value)
+          : rawItems;
 
         if (!items.length) {
           setDevolucionPedidoId(null);
@@ -1199,7 +1252,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
   useEffect(() => {
     if (!devolucionModalOpen || !devolucionCliente) return;
-    void cargarPedidoDevolucion(devolucionCliente.id, devolucionFecha);
+    void cargarPedidoDevolucion(
+      devolucionCliente.id,
+      devolucionFecha,
+      isFanzolato(devolucionCliente.nombre)
+    );
   }, [devolucionModalOpen, devolucionCliente, devolucionFecha, cargarPedidoDevolucion]);
 
   const openDevolucionModal = useCallback((cliente: ReventaCliente) => {
@@ -1255,7 +1312,31 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       return;
     }
 
-    const totalDevolucion = itemsADevolver.reduce(
+    const itemsExpandidos = itemsADevolver.flatMap((item) => {
+      if (!item.fuentes?.length) return [item];
+      let restante = Number(item.cantidadDevolver ?? 0);
+      const expandidos: DevolucionItem[] = [];
+      for (const fuente of item.fuentes) {
+        if (restante <= 0) break;
+        const maxDisponible = Number(fuente.cantidadOriginal ?? 0);
+        if (maxDisponible <= 0) continue;
+        const cantidadAsignada = Math.min(restante, maxDisponible);
+        if (cantidadAsignada <= 0) continue;
+        expandidos.push({
+          ...item,
+          itemId: fuente.itemId,
+          pedidoId: fuente.pedidoId,
+          cantidadOriginal: maxDisponible,
+          cantidadDevolver: cantidadAsignada,
+          precio: fuente.precio,
+          fuentes: undefined,
+        });
+        restante -= cantidadAsignada;
+      }
+      return expandidos;
+    });
+
+    const totalDevolucion = itemsExpandidos.reduce(
       (acc, item) => acc + Number(item.precio ?? 0) * Number(item.cantidadDevolver),
       0
     );
@@ -1268,9 +1349,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
     setDevolucionSaving(true);
     try {
-      const updates = itemsADevolver.map((item) => ({
+      const updates = itemsExpandidos.map((item) => ({
         itemId: item.itemId,
-        nuevaCantidad: item.cantidadOriginal - item.cantidadDevolver,
+        nuevaCantidad: item.cantidadOriginal - Number(item.cantidadDevolver),
       }));
 
       const updatePromises = updates
@@ -1309,7 +1390,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
           if (ajusteError) throw ajusteError;
         } else {
-          const movimientosPayload = itemsADevolver.map((item) => ({
+          const movimientosPayload = itemsExpandidos.map((item) => ({
             pedido_id: item.pedidoId,
             cliente_id: devolucionCliente.id,
             fecha_entrega: devolucionFecha,
@@ -3505,22 +3586,26 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
 
-            <div className="mb-4">
-              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
-                Fecha del pedido
-              </label>
-              <input
-                type="date"
-                className="input-field"
-                value={devolucionFecha}
-                onChange={(e) => setDevolucionFecha(e.target.value)}
-              />
-            </div>
+            {!isFanzolato(devolucionCliente.nombre) && (
+              <div className="mb-4">
+                <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+                  Fecha del pedido
+                </label>
+                <input
+                  type="date"
+                  className="input-field"
+                  value={devolucionFecha}
+                  onChange={(e) => setDevolucionFecha(e.target.value)}
+                />
+              </div>
+            )}
 
             {devolucionLoading ? (
               <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido...</p>
             ) : !devolucionPedidoEncontrado ? (
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">No hay pedido para esa fecha.</p>
+              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                No hay productos entregados.
+              </p>
             ) : !devolucionPedidoEntregado ? (
               <p className="text-sm text-amber-700 dark:text-amber-300">
                 El pedido no esta entregado. Solo se permiten devoluciones en pedidos entregados.
@@ -4030,11 +4115,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
                         <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
-                        <th className="px-3 py-1.5 font-semibold w-[10%]">Cantidad</th>
+                        <th className="px-3 py-1.5 font-semibold w-[12%]">Cantidad</th>
                         <th className="px-3 py-1.5 font-semibold w-[14%]">Unidad</th>
                         <th className="px-3 py-1.5 font-semibold w-[10%]">Precio</th>
                         <th className="px-3 py-1.5 font-semibold w-[12%]">Subtotal</th>
-                        <th className="px-3 py-1.5 font-semibold text-right w-[16%]">Acciones</th>
+                        <th className="px-3 py-1.5 font-semibold text-right w-[12%]">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -4067,7 +4152,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   placeholder="Selecciona producto"
                                 />
                               </td>
-                              <td className="px-3 py-1.5 w-[10%]">
+                              <td className="px-3 py-1.5 w-[12%]">
                                 <input
                                   type="text"
                                   min={0}
@@ -4118,7 +4203,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[12%]">
                                 {formatCurrency(subtotal)}
                               </td>
-                              <td className="px-3 py-1.5 text-right w-[16%]">
+                              <td className="px-3 py-1.5 text-right w-[12%]">
                                 <button
                                   type="button"
                                   className="rounded-lg border border-red-300 bg-white px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
