@@ -73,6 +73,7 @@ const wrapHtml = (bodyContent: string) => `
         font-family: 'Poppins', 'Inter', 'Segoe UI', sans-serif;
         font-size: 13px;
         font-weight: 700;
+        text-transform: uppercase;
         margin: 0;
         padding: 2mm 2mm;
       }
@@ -133,9 +134,9 @@ const wrapHtml = (bodyContent: string) => `
 
       .pedido-meta {
         text-align: right;
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.18em;
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--accent-warm);
       }

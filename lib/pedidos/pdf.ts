@@ -51,9 +51,9 @@ const formatTableValue = (value?: string | number | null) => {
   return text === '' ? '&nbsp;' : text;
 };
 
-const buildTableRow = (value?: string | number | null) => `
+const buildTableRow = (value?: string | number | null, className = '') => `
     <tr>
-      <td class="value">${formatTableValue(value)}</td>
+      <td class="value ${className}">${formatTableValue(value)}</td>
     </tr>
   `;
 
@@ -88,6 +88,7 @@ const wrapHtml = (bodyContent: string) => {
         font-family: 'Poppins', 'Inter', 'Segoe UI', sans-serif;
         font-size: 13px;
         font-weight: 700;
+        text-transform: uppercase;
         margin: 0;
         padding: 2mm 2mm;
       }
@@ -184,6 +185,12 @@ const wrapHtml = (bodyContent: string) => {
         letter-spacing: 0.08em;
       }
 
+      .info-table td.value.value-date {
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+      }
+
       .info-table tr:last-child td {
         border-bottom: none;
         padding-bottom: 0;
@@ -246,15 +253,17 @@ const buildPedidoSection = (pedido: Pedido) => {
 
   const varietyRows = buildVariedadRows(sandwiches);
   const orderFields = [
-    `${totalSandwiches} ${totalSandwiches === 1 ? 'unidad' : 'unidades'}`,
-    fechaEntregaValue,
+    { value: fechaEntregaValue, className: 'value-date' },
+    { value: `${totalSandwiches} ${totalSandwiches === 1 ? 'unidad' : 'unidades'}` },
   ];
 
   if (pedido.observaciones && pedido.observaciones.trim().length > 0) {
-    orderFields.push(pedido.observaciones.trim());
+    orderFields.push({ value: pedido.observaciones.trim() });
   }
 
-  const orderFieldsMarkup = orderFields.map((field) => buildTableRow(field)).join('');
+  const orderFieldsMarkup = orderFields
+    .map((field) => buildTableRow(field.value, field.className ?? ''))
+    .join('');
   const varietyFieldsMarkup = varietyRows.map((value) => `<tr><td>${formatTableValue(value)}</td></tr>`).join('');
 
   return `
