@@ -305,10 +305,21 @@ const buildEntregaSection = (params: {
     ? `R${params.pedidoReventa}`
     : params.pedidoId
       ? `${params.pedidoId.slice(0, 6).toUpperCase()}`
-      : 'REVENTA';
-  const fechaLabel = params.fecha
-    ? params.fecha.split('-').reverse().join('/')
-    : '';
+      : '';
+  const fechaLabel = (() => {
+    if (!params.fecha) return '';
+    const date = new Date(`${params.fecha}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return params.fecha;
+    const dayLabel = date
+      .toLocaleDateString('es-AR', { weekday: 'short' })
+      .replace('.', '')
+      .toUpperCase();
+    const dateLabel = date.toLocaleDateString('es-AR', {
+      day: '2-digit',
+      month: '2-digit',
+    });
+    return `${dayLabel} ${dateLabel}`;
+  })();
 
   const saldoLabel = saldoAnterior > 0 ? 'Saldo a favor' : 'Deuda anterior';
   const saldoValue = `${saldoAnterior > 0 ? '-' : ''}${formatCurrency(Math.abs(saldoAnterior))}`;
@@ -358,8 +369,8 @@ const buildEntregaSection = (params: {
       <header class="pedido-header">
         <div class="cliente-title">${params.clienteNombre}</div>
         <div class="pedido-meta-row">
-          <div class="pedido-code">${pedidoLabel}</div>
-          <div class="pedido-meta">Fecha: ${fechaLabel}</div>
+          ${pedidoLabel ? `<div class="pedido-code">${pedidoLabel}</div>` : ''}
+          <div class="pedido-meta">${fechaLabel}</div>
         </div>
       </header>
       ${saldoSection}
