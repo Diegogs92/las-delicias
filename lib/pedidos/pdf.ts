@@ -80,7 +80,7 @@ const wrapHtml = (bodyContent: string) => {
 
       @page {
         size: 80mm auto;
-        margin: 4mm;
+        margin: 2mm;
       }
 
       body {
@@ -88,13 +88,13 @@ const wrapHtml = (bodyContent: string) => {
         color: var(--primary-ink);
         font-family: 'Poppins', 'Inter', 'Segoe UI', sans-serif;
         margin: 0;
-        padding: 4mm 3mm;
+        padding: 2mm 2mm;
       }
 
       .comandas-grid {
         display: grid;
         grid-template-columns: 1fr;
-        gap: 6px;
+        gap: 4px;
         justify-items: stretch;
         align-content: start;
         width: 100%;
@@ -102,14 +102,14 @@ const wrapHtml = (bodyContent: string) => {
 
       .pedido {
         background: #ffffff;
-        border: 1.4px solid var(--border);
-        border-radius: 12px;
+        border: none;
+        border-radius: 0;
         box-shadow: none;
         display: flex;
         flex-direction: column;
         gap: 4px;
         min-height: 0;
-        padding: 8px 8px;
+        padding: 6px 6px;
         page-break-inside: avoid;
         break-inside: avoid;
         width: 100%;
@@ -122,7 +122,7 @@ const wrapHtml = (bodyContent: string) => {
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
-        padding-bottom: 10px;
+        padding-bottom: 6px;
       }
 
       .pedido-number {
@@ -155,7 +155,7 @@ const wrapHtml = (bodyContent: string) => {
 
       .pedido-table td {
         border-top: 1px solid var(--muted-line);
-        padding: 6px 0;
+        padding: 4px 0;
         vertical-align: top;
       }
 
@@ -186,12 +186,12 @@ const wrapHtml = (bodyContent: string) => {
 
       .info-table tr:last-child td {
         border-bottom: none;
-        padding-bottom: 2px;
+        padding-bottom: 0;
       }
 
       .variedades-table td {
         border-top: 1px solid var(--border);
-        padding: 6px 0;
+        padding: 4px 0;
         font-size: 13px;
         font-weight: 600;
         color: var(--primary-dark);

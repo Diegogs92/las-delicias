@@ -62,7 +62,7 @@ const wrapHtml = (bodyContent: string) => `
 
       @page {
         size: 80mm auto;
-        margin: 4mm;
+        margin: 2mm;
       }
 
       body {
@@ -70,13 +70,13 @@ const wrapHtml = (bodyContent: string) => `
         color: var(--primary-ink);
         font-family: 'Poppins', 'Inter', 'Segoe UI', sans-serif;
         margin: 0;
-        padding: 4mm 3mm;
+        padding: 2mm 2mm;
       }
 
       .comandas-grid {
         display: grid;
         grid-template-columns: 1fr;
-        gap: 6px;
+        gap: 4px;
         justify-items: stretch;
         align-content: start;
         width: 100%;
@@ -84,14 +84,14 @@ const wrapHtml = (bodyContent: string) => `
 
       .pedido {
         background: #ffffff;
-        border: 1.4px solid var(--border);
-        border-radius: 12px;
+        border: none;
+        border-radius: 0;
         box-shadow: none;
         display: flex;
         flex-direction: column;
         gap: 6px;
         min-height: 0;
-        padding: 8px 8px;
+        padding: 6px 6px;
         page-break-inside: avoid;
         break-inside: avoid;
         width: 100%;
@@ -103,7 +103,7 @@ const wrapHtml = (bodyContent: string) => `
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding-bottom: 8px;
+        padding-bottom: 6px;
       }
 
       .pedido-title {
@@ -129,7 +129,7 @@ const wrapHtml = (bodyContent: string) => `
 
       .info-table td {
         border-top: 1px solid var(--muted-line);
-        padding: 6px 0;
+        padding: 4px 0;
         vertical-align: top;
       }
 
@@ -160,14 +160,14 @@ const wrapHtml = (bodyContent: string) => `
         letter-spacing: 0.2em;
         text-transform: uppercase;
         color: var(--accent-warm);
-        margin: 4px 0 2px;
+        margin: 2px 0 2px;
       }
 
       .observaciones {
         display: flex;
         gap: 6px;
         font-size: 10px;
-        margin: 6px 0 2px;
+        margin: 4px 0 2px;
       }
 
       .observaciones .label {
@@ -185,7 +185,7 @@ const wrapHtml = (bodyContent: string) => `
       .detalle-table th,
       .detalle-table td {
         border-top: 1px solid var(--border);
-        padding: 6px 0;
+        padding: 4px 0;
         font-size: 11px;
       }
 
@@ -241,7 +241,7 @@ const wrapHtml = (bodyContent: string) => `
         font-size: 12px;
         font-weight: 800;
         border-top: 1px solid var(--border);
-        padding-top: 8px;
+        padding-top: 6px;
       }
 
       .pagado-row {
