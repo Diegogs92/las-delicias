@@ -596,19 +596,26 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       try {
         const { data, error } = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('cliente_id, entregado, items:reventa_pedido_items(id)')
+          .select('cliente_id, entregado, items:reventa_pedido_items(id), promos:reventa_pedido_promociones(id)')
           .eq('fecha_entrega', fechaConsulta);
 
         if (error) throw error;
 
         const nextMap: Record<string, boolean> = {};
         const nextEntregadoMap: Record<string, boolean> = {};
+        const pendingMap: Record<string, boolean> = {};
         (data ?? []).forEach((row: any) => {
           const hasItems = Array.isArray(row?.items) && row.items.length > 0;
-          if (row?.cliente_id && hasItems) {
-            nextMap[row.cliente_id] = true;
-            if (row.entregado) nextEntregadoMap[row.cliente_id] = true;
+          const hasPromos = Array.isArray(row?.promos) && row.promos.length > 0;
+          const hasPedido = hasItems || hasPromos;
+          if (!row?.cliente_id || !hasPedido) return;
+          nextMap[row.cliente_id] = true;
+          if (!row.entregado) {
+            pendingMap[row.cliente_id] = true;
           }
+        });
+        Object.keys(nextMap).forEach((clienteId) => {
+          if (!pendingMap[clienteId]) nextEntregadoMap[clienteId] = true;
         });
         setPedidosDiaMap(nextMap);
         setPedidosDiaEntregadoMap(nextEntregadoMap);

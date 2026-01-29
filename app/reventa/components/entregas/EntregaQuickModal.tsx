@@ -299,6 +299,7 @@ export function EntregaQuickModal({
 
     const ventanaImpresion = typeof window !== 'undefined' ? window.open('', '_blank') : null;
     setSubmitting(true);
+    let confirmOk = false;
     try {
       await onConfirmar({
         montoPagado: monto,
@@ -309,15 +310,20 @@ export function EntregaQuickModal({
         items: cleanItems,
         promos: cleanPromos,
       });
-      handleImprimirPedido(ventanaImpresion);
-      onClose();
+      confirmOk = true;
     } catch (err) {
       if (ventanaImpresion) {
         ventanaImpresion.close();
       }
-      throw err;
     } finally {
       setSubmitting(false);
+    }
+
+    if (confirmOk) {
+      onClose();
+      window.setTimeout(() => {
+        handleImprimirPedido(ventanaImpresion);
+      }, 0);
     }
   };
 
