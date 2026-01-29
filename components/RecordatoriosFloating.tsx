@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, Plus, Trash2 } from 'lucide-react';
+import { Bell, Check, Plus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
@@ -37,6 +37,7 @@ export default function RecordatoriosFloating() {
   const [saving, setSaving] = useState(false);
   const [crearExpandido, setCrearExpandido] = useState(false);
   const [listaExpandida, setListaExpandida] = useState(false);
+  const [confirmarId, setConfirmarId] = useState<string | null>(null);
 
   const fetchRecordatorios = useCallback(async () => {
     setLoading(true);
@@ -126,24 +127,23 @@ export default function RecordatoriosFloating() {
 
   return (
     <>
-      <div className="pointer-events-none fixed right-4 top-1/2 z-40 -translate-y-1/2 space-y-4">
-        <div className="pointer-events-auto w-80 rounded-3xl border border-amber-200 bg-amber-50/95 p-4 shadow-2xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
+    <div className="pointer-events-none fixed right-4 top-1/2 z-40 -translate-y-1/2 space-y-3">
+        <div className="pointer-events-auto w-72 rounded-2xl border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.35em] text-amber-700 dark:text-amber-300">Widget</p>
-              <h3 className="text-lg font-bold text-amber-900 dark:text-amber-100">Recordatorios</h3>
+              <h3 className="text-base font-bold text-amber-900 dark:text-amber-100">Recordatorios</h3>
             </div>
             <button
               type="button"
-              className="rounded-full border border-amber-200 bg-white/80 p-2 text-amber-700 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40"
+              className="rounded-full border border-amber-200 bg-white/80 p-1.5 text-amber-700 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40"
               onClick={() => setCrearExpandido((prev) => !prev)}
               aria-label="Alternar recordatorios"
             >
-              <Bell className="h-5 w-5" />
+              <Bell className="h-4 w-4" />
             </button>
           </div>
           {crearExpandido && (
-            <div className="mt-3 space-y-2">
+            <div className="mt-2 space-y-2">
               <input
                 type="text"
                 className="input-field"
@@ -166,42 +166,41 @@ export default function RecordatoriosFloating() {
                 />
               </div>
               <textarea
-                className="input-field min-h-[70px]"
+                className="input-field min-h-[60px]"
                 placeholder="Nota opcional"
                 value={nota}
                 onChange={(e) => setNota(e.target.value)}
               />
               <button
                 type="button"
-                className="btn-primary w-full text-sm"
+                className="btn-primary w-full text-xs"
                 onClick={() => void guardar()}
                 disabled={!titulo.trim() || !fecha || saving}
               >
-                <Plus className="mr-2 inline-block h-4 w-4" />
+                <Plus className="mr-2 inline-block h-3.5 w-3.5" />
                 {saving ? 'Guardando...' : 'Crear recordatorio'}
               </button>
             </div>
           )}
         </div>
 
-        <div className="pointer-events-auto w-80 rounded-3xl border border-emerald-200 bg-emerald-50/95 p-4 shadow-2xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30">
+        <div className="pointer-events-auto w-72 rounded-2xl border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.35em] text-emerald-700 dark:text-emerald-300">Widget</p>
-              <h3 className="text-lg font-bold text-emerald-900 dark:text-emerald-100">Recordatorios activos</h3>
+              <h3 className="text-base font-bold text-emerald-900 dark:text-emerald-100">Recordatorios activos</h3>
             </div>
             <button
               type="button"
-              className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
+              className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
               onClick={() => setListaExpandida((prev) => !prev)}
               aria-label="Alternar recordatorios activos"
             >
-              <Bell className="h-4 w-4" />
+              <Bell className="h-3.5 w-3.5" />
               {formatNumber(recordatorios.length)}
             </button>
           </div>
           {listaExpandida && (
-            <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
+            <div className="mt-2 max-h-56 space-y-2 overflow-y-auto pr-1">
               {loading ? (
                 <p className="text-sm text-emerald-800/70 dark:text-emerald-200/70">Cargando...</p>
               ) : recordatoriosOrdenados.length === 0 ? (
@@ -214,7 +213,7 @@ export default function RecordatoriosFloating() {
                   return (
                     <div
                       key={item.id}
-                      className={`rounded-2xl border p-3 ${
+                      className={`rounded-xl border p-2.5 ${
                         vencido
                           ? 'border-rose-200 bg-rose-50 dark:border-rose-900/40 dark:bg-rose-900/20'
                           : 'border-emerald-200 bg-white/70 dark:border-emerald-800/40 dark:bg-emerald-900/20'
@@ -223,7 +222,7 @@ export default function RecordatoriosFloating() {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">{item.titulo}</p>
-                          <p className="text-xs text-emerald-700/80 dark:text-emerald-200/70">
+                          <p className="text-[11px] text-emerald-700/80 dark:text-emerald-200/70">
                             {item.fecha} · {item.hora}
                           </p>
                         </div>
@@ -231,18 +230,18 @@ export default function RecordatoriosFloating() {
                           <button
                             type="button"
                             className="rounded-full border border-emerald-200 p-1 text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
-                            onClick={() => void eliminar(item.id)}
-                            aria-label="Eliminar recordatorio"
+                            onClick={() => setConfirmarId(item.id)}
+                            aria-label="Marcar como listo"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Check className="h-3.5 w-3.5" />
                           </button>
                         )}
                       </div>
                       {item.nota && (
-                        <p className="mt-2 text-xs text-emerald-800/80 dark:text-emerald-200/80">{item.nota}</p>
+                        <p className="mt-1.5 text-xs text-emerald-800/80 dark:text-emerald-200/80">{item.nota}</p>
                       )}
                       {vencido && (
-                        <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-700 dark:text-rose-300">
+                        <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-rose-700 dark:text-rose-300">
                           Vencido
                         </p>
                       )}
@@ -254,6 +253,52 @@ export default function RecordatoriosFloating() {
           )}
         </div>
       </div>
+      {confirmarId && (
+        <div
+          className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setConfirmarId(null);
+            }
+          }}
+        >
+          <div
+            className="w-full max-w-xs rounded-2xl bg-white p-4 shadow-2xl dark:bg-dark-card"
+            role="dialog"
+            aria-modal="true"
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+              Recordatorio
+            </p>
+            <h3 className="mt-2 text-lg font-bold text-primary-dark dark:text-white">
+              Marcar como listo
+            </h3>
+            <p className="mt-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              Esto eliminará el recordatorio de la lista.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmarId(null)}
+                className="rounded-full border border-primary/20 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const targetId = confirmarId;
+                  setConfirmarId(null);
+                  void eliminar(targetId);
+                }}
+                className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-white transition hover:bg-emerald-700"
+              >
+                Marcar listo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <ToastContainer />
     </>
   );
