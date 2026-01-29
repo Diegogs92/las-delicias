@@ -37,7 +37,7 @@ export default function RecordatoriosFloating() {
   const fetchRecordatorios = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('recordatorios')
         .select('id, titulo, nota, fecha, hora, created_by, created_at')
         .order('fecha', { ascending: true })
@@ -89,7 +89,7 @@ export default function RecordatoriosFloating() {
 
     setSaving(true);
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('recordatorios')
         .insert({
           titulo: titulo.trim(),
@@ -111,7 +111,7 @@ export default function RecordatoriosFloating() {
 
   const eliminar = useCallback(async (id: string) => {
     try {
-      const { error } = await supabase.from('recordatorios').delete().eq('id', id);
+      const { error } = await (supabase as any).from('recordatorios').delete().eq('id', id);
       if (error) throw error;
     } catch (err) {
       console.error('Error eliminando recordatorio:', err);
