@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback, useRef, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUpDown, X } from 'lucide-react';
+import { ArrowUpDown, Plus, Star, X } from 'lucide-react';
 import { formatCurrency, formatNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
 import { buildReventaEntregaPdfHtml } from '@/lib/reventa/entregaPdf';
 import { calcularDiferenciaPago } from '../../lib/calculations';
@@ -490,26 +490,6 @@ export function EntregaQuickModal({
             <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
               Productos
             </p>
-            {!esVistaEntrega && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  className="btn-primary text-xs"
-                  onClick={onAddItem}
-                  disabled={pedidoEntregado}
-                >
-                  Agregar producto
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary text-xs"
-                  onClick={onAddPromo}
-                  disabled={pedidoEntregado}
-                >
-                  Agregar promoci?n
-                </button>
-              </div>
-            )}
           </div>
           <div className="rounded-lg border border-primary/20 dark:border-dark-border">
             <table className="min-w-full text-xs">
@@ -660,6 +640,29 @@ export function EntregaQuickModal({
             </table>
           </div>
 
+          {!esVistaEntrega && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                className="btn-primary text-xs inline-flex items-center gap-2"
+                onClick={onAddItem}
+                disabled={pedidoEntregado}
+              >
+                <Plus className="h-4 w-4" />
+                Agregar producto
+              </button>
+              <button
+                type="button"
+                className="btn-secondary text-xs inline-flex items-center gap-2"
+                onClick={onAddPromo}
+                disabled={pedidoEntregado}
+              >
+                <Star className="h-4 w-4" />
+                Agregar promoción
+              </button>
+            </div>
+          )}
+
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -715,8 +718,8 @@ export function EntregaQuickModal({
                                   onChange={(nextId) => onUpdatePromo(index, 'promocion_id', nextId)}
                                   disabled={pedidoEntregado}
                                   data-entrega-row={index}
-                                  data-entrega-field="promoci?n"
-                                  placeholder="Selecciona promoci?n"
+                                  data-entrega-field="promocion"
+                                  placeholder="Selecciona promoción"
                                 />
                                 {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
                                   <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">

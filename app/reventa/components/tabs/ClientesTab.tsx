@@ -4282,7 +4282,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     Agregar producto
                   </button>
                   <button type="button" className="btn-secondary text-xs" onClick={addPrearmPromo}>
-                    Agregar promoci?n
+                    Agregar promoción
                   </button>
                 </div>
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
@@ -4398,7 +4398,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   <table className="min-w-full text-xs">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
-                        <th className="px-3 py-1.5 font-semibold w-[45%]">Promoción</th>
+                        <th className="px-3 py-1.5 font-semibold w-[45%]">Promocion</th>
                         <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
                         <th className="px-3 py-1.5 font-semibold w-[15%]">Precio</th>
                         <th className="px-3 py-1.5 font-semibold w-[15%]">Subtotal</th>
@@ -4426,7 +4426,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   value={item.promocion_id}
                                   options={promocionesReventa.map((promoItem) => ({ id: promoItem.id, nombre: promoItem.producto }))}
                                   onChange={(nextId) => updatePrearmPromo(index, 'promocion_id', nextId)}
-                                  placeholder="Selecciona promoci?n"
+                                  placeholder="Selecciona promoción"
                                 />
                                 {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
                                   <p className="mt-1 text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
