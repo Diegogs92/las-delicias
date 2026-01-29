@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Plus, Trash2, Tag } from 'lucide-react';
 import { formatCurrency, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
-import { usePromociones, type Promocion, type DestinoPromo } from '../hooks/usePromociones';
+import { usePromociones, type Promoci?n, type DestinoPromo } from '../hooks/usePromociones';
 import { usePreciosFiestas } from '../hooks/usePreciosFiestas';
 import { usePreciosCatalogo } from '../hooks/usePreciosCatalogo';
 
@@ -37,7 +37,7 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
   const [formProducto, setFormProducto] = useState('');
   const [formCantidad, setFormCantidad] = useState('');
   const [formPrecio, setFormPrecio] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState<Promocion | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Promoci?n | null>(null);
 
   const opcionesProducto = useMemo(() => {
     switch (formDestino) {
@@ -88,7 +88,7 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
     }
   };
 
-  const handleEliminar = async (promo: Promocion) => {
+  const handleEliminar = async (promo: Promoci?n) => {
     try {
       await eliminar(promo.id);
       onShowToast('Promoción eliminada', 'success');

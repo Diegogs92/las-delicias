@@ -737,7 +737,7 @@ export default function PreciosPage() {
       };
       const { error } = await (supabase as any).from('promociones').insert(payload);
       if (error) throw error;
-      showToast('Promocion creada.', 'success');
+      showToast('Promoci?n creada.', 'success');
       setPromoProducto('');
       setPromoCantidad('');
       setPromoPrecio('');
@@ -746,8 +746,8 @@ export default function PreciosPage() {
       setPromoDetalleItems([]);
       await fetchPromociones();
     } catch (err) {
-      console.error('Error creando promocion:', err);
-      showToast('No se pudo crear la promocion.', 'error');
+      console.error('Error creando promoci?n:', err);
+      showToast('No se pudo crear la promoci?n.', 'error');
     } finally {
       setSavingPromocion(false);
     }
@@ -821,12 +821,12 @@ export default function PreciosPage() {
         .update(payload)
         .eq('id', editPromo.id);
       if (error) throw error;
-      showToast('Promocion actualizada.', 'success');
+      showToast('Promoci?n actualizada.', 'success');
       cerrarEdicionPromocion();
       await fetchPromociones();
     } catch (err) {
-      console.error('Error actualizando promocion:', err);
-      showToast('No se pudo actualizar la promocion.', 'error');
+      console.error('Error actualizando promoci?n:', err);
+      showToast('No se pudo actualizar la promoci?n.', 'error');
     } finally {
       setSavingPromocion(false);
     }
@@ -840,11 +840,11 @@ export default function PreciosPage() {
         .update({ activo: false })
         .eq('id', promo.id);
       if (error) throw error;
-      showToast('Promocion eliminada.', 'success');
+      showToast('Promoci?n eliminada.', 'success');
       await fetchPromociones();
     } catch (err) {
-      console.error('Error eliminando promocion:', err);
-      showToast('No se pudo eliminar la promocion.', 'error');
+      console.error('Error eliminando promoci?n:', err);
+      showToast('No se pudo eliminar la promoci?n.', 'error');
     } finally {
       setSavingPromocion(false);
     }
@@ -1753,7 +1753,7 @@ export default function PreciosPage() {
           <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
             <div className="mb-3">
               <p className="text-xs uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Crear promocion
+                Crear promoci?n
               </p>
               <h3 className="text-lg font-semibold text-primary-dark dark:text-white">Producto, cantidad y precio</h3>
             </div>
@@ -1769,7 +1769,7 @@ export default function PreciosPage() {
                   }))}
                   onChange={(nextId) => setPromoProducto(nextId)}
                   allowCustomValue
-                  placeholder="Escribe o selecciona una promocion"
+                  placeholder="Escribe o selecciona una promoci?n"
                 />
                 <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
                   Puedes escribir un nombre nuevo aunque no esté en la lista.
@@ -1830,7 +1830,7 @@ export default function PreciosPage() {
                   onClick={() => void crearPromocion()}
                   disabled={savingPromocion}
                 >
-                  {savingPromocion ? 'Guardando...' : 'Crear promocion'}
+                  {savingPromocion ? 'Guardando...' : 'Crear promoci?n'}
                 </button>
               </div>
             </div>
@@ -1936,7 +1936,7 @@ export default function PreciosPage() {
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  Editar promocion
+                  Editar promoci?n
                 </p>
                 <h4 className="text-lg font-semibold text-primary-dark dark:text-white">Actualizar datos</h4>
               </div>
@@ -1961,7 +1961,7 @@ export default function PreciosPage() {
                   }))}
                   onChange={(nextId) => setEditPromoProducto(nextId)}
                   allowCustomValue
-                  placeholder="Selecciona promocion"
+                  placeholder="Selecciona promoci?n"
                 />
               </div>
               <div className="space-y-1">

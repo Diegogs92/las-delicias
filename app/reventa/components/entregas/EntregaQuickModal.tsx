@@ -442,18 +442,6 @@ export function EntregaQuickModal({
 
   const contenidoPedido = (
     <>
-      <div>
-        <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-dark-text">
-          Fecha del pedido
-        </label>
-        <input
-          type="date"
-          className="input-field w-full text-sm py-1.5"
-          value={fecha}
-          onChange={(e) => onFechaChange(e.target.value)}
-        />
-      </div>
-
       {loadingPedido ? (
         <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido...</p>
       ) : !pedidoEncontrado ? (
@@ -518,7 +506,7 @@ export function EntregaQuickModal({
                   onClick={onAddPromo}
                   disabled={pedidoEntregado}
                 >
-                  Agregar promocion
+                  Agregar promoci?n
                 </button>
               </div>
             )}
@@ -682,7 +670,7 @@ export function EntregaQuickModal({
               <table className="min-w-full text-xs">
                 <thead className="bg-primary/5 dark:bg-dark-hover">
                   <tr className="text-left text-primary-dark dark:text-white">
-                    <th className="px-3 py-1.5 font-semibold w-[45%]">Promocion</th>
+                    <th className="px-3 py-1.5 font-semibold w-[45%]">Promoci?n</th>
                     <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
                     {mostrarPrecios && (
                       <>
@@ -711,7 +699,7 @@ export function EntregaQuickModal({
                           <td className="px-3 py-1.5 w-[45%] align-top">
                             {esVistaEntrega ? (
                               <div className="space-y-1">
-                                <span className="text-primary-dark dark:text-white">{promo?.producto ?? 'Promocion'}</span>
+                                <span className="text-primary-dark dark:text-white">{promo?.producto ?? 'Promoci?n'}</span>
                                 {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
                                   <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
                                     {formatPromocionDetalle(promo.detalle)}
@@ -727,8 +715,8 @@ export function EntregaQuickModal({
                                   onChange={(nextId) => onUpdatePromo(index, 'promocion_id', nextId)}
                                   disabled={pedidoEntregado}
                                   data-entrega-row={index}
-                                  data-entrega-field="promocion"
-                                  placeholder="Selecciona promocion"
+                                  data-entrega-field="promoci?n"
+                                  placeholder="Selecciona promoci?n"
                                 />
                                 {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
                                   <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -821,17 +809,25 @@ export function EntregaQuickModal({
         ref={modalRef}
         className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-3 shadow-xl dark:bg-dark-card"
       >
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
             {esVistaEntrega ? 'Entrega' : 'Pedido del día'} - {clienteNombre}
           </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              className="input-field h-8 w-[140px] text-xs"
+              value={fecha}
+              onChange={(e) => onFechaChange(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {esVistaEntrega ? (
