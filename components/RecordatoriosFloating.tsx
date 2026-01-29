@@ -127,46 +127,44 @@ export default function RecordatoriosFloating() {
 
   return (
     <>
-    <div className="pointer-events-none fixed right-4 top-1/2 z-40 -translate-y-1/2 space-y-3">
-        <div className="pointer-events-auto w-72 rounded-2xl border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-base font-bold text-amber-900 dark:text-amber-100">Recordatorios</h3>
+      <div className="pointer-events-none fixed right-4 top-1/2 z-40 -translate-y-1/2 space-y-2">
+        {crearExpandido ? (
+          <div className="pointer-events-auto w-72 rounded-2xl border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-amber-900 dark:text-amber-100">Recordatorios</h3>
+              <button
+                type="button"
+                className="rounded-full border border-amber-200 bg-white/80 p-1.5 text-amber-700 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40"
+                onClick={() => setCrearExpandido(false)}
+                aria-label="Minimizar recordatorios"
+              >
+                <Bell className="h-4 w-4" />
+              </button>
             </div>
-            <button
-              type="button"
-              className="rounded-full border border-amber-200 bg-white/80 p-1.5 text-amber-700 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40"
-              onClick={() => setCrearExpandido((prev) => !prev)}
-              aria-label="Alternar recordatorios"
-            >
-              <Bell className="h-4 w-4" />
-            </button>
-          </div>
-          {crearExpandido && (
             <div className="mt-2 space-y-2">
               <input
                 type="text"
-                className="input-field"
+                className="input-field text-sm"
                 placeholder="Recordatorio..."
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
               />
-              <div className="grid grid-cols-[1fr_110px] gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <input
                   type="date"
-                  className="input-field"
+                  className="input-field w-full min-w-0 text-sm"
                   value={fecha}
                   onChange={(e) => setFecha(e.target.value)}
                 />
                 <input
                   type="time"
-                  className="input-field"
+                  className="input-field w-full min-w-0 text-sm"
                   value={hora}
                   onChange={(e) => setHora(e.target.value)}
                 />
               </div>
               <textarea
-                className="input-field min-h-[60px]"
+                className="input-field min-h-[60px] text-sm"
                 placeholder="Nota opcional"
                 value={nota}
                 onChange={(e) => setNota(e.target.value)}
@@ -181,25 +179,32 @@ export default function RecordatoriosFloating() {
                 {saving ? 'Guardando...' : 'Crear recordatorio'}
               </button>
             </div>
-          )}
-        </div>
-
-        <div className="pointer-events-auto w-72 rounded-2xl border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-base font-bold text-emerald-900 dark:text-emerald-100">Recordatorios activos</h3>
-            </div>
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
-              onClick={() => setListaExpandida((prev) => !prev)}
-              aria-label="Alternar recordatorios activos"
-            >
-              <Bell className="h-3.5 w-3.5" />
-              {formatNumber(recordatorios.length)}
-            </button>
           </div>
-          {listaExpandida && (
+        ) : (
+          <button
+            type="button"
+            className="pointer-events-auto inline-flex h-12 w-12 items-center justify-center rounded-full border border-amber-200 bg-amber-50/95 text-amber-700 shadow-lg backdrop-blur-xl transition hover:bg-amber-100 dark:border-amber-900/40 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40"
+            onClick={() => setCrearExpandido(true)}
+            aria-label="Abrir recordatorios"
+          >
+            <Bell className="h-5 w-5" />
+          </button>
+        )}
+
+        {listaExpandida ? (
+          <div className="pointer-events-auto w-72 rounded-2xl border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-emerald-900 dark:text-emerald-100">Recordatorios activos</h3>
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
+                onClick={() => setListaExpandida(false)}
+                aria-label="Minimizar recordatorios activos"
+              >
+                <Bell className="h-3.5 w-3.5" />
+                {formatNumber(recordatorios.length)}
+              </button>
+            </div>
             <div className="mt-2 max-h-56 space-y-2 overflow-y-auto pr-1">
               {loading ? (
                 <p className="text-sm text-emerald-800/70 dark:text-emerald-200/70">Cargando...</p>
@@ -220,7 +225,7 @@ export default function RecordatoriosFloating() {
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">{item.titulo}</p>
                           <p className="text-[11px] text-emerald-700/80 dark:text-emerald-200/70">
                             {item.fecha} · {item.hora}
@@ -250,8 +255,18 @@ export default function RecordatoriosFloating() {
                 })
               )}
             </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="pointer-events-auto inline-flex h-12 items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/95 px-3 text-[11px] font-semibold text-emerald-700 shadow-lg backdrop-blur-xl transition hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
+            onClick={() => setListaExpandida(true)}
+            aria-label="Abrir recordatorios activos"
+          >
+            <Bell className="h-4 w-4" />
+            {formatNumber(recordatorios.length)}
+          </button>
+        )}
       </div>
       {confirmarId && (
         <div
