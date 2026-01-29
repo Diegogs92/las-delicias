@@ -322,12 +322,15 @@ export function EntregaQuickModal({
     if (confirmOk) {
       onClose();
       window.setTimeout(() => {
-        handleImprimirPedido(ventanaImpresion);
+        handleImprimirPedido(ventanaImpresion, { autoPrint: false });
       }, 0);
     }
   };
 
-  const handleImprimirPedido = (targetWindow?: Window | null) => {
+  const handleImprimirPedido = (
+    targetWindow?: Window | null,
+    options: { autoPrint?: boolean } = {}
+  ) => {
     if (esVistaEntrega && pedidoEntregado) {
       return;
     }
@@ -397,7 +400,9 @@ export function EntregaQuickModal({
       ventanaImpresion.document.write(html);
       ventanaImpresion.document.close();
       ventanaImpresion.focus();
-      ventanaImpresion.print();
+      if (options.autoPrint !== false) {
+        ventanaImpresion.print();
+      }
     }
   };
 
