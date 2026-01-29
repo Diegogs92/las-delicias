@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, Plus, Trash2 } from 'lucide-react';
@@ -109,17 +109,14 @@ export default function RecordatoriosFloating() {
     }
   }, [titulo, fecha, hora, nota, employeeId]);
 
-  const eliminar = useCallback(
-    async (id: string) => {
-      try {
-        const { error } = await supabase.from('recordatorios').delete().eq('id', id);
-        if (error) throw error;
-      } catch (err) {
-        console.error('Error eliminando recordatorio:', err);
-      }
-    },
-    []
-  );
+  const eliminar = useCallback(async (id: string) => {
+    try {
+      const { error } = await supabase.from('recordatorios').delete().eq('id', id);
+      if (error) throw error;
+    } catch (err) {
+      console.error('Error eliminando recordatorio:', err);
+    }
+  }, []);
 
   return (
     <div className="pointer-events-none fixed right-4 top-1/2 z-40 -translate-y-1/2 space-y-4">
@@ -204,7 +201,7 @@ export default function RecordatoriosFloating() {
                     <div>
                       <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">{item.titulo}</p>
                       <p className="text-xs text-emerald-700/80 dark:text-emerald-200/70">
-                        {item.fecha} � {item.hora}
+                        {item.fecha} · {item.hora}
                       </p>
                     </div>
                     {puedeEliminar && (
