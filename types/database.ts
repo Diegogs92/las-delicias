@@ -149,6 +149,16 @@ export interface Comentario {
   created_at: string;
 }
 
+export interface Recordatorio {
+  id: string;
+  titulo: string;
+  nota?: string | null;
+  fecha: string; // date
+  hora: string; // time
+  created_by?: string | null;
+  created_at: string;
+}
+
 export type EmpleadoSummary = Pick<Empleado, 'id' | 'nombre' | 'usuario'>;
 
 export type EstadoPago = 'Señado' | 'Pagado totalmente';
@@ -254,6 +264,11 @@ export interface Database {
         Row: Comentario;
         Insert: Omit<Comentario, 'id' | 'created_at'>;
         Update: Partial<Omit<Comentario, 'id' | 'created_at'>>;
+      };
+      recordatorios: {
+        Row: Recordatorio;
+        Insert: Omit<Recordatorio, 'id' | 'created_at'>;
+        Update: Partial<Omit<Recordatorio, 'id' | 'created_at'>>;
       };
     };
   };

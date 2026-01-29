@@ -6,6 +6,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import AuthGuard from "@/components/AuthGuard";
 import Footer from "@/components/Footer";
 import ListosFloatingCard from "@/components/ListosFloatingCard";
+import RecordatoriosFloating from "@/components/RecordatoriosFloating";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { getSeasonalLogo } from "@/lib/seasonalAssets";
 
@@ -46,6 +47,7 @@ export default function RootLayout({
                 <Footer />
               </div>
               <ListosFloatingCard />
+              <RecordatoriosFloating />
               <SpeedInsights />
             </div>
           </AuthGuard>
