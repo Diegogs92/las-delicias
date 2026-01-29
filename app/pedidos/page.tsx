@@ -963,12 +963,40 @@ const handleMarcarEntregado = useCallback(
       });
 
       const htmlComandas = buildPedidosPdfHtml(pedidosOrdenados);
-      const ventanaImpresion = window.open('', '_blank');
-      if (ventanaImpresion) {
-        ventanaImpresion.document.write(htmlComandas);
-        ventanaImpresion.document.close();
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.style.opacity = '0';
+      iframe.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(iframe);
+      const iframeWindow = iframe.contentWindow;
+      if (!iframeWindow) {
+        document.body.removeChild(iframe);
+        showToast('No se pudo abrir la impresiÃ³n de la comanda.', 'error');
       } else {
-        showToast('No se pudo abrir la ventana para imprimir la comanda.', 'error');
+        const iframeDoc = iframeWindow.document;
+        iframeDoc.open();
+        iframeDoc.write(htmlComandas);
+        iframeDoc.close();
+        let printed = false;
+        const cleanup = () => {
+          if (iframe.parentNode) {
+            iframe.parentNode.removeChild(iframe);
+          }
+        };
+        const doPrint = () => {
+          if (printed) return;
+          printed = true;
+          iframeWindow.focus();
+          iframeWindow.print();
+          window.setTimeout(cleanup, 1000);
+        };
+        iframe.addEventListener('load', doPrint);
+        window.setTimeout(doPrint, 0);
       }
 
       showToast(`Comanda generada para ${formatNumber(ids.length)} pedido(s).`, 'success');
@@ -1044,13 +1072,41 @@ const handleMarcarEntregado = useCallback(
 
   const handleVerPdf = (pedido: Pedido) => {
     const htmlComanda = buildPedidosPdfHtml([pedido]);
-    const ventanaImpresion = window.open('', '_blank');
-    if (ventanaImpresion) {
-      ventanaImpresion.document.write(htmlComanda);
-      ventanaImpresion.document.close();
-    } else {
-      showToast('No se pudo abrir la ventana para ver el PDF.', 'error');
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(iframe);
+    const iframeWindow = iframe.contentWindow;
+    if (!iframeWindow) {
+      document.body.removeChild(iframe);
+      showToast('No se pudo abrir la impresiÃ³n del pedido.', 'error');
+      return;
     }
+    const iframeDoc = iframeWindow.document;
+    iframeDoc.open();
+    iframeDoc.write(htmlComanda);
+    iframeDoc.close();
+    let printed = false;
+    const cleanup = () => {
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe);
+      }
+    };
+    const doPrint = () => {
+      if (printed) return;
+      printed = true;
+      iframeWindow.focus();
+      iframeWindow.print();
+      window.setTimeout(cleanup, 1000);
+    };
+    iframe.addEventListener('load', doPrint);
+    window.setTimeout(doPrint, 0);
   };
 
   const handleEditarPedido = useCallback(

@@ -1787,13 +1787,41 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       observaciones: prearmObservaciones.trim() || undefined,
       items: [...detalleItems, ...detallePromos],
     });
-    const ventanaImpresion = window.open('', '_blank');
-    if (ventanaImpresion) {
-      ventanaImpresion.document.write(html);
-      ventanaImpresion.document.close();
-      ventanaImpresion.focus();
-      ventanaImpresion.print();
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(iframe);
+    const iframeWindow = iframe.contentWindow;
+    if (!iframeWindow) {
+      document.body.removeChild(iframe);
+      return;
     }
+    const iframeDoc = iframeWindow.document;
+    iframeDoc.open();
+    iframeDoc.write(html);
+    iframeDoc.close();
+
+    let printed = false;
+    const cleanup = () => {
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe);
+      }
+    };
+    const doPrint = () => {
+      if (printed) return;
+      printed = true;
+      iframeWindow.focus();
+      iframeWindow.print();
+      window.setTimeout(cleanup, 1000);
+    };
+    iframe.addEventListener('load', doPrint);
+    window.setTimeout(doPrint, 0);
   }, [prearmCliente, prearmItems, prearmPromos, prearmObservaciones, productosOrdenados, promocionesReventa]);
 
   useEffect(() => {

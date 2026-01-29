@@ -297,7 +297,7 @@ export function EntregaQuickModal({
       return;
     }
 
-    const ventanaImpresion = typeof window !== 'undefined' ? window.open('', '_blank') : null;
+    const ventanaImpresion: Window | null = null;
     setSubmitting(true);
     let confirmOk = false;
     try {
@@ -322,7 +322,7 @@ export function EntregaQuickModal({
     if (confirmOk) {
       onClose();
       window.setTimeout(() => {
-        handleImprimirPedido(ventanaImpresion, { autoPrint: false });
+        handleImprimirPedido(ventanaImpresion);
       }, 0);
     }
   };
@@ -395,15 +395,53 @@ export function EntregaQuickModal({
       observaciones: observacionesPdf,
       items: [...detalleItems, ...detallePromos],
     });
-    const ventanaImpresion = targetWindow ?? window.open('', '_blank');
-    if (ventanaImpresion) {
-      ventanaImpresion.document.write(html);
-      ventanaImpresion.document.close();
-      ventanaImpresion.focus();
+    if (targetWindow) {
+      targetWindow.document.write(html);
+      targetWindow.document.close();
+      targetWindow.focus();
       if (options.autoPrint !== false) {
-        ventanaImpresion.print();
+        targetWindow.print();
       }
+      return;
     }
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(iframe);
+    const iframeWindow = iframe.contentWindow;
+    if (!iframeWindow) {
+      document.body.removeChild(iframe);
+      return;
+    }
+    const iframeDoc = iframeWindow.document;
+    iframeDoc.open();
+    iframeDoc.write(html);
+    iframeDoc.close();
+
+    let printed = false;
+    const cleanup = () => {
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe);
+      }
+    };
+    const doPrint = () => {
+      if (printed) return;
+      printed = true;
+      iframeWindow.focus();
+      if (options.autoPrint !== false) {
+        iframeWindow.print();
+      }
+      window.setTimeout(cleanup, 1000);
+    };
+    iframe.addEventListener('load', doPrint);
+    window.setTimeout(doPrint, 0);
   };
 
   const resumenPedido = pedidoEncontrado && !loadingPedido ? (
