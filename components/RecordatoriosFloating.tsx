@@ -138,7 +138,10 @@ export default function RecordatoriosFloating() {
                 onClick={() => setCrearExpandido(false)}
                 aria-label="Minimizar recordatorios"
               >
-                <Bell className="h-4 w-4" />
+                <div className="relative">
+                  <Bell className="h-4 w-4" />
+                  <Plus className="absolute -right-1.5 -top-1.5 h-3 w-3 rounded-full bg-amber-200 p-0.5 text-amber-800" />
+                </div>
               </button>
             </div>
             <div className="mt-2 space-y-2">
@@ -187,7 +190,10 @@ export default function RecordatoriosFloating() {
             onClick={() => setCrearExpandido(true)}
             aria-label="Abrir recordatorios"
           >
-            <Bell className="h-5 w-5" />
+            <div className="relative">
+              <Bell className="h-5 w-5" />
+              <Plus className="absolute -right-2 -top-2 h-3.5 w-3.5 rounded-full bg-amber-200 p-0.5 text-amber-800" />
+            </div>
           </button>
         )}
 
