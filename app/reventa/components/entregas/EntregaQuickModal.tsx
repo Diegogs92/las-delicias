@@ -984,14 +984,6 @@ export function EntregaQuickModal({
               <button
                 type="button"
                 className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
-                onClick={() => handleImprimirPedido()}
-                disabled={loadingPedido || !pedidoEncontrado || pedidoEntregado}
-              >
-                Imprimir
-              </button>
-              <button
-                type="button"
-                className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
                 onClick={onClose}
               >
                 Cancelar
