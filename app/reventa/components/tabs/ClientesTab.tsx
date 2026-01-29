@@ -1857,48 +1857,71 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
     setPrearmSaving(true);
     try {
-      for (const dia of prearmDiasSeleccionados) {
-        const { data: plantillaRow, error: plantillaError } = await (supabase as any)
-          .from('reventa_plantillas')
-          .upsert({ cliente_id: prearmCliente.id, day_of_week: dia }, { onConflict: 'cliente_id,day_of_week' })
-          .select('id')
-          .single();
+      const { data: plantillasRows, error: plantillasError } = await (supabase as any)
+        .from('reventa_plantillas')
+        .upsert(
+          prearmDiasSeleccionados.map((dia) => ({
+            cliente_id: prearmCliente.id,
+            day_of_week: dia,
+          })),
+          { onConflict: 'cliente_id,day_of_week' }
+        )
+        .select('id, day_of_week');
 
-        if (plantillaError) throw plantillaError;
+      if (plantillasError) throw plantillasError;
 
-        const plantillaId = plantillaRow?.id;
-        if (!plantillaId) throw new Error('No se pudo guardar la plantilla');
+      const plantillaIds = new Map<number, string>();
+      (plantillasRows ?? []).forEach((row: any) => {
+        if (row?.day_of_week && row?.id) {
+          plantillaIds.set(row.day_of_week, row.id);
+        }
+      });
 
-        const { error: deletePlantillaItemsError } = await (supabase as any)
-          .from('reventa_plantilla_items')
-          .delete()
-          .eq('plantilla_id', plantillaId);
+      await Promise.all(
+        prearmDiasSeleccionados.map(async (dia) => {
+          const plantillaId = plantillaIds.get(dia);
+          if (!plantillaId) throw new Error('No se pudo guardar la plantilla');
 
-        if (deletePlantillaItemsError) throw deletePlantillaItemsError;
-
-        if (cleanItems.length) {
-          const { error: insertPlantillaItemsError } = await (supabase as any)
+          const deleteItems = (supabase as any)
             .from('reventa_plantilla_items')
-            .insert(cleanItems.map((item) => ({ ...item, plantilla_id: plantillaId })));
-
-          if (insertPlantillaItemsError) throw insertPlantillaItemsError;
-        }
-
-        const { error: deletePlantillaPromosError } = await (supabase as any)
-          .from('reventa_plantilla_promociones')
-          .delete()
-          .eq('plantilla_id', plantillaId);
-
-        if (deletePlantillaPromosError) throw deletePlantillaPromosError;
-
-        if (cleanPromos.length) {
-          const { error: insertPlantillaPromosError } = await (supabase as any)
+            .delete()
+            .eq('plantilla_id', plantillaId);
+          const deletePromos = (supabase as any)
             .from('reventa_plantilla_promociones')
-            .insert(cleanPromos.map((promo) => ({ ...promo, plantilla_id: plantillaId })));
+            .delete()
+            .eq('plantilla_id', plantillaId);
 
-          if (insertPlantillaPromosError) throw insertPlantillaPromosError;
-        }
-      }
+          const [{ error: deleteItemsError }, { error: deletePromosError }] = await Promise.all([
+            deleteItems,
+            deletePromos,
+          ]);
+
+          if (deleteItemsError) throw deleteItemsError;
+          if (deletePromosError) throw deletePromosError;
+
+          const insertOps: Array<Promise<any>> = [];
+          if (cleanItems.length) {
+            insertOps.push(
+              (supabase as any)
+                .from('reventa_plantilla_items')
+                .insert(cleanItems.map((item) => ({ ...item, plantilla_id: plantillaId })))
+            );
+          }
+          if (cleanPromos.length) {
+            insertOps.push(
+              (supabase as any)
+                .from('reventa_plantilla_promociones')
+                .insert(cleanPromos.map((promo) => ({ ...promo, plantilla_id: plantillaId })))
+            );
+          }
+
+          if (insertOps.length) {
+            const results = await Promise.all(insertOps);
+            const insertError = results.find((res) => res?.error)?.error;
+            if (insertError) throw insertError;
+          }
+        })
+      );
 
       const today = formatDate(new Date());
       const todayDay = getDayOfWeekFromDate(today);
@@ -1917,34 +1940,43 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           if (pendingError) throw pendingError;
 
             if (pendingPedido?.id) {
-              const { error: deleteItemsError } = await (supabase as any)
+              const deleteItems = (supabase as any)
                 .from('reventa_pedido_items')
                 .delete()
                 .eq('pedido_id', pendingPedido.id);
-
-              if (deleteItemsError) throw deleteItemsError;
-
-              if (cleanItems.length) {
-                const { error: insertItemsError } = await (supabase as any)
-                  .from('reventa_pedido_items')
-                  .insert(cleanItems.map((item) => ({ ...item, pedido_id: pendingPedido.id })));
-
-                if (insertItemsError) throw insertItemsError;
-              }
-
-              const { error: deletePromosError } = await (supabase as any)
+              const deletePromos = (supabase as any)
                 .from('reventa_pedido_promociones')
                 .delete()
                 .eq('pedido_id', pendingPedido.id);
 
+              const [{ error: deleteItemsError }, { error: deletePromosError }] = await Promise.all([
+                deleteItems,
+                deletePromos,
+              ]);
+
+              if (deleteItemsError) throw deleteItemsError;
               if (deletePromosError) throw deletePromosError;
 
+              const insertOps: Array<Promise<any>> = [];
+              if (cleanItems.length) {
+                insertOps.push(
+                  (supabase as any)
+                    .from('reventa_pedido_items')
+                    .insert(cleanItems.map((item) => ({ ...item, pedido_id: pendingPedido.id })))
+                );
+              }
               if (cleanPromos.length) {
-                const { error: insertPromosError } = await (supabase as any)
-                  .from('reventa_pedido_promociones')
-                  .insert(cleanPromos.map((promo) => ({ ...promo, pedido_id: pendingPedido.id })));
+                insertOps.push(
+                  (supabase as any)
+                    .from('reventa_pedido_promociones')
+                    .insert(cleanPromos.map((promo) => ({ ...promo, pedido_id: pendingPedido.id })))
+                );
+              }
 
-                if (insertPromosError) throw insertPromosError;
+              if (insertOps.length) {
+                const results = await Promise.all(insertOps);
+                const insertError = results.find((res) => res?.error)?.error;
+                if (insertError) throw insertError;
               }
             }
         } catch (err) {
@@ -2416,48 +2448,57 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       if (!pedidoId) throw new Error('No se pudo crear el pedido');
 
-      const { error: deleteItemsError } = await (supabase as any)
+      const deleteItems = (supabase as any)
         .from('reventa_pedido_items')
         .delete()
         .eq('pedido_id', pedidoId);
-
-      if (deleteItemsError) throw deleteItemsError;
-
-      if (params.items.length) {
-        const { error: insertItemsError } = await (supabase as any)
-          .from('reventa_pedido_items')
-          .insert(
-            params.items.map((item) => ({
-              pedido_id: pedidoId,
-              producto_id: item.producto_id,
-              cantidad: item.cantidad,
-              unidad: item.unidad,
-              observaciones: item.observaciones ?? null,
-            }))
-          );
-
-        if (insertItemsError) throw insertItemsError;
-      }
-
-      const { error: deletePromosError } = await (supabase as any)
+      const deletePromos = (supabase as any)
         .from('reventa_pedido_promociones')
         .delete()
         .eq('pedido_id', pedidoId);
 
+      const [{ error: deleteItemsError }, { error: deletePromosError }] = await Promise.all([
+        deleteItems,
+        deletePromos,
+      ]);
+
+      if (deleteItemsError) throw deleteItemsError;
       if (deletePromosError) throw deletePromosError;
 
+      const insertOps: Array<Promise<any>> = [];
+      if (params.items.length) {
+        insertOps.push(
+          (supabase as any)
+            .from('reventa_pedido_items')
+            .insert(
+              params.items.map((item) => ({
+                pedido_id: pedidoId,
+                producto_id: item.producto_id,
+                cantidad: item.cantidad,
+                unidad: item.unidad,
+                observaciones: item.observaciones ?? null,
+              }))
+            )
+        );
+      }
       if (params.promos.length) {
-        const { error: insertPromosError } = await (supabase as any)
-          .from('reventa_pedido_promociones')
-          .insert(
-            params.promos.map((promo) => ({
-              pedido_id: pedidoId,
-              promocion_id: promo.promocion_id,
-              cantidad: promo.cantidad,
-            }))
-          );
+        insertOps.push(
+          (supabase as any)
+            .from('reventa_pedido_promociones')
+            .insert(
+              params.promos.map((promo) => ({
+                pedido_id: pedidoId,
+                promocion_id: promo.promocion_id,
+                cantidad: promo.cantidad,
+              }))
+            )
+        );
+      }
 
-        if (insertPromosError) throw insertPromosError;
+      if (insertOps.length) {
+        const results = await Promise.all(insertOps);
+        const insertError = results.find((res) => res?.error)?.error;
+        if (insertError) throw insertError;
       }
 
       // 1. Marcar pedido como entregado
