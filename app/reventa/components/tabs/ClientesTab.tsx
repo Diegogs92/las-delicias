@@ -4404,7 +4404,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     Agregar promoción
                   </button>
                 </div>
-                </div>
                 <div className="mt-3 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
                   <table className="min-w-full text-xs">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
