@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useMemo, useRef, forwardRef, useImperativeHandle, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Pencil, Trash2, Plus, ChevronRight, ChevronDown, History } from 'lucide-react';
+import { Pencil, Trash2, Plus, Star, ChevronRight, ChevronDown, History } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber, formatNumberInput, parseNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
 import {
@@ -4277,14 +4277,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <p className="mb-2 text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
                   Se guardara el mismo pedido para los dias seleccionados.
                 </p>
-                <div className="mb-2 flex justify-end gap-2">
-                  <button type="button" className="btn-primary text-xs" onClick={addPrearmItem}>
-                    Agregar producto
-                  </button>
-                  <button type="button" className="btn-secondary text-xs" onClick={addPrearmPromo}>
-                    Agregar promoción
-                  </button>
-                </div>
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
                   <table className="min-w-full text-xs">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
@@ -4394,11 +4386,30 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     </tbody>
                   </table>
                 </div>
+                <div className="mt-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    className="btn-primary text-xs inline-flex items-center gap-2"
+                    onClick={addPrearmItem}
+                  >
+                    <Plus className="h-4 w-4" />
+                    Agregar producto
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary text-xs inline-flex items-center gap-2"
+                    onClick={addPrearmPromo}
+                  >
+                    <Star className="h-4 w-4" />
+                    Agregar promoción
+                  </button>
+                </div>
+                </div>
                 <div className="mt-3 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
                   <table className="min-w-full text-xs">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-primary-dark dark:text-white">
-                        <th className="px-3 py-1.5 font-semibold w-[45%]">Promocion</th>
+                        <th className="px-3 py-1.5 font-semibold w-[45%]">Promoción</th>
                         <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
                         <th className="px-3 py-1.5 font-semibold w-[15%]">Precio</th>
                         <th className="px-3 py-1.5 font-semibold w-[15%]">Subtotal</th>

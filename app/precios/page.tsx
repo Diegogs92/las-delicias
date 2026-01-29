@@ -737,7 +737,7 @@ export default function PreciosPage() {
       };
       const { error } = await (supabase as any).from('promociones').insert(payload);
       if (error) throw error;
-      showToast('Promocion creada.', 'success');
+      showToast('Promoción creada.', 'success');
       setPromoProducto('');
       setPromoCantidad('');
       setPromoPrecio('');
@@ -821,7 +821,7 @@ export default function PreciosPage() {
         .update(payload)
         .eq('id', editPromo.id);
       if (error) throw error;
-      showToast('Promocion actualizada.', 'success');
+      showToast('Promoción actualizada.', 'success');
       cerrarEdicionPromocion();
       await fetchPromociones();
     } catch (err) {
@@ -840,7 +840,7 @@ export default function PreciosPage() {
         .update({ activo: false })
         .eq('id', promo.id);
       if (error) throw error;
-      showToast('Promocion eliminada.', 'success');
+      showToast('Promoción eliminada.', 'success');
       await fetchPromociones();
     } catch (err) {
       console.error('Error eliminando promoción:', err);
