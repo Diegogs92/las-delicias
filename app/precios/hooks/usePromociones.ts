@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
-export type Promoci?n = {
+export type Promocion = {
   id: string;
   producto: string;
   cantidad: number;
@@ -18,7 +18,7 @@ export type DestinoPromo = 'pedidos' | 'salon' | 'reventa';
 
 export function usePromociones() {
   const supabaseAny = supabase as any;
-  const [promociones, setPromociones] = useState<Promoci?n[]>([]);
+  const [promociones, setPromociones] = useState<Promocion[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -32,7 +32,7 @@ export function usePromociones() {
         .order('producto', { ascending: true });
 
       if (error) throw error;
-      if (data) setPromociones(data as Promoci?n[]);
+      if (data) setPromociones(data as Promocion[]);
     } catch (err) {
       console.error('Error cargando promociones:', err);
       throw err;

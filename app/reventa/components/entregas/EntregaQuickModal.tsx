@@ -670,7 +670,7 @@ export function EntregaQuickModal({
               <table className="min-w-full text-xs">
                 <thead className="bg-primary/5 dark:bg-dark-hover">
                   <tr className="text-left text-primary-dark dark:text-white">
-                    <th className="px-3 py-1.5 font-semibold w-[45%]">Promoci?n</th>
+                    <th className="px-3 py-1.5 font-semibold w-[45%]">Promoción</th>
                     <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
                     {mostrarPrecios && (
                       <>
@@ -699,7 +699,7 @@ export function EntregaQuickModal({
                           <td className="px-3 py-1.5 w-[45%] align-top">
                             {esVistaEntrega ? (
                               <div className="space-y-1">
-                                <span className="text-primary-dark dark:text-white">{promo?.producto ?? 'Promoci?n'}</span>
+                                <span className="text-primary-dark dark:text-white">{promo?.producto ?? 'Promoción'}</span>
                                 {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
                                   <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
                                     {formatPromocionDetalle(promo.detalle)}
