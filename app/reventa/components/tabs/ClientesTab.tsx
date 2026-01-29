@@ -4249,22 +4249,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div
             ref={prearmModalRef}
-            className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl dark:bg-dark-card"
+            className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-3 shadow-xl dark:bg-dark-card"
           >
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <div className="space-y-1">
-                <p className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  Pedido
-                </p>
-                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-                  {prearmCliente?.nombre ?? 'Cliente'}
-                </h3>
-              </div>
-              <div className="flex-1" />
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                Pedido prearmado - {prearmCliente?.nombre ?? 'Cliente'}
+              </h3>
               <button
                 type="button"
                 onClick={closePrearmModal}
-                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
@@ -4641,30 +4635,22 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       )}
 
       {salonPedidoOpen && salonPedidoCliente && (
-        <div className="fixed inset-0 z-[99999] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div
             ref={salonModalRef}
-            className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl dark:bg-dark-card"
+            className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-3 shadow-xl dark:bg-dark-card"
           >
-            <div className="mb-2 flex flex-wrap items-start gap-2">
-              <div className="space-y-1">
-                <p className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  Pedido
-                </p>
-                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
-                  {salonPedidoCliente.nombre}
-                </h3>
-              </div>
-              <div className="ml-auto flex items-start gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-primary-dark dark:text-white">Fecha</label>
-                  <input
-                    type="date"
-                    className="input-field"
-                    value={salonPedidoFecha}
-                    onChange={(e) => setSalonPedidoFecha(e.target.value)}
-                  />
-                </div>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                Pedido del día - {salonPedidoCliente.nombre}
+              </h3>
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  className="input-field h-8 w-[140px] text-xs"
+                  value={salonPedidoFecha}
+                  onChange={(e) => setSalonPedidoFecha(e.target.value)}
+                />
                 <button
                   type="button"
                   onClick={() => setSalonPedidoOpen(false)}
@@ -4680,7 +4666,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </p>
 
             <div className="mb-2 flex justify-end">
-              <button type="button" className="btn-primary text-xs" onClick={addSalonPedidoItem}>
+              <button type="button" className="btn-primary text-xs inline-flex items-center gap-2" onClick={addSalonPedidoItem}>
+                <Plus className="h-4 w-4" />
                 Agregar producto
               </button>
             </div>
