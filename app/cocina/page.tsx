@@ -580,63 +580,62 @@ export default function CocinaPage() {
                   <span className="text-2xl">×</span>
                 </button>
               </div>
-            </div>
-            <div className="max-h-[60vh] overflow-y-auto p-6">
-              {enPreparacion.length === 0 ? (
-                <div className="py-12 text-center text-slate-500 dark:text-dark-text-secondary">
-                  No hay pedidos en preparación
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {enPreparacion.map((pedido) => {
-                    const numeroPedido = obtenerNumeroPedido(pedido);
-                    const estaActualizando = updatingId === pedido.id;
-                    const cantidadSandwiches = contarSandwiches(pedido);
 
-                    return (
-                      <button
-                        key={pedido.id}
-                        type="button"
-                        onClick={() => !estaActualizando && handleVolverAPendiente(pedido)}
-                        disabled={estaActualizando}
-                        className="w-full rounded-2xl border border-primary/10 bg-white/90 p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-md disabled:opacity-60 disabled:cursor-wait dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-4">
-                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/40">
-                              <span className="text-lg font-black text-blue-700 dark:text-blue-300">
-                                {numeroPedido}
+              <div className="max-h-[60vh] overflow-y-auto p-6">
+                {enPreparacion.length === 0 ? (
+                  <div className="py-12 text-center text-slate-500 dark:text-dark-text-secondary">
+                    No hay pedidos en preparación
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {enPreparacion.map((pedido) => {
+                      const numeroPedido = obtenerNumeroPedido(pedido);
+                      const estaActualizando = updatingId === pedido.id;
+                      const cantidadSandwiches = contarSandwiches(pedido);
+
+                      return (
+                        <button
+                          key={pedido.id}
+                          type="button"
+                          onClick={() => !estaActualizando && handleVolverAPendiente(pedido)}
+                          disabled={estaActualizando}
+                          className="w-full rounded-2xl border border-primary/10 bg-white/90 p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-md disabled:opacity-60 disabled:cursor-wait dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/40">
+                                <span className="text-lg font-black text-blue-700 dark:text-blue-300">
+                                  {numeroPedido}
+                                </span>
+                              </div>
+                              <div>
+                                <p className="font-semibold text-slate-900 dark:text-white">
+                                  {pedido.cliente?.apellido_nombre || 'Cliente'}
+                                </p>
+                                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                                  {formatNumber(cantidadSandwiches)} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
+                                </p>
+                              </div>
+                            </div>
+                            {estaActualizando ? (
+                              <span className="text-sm font-semibold text-slate-700 dark:text-white">
+                                Procesando...
                               </span>
-                            </div>
-                            <div>
-                              <p className="font-semibold text-slate-900 dark:text-white">
-                                {pedido.cliente?.apellido_nombre || 'Cliente'}
-                              </p>
-                              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
-                                {formatNumber(cantidadSandwiches)} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
-                              </p>
-                            </div>
+                            ) : (
+                              <span className="text-sm font-semibold text-orange-600 dark:text-orange-400">
+                                Volver a pendiente
+                              </span>
+                            )}
                           </div>
-                          {estaActualizando ? (
-                            <span className="text-sm font-semibold text-slate-700 dark:text-white">
-                              Procesando...
-                            </span>
-                          ) : (
-                            <span className="text-sm font-semibold text-orange-600 dark:text-orange-400">
-                              Volver a pendiente
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-  )
-}
-    </div >
+        )}
+    </div>
   );
 }
