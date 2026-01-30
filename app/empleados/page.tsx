@@ -164,19 +164,19 @@ export default function EmpleadosPage() {
     }
   };
 
-const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
-  if (isProtectedDev) {
-    showToast('No podés editar un usuario Desarrollador.', 'info');
-    return;
-  }
-  setEditingId(empleado.id);
-  setEditForm({
-    nombre: empleado.nombre,
-    usuario: empleado.usuario,
-    password: '',
-    rol: (empleado.rol as EmployeeRole) ?? 'user',
-  });
-};
+  const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
+    if (isProtectedDev) {
+      showToast('No podés editar un usuario Desarrollador.', 'info');
+      return;
+    }
+    setEditingId(empleado.id);
+    setEditForm({
+      nombre: empleado.nombre,
+      usuario: empleado.usuario,
+      password: '',
+      rol: (empleado.rol as EmployeeRole) ?? 'user',
+    });
+  };
 
   const handleUpdateEmpleado = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -300,10 +300,10 @@ const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
       <div className="max-w-3xl mx-auto py-12">
         <div className="card text-center animate-fade-in">
           <UserCheck className="w-12 h-12 mx-auto text-primary mb-4" />
-          <h1 className="text-3xl font-bold text-primary-dark dark:text-dark-text mb-2">
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-dark-text mb-2">
             Sección exclusiva para administradores
           </h1>
-          <p className="text-primary-dark dark:text-dark-text-secondary">
+          <p className="text-slate-900 dark:text-dark-text-secondary">
             No tenés permisos para acceder a la información de usuarios.
           </p>
         </div>
@@ -317,8 +317,8 @@ const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
         <div className="flex items-center gap-3">
           <Briefcase className="w-10 h-10 text-primary dark:text-dark-accent" />
           <div>
-            <h1 className="text-4xl font-bold text-primary-dark dark:text-dark-text">Usuarios</h1>
-            <p className="text-primary-dark dark:text-dark-text-secondary">
+            <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text">Usuarios</h1>
+            <p className="text-slate-900 dark:text-dark-text-secondary">
               Gestioná credenciales y roles del equipo.
             </p>
           </div>
@@ -329,8 +329,8 @@ const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
         <div className="flex items-center gap-3 mb-6">
           <ShieldCheck className="w-6 h-6 text-primary dark:text-dark-accent" />
           <div>
-            <h2 className="text-2xl font-bold text-primary-dark dark:text-dark-text">Gestión de credenciales</h2>
-            <p className="text-sm text-primary-dark dark:text-dark-text-secondary">
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-dark-text">Gestión de credenciales</h2>
+            <p className="text-sm text-slate-900 dark:text-dark-text-secondary">
               Creá usuarios para tu equipo. Cada usuario tendrá acceso con permisos asignados.
             </p>
           </div>
@@ -341,7 +341,7 @@ const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
             className="lg:col-span-2 bg-primary-light/60 dark:bg-dark-hover rounded-xl p-6 border border-primary/30 dark:border-dark-border space-y-4"
             onSubmit={handleCreateEmpleado}
           >
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-primary-dark dark:text-dark-text">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-dark-text">
               <Plus className="w-5 h-5" />
               Nuevo usuario
             </h3>
@@ -393,7 +393,7 @@ const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-primary-dark/80 dark:text-dark-text-secondary mt-1">
+              <p className="text-xs text-slate-700 dark:text-dark-text-secondary mt-1">
                 {EMPLOYEE_ROLE_OPTIONS.find((option) => option.value === newEmpleado.rol)?.description}
               </p>
             </div>
@@ -405,11 +405,11 @@ const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
 
           <div className="lg:col-span-3 space-y-4">
             {loadingEmpleados ? (
-              <div className="rounded-xl border border-dashed border-primary/40 p-6 text-center text-primary-dark dark:text-dark-text-secondary">
+              <div className="rounded-xl border border-dashed border-primary/40 p-6 text-center text-slate-900 dark:text-dark-text-secondary">
                 Cargando usuarios...
               </div>
             ) : empleados.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-primary/40 p-6 text-center text-primary-dark dark:text-dark-text-secondary">
+              <div className="rounded-xl border border-dashed border-primary/40 p-6 text-center text-slate-900 dark:text-dark-text-secondary">
                 Todavía no hay usuarios registrados.
               </div>
             ) : (
@@ -463,7 +463,7 @@ const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
                                   </option>
                                 ))}
                               </select>
-                              <p className="text-xs text-primary-dark/80 dark:text-dark-text-secondary mt-1">
+                              <p className="text-xs text-slate-700 dark:text-dark-text-secondary mt-1">
                                 {EMPLOYEE_ROLE_OPTIONS.find((option) => option.value === editForm.rol)?.description}
                               </p>
                             </div>
@@ -499,19 +499,19 @@ const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
                       ) : (
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                           <div>
-                            <h3 className="text-xl font-semibold text-primary-dark dark:text-dark-text">
+                            <h3 className="text-xl font-semibold text-slate-900 dark:text-dark-text">
                               {empleado.nombre}
                             </h3>
-                            <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                            <p className="text-sm text-slate-700 dark:text-dark-text-secondary">
                               Usuario: <span className="font-mono">{empleado.usuario}</span>
                             </p>
-                            <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                            <p className="text-sm text-slate-700 dark:text-dark-text-secondary">
                               Rol:{' '}
                               <span className="font-semibold">
                                 {ROLE_LABELS[empleado.rol as EmployeeRole] ?? 'Empleado'}
                               </span>
                             </p>
-                            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary mt-1">
+                            <p className="text-xs text-slate-500 dark:text-dark-text-secondary mt-1">
                               Alta: {new Date(empleado.created_at).toLocaleDateString('es-AR')}
                             </p>
                           </div>
@@ -550,30 +550,30 @@ const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
         <div className="card bg-gradient-to-r from-primary-light to-primary-medium dark:from-dark-card dark:to-dark-hover animate-fade-in">
           <div className="flex items-center gap-3 mb-4">
             <TrendingUp className="w-8 h-8 text-primary dark:text-dark-accent" />
-            <h2 className="text-2xl font-bold text-primary-dark dark:text-white">
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
               Resumen de desempeño
             </h2>
           </div>
           {loadingPedidos ? (
-            <p className="text-primary-dark dark:text-dark-text-secondary">Cargando métricas...</p>
+            <p className="text-slate-900 dark:text-dark-text-secondary">Cargando métricas...</p>
           ) : pedidos.length === 0 ? (
-            <p className="text-primary-dark dark:text-dark-text-secondary">
+            <p className="text-slate-900 dark:text-dark-text-secondary">
               Todavía no hay pedidos asociados a usuarios.
             </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
-                <p className="text-sm text-primary-dark dark:text-dark-text-secondary">Usuarios activos</p>
+                <p className="text-sm text-slate-900 dark:text-dark-text-secondary">Usuarios activos</p>
                 <p className="text-3xl font-bold text-primary dark:text-dark-accent">{totalEmpleadosActivos}</p>
               </div>
               <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
-                <p className="text-sm text-primary-dark dark:text-dark-text-secondary">Pedidos entregados</p>
+                <p className="text-sm text-slate-900 dark:text-dark-text-secondary">Pedidos entregados</p>
                 <p className="text-3xl font-bold text-green-600">
                   {stats.reduce((sum, item) => sum + item.pedidosEntregados, 0)}
                 </p>
               </div>
               <div className="bg-white dark:bg-dark-bg rounded-lg p-4 text-center border dark:border-dark-border">
-                <p className="text-sm text-primary-dark dark:text-dark-text-secondary">Ventas totales</p>
+                <p className="text-sm text-slate-900 dark:text-dark-text-secondary">Ventas totales</p>
                 <p className="text-3xl font-bold text-primary dark:text-dark-accent">
                   {formatCurrency(stats.reduce((sum, item) => sum + item.ventasTotales, 0))}
                 </p>
@@ -592,15 +592,15 @@ const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
                 <div className="flex items-center gap-3 mb-4">
                   <UserCheck className="w-10 h-10 text-primary dark:text-dark-accent" />
                   <div>
-                    <h3 className="text-2xl font-bold text-primary-dark dark:text-dark-text">
+                    <h3 className="text-2xl font-bold text-slate-900 dark:text-dark-text">
                       {empleado.nombre}
                     </h3>
-                    <p className="text-primary-dark dark:text-dark-text-secondary text-sm">
+                    <p className="text-slate-900 dark:text-dark-text-secondary text-sm">
                       {empleado.pedidosAsignados} pedidos asignados
                     </p>
                   </div>
                 </div>
-                <div className="space-y-2 text-primary-dark dark:text-dark-text-secondary">
+                <div className="space-y-2 text-slate-900 dark:text-dark-text-secondary">
                   <div className="flex justify-between">
                     <span>Pedidos entregados</span>
                     <span className="font-semibold text-green-600">{empleado.pedidosEntregados}</span>

@@ -185,25 +185,25 @@ export default function PedidosEnEsperaPage() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary-light/20 via-white to-primary-light/10 dark:from-dark-bg dark:via-dark-card dark:to-dark-bg px-4 py-6 text-primary-dark dark:text-white">
+    <div className="min-h-screen bg-gradient-to-b from-primary-light/20 via-white to-primary-light/10 dark:from-dark-bg dark:via-dark-card dark:to-dark-bg px-4 py-6 text-slate-900 dark:text-white">
       <div className="mx-auto w-full max-w-screen-2xl space-y-6">
         <header className="rounded-3xl bg-white/90 p-6 shadow-xl dark:bg-dark-card">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm uppercase tracking-widest text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="text-sm uppercase tracking-widest text-slate-500 dark:text-dark-text-secondary">
                 Cocina
               </p>
-              <h1 className="text-4xl font-extrabold tracking-tight text-primary-dark dark:text-white">
+              <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                 Pedidos en espera
               </h1>
-              <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary mt-1">
+              <p className="text-sm text-slate-600 dark:text-dark-text-secondary mt-1">
                 Órdenes pendientes: {formatNumber(rawPedidos.length)}
               </p>
             </div>
             <div className="flex w-full flex-col gap-3 text-right sm:w-auto sm:items-end">
               <div className="flex flex-col items-end gap-2 text-right">
                 <p className="text-3xl font-bold">{nowString}</p>
-                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
                   {new Date().toLocaleDateString('es-AR', {
                     weekday: 'long',
                     day: 'numeric',
@@ -234,11 +234,11 @@ export default function PedidosEnEsperaPage() {
               {STATUS_COLORS.map((status) => (
                 <div key={status.label} className="flex items-center gap-2 text-sm font-medium">
                   <span className={`h-4 w-4 rounded-full ${status.className}`} />
-                  <span className="text-primary-dark dark:text-dark-text">{status.label}</span>
+                  <span className="text-slate-900 dark:text-dark-text">{status.label}</span>
                 </div>
               ))}
             </div>
-            <div className="flex items-center gap-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-dark-text-secondary">
               <Timer className="h-4 w-4" />
               El color indica cuántos minutos lleva esperando cada pedido.
             </div>
@@ -247,72 +247,71 @@ export default function PedidosEnEsperaPage() {
 
         <div className="min-h-[420px]">
           {displayedPedidos.length === 0 ? (
-          <div className="rounded-3xl bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
-            <ChefHat className="mx-auto h-16 w-16 text-primary dark:text-dark-accent" />
-            <h2 className="mt-4 text-2xl font-bold text-primary-dark dark:text-white">
-              No hay pedidos en lista de espera
-            </h2>
-            <p className="mt-2 text-primary-dark/70 dark:text-dark-text-secondary">
-              Cuando llegue un cliente antes de que su pedido esté listo, aparecerá aquí.
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {displayedPedidos.map((pedido) => {
-              const minutos = calcularMinutosEnEspera(pedido, now);
-              const badge = getStatusBadge(minutos);
-              const totalSandwiches = (pedido.sandwiches ?? []).reduce((sum, item) => sum + (Number(item.cantidad) || 0), 0);
+            <div className="rounded-3xl bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
+              <ChefHat className="mx-auto h-16 w-16 text-primary dark:text-dark-accent" />
+              <h2 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
+                No hay pedidos en lista de espera
+              </h2>
+              <p className="mt-2 text-slate-600 dark:text-dark-text-secondary">
+                Cuando llegue un cliente antes de que su pedido esté listo, aparecerá aquí.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {displayedPedidos.map((pedido) => {
+                const minutos = calcularMinutosEnEspera(pedido, now);
+                const badge = getStatusBadge(minutos);
+                const totalSandwiches = (pedido.sandwiches ?? []).reduce((sum, item) => sum + (Number(item.cantidad) || 0), 0);
 
-              return (
-                <article
-                  key={pedido.id}
-                  className={`rounded-3xl border border-primary/20 bg-white/95 p-5 shadow-xl transition dark:border-dark-border dark:bg-dark-card ${
-                    removingIds.has(pedido.id)
-                      ? 'animate-fade-out opacity-0'
-                      : highlightIds.has(pedido.id)
-                        ? 'animate-green-pulse'
-                        : 'hover:shadow-2xl'
-                  }`}
-                >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
-                        Pedido
-                      </p>
-                      <h2 className="text-6xl font-extrabold leading-none text-primary-dark dark:text-white">
-                        {formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)}
-                      </h2>
-                      <p className="mt-1 flex items-center gap-1 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                        <User className="h-4 w-4" />
-                        {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
-                      </p>
+                return (
+                  <article
+                    key={pedido.id}
+                    className={`rounded-3xl border border-primary/20 bg-white/95 p-5 shadow-xl transition dark:border-dark-border dark:bg-dark-card ${removingIds.has(pedido.id)
+                        ? 'animate-fade-out opacity-0'
+                        : highlightIds.has(pedido.id)
+                          ? 'animate-green-pulse'
+                          : 'hover:shadow-2xl'
+                      }`}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                          Pedido
+                        </p>
+                        <h2 className="text-6xl font-extrabold leading-none text-slate-900 dark:text-white">
+                          {formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)}
+                        </h2>
+                        <p className="mt-1 flex items-center gap-1 text-sm text-slate-600 dark:text-dark-text-secondary">
+                          <User className="h-4 w-4" />
+                          {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
+                        </p>
+                      </div>
+                      <div
+                        className={`flex flex-col items-center rounded-2xl px-3 py-2 text-xs font-semibold text-white ${badge.className}`}
+                      >
+                        <AlarmClock className="mb-1 h-4 w-4" />
+                        {`${formatNumber(minutos)} min`}
+                      </div>
                     </div>
-                    <div
-                      className={`flex flex-col items-center rounded-2xl px-3 py-2 text-xs font-semibold text-white ${badge.className}`}
-                    >
-                      <AlarmClock className="mb-1 h-4 w-4" />
-                      {`${formatNumber(minutos)} min`}
+                    <div className="mt-3 text-sm text-slate-600 dark:text-dark-text-secondary">
+                      <p>{formatFecha(pedido.fecha_retiro)}</p>
+                      <p>Turno: {formatTime(pedido.hora_retiro)}</p>
                     </div>
-                  </div>
-                  <div className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                    <p>{formatFecha(pedido.fecha_retiro)}</p>
-                    <p>Turno: {formatTime(pedido.hora_retiro)}</p>
-                  </div>
-                  <div className="mt-4 flex items-center gap-3 rounded-2xl bg-primary-light/30 px-4 py-3 text-primary-dark dark:bg-dark-hover dark:text-white">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/80 text-primary dark:bg-dark-card">
-                      <Sandwich className="h-7 w-7" />
+                    <div className="mt-4 flex items-center gap-3 rounded-2xl bg-primary-light/30 px-4 py-3 text-slate-900 dark:bg-dark-hover dark:text-white">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/80 text-primary dark:bg-dark-card">
+                        <Sandwich className="h-7 w-7" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                          Total unidades
+                        </p>
+                        <p className="text-4xl font-black leading-tight">{formatNumber(totalSandwiches)}</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                        Total unidades
-                      </p>
-                      <p className="text-4xl font-black leading-tight">{formatNumber(totalSandwiches)}</p>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                  </article>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>

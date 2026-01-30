@@ -187,8 +187,8 @@ export default function ClientesPage() {
   if (!isAdmin) {
     return (
       <div className="card max-w-3xl mx-auto text-center space-y-4">
-        <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Acceso restringido</h1>
-        <p className="text-primary-dark/70 dark:text-dark-text-secondary">
+        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Acceso restringido</h1>
+        <p className="text-slate-600 dark:text-dark-text-secondary">
           Sólo los administradores pueden administrar la base de clientes.
         </p>
       </div>
@@ -197,12 +197,12 @@ export default function ClientesPage() {
 
   return (
     <div className="max-w-screen-2xl mx-auto">
-      <h1 className="text-4xl font-bold text-primary-dark dark:text-dark-text mb-8">Clientes</h1>
+      <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text mb-8">Clientes</h1>
 
       {/* Buscador */}
       <div className="card mb-8">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-primary-dark dark:text-dark-text-secondary w-5 h-5" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 dark:text-dark-text-secondary w-5 h-5" />
           <input
             type="text"
             placeholder="Buscar por nombre o teléfono..."
@@ -225,7 +225,7 @@ export default function ClientesPage() {
         </div>
       ) : filteredClientes.length === 0 ? (
         <div className="card text-center py-12">
-          <p className="text-xl text-primary-dark dark:text-dark-text-secondary">
+          <p className="text-xl text-slate-600 dark:text-dark-text-secondary">
             {searchTerm ? 'No se encontraron clientes' : 'No hay clientes registrados'}
           </p>
         </div>
@@ -238,12 +238,12 @@ export default function ClientesPage() {
               <div key={letra} className="space-y-4">
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between rounded-md bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:bg-dark-hover dark:text-dark-text-secondary"
+                  className="flex w-full items-center justify-between rounded-md bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:bg-dark-hover dark:text-dark-text-secondary"
                   onClick={() => handleToggleGrupo(letra)}
                   aria-expanded={isExpanded}
                 >
                   <span>{letra}</span>
-                  <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/50 dark:text-dark-text-secondary">
+                  <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400 dark:text-dark-text-secondary">
                     {formatNumber(grupo.length)}
                     {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                   </span>
@@ -254,7 +254,7 @@ export default function ClientesPage() {
                       <div key={cliente.id} className="card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl animate-fade-in">
                         {editingId === cliente.id && editForm ? (
                           <div className="space-y-3">
-                            <h3 className="text-lg font-bold text-primary-dark dark:text-dark-text mb-3">
+                            <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-3">
                               Editar Cliente
                             </h3>
 
@@ -314,7 +314,7 @@ export default function ClientesPage() {
                         ) : (
                           <>
                             <div className="flex justify-between items-start mb-3">
-                              <h3 className="text-lg font-bold text-primary-dark dark:text-dark-text">
+                              <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text">
                                 {cliente.apellido_nombre}
                               </h3>
                               <button
@@ -326,7 +326,7 @@ export default function ClientesPage() {
                               </button>
                             </div>
 
-                            <div className="space-y-1 text-primary-dark dark:text-dark-text-secondary mb-3">
+                            <div className="space-y-1 text-slate-700 dark:text-dark-text-secondary mb-3">
                               <div className="flex items-center justify-between">
                                 <div>
                                   <span className="font-semibold">Telefono:</span> {cliente.telefono}
@@ -344,13 +344,13 @@ export default function ClientesPage() {
                             </div>
 
                             <div className="pt-3 border-t border-primary-darker dark:border-dark-border">
-                              <div className="flex justify-between items-center text-sm text-primary-dark dark:text-dark-text-secondary">
+                              <div className="flex justify-between items-center text-sm text-slate-600 dark:text-dark-text-secondary">
                                 <span>Pedidos realizados:</span>
                                 <span className="font-bold text-base text-primary dark:text-dark-accent">
                                   {formatNumber(pedidosCounts[cliente.id] || 0)}
                                 </span>
                               </div>
-                              <div className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
+                              <div className="text-xs text-slate-500 dark:text-dark-text-secondary mt-1">
                                 <span>Registrado: {formatDate(cliente.created_at)}</span>
                               </div>
                             </div>
@@ -380,20 +380,20 @@ export default function ClientesPage() {
           <div className="card w-full max-w-lg animate-slide-in">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:text-dark-text-secondary">
+                <p className="text-sm font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
                   Confirmar eliminación
                 </p>
-                <h3 className="text-2xl font-bold text-primary-dark dark:text-white mt-1">
+                <h3 className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
                   Eliminar cliente
                 </h3>
-                <p className="text-primary-dark/80 dark:text-dark-text-secondary mt-2">
+                <p className="text-slate-700 dark:text-dark-text-secondary mt-2">
                   ¿Eliminar a <span className="font-semibold">{deleteTarget.apellido_nombre}</span>? También se eliminarán sus pedidos asociados.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => !deleting && setDeleteTarget(null)}
-                className="rounded-full p-1 text-primary-dark transition-all duration-200 hover:bg-primary/10 hover:text-primary dark:text-dark-text-secondary"
+                className="rounded-full p-1 text-slate-600 transition-all duration-200 hover:bg-primary/10 hover:text-primary dark:text-dark-text-secondary"
                 aria-label="Cerrar confirmación"
                 disabled={deleting}
               >
@@ -425,28 +425,28 @@ export default function ClientesPage() {
 
       {/* Estadísticas */}
       <div className="card mt-8">
-        <h2 className="text-2xl font-bold text-primary-dark dark:text-dark-text mb-4">Estadísticas</h2>
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-dark-text mb-4">Estadísticas</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="text-center">
             <p className="text-4xl font-bold text-primary dark:text-dark-accent">{formatNumber(clientes.length)}</p>
-            <p className="text-primary-dark dark:text-dark-text-secondary mt-2">Total de Clientes</p>
+            <p className="text-slate-600 dark:text-dark-text-secondary mt-2">Total de Clientes</p>
           </div>
           <div className="text-center">
             <p className="text-4xl font-bold text-primary dark:text-dark-accent">
               {formatNumber(Object.values(pedidosCounts).reduce((a, b) => a + b, 0))}
             </p>
-            <p className="text-primary-dark dark:text-dark-text-secondary mt-2">Total de Pedidos</p>
+            <p className="text-slate-600 dark:text-dark-text-secondary mt-2">Total de Pedidos</p>
           </div>
           <div className="text-center">
             <p className="text-4xl font-bold text-primary dark:text-dark-accent">
               {clientes.length > 0
                 ? (Object.values(pedidosCounts).reduce((a, b) => a + b, 0) / clientes.length).toLocaleString(
-                    'es-AR',
-                    { minimumFractionDigits: 1, maximumFractionDigits: 1 }
-                  )
+                  'es-AR',
+                  { minimumFractionDigits: 1, maximumFractionDigits: 1 }
+                )
                 : '0'}
             </p>
-            <p className="text-primary-dark dark:text-dark-text-secondary mt-2">Promedio por Cliente</p>
+            <p className="text-slate-600 dark:text-dark-text-secondary mt-2">Promedio por Cliente</p>
           </div>
         </div>
       </div>

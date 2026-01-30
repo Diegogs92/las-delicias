@@ -123,9 +123,9 @@ const SerieChart = ({
   return (
     <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-primary-dark dark:text-white">{title}</h3>
+        <h3 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
         {activePoint && (
-          <div className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-dark dark:bg-primary/20 dark:text-white">
+          <div className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-slate-900 dark:bg-primary/20 dark:text-white">
             {formatTooltipDate(activePoint.label)} · {formatValue(activePoint.value)}
           </div>
         )}
@@ -176,13 +176,13 @@ const BarChart = ({
   const maxValue = Math.max(...items.map((item) => item.value), 1);
   return (
     <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
-      <h3 className="text-base font-semibold text-primary-dark dark:text-white">{title}</h3>
+      <h3 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
       <div className="mt-3 space-y-3">
         {items.map((item) => (
           <div key={item.label} className="space-y-1">
             <div className="flex items-center justify-between text-sm">
               <span className="text-primary-dark/70 dark:text-dark-text-secondary">{item.label}</span>
-              <span className="font-semibold text-primary-dark dark:text-white">
+              <span className="font-semibold text-slate-900 dark:text-white">
                 {formatValue(item.value)}
               </span>
             </div>
@@ -485,8 +485,8 @@ export default function EstadisticasPage() {
   if (!isAdmin) {
     return (
       <div className="card max-w-3xl mx-auto text-center space-y-4">
-        <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Acceso restringido</h1>
-        <p className="text-primary-dark/70 dark:text-dark-text-secondary">
+        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Acceso restringido</h1>
+        <p className="text-slate-600 dark:text-dark-text-secondary">
           Solo administradores pueden ver las estadísticas.
         </p>
       </div>
@@ -497,13 +497,13 @@ export default function EstadisticasPage() {
     <div className="mx-auto max-w-screen-2xl space-y-6">
       <header className="card flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+          <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
             Estadísticas
           </p>
-          <h1 className="text-3xl font-bold text-primary-dark dark:text-white">
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
             Dashboard operativo
           </h1>
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
             Seguimiento de pedidos, productos y comportamiento de clientes.
           </p>
         </div>
@@ -519,11 +519,10 @@ export default function EstadisticasPage() {
                   setDateTo(toISODate(end));
                   setDateFrom(toISODate(addDays(end, -(days - 1))));
                 }}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md ${
-                  rangeDays === days
-                    ? 'bg-primary text-white shadow-md'
-                    : 'border border-primary/20 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover'
-                }`}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md ${rangeDays === days
+                  ? 'bg-primary text-white shadow-md'
+                  : 'border border-primary/20 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover'
+                  }`}
               >
                 {label}
               </button>
@@ -562,7 +561,7 @@ export default function EstadisticasPage() {
       </header>
 
       {loading ? (
-        <div className="card text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+        <div className="card text-sm text-slate-600 dark:text-dark-text-secondary">
           Cargando estadísticas...
         </div>
       ) : (
@@ -575,7 +574,7 @@ export default function EstadisticasPage() {
                 </p>
                 <BarChart3 className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsRegular.totalPedidos)}
               </p>
               <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
@@ -598,7 +597,7 @@ export default function EstadisticasPage() {
                 </p>
                 <TrendingUp className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsRegular.totalIngresos)}
               </p>
               <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
@@ -618,7 +617,7 @@ export default function EstadisticasPage() {
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Productos
               </p>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsRegular.totalSandwiches)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
@@ -632,7 +631,7 @@ export default function EstadisticasPage() {
                 </p>
                 <Users className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsRegular.clientesUnicos)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
@@ -643,7 +642,7 @@ export default function EstadisticasPage() {
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Ticket promedio
               </p>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsRegular.ticketPromedio)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
@@ -657,7 +656,7 @@ export default function EstadisticasPage() {
                 </p>
                 <ShoppingBag className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsRegular.ingresoPorProducto)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
@@ -689,7 +688,7 @@ export default function EstadisticasPage() {
                 {statsRegular.topProductos.map((item) => (
                   <div key={item.nombre} className="flex items-center justify-between text-sm">
                     <span className="text-primary-dark/80 dark:text-dark-text-secondary">{item.nombre}</span>
-                    <span className="font-semibold text-primary-dark dark:text-white">
+                    <span className="font-semibold text-slate-900 dark:text-white">
                       {formatNumber(item.cantidad)}
                     </span>
                   </div>
@@ -714,28 +713,28 @@ export default function EstadisticasPage() {
               {(() => {
                 const maxValue = Math.max(...statsRegular.estacionalidad.map((item) => item.cantidad), 1);
                 return (
-              <div className="mt-3 space-y-3">
-                {statsRegular.estacionalidad.map((item) => (
-                  <div key={item.mes} className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-primary-dark/70 dark:text-dark-text-secondary">
-                        {getMonthLabel(item.mes)}
-                      </span>
-                      <span className="font-semibold text-primary-dark dark:text-white">
-                        {formatNumber(item.cantidad)}
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-primary/10">
-                      <div
-                        className="h-2 rounded-full bg-primary"
-                        style={{
-                          width: `${Math.min(100, (item.cantidad / maxValue) * 100)}%`,
-                        }}
-                      />
-                    </div>
+                  <div className="mt-3 space-y-3">
+                    {statsRegular.estacionalidad.map((item) => (
+                      <div key={item.mes} className="space-y-1">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-primary-dark/70 dark:text-dark-text-secondary">
+                            {getMonthLabel(item.mes)}
+                          </span>
+                          <span className="font-semibold text-slate-900 dark:text-white">
+                            {formatNumber(item.cantidad)}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-primary/10">
+                          <div
+                            className="h-2 rounded-full bg-primary"
+                            style={{
+                              width: `${Math.min(100, (item.cantidad / maxValue) * 100)}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
                 );
               })()}
             </div>
@@ -762,7 +761,7 @@ export default function EstadisticasPage() {
                   <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                     {estado.estado}
                   </p>
-                  <p className="text-2xl font-bold text-primary-dark dark:text-white">
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white">
                     {formatNumber(estado.cantidad)}
                   </p>
                 </div>
@@ -775,12 +774,12 @@ export default function EstadisticasPage() {
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Epoca de fiestas
               </p>
-              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+              <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
                 20 al 31 de diciembre
               </h2>
             </div>
             {statsHoliday.totalPedidos === 0 && (
-              <p className="text-xs font-semibold text-primary-dark/60 dark:text-dark-text-secondary">
+              <p className="text-xs font-semibold text-slate-500 dark:text-dark-text-secondary">
                 Sin datos en el periodo seleccionado
               </p>
             )}
@@ -794,7 +793,7 @@ export default function EstadisticasPage() {
                 </p>
                 <BarChart3 className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsHoliday.totalPedidos)}
               </p>
               <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
@@ -817,7 +816,7 @@ export default function EstadisticasPage() {
                 </p>
                 <TrendingUp className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsHoliday.totalIngresos)}
               </p>
               <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
@@ -837,7 +836,7 @@ export default function EstadisticasPage() {
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Productos
               </p>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsHoliday.totalSandwiches)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
@@ -851,7 +850,7 @@ export default function EstadisticasPage() {
                 </p>
                 <Users className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsHoliday.clientesUnicos)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
@@ -862,7 +861,7 @@ export default function EstadisticasPage() {
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Ticket promedio
               </p>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsHoliday.ticketPromedio)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
@@ -876,7 +875,7 @@ export default function EstadisticasPage() {
                 </p>
                 <ShoppingBag className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">
+              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsHoliday.ingresoPorProducto)}
               </p>
               <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
@@ -933,28 +932,28 @@ export default function EstadisticasPage() {
               {(() => {
                 const maxValue = Math.max(...statsHoliday.estacionalidad.map((item) => item.cantidad), 1);
                 return (
-              <div className="mt-3 space-y-3">
-                {statsHoliday.estacionalidad.map((item) => (
-                  <div key={item.mes} className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-primary-dark/70 dark:text-dark-text-secondary">
-                        {getMonthLabel(item.mes)}
-                      </span>
-                      <span className="font-semibold text-primary-dark dark:text-white">
-                        {formatNumber(item.cantidad)}
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-primary/10">
-                      <div
-                        className="h-2 rounded-full bg-primary"
-                        style={{
-                          width: `${Math.min(100, (item.cantidad / maxValue) * 100)}%`,
-                        }}
-                      />
-                    </div>
+                  <div className="mt-3 space-y-3">
+                    {statsHoliday.estacionalidad.map((item) => (
+                      <div key={item.mes} className="space-y-1">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-primary-dark/70 dark:text-dark-text-secondary">
+                            {getMonthLabel(item.mes)}
+                          </span>
+                          <span className="font-semibold text-slate-900 dark:text-white">
+                            {formatNumber(item.cantidad)}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-primary/10">
+                          <div
+                            className="h-2 rounded-full bg-primary"
+                            style={{
+                              width: `${Math.min(100, (item.cantidad / maxValue) * 100)}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
                 );
               })()}
             </div>
@@ -981,7 +980,7 @@ export default function EstadisticasPage() {
                   <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                     {estado.estado}
                   </p>
-                  <p className="text-2xl font-bold text-primary-dark dark:text-white">
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white">
                     {formatNumber(estado.cantidad)}
                   </p>
                 </div>
@@ -995,10 +994,10 @@ export default function EstadisticasPage() {
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Reportes
                 </p>
-                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+                <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
                   Reportes operativos
                 </h3>
-                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
                   Descarga reportes y exporta datos para auditoría o planificación.
                 </p>
               </div>
