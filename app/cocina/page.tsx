@@ -449,17 +449,17 @@ export default function CocinaPage() {
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
                 <CheckCircle className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <h2 className="mb-2 text-2xl font-bold text-primary-dark dark:text-white">
+              <h2 className="mb-2 text-2xl font-bold text-slate-900 dark:text-white">
                 ¿Marcar como listo?
               </h2>
-              <p className="mb-6 text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mb-6 text-slate-500 dark:text-dark-text-secondary">
                 El pedido <span className="font-bold">{obtenerNumeroPedido(pedidoAConfirmar)}</span> pasará a &quot;Listo para entregar&quot;
               </p>
               <div className="flex gap-3">
                 <button
                   type="button"
                   onClick={handleCancelarConfirmacion}
-                  className="flex-1 rounded-xl border border-primary/20 bg-white px-4 py-3 font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-md dark:border-dark-border dark:bg-dark-hover dark:text-white dark:hover:bg-dark-bg"
+                  className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-700 transition-all hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-md dark:border-dark-border dark:bg-dark-hover dark:text-white dark:hover:bg-dark-bg"
                 >
                   Cancelar
                 </button>
@@ -483,10 +483,10 @@ export default function CocinaPage() {
             <div className="border-b border-gray-200 px-6 py-4 dark:border-dark-border">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-2xl font-bold text-primary-dark dark:text-white">
+                  <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
                     Pedidos listos para entregar
                   </h2>
-                  <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
+                  <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
                     Click en un pedido para devolverlo a preparación
                   </p>
                 </div>
@@ -501,7 +501,7 @@ export default function CocinaPage() {
             </div>
             <div className="max-h-[60vh] overflow-y-auto p-6">
               {pedidosListos.length === 0 ? (
-                <div className="py-12 text-center text-primary-dark/60 dark:text-dark-text-secondary">
+                <div className="py-12 text-center text-slate-500 dark:text-dark-text-secondary">
                   No hay pedidos listos para entregar
                 </div>
               ) : (
@@ -527,16 +527,16 @@ export default function CocinaPage() {
                               </span>
                             </div>
                             <div>
-                              <p className="font-semibold text-primary-dark dark:text-white">
+                              <p className="font-semibold text-slate-900 dark:text-white">
                                 {pedido.cliente?.apellido_nombre || 'Cliente'}
                               </p>
-                              <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
+                              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
                                 {formatNumber(cantidadSandwiches)} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
                               </p>
                             </div>
                           </div>
                           {estaActualizando ? (
-                            <span className="text-sm font-semibold text-primary-dark dark:text-white">
+                            <span className="text-sm font-semibold text-slate-700 dark:text-white">
                               Procesando...
                             </span>
                           ) : (
@@ -553,21 +553,24 @@ export default function CocinaPage() {
             </div>
           </div>
         </div>
-      )}
+      )
+      }
 
       {/* Modal de pedidos en preparación */}
-      {showEnPreparacionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl dark:bg-dark-card">
-            <div className="border-b border-gray-200 px-6 py-4 dark:border-dark-border">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-2xl font-bold text-primary-dark dark:text-white">
-                    Pedidos en preparación
-                  </h2>
-                  <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
-                    Click en un pedido para devolverlo a pendiente de cocina
-                  </p>
+      {
+        showEnPreparacionModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+            <div className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl dark:bg-dark-card">
+              <div className="border-b border-gray-200 px-6 py-4 dark:border-dark-border">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+                      Pedidos en preparación
+                    </h2>
+                    <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                      Click en un pedido para devolverlo a pendiente de cocina
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -580,7 +583,7 @@ export default function CocinaPage() {
             </div>
             <div className="max-h-[60vh] overflow-y-auto p-6">
               {enPreparacion.length === 0 ? (
-                <div className="py-12 text-center text-primary-dark/60 dark:text-dark-text-secondary">
+                <div className="py-12 text-center text-slate-500 dark:text-dark-text-secondary">
                   No hay pedidos en preparación
                 </div>
               ) : (
@@ -606,16 +609,16 @@ export default function CocinaPage() {
                               </span>
                             </div>
                             <div>
-                              <p className="font-semibold text-primary-dark dark:text-white">
+                              <p className="font-semibold text-slate-900 dark:text-white">
                                 {pedido.cliente?.apellido_nombre || 'Cliente'}
                               </p>
-                              <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">
+                              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
                                 {formatNumber(cantidadSandwiches)} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
                               </p>
                             </div>
                           </div>
                           {estaActualizando ? (
-                            <span className="text-sm font-semibold text-primary-dark dark:text-white">
+                            <span className="text-sm font-semibold text-slate-700 dark:text-white">
                               Procesando...
                             </span>
                           ) : (
@@ -632,7 +635,8 @@ export default function CocinaPage() {
             </div>
           </div>
         </div>
-      )}
-    </div>
+  )
+}
+    </div >
   );
 }

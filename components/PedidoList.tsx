@@ -56,10 +56,10 @@ export default function PedidoList({
         <div className="rounded-full bg-primary/5 dark:bg-primary/10 p-8 mb-6 animate-fade-in">
           <Package className="w-24 h-24 text-primary/30 dark:text-primary/40" />
         </div>
-        <h3 className="text-2xl font-semibold text-primary-dark/70 dark:text-dark-text mb-3">
+        <h3 className="text-2xl font-semibold text-slate-900 dark:text-dark-text mb-3">
           No hay pedidos aquí
         </h3>
-        <p className="text-primary-dark/50 dark:text-dark-text-secondary max-w-md mb-8">
+        <p className="text-slate-500 dark:text-dark-text-secondary max-w-md mb-8">
           Cuando se registren pedidos, aparecerán en esta sección para que puedas gestionarlos fácilmente.
         </p>
       </div>

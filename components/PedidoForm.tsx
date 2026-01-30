@@ -388,9 +388,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       paymentOnly && pedido
         ? Number(pedido.precio_total ?? 0)
         : sandwiches.reduce(
-            (total, item) => total + Number(item.precio_unitario ?? 0) * Number(item.cantidad ?? 0),
-            0
-          ),
+          (total, item) => total + Number(item.precio_unitario ?? 0) * Number(item.cantidad ?? 0),
+          0
+        ),
     [sandwiches, paymentOnly, pedido]
   );
 
@@ -522,11 +522,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       registros = sandwichesDb as Sandwich[] | null;
     }
 
-      if (registros && registros.length > 0) {
-        const mapeados: SandwichInput[] = registros.map((sandwich) => {
-          const variedad = sandwich.variedad && obtenerCategoriaVariedad(sandwich.variedad as VariedadNombre)
-            ? (sandwich.variedad as VariedadNombre)
-            : '';
+    if (registros && registros.length > 0) {
+      const mapeados: SandwichInput[] = registros.map((sandwich) => {
+        const variedad = sandwich.variedad && obtenerCategoriaVariedad(sandwich.variedad as VariedadNombre)
+          ? (sandwich.variedad as VariedadNombre)
+          : '';
         const cantidadDb = Number(sandwich.cantidad ?? 0);
         const cantidadNormalizada = Number.isFinite(cantidadDb) ? Math.round(cantidadDb) : 0;
         const opcionesTipo = obtenerOpcionesTipo(variedad);
@@ -1032,7 +1032,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       if (!s.cantidad || s.cantidad < 1) return true;
       return false;
     });
-    
+
     if (sandwichesInvalidos.length > 0) {
       console.error('Unidades invalidas detectadas:', sandwichesInvalidos);
       showToast('Error: Hay unidades con datos incompletos. Verifica que todas tengan variedad, tipo (si corresponde) y cantidad v?lida.', 'error');
@@ -1109,15 +1109,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       }
 
       // En modo solo pago forzar marcado de saldo y completar valores faltantes
-        const saldoRestantePagadoFinal = paymentOnly || saldoCubiertoPorSena ? true : saldoRestantePagado;
-        const fechaPagoSaldoFinal = paymentOnly
-          ? fechaPagoSaldo || getLocalISODate()
-          : saldoCubiertoPorSena
+      const saldoRestantePagadoFinal = paymentOnly || saldoCubiertoPorSena ? true : saldoRestantePagado;
+      const fechaPagoSaldoFinal = paymentOnly
+        ? fechaPagoSaldo || getLocalISODate()
+        : saldoCubiertoPorSena
           ? fechaPagoSena || getLocalISODate()
           : fechaPagoSaldo;
-        const medioPagoSaldoFinal = paymentOnly
-          ? medioPagoSaldo || medioPagoSena || 'Transferencia'
-          : saldoCubiertoPorSena
+      const medioPagoSaldoFinal = paymentOnly
+        ? medioPagoSaldo || medioPagoSena || 'Transferencia'
+        : saldoCubiertoPorSena
           ? medioPagoSena
           : medioPagoSaldo;
 
@@ -1380,263 +1380,262 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   return (
     <form onSubmit={manejarSubmit} className="space-y-8">
       {!paymentOnly && (
-      <div className="card space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Cliente</h2>
-          <button
-            type="button"
-            onClick={() => {
-              setShowNewClienteForm((prev) => !prev);
-              setSelectedClienteId('');
-            }}
-            className="btn-secondary"
-          >
-            {showNewClienteForm ? 'Seleccionar existente' : 'Nuevo cliente'}
-          </button>
-        </div>
-
-        {showNewClienteForm ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="label-field">Nombre y Apellido</label>
-              <input
-                type="text"
-                value={nuevoClienteNombre}
-                onChange={(event) => setNuevoClienteNombre(event.target.value)}
-                className="input-field"
-                placeholder="Ej. María Pérez"
-                required
-              />
-            </div>
-            <div>
-              <label className="label-field">Teléfono</label>
-              <input
-                type="tel"
-                value={nuevoClienteTelefono}
-                onChange={(event) => setNuevoClienteTelefono(event.target.value)}
-                className="input-field"
-                placeholder="Ej. 3815123456"
-                required
-              />
-            </div>
-          </div>
-        ) : (
-          <div>
-            <label className="label-field">Seleccionar cliente existente</label>
-            <select
-              value={selectedClienteId}
-              onChange={(event) => setSelectedClienteId(event.target.value)}
-              className="input-field"
-              required
+        <div className="card space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Cliente</h2>
+            <button
+              type="button"
+              onClick={() => {
+                setShowNewClienteForm((prev) => !prev);
+                setSelectedClienteId('');
+              }}
+              className="btn-secondary"
             >
-              <option value="">Elegí un cliente</option>
-              {clientes.map((cliente) => (
-                <option key={cliente.id} value={cliente.id}>
-                  {cliente.apellido_nombre} {cliente.telefono ? `- ${cliente.telefono}` : ''}
-                </option>
-              ))}
-            </select>
+              {showNewClienteForm ? 'Seleccionar existente' : 'Nuevo cliente'}
+            </button>
           </div>
-        )}
-      </div>
+
+          {showNewClienteForm ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="label-field">Nombre y Apellido</label>
+                <input
+                  type="text"
+                  value={nuevoClienteNombre}
+                  onChange={(event) => setNuevoClienteNombre(event.target.value)}
+                  className="input-field"
+                  placeholder="Ej. María Pérez"
+                  required
+                />
+              </div>
+              <div>
+                <label className="label-field">Teléfono</label>
+                <input
+                  type="tel"
+                  value={nuevoClienteTelefono}
+                  onChange={(event) => setNuevoClienteTelefono(event.target.value)}
+                  className="input-field"
+                  placeholder="Ej. 3815123456"
+                  required
+                />
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="label-field">Seleccionar cliente existente</label>
+              <select
+                value={selectedClienteId}
+                onChange={(event) => setSelectedClienteId(event.target.value)}
+                className="input-field"
+                required
+              >
+                <option value="">Elegí un cliente</option>
+                {clientes.map((cliente) => (
+                  <option key={cliente.id} value={cliente.id}>
+                    {cliente.apellido_nombre} {cliente.telefono ? `- ${cliente.telefono}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
       )}
 
       {!paymentOnly && (
-      <div className="card space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Armado de pedido</h2>
-          <button
-            type="button"
-            onClick={agregarSandwich}
-            className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-            disabled={sandwiches.length >= MAX_VARIEDADES}
-          >
-            <Plus className="w-4 h-4" />
-            Agregar variedad
-          </button>
-        </div>
-        <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-          Hasta {MAX_VARIEDADES} variedades por pedido.
-        </p>
+        <div className="card space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Armado de pedido</h2>
+            <button
+              type="button"
+              onClick={agregarSandwich}
+              className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              disabled={sandwiches.length >= MAX_VARIEDADES}
+            >
+              <Plus className="w-4 h-4" />
+              Agregar variedad
+            </button>
+          </div>
+          <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+            Hasta {MAX_VARIEDADES} variedades por pedido.
+          </p>
 
-        <div className="space-y-4">
-          {sandwiches.map((sandwich, index) => {
-            const subtotal =
-              Number(sandwich.precio_unitario ?? 0) * Number(sandwich.cantidad ?? 0);
-            const isRecentlyAdded = lastAddedSandwichId === sandwich.id;
-            const cantidadLibre = esCantidadLibre(sandwich.variedad);
-            const mostrarTipoPan = requiereTipoPan(sandwich.variedad);
-            const opcionesTipo = obtenerOpcionesTipo(sandwich.variedad);
-            const tipoLabel = obtenerLabelTipo(sandwich.variedad);
-            const precioUnitarioMostrar = getPrecioVariedadActual(sandwich.variedad);
+          <div className="space-y-4">
+            {sandwiches.map((sandwich, index) => {
+              const subtotal =
+                Number(sandwich.precio_unitario ?? 0) * Number(sandwich.cantidad ?? 0);
+              const isRecentlyAdded = lastAddedSandwichId === sandwich.id;
+              const cantidadLibre = esCantidadLibre(sandwich.variedad);
+              const mostrarTipoPan = requiereTipoPan(sandwich.variedad);
+              const opcionesTipo = obtenerOpcionesTipo(sandwich.variedad);
+              const tipoLabel = obtenerLabelTipo(sandwich.variedad);
+              const precioUnitarioMostrar = getPrecioVariedadActual(sandwich.variedad);
 
-            return (
-              <div
-                key={sandwich.id ?? `sandwich-${index}`}
-                className={`rounded-xl border border-primary/30 bg-primary-light/20 p-4 dark:border-dark-border dark:bg-dark-hover transition-transform duration-300 ${
-                  isRecentlyAdded ? 'animate-pedido-heartbeat' : ''
-                }`}
-              >
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div>
-                    <label className="label-field">Variedad</label>
-                    <select
-                      value={sandwich.variedad}
-                      onChange={(event) =>
-                        actualizarSandwich(
-                          index,
-                          'variedad',
-                          event.target.value as SandwichInput['variedad']
-                        )
-                      }
-                      className="input-field"
-                      required
-                    >
-                      <option value="">Selecciona variedad</option>
-                      {categoriasVariedad.map((categoria) => (
-                        <optgroup key={categoria.label} label={categoria.label}>
-                          {categoria.opciones.map((opcion) => (
-                            <option
-                              key={opcion.value}
-                              value={opcion.value}
-                              style={
-                                opcion.veggie
-                                  ? {
+              return (
+                <div
+                  key={sandwich.id ?? `sandwich-${index}`}
+                  className={`rounded-xl border border-primary/30 bg-primary-light/20 p-4 dark:border-dark-border dark:bg-dark-hover transition-transform duration-300 ${isRecentlyAdded ? 'animate-pedido-heartbeat' : ''
+                    }`}
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                      <label className="label-field">Variedad</label>
+                      <select
+                        value={sandwich.variedad}
+                        onChange={(event) =>
+                          actualizarSandwich(
+                            index,
+                            'variedad',
+                            event.target.value as SandwichInput['variedad']
+                          )
+                        }
+                        className="input-field"
+                        required
+                      >
+                        <option value="">Selecciona variedad</option>
+                        {categoriasVariedad.map((categoria) => (
+                          <optgroup key={categoria.label} label={categoria.label}>
+                            {categoria.opciones.map((opcion) => (
+                              <option
+                                key={opcion.value}
+                                value={opcion.value}
+                                style={
+                                  opcion.veggie
+                                    ? {
                                       backgroundImage: 'url(/veggie.svg)',
                                       backgroundRepeat: 'no-repeat',
                                       backgroundPosition: 'right 6px center',
                                       backgroundSize: '14px',
                                       paddingRight: '26px',
                                     }
-                                  : undefined
-                              }
-                            >
-                              {opcion.label ?? opcion.value}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                  </div>
-
-                  {mostrarTipoPan && (
-                    <div>
-                      <label className="label-field">{tipoLabel}</label>
-                      <select
-                        value={sandwich.tipo_pan}
-                        onChange={(event) =>
-                          actualizarSandwich(
-                            index,
-                            'tipo_pan',
-                            event.target.value as SandwichInput['tipo_pan']
-                          )
-                        }
-                        className="input-field"
-                        required={mostrarTipoPan}
-                      >
-                        <option value="">{`Selecciona ${tipoLabel.toLowerCase()}`}</option>
-                        {opcionesTipo.map((tipo) => (
-                          <option key={tipo} value={tipo}>
-                            {tipo}
-                          </option>
+                                    : undefined
+                                }
+                              >
+                                {opcion.label ?? opcion.value}
+                              </option>
+                            ))}
+                          </optgroup>
                         ))}
                       </select>
                     </div>
-                  )}
 
-                  <div>
-                    <label className="label-field">Cantidad</label>
-                    {cantidadLibre ? (
-                      <>
-                        <input
-                          type="text"
-                          min="1"
-                          max="200"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          value={sandwich.cantidad ? formatNumberInput(sandwich.cantidad) : ''}
-                          onChange={(event) =>
-                            actualizarSandwich(index, 'cantidad', parseNumberInput(event.target.value))
-                          }
-                          onFocus={(e) => {
-                            if (parseNumberInput(e.target.value) === 0) {
-                              actualizarSandwich(index, 'cantidad', 1);
-                            }
-                          }}
-                          className="input-field"
-                          required
-                        />
-                        <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
-                          Cantidad libre (minimo 1).
-                        </p>
-                      </>
-                    ) : (
-                      <>
+                    {mostrarTipoPan && (
+                      <div>
+                        <label className="label-field">{tipoLabel}</label>
                         <select
-                          value={sandwich.cantidad || ''}
+                          value={sandwich.tipo_pan}
                           onChange={(event) =>
-                            actualizarSandwich(index, 'cantidad', Number(event.target.value))
+                            actualizarSandwich(
+                              index,
+                              'tipo_pan',
+                              event.target.value as SandwichInput['tipo_pan']
+                            )
                           }
                           className="input-field"
-                          required
+                          required={mostrarTipoPan}
                         >
-                          <option value="">Seleccione cantidad</option>
-                          {OPCIONES_CANTIDAD.map((cantidad) => (
-                            <option key={cantidad} value={cantidad}>
-                              {cantidad}
+                          <option value="">{`Selecciona ${tipoLabel.toLowerCase()}`}</option>
+                          {opcionesTipo.map((tipo) => (
+                            <option key={tipo} value={tipo}>
+                              {tipo}
                             </option>
                           ))}
                         </select>
-                        <p className="text-xs text-primary-dark dark:text-dark-text-secondary mt-1">
-                          Múltiplos de 8 (entre 8 y 96).
-                        </p>
-                      </>
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="label-field">Cantidad</label>
+                      {cantidadLibre ? (
+                        <>
+                          <input
+                            type="text"
+                            min="1"
+                            max="200"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={sandwich.cantidad ? formatNumberInput(sandwich.cantidad) : ''}
+                            onChange={(event) =>
+                              actualizarSandwich(index, 'cantidad', parseNumberInput(event.target.value))
+                            }
+                            onFocus={(e) => {
+                              if (parseNumberInput(e.target.value) === 0) {
+                                actualizarSandwich(index, 'cantidad', 1);
+                              }
+                            }}
+                            className="input-field"
+                            required
+                          />
+                          <p className="text-xs text-slate-500 dark:text-dark-text-secondary mt-1">
+                            Cantidad libre (minimo 1).
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <select
+                            value={sandwich.cantidad || ''}
+                            onChange={(event) =>
+                              actualizarSandwich(index, 'cantidad', Number(event.target.value))
+                            }
+                            className="input-field"
+                            required
+                          >
+                            <option value="">Seleccione cantidad</option>
+                            {OPCIONES_CANTIDAD.map((cantidad) => (
+                              <option key={cantidad} value={cantidad}>
+                                {cantidad}
+                              </option>
+                            ))}
+                          </select>
+                          <p className="text-xs text-slate-500 dark:text-dark-text-secondary mt-1">
+                            Múltiplos de 8 (entre 8 y 96).
+                          </p>
+                        </>
+                      )}
+                    </div>
+
+                    {sandwich.variedad && (
+                      <div>
+                        <label className="label-field">Precio unitario</label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          value={formatNumberInput(precioUnitarioMostrar)}
+                          readOnly
+                          disabled
+                          className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
+                          aria-readonly
+                        />
+                      </div>
                     )}
                   </div>
 
-                  {sandwich.variedad && (
-                    <div>
-                      <label className="label-field">Precio unitario</label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        value={formatNumberInput(precioUnitarioMostrar)}
-                        readOnly
-                        disabled
-                        className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
-                        aria-readonly
-                      />
-                    </div>
-                  )}
+                  <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
+                    <span className="text-sm font-semibold text-slate-900 dark:text-dark-text">
+                      Subtotal: {formatCurrency(subtotal)}
+                    </span>
+                    {sandwiches.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => eliminarSandwich(index)}
+                        className="flex items-center gap-2 text-sm text-red-500 hover:text-red-600"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Quitar
+                      </button>
+                    )}
+                  </div>
                 </div>
-
-                <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
-                  <span className="text-sm font-semibold text-primary-dark dark:text-dark-text">
-                    Subtotal: {formatCurrency(subtotal)}
-                  </span>
-                  {sandwiches.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => eliminarSandwich(index)}
-                      className="flex items-center gap-2 text-sm text-red-500 hover:text-red-600"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Quitar
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-      </div>
       )}
 
       {paymentOnly ? (
         /* Modo solo pago: Vista simplificada */
         <div className="card space-y-6">
-          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
             Completar pago del pedido
           </h2>
 
@@ -1644,13 +1643,13 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
             <div className="space-y-2 text-sm">
               <div className="flex justify-between items-center">
-                <span className="text-primary-dark/70 dark:text-dark-text-secondary">Total del pedido:</span>
-                <span className="font-bold text-lg text-primary-dark dark:text-white">
+                <span className="text-slate-600 dark:text-dark-text-secondary">Total del pedido:</span>
+                <span className="font-bold text-lg text-slate-900 dark:text-white">
                   {formatCurrency(totalRedondeado)}
                 </span>
               </div>
               <div className="flex justify-between items-center pt-2 border-t border-blue-200 dark:border-blue-800">
-                <span className="text-primary-dark/70 dark:text-dark-text-secondary">Seña pagada:</span>
+                <span className="text-slate-600 dark:text-dark-text-secondary">Seña pagada:</span>
                 <span className="font-semibold text-green-600 dark:text-green-400">
                   - {formatCurrency(montoSena)}
                   {pedido?.medio_pago_sena && (
@@ -1659,7 +1658,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 </span>
               </div>
               <div className="flex justify-between items-center pt-3 border-t-2 border-blue-300 dark:border-blue-700">
-                <span className="font-semibold text-primary-dark dark:text-white">Saldo a pagar:</span>
+                <span className="font-semibold text-slate-900 dark:text-white">Saldo a pagar:</span>
                 <span className="font-bold text-2xl text-red-600 dark:text-red-400">
                   {formatCurrency(saldoCalculado)}
                 </span>
@@ -1685,241 +1684,125 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             </select>
           </div>
 
-          <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+          <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
             La fecha de pago se registrará automáticamente al guardar.
           </p>
         </div>
       ) : (
-      <>
-      {!paymentOnly && comboSugerido && !comboSeleccionado && (
-        <div className="card space-y-3">
-          <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
-            Completa tu pedido para llegar a {comboSugerido.target}
-          </h3>
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            Con {totalSandwichesSinCombos} sándwiches mantenés la opción de elegir {comboSugerido.count}{' '}
-            sándwiches surtidos (con o sin verduras).
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {COMBO_OPTIONS.map((opcion) => (
-              <button
-                type="button"
-                key={opcion.value}
-                onClick={() => handleComboSelection(opcion.value)}
-                className={`px-4 py-2 rounded-full border font-semibold transition-colors ${
-                  comboSeleccionado === opcion.value
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-transparent text-primary-dark border-primary/30 dark:border-dark-border'
-                }`}
-              >
-                {comboSugerido.count} x {opcion.label}
-              </button>
-            ))}
-          </div>
-          <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-            Elegí si preferís los surtidos con verduras o sin verduras.
-          </p>
-        </div>
-      )}
-
-      {!paymentOnly &&
-        sandwiches.some(
-          (s) =>
-            s.variedad &&
-            (!requiereTipoPan(s.variedad) || s.tipo_pan) &&
-            s.cantidad > 0
-        ) && (
-        <div className="card space-y-3">
-          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Resumen</h2>
-          {totalesPorCategoria.sandwiches > 0 && (
-            <p className="text-primary-dark dark:text-dark-text">
-              Sandwiches: <span className="font-semibold">{totalesPorCategoria.sandwiches}</span>
-            </p>
-          )}
-          {totalesPorCategoria.picadas > 0 && (
-            <p className="text-primary-dark dark:text-dark-text">
-              Picadas: <span className="font-semibold">{totalesPorCategoria.picadas}</span>
-            </p>
-          )}
-          {totalesPorCategoria.bocaditos > 0 && (
-            <p className="text-primary-dark dark:text-dark-text">
-              Bocaditos: <span className="font-semibold">{totalesPorCategoria.bocaditos}</span>
-            </p>
-          )}
-          {comboSugerido && comboSeleccionado && (
-            <p className="text-primary-dark dark:text-dark-text">
-              Combo seleccionado:{' '}
-              <span className="font-semibold">
-                {comboSugerido.count}{' '}
-                {COMBO_OPTIONS.find((option) => option.value === comboSeleccionado)?.label ?? comboSeleccionado}
-              </span>
-            </p>
-          )}
-          <p className="text-primary-dark dark:text-dark-text">
-            Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
-          </p>
-          <p className="text-primary-dark dark:text-dark-text">
-            Seña: <span className="font-semibold">{formatCurrency(montoSena)}</span>
-          </p>
-          <p className="text-primary-dark dark:text-dark-text">
-            Saldo: <span className="font-semibold">{formatCurrency(saldoCalculado)}</span>
-          </p>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="card space-y-4">
-          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Pago de seña</h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="label-field">Monto de seña</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={formatNumberInput(montoSena)}
-                  onChange={(event) => {
-                  const valor = stripNonDigits(event.target.value);
-                  manejarCambioMontoSena(valor || '0');
-                }}
-                onFocus={(event) => {
-                  if (montoSena === 0) {
-                    event.target.value = '';
-                  } else {
-                    event.target.select();
-                  }
-                }}
-                onBlur={(event) => {
-                  if (event.target.value === '') {
-                    manejarCambioMontoSena('0');
-                  }
-                }}
-                className="input-field"
-                placeholder="0"
-                required
-              />
-            </div>
-<div>
-              <label className="label-field">Medio de pago</label>
-              <select
-                value={medioPagoSena}
-                onChange={(event) => setMedioPagoSena(event.target.value as MedioPago)}
-                className="input-field"
-                required
-              >
-                {MEDIOS_PAGO.map((medio) => (
-                  <option key={medio} value={medio}>
-                    {medio}
-                  </option>
+        <>
+          {!paymentOnly && comboSugerido && !comboSeleccionado && (
+            <div className="card space-y-3">
+              <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+                Completa tu pedido para llegar a {comboSugerido.target}
+              </h3>
+              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                Con {totalSandwichesSinCombos} sándwiches mantenés la opción de elegir {comboSugerido.count}{' '}
+                sándwiches surtidos (con o sin verduras).
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {COMBO_OPTIONS.map((opcion) => (
+                  <button
+                    type="button"
+                    key={opcion.value}
+                    onClick={() => handleComboSelection(opcion.value)}
+                    className={`px-4 py-2 rounded-full border font-semibold transition-colors ${comboSeleccionado === opcion.value
+                        ? 'bg-primary text-white border-primary'
+                        : 'bg-transparent text-slate-700 border-slate-300 dark:border-dark-border'
+                      }`}
+                  >
+                    {comboSugerido.count} x {opcion.label}
+                  </button>
                 ))}
-              </select>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                Elegí si preferís los surtidos con verduras o sin verduras.
+              </p>
             </div>
-          </div>
-        </div>
+          )}
 
-        {!paymentOnly && (
-        <div className="card space-y-4">
-          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Retiro</h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="label-field">Fecha</label>
-              <SingleDatePicker
-                selected={fechaRetiroDate}
-                onChange={(date) => {
-                  const normalized = Array.isArray(date) ? date[0] ?? null : date;
-                  handleFechaRetiroChange(normalized);
-                }}
-                minDate={fechaRetiroMinimaDate ?? undefined}
-                filterDate={(date) => esFechaDisponible(date)}
-                locale="es"
-                dateFormat="dd/MM/yyyy"
-                placeholderText="dd/mm/aaaa"
-                calendarStartDay={1}
-                className="input-field cursor-pointer"
-                onChangeRaw={(event) => event.preventDefault()}
-                shouldCloseOnSelect
-                required
-              />
-            </div>
-            <div>
-              <label className="label-field">Turno</label>
-              <select
-                value={horaRetiro}
-                onChange={(event) => setHoraRetiro(event.target.value)}
-                className="input-field"
-                required
-                disabled={!fechaRetiro}
-              >
-                <option value="">
-                  {!fechaRetiro ? 'Selecciona fecha primero' : 'Selecciona turno'}
-                </option>
-                {horariosDisponibles.map((turno) => (
-                  <option key={turno.value} value={turno.value}>
-                    {turno.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="label-field">Observaciones</label>
-            <textarea
-              value={observaciones}
-              onChange={(event) => setObservaciones(event.target.value)}
-              className="input-field min-h-[100px]"
-              placeholder="Indicá detalles adicionales del retiro o el pedido"
-            />
-          </div>
-        </div>
-        )}
-      </div>
-
-        <div className="card space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              Pago de saldo restante
-            </h2>
-            {puedeRegistrarSaldo && !saldoCubiertoPorSena && (
-              <label className="flex items-center gap-2 text-primary-dark dark:text-dark-text font-semibold">
-                <input
-                  type="checkbox"
-                  checked={saldoRestantePagado}
-                  onChange={(event) => setSaldoRestantePagado(event.target.checked)}
-                  className="h-5 w-5 text-primary border-primary-darker rounded focus:ring-primary"
-                />
-                Saldo pagado
-              </label>
+          {!paymentOnly &&
+            sandwiches.some(
+              (s) =>
+                s.variedad &&
+                (!requiereTipoPan(s.variedad) || s.tipo_pan) &&
+                s.cantidad > 0
+            ) && (
+              <div className="card space-y-3">
+                <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Resumen</h2>
+                {totalesPorCategoria.sandwiches > 0 && (
+                  <p className="text-slate-900 dark:text-dark-text">
+                    Sandwiches: <span className="font-semibold">{totalesPorCategoria.sandwiches}</span>
+                  </p>
+                )}
+                {totalesPorCategoria.picadas > 0 && (
+                  <p className="text-slate-900 dark:text-dark-text">
+                    Picadas: <span className="font-semibold">{totalesPorCategoria.picadas}</span>
+                  </p>
+                )}
+                {totalesPorCategoria.bocaditos > 0 && (
+                  <p className="text-slate-900 dark:text-dark-text">
+                    Bocaditos: <span className="font-semibold">{totalesPorCategoria.bocaditos}</span>
+                  </p>
+                )}
+                {comboSugerido && comboSeleccionado && (
+                  <p className="text-slate-900 dark:text-dark-text">
+                    Combo seleccionado:{' '}
+                    <span className="font-semibold">
+                      {comboSugerido.count}{' '}
+                      {COMBO_OPTIONS.find((option) => option.value === comboSeleccionado)?.label ?? comboSeleccionado}
+                    </span>
+                  </p>
+                )}
+                <p className="text-slate-900 dark:text-dark-text">
+                  Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
+                </p>
+                <p className="text-slate-900 dark:text-dark-text">
+                  Seña: <span className="font-semibold">{formatCurrency(montoSena)}</span>
+                </p>
+                <p className="text-slate-900 dark:text-dark-text">
+                  Saldo: <span className="font-semibold">{formatCurrency(saldoCalculado)}</span>
+                </p>
+              </div>
             )}
-          </div>
 
-          {!puedeRegistrarSaldo ? (
-            <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
-              Registrá una seña mayor a 0 para habilitar el pago del saldo restante.
-            </p>
-          ) : saldoCubiertoPorSena ? (
-            <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-              El pedido ya esta pagado totalmente con la seña.
-            </p>
-          ) : (
-            saldoRestantePagado && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="card space-y-4">
+              <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Pago de seña</h2>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="label-field">Fecha de pago</label>
+                  <label className="label-field">Monto de seña</label>
                   <input
-                    type="date"
-                    value={fechaPagoSaldo}
-                    onChange={(event) => setFechaPagoSaldo(event.target.value)}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={formatNumberInput(montoSena)}
+                    onChange={(event) => {
+                      const valor = stripNonDigits(event.target.value);
+                      manejarCambioMontoSena(valor || '0');
+                    }}
+                    onFocus={(event) => {
+                      if (montoSena === 0) {
+                        event.target.value = '';
+                      } else {
+                        event.target.select();
+                      }
+                    }}
+                    onBlur={(event) => {
+                      if (event.target.value === '') {
+                        manejarCambioMontoSena('0');
+                      }
+                    }}
                     className="input-field"
+                    placeholder="0"
                     required
                   />
                 </div>
                 <div>
                   <label className="label-field">Medio de pago</label>
                   <select
-                    value={medioPagoSaldo}
-                    onChange={(event) => setMedioPagoSaldo(event.target.value as MedioPago)}
+                    value={medioPagoSena}
+                    onChange={(event) => setMedioPagoSena(event.target.value as MedioPago)}
                     className="input-field"
                     required
                   >
@@ -1931,10 +1814,125 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                   </select>
                 </div>
               </div>
-            )
-          )}
-        </div>
-      </>
+            </div>
+
+            {!paymentOnly && (
+              <div className="card space-y-4">
+                <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Retiro</h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="label-field">Fecha</label>
+                    <SingleDatePicker
+                      selected={fechaRetiroDate}
+                      onChange={(date) => {
+                        const normalized = Array.isArray(date) ? date[0] ?? null : date;
+                        handleFechaRetiroChange(normalized);
+                      }}
+                      minDate={fechaRetiroMinimaDate ?? undefined}
+                      filterDate={(date) => esFechaDisponible(date)}
+                      locale="es"
+                      dateFormat="dd/MM/yyyy"
+                      placeholderText="dd/mm/aaaa"
+                      calendarStartDay={1}
+                      className="input-field cursor-pointer"
+                      onChangeRaw={(event) => event.preventDefault()}
+                      shouldCloseOnSelect
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="label-field">Turno</label>
+                    <select
+                      value={horaRetiro}
+                      onChange={(event) => setHoraRetiro(event.target.value)}
+                      className="input-field"
+                      required
+                      disabled={!fechaRetiro}
+                    >
+                      <option value="">
+                        {!fechaRetiro ? 'Selecciona fecha primero' : 'Selecciona turno'}
+                      </option>
+                      {horariosDisponibles.map((turno) => (
+                        <option key={turno.value} value={turno.value}>
+                          {turno.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="label-field">Observaciones</label>
+                  <textarea
+                    value={observaciones}
+                    onChange={(event) => setObservaciones(event.target.value)}
+                    className="input-field min-h-[100px]"
+                    placeholder="Indicá detalles adicionales del retiro o el pedido"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="card space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+                Pago de saldo restante
+              </h2>
+              {puedeRegistrarSaldo && !saldoCubiertoPorSena && (
+                <label className="flex items-center gap-2 text-primary-dark dark:text-dark-text font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={saldoRestantePagado}
+                    onChange={(event) => setSaldoRestantePagado(event.target.checked)}
+                    className="h-5 w-5 text-primary border-primary-darker rounded focus:ring-primary"
+                  />
+                  Saldo pagado
+                </label>
+              )}
+            </div>
+
+            {!puedeRegistrarSaldo ? (
+              <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+                Registrá una seña mayor a 0 para habilitar el pago del saldo restante.
+              </p>
+            ) : saldoCubiertoPorSena ? (
+              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                El pedido ya esta pagado totalmente con la seña.
+              </p>
+            ) : (
+              saldoRestantePagado && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="label-field">Fecha de pago</label>
+                    <input
+                      type="date"
+                      value={fechaPagoSaldo}
+                      onChange={(event) => setFechaPagoSaldo(event.target.value)}
+                      className="input-field"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="label-field">Medio de pago</label>
+                    <select
+                      value={medioPagoSaldo}
+                      onChange={(event) => setMedioPagoSaldo(event.target.value as MedioPago)}
+                      className="input-field"
+                      required
+                    >
+                      {MEDIOS_PAGO.map((medio) => (
+                        <option key={medio} value={medio}>
+                          {medio}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )
+            )}
+          </div>
+        </>
       )}
 
       {/* Advertencia de límite */}
@@ -1945,15 +1943,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           </p>
         </div>
       )}
-      
+
       {limiteActivo && !verificandoLimite && (
-        <div className={`p-4 border rounded-lg ${
-          limiteSuperado 
-            ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800' 
+        <div className={`p-4 border rounded-lg ${limiteSuperado
+            ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
             : cupoInfo.porcentaje >= 90
-            ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800'
-            : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
-        }`}>
+              ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800'
+              : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
+          }`}>
           {limiteSuperado ? (
             <p className="text-sm font-semibold text-red-800 dark:text-red-200">
               ⚠️ No se puede confirmar este pedido. El límite para el {fechaRetiro ? formatFechaCortaEs(fechaRetiro) : 'día seleccionado'} es de {limiteActual?.toLocaleString('es-AR')} sándwiches.
