@@ -562,6 +562,13 @@ export default function CocinaPage() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
             <div className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl dark:bg-dark-card">
               <div className="border-b border-gray-200 px-6 py-4 dark:border-dark-border">
+                <button
+                  type="button"
+                  onClick={() => setShowEnPreparacionModal(false)}
+                  className="rounded-full p-2 text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-gray-100 hover:shadow-sm dark:text-white dark:hover:bg-dark-hover"
+                >
+                  <span className="text-2xl">×</span>
+                </button>
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
@@ -572,13 +579,6 @@ export default function CocinaPage() {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowEnPreparacionModal(false)}
-                  className="rounded-full p-2 text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-gray-100 hover:shadow-sm dark:text-white dark:hover:bg-dark-hover"
-                >
-                  <span className="text-2xl">×</span>
-                </button>
               </div>
 
               <div className="max-h-[60vh] overflow-y-auto p-6">
