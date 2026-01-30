@@ -77,30 +77,30 @@ export default function Footer() {
   };
 
   return (
-    <footer className="mt-10 border-t border-primary-darker/70 bg-white text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-white">
-      <div className="container relative mx-auto flex max-w-screen-2xl flex-col gap-4 px-4 py-5 text-base sm:px-6 lg:px-8">
-        <div className="grid gap-3 text-center sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+    <footer className="mt-auto border-t border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+      <div className="container relative mx-auto flex max-w-screen-2xl flex-col gap-4 px-4 py-6 text-sm sm:px-6 lg:px-8">
+        <div className="grid gap-4 text-center sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           <div className="flex justify-center sm:justify-start">
             <button
               onClick={openCommentForm}
-              className="w-full max-w-xs rounded-full border border-primary/30 px-4 py-2 text-sm font-semibold text-primary-dark transition-colors hover:border-primary hover:bg-primary/10 dark:border-white/30 dark:text-white dark:hover:border-white sm:w-auto"
+              className="group flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-slate-500 transition-all hover:border-primary hover:text-primary dark:border-slate-700 dark:text-slate-400 dark:hover:border-primary dark:hover:text-primary"
             >
-              Deja tu comentario
+              <span className="group-hover:underline">Deja tu comentario</span>
             </button>
           </div>
 
-          <div className="flex items-center justify-center gap-2 text-base text-primary-dark dark:text-white">
+          <div className="flex items-center justify-center gap-1.5 text-slate-500 dark:text-slate-400">
             <span>Creado con</span>
-            <Heart className="h-4 w-4 text-red-500" />
+            <Heart className="h-3.5 w-3.5 text-rose-500 fill-rose-500" />
             <span>por</span>
-            <span className="font-semibold">DGS Solutions</span>
+            <a href="https://dgssolutions.com" target="_blank" rel="noopener noreferrer" className="font-bold text-slate-700 hover:text-primary dark:text-slate-200 dark:hover:text-primary transition-colors">
+              DGS Solutions
+            </a>
           </div>
 
-          <div className="hidden sm:block" />
-        </div>
-
-        <div className="text-center text-sm text-primary-dark/70 dark:text-white/70">
-          <p>Todos los derechos reservados (c) {new Date().getFullYear()}</p>
+          <div className="flex justify-center sm:justify-end text-xs text-slate-400">
+            <p>&copy; {new Date().getFullYear()} Las Delicias</p>
+          </div>
         </div>
 
         {commentOpen && (
@@ -169,9 +169,8 @@ export default function Footer() {
         {toast && (
           <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
             <div
-              className={`rounded-full px-4 py-2 text-sm font-semibold text-white backdrop-blur ${
-                toast.variant === 'success' ? 'bg-primary/70' : 'bg-red-500/80'
-              }`}
+              className={`rounded-full px-4 py-2 text-sm font-semibold text-white backdrop-blur ${toast.variant === 'success' ? 'bg-primary/70' : 'bg-red-500/80'
+                }`}
             >
               {toast.message}
             </div>

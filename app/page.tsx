@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Package, TrendingUp, ChefHat, CheckCircle, Clock } from 'lucide-react';
+import { Package, TrendingUp, ChefHat, CheckCircle, Clock, BarChart3 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
@@ -146,10 +146,10 @@ export default function Home() {
   return (
     <div className="max-w-screen-2xl mx-auto">
       <div className="text-center mb-6 sm:mb-8">
-        <h1 className="text-3xl font-bold text-primary dark:text-dark-accent mb-3 transition-colors duration-400 sm:text-4xl sm:mb-4 lg:text-5xl">
+        <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 transition-colors sm:text-4xl lg:text-5xl tracking-tight">
           Las Delicias
         </h1>
-        <p className="text-base text-primary-dark dark:text-dark-text-secondary transition-colors duration-400 sm:text-lg lg:text-xl">
+        <p className="text-base text-slate-500 dark:text-slate-400 transition-colors sm:text-lg">
           Sistema de Gestión de Pedidos
         </p>
       </div>
@@ -160,101 +160,109 @@ export default function Home() {
       {/* Capacidad especial */}
       {mostrarCapacidadEspecial && (
         <section className="card mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/70 dark:text-dark-text-secondary">
-              Capacidad especial
-            </p>
-            <h2 className="text-xl font-bold text-primary-dark dark:text-white sm:text-2xl">
-              Capacidad Fiestas 2025
-            </h2>
-            <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary sm:text-sm">
-              Seguimiento en tiempo real de los sandwiches de 12.000 sándwiches por día.
-            </p>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/70 dark:text-dark-text-secondary">
+                Capacidad especial
+              </p>
+              <h2 className="text-xl font-bold text-primary-dark dark:text-white sm:text-2xl">
+                Capacidad Fiestas 2025
+              </h2>
+              <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary sm:text-sm">
+                Seguimiento en tiempo real de los sandwiches de 12.000 sándwiches por día.
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FECHAS_CAPACIDAD_DESTACADAS.map(({ date, label, capacidad }) => {
-            const ocupado = capacidadEspecial[date] ?? 0;
-            const restante = Math.max(capacidad - ocupado, 0);
-            const porcentaje = Math.min(100, Math.round((ocupado / capacidad) * 100));
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {FECHAS_CAPACIDAD_DESTACADAS.map(({ date, label, capacidad }) => {
+              const ocupado = capacidadEspecial[date] ?? 0;
+              const restante = Math.max(capacidad - ocupado, 0);
+              const porcentaje = Math.min(100, Math.round((ocupado / capacidad) * 100));
 
-            // Colores dinámicos según porcentaje
-            const getColorClasses = () => {
-              if (porcentaje >= 91) {
-                return {
-                  bg: "bg-red-500 dark:bg-red-600",
-                  text: "text-red-700 dark:text-red-300",
-                  bgLight: "bg-red-50 dark:bg-red-900/20",
-                  progressBg: "bg-red-100 dark:bg-red-900/30",
-                };
-              } else if (porcentaje >= 71) {
-                return {
-                  bg: "bg-yellow-500 dark:bg-yellow-600",
-                  text: "text-yellow-700 dark:text-yellow-300",
-                  bgLight: "bg-yellow-50 dark:bg-yellow-900/20",
-                  progressBg: "bg-yellow-100 dark:bg-yellow-900/30",
-                };
-              } else {
-                return {
-                  bg: "bg-emerald-500 dark:bg-emerald-600",
-                  text: "text-emerald-700 dark:text-emerald-300",
-                  bgLight: "bg-emerald-50 dark:bg-emerald-900/20",
-                  progressBg: "bg-emerald-100 dark:bg-emerald-900/30",
-                };
-              }
-            };
+              // Colores dinámicos según porcentaje
+              const getColorClasses = () => {
+                if (porcentaje >= 91) {
+                  return {
+                    bg: "bg-red-500 dark:bg-red-600",
+                    text: "text-red-700 dark:text-red-300",
+                    bgLight: "bg-red-50 dark:bg-red-900/20",
+                    progressBg: "bg-red-100 dark:bg-red-900/30",
+                  };
+                } else if (porcentaje >= 71) {
+                  return {
+                    bg: "bg-yellow-500 dark:bg-yellow-600",
+                    text: "text-yellow-700 dark:text-yellow-300",
+                    bgLight: "bg-yellow-50 dark:bg-yellow-900/20",
+                    progressBg: "bg-yellow-100 dark:bg-yellow-900/30",
+                  };
+                } else {
+                  return {
+                    bg: "bg-emerald-500 dark:bg-emerald-600",
+                    text: "text-emerald-700 dark:text-emerald-300",
+                    bgLight: "bg-emerald-50 dark:bg-emerald-900/20",
+                    progressBg: "bg-emerald-100 dark:bg-emerald-900/30",
+                  };
+                }
+              };
 
-            const colors = getColorClasses();
+              const colors = getColorClasses();
 
-            return (
-              <div
-                key={date}
-                className={`rounded-2xl border border-primary/15 p-4 shadow-sm dark:border-dark-border ${colors.bgLight} transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:border-primary/30`}
-              >
-                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-                  {label}
-                </p>
-                <div className="mt-1 flex flex-col gap-1">
-                  <div className="flex items-baseline gap-2">
-                    <p className={`text-3xl font-extrabold ${colors.text} sm:text-4xl`}>
-                      {formatNumber(restante)}
+              return (
+                <div
+                  key={date}
+                  className={`rounded-2xl border border-primary/15 p-4 shadow-sm dark:border-dark-border ${colors.bgLight} transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:border-primary/30`}
+                >
+                  <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                    {label}
+                  </p>
+                  <div className="mt-1 flex flex-col gap-1">
+                    <div className="flex items-baseline gap-2">
+                      <p className={`text-3xl font-extrabold ${colors.text} sm:text-4xl`}>
+                        {formatNumber(restante)}
+                      </p>
+                      <span className={`text-sm font-semibold ${colors.text}`}>
+                        disponibles
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                      Usados: {formatNumber(ocupado)}
                     </p>
-                    <span className={`text-sm font-semibold ${colors.text}`}>
-                      disponibles
+                    <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                      Capacidad: {formatNumber(capacidad)} sandwiches
+                    </p>
+                  </div>
+                  <div className="mt-3 flex items-center gap-3">
+                    <div className={`h-3.5 flex-1 rounded-full ${colors.progressBg} relative overflow-hidden`}>
+                      <div
+                        className={`h-3.5 rounded-full ${colors.bg} transition-all duration-500 ease-out`}
+                        style={{ width: `${porcentaje}%` }}
+                      />
+                    </div>
+                    <span className="min-w-[38px] text-right text-xs font-bold text-primary-dark/60 dark:text-dark-text-secondary">
+                      {porcentaje}%
                     </span>
                   </div>
-                  <p className="text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
-                    Usados: {formatNumber(ocupado)}
-                  </p>
-                  <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                    Capacidad: {formatNumber(capacidad)} sandwiches
-                  </p>
                 </div>
-                <div className="mt-3 flex items-center gap-3">
-                  <div className={`h-3.5 flex-1 rounded-full ${colors.progressBg} relative overflow-hidden`}>
-                    <div
-                      className={`h-3.5 rounded-full ${colors.bg} transition-all duration-500 ease-out`}
-                      style={{ width: `${porcentaje}%` }}
-                    />
-                  </div>
-                  <span className="min-w-[38px] text-right text-xs font-bold text-primary-dark/60 dark:text-dark-text-secondary">
-                    {porcentaje}%
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
         </section>
       )}
 
       {/* Resumen del día */}
-      <div className="card mb-8 bg-gradient-to-r from-primary-light to-primary-medium dark:from-dark-card dark:to-dark-hover">
-        <div className="flex items-center mb-4">
-          <TrendingUp className="w-8 h-8 text-primary dark:text-dark-accent mr-3 transition-colors duration-400" />
-          <h2 className="text-xl font-bold text-primary-dark dark:text-white sm:text-2xl">Resumen del día</h2>
+      <section className="mb-10 animate-fade-in">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-primary/10 rounded-lg text-primary">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Resumen del día</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Estado actual de la operación</p>
+            </div>
+          </div>
         </div>
+
         {loadingDia ? (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {[...Array(5)].map((_, i) => (
@@ -263,42 +271,51 @@ export default function Home() {
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div className="bg-gradient-to-br from-orange-50 to-white dark:from-orange-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-orange-200/50 dark:border-orange-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-orange-300/70 group sm:p-5">
-              <Package className="w-7 h-7 text-primary dark:text-dark-accent mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
-              <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Pedidos del día</p>
-              <p className="text-3xl font-extrabold text-primary dark:text-dark-accent sm:text-4xl">{formatNumber(resumenDia.pedidosTotales)}</p>
-            </div>
-            <div className="bg-gradient-to-br from-blue-50 to-white dark:from-blue-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-blue-200/50 dark:border-blue-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-blue-300/70 group sm:p-5">
-              <ChefHat className="w-7 h-7 text-blue-600 dark:text-blue-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
-              <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Total Sandwiches</p>
-              <p className="text-3xl font-extrabold text-blue-600 dark:text-blue-400 sm:text-4xl">{formatNumber(resumenDia.totalSandwiches)}</p>
-            </div>
-            <div className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-emerald-200/50 dark:border-emerald-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-emerald-300/70 group sm:p-5">
-              <TrendingUp className="w-7 h-7 text-emerald-600 dark:text-emerald-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
-              <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Ingresos del día</p>
-              <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 sm:text-3xl">{formatCurrency(resumenDia.totalIngresos)}</p>
-            </div>
-            <div className="bg-gradient-to-br from-green-50 to-white dark:from-green-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-green-200/50 dark:border-green-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-green-300/70 group sm:p-5">
-              <CheckCircle className="w-7 h-7 text-green-600 dark:text-green-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
-              <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Entregados</p>
-              <p className="text-3xl font-extrabold text-green-600 dark:text-green-400 sm:text-4xl">{formatNumber(resumenDia.entregados)}</p>
-            </div>
-            <div className="bg-gradient-to-br from-amber-50 to-white dark:from-amber-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-amber-200/50 dark:border-amber-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-amber-300/70 group sm:p-5">
-              <Clock className="w-7 h-7 text-amber-600 dark:text-amber-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
-              <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Pendientes</p>
-              <p className="text-3xl font-extrabold text-amber-600 dark:text-amber-400 sm:text-4xl">{formatNumber(resumenDia.pendientes)}</p>
-            </div>
+            <MetricCard
+              label="Pedidos del día"
+              value={formatNumber(resumenDia.pedidosTotales)}
+              icon={Package}
+              trend="neutral"
+            />
+            <MetricCard
+              label="Total Sandwiches"
+              value={formatNumber(resumenDia.totalSandwiches)}
+              icon={ChefHat}
+              accentColor="text-blue-600"
+            />
+            <MetricCard
+              label="Ingresos"
+              value={formatCurrency(resumenDia.totalIngresos)}
+              icon={TrendingUp}
+              accentColor="text-emerald-600"
+              isPrimary
+            />
+            <MetricCard
+              label="Entregados"
+              value={formatNumber(resumenDia.entregados)}
+              icon={CheckCircle}
+              accentColor="text-green-600"
+            />
+            <MetricCard
+              label="Pendientes"
+              value={formatNumber(resumenDia.pendientes)}
+              icon={Clock}
+              accentColor="text-amber-500"
+            />
           </div>
         )}
-      </div>
+      </section>
 
       {/* Resumen histórico - Solo para admins */}
       {isAdmin && (
-        <div className="card mb-8 bg-gradient-to-r from-primary-light to-primary-medium/80 dark:from-dark-card dark:to-dark-hover">
-          <div className="flex items-center mb-4">
-            <TrendingUp className="w-8 h-8 text-primary dark:text-dark-accent mr-3 transition-colors duration-400" />
-            <h2 className="text-xl font-bold text-primary-dark dark:text-white sm:text-2xl">Resumen histórico</h2>
+        <section className="mb-8 animate-fade-in" style={{ animationDelay: '0.1s' }}>
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded-lg text-slate-600 dark:text-slate-300">
+              <BarChart3 className="w-5 h-5" />
+            </div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Histórico</h2>
           </div>
+
           {loadingHistorico ? (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               {[...Array(5)].map((_, i) => (
@@ -307,36 +324,102 @@ export default function Home() {
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-              <div className="bg-gradient-to-br from-orange-50 to-white dark:from-orange-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-orange-200/50 dark:border-orange-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-orange-300/70 group sm:p-5">
-                <Package className="w-7 h-7 text-primary dark:text-dark-accent mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
-                <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Pedidos Totales</p>
-                <p className="text-3xl font-extrabold text-primary dark:text-dark-accent sm:text-4xl">{formatNumber(resumenHistorico.pedidosTotales)}</p>
-              </div>
-              <div className="bg-gradient-to-br from-blue-50 to-white dark:from-blue-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-blue-200/50 dark:border-blue-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-blue-300/70 group sm:p-5">
-                <ChefHat className="w-7 h-7 text-blue-600 dark:text-blue-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
-                <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Sandwiches Totales</p>
-                <p className="text-3xl font-extrabold text-blue-600 dark:text-blue-400 sm:text-4xl">{formatNumber(resumenHistorico.totalSandwiches)}</p>
-              </div>
-              <div className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-emerald-200/50 dark:border-emerald-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-emerald-300/70 group sm:p-5">
-                <TrendingUp className="w-7 h-7 text-emerald-600 dark:text-emerald-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
-                <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Cobrado total</p>
-                <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 sm:text-3xl">{formatCurrency(resumenHistorico.totalIngresos)}</p>
-              </div>
-              <div className="bg-gradient-to-br from-green-50 to-white dark:from-green-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-green-200/50 dark:border-green-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-green-300/70 group sm:p-5">
-                <CheckCircle className="w-7 h-7 text-green-600 dark:text-green-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
-                <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Entregados</p>
-                <p className="text-3xl font-extrabold text-green-600 dark:text-green-400 sm:text-4xl">{formatNumber(resumenHistorico.entregados)}</p>
-              </div>
-              <div className="bg-gradient-to-br from-amber-50 to-white dark:from-amber-900/10 dark:to-dark-bg rounded-xl p-4 text-center border border-amber-200/50 dark:border-amber-800/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:scale-105 hover:border-amber-300/70 group sm:p-5">
-                <Clock className="w-7 h-7 text-amber-600 dark:text-amber-400 mx-auto mb-2 opacity-60 group-hover:opacity-100 transition-opacity sm:h-8 sm:w-8" />
-                <p className="text-xs uppercase tracking-wider text-primary-dark/70 dark:text-dark-text-secondary mb-2">Pendientes</p>
-                <p className="text-3xl font-extrabold text-amber-600 dark:text-amber-400 sm:text-4xl">{formatNumber(resumenHistorico.pendientes)}</p>
-              </div>
+              <MetricCard
+                label="Total Pedidos"
+                value={formatNumber(resumenHistorico.pedidosTotales)}
+                icon={Package}
+                variant="simple"
+              />
+              <MetricCard
+                label="Total Sandwiches"
+                value={formatNumber(resumenHistorico.totalSandwiches)}
+                icon={ChefHat}
+                variant="simple"
+              />
+              <MetricCard
+                label="Total Ingresos"
+                value={formatCurrency(resumenHistorico.totalIngresos)}
+                icon={TrendingUp}
+                variant="simple"
+                accentColor="text-emerald-600"
+              />
+              <MetricCard
+                label="Entregados"
+                value={formatNumber(resumenHistorico.entregados)}
+                icon={CheckCircle}
+                variant="simple"
+              />
+              <MetricCard
+                label="Pendientes"
+                value={formatNumber(resumenHistorico.pendientes)}
+                icon={Clock}
+                variant="simple"
+              />
             </div>
           )}
-        </div>
+        </section>
       )}
 
+    </div>
+  );
+}
+
+// Sub-components for cleaner code
+function MetricCard({
+  label,
+  value,
+  icon: Icon,
+  accentColor = "text-primary",
+  isPrimary = false,
+  variant = 'default',
+  trend
+}: {
+  label: string,
+  value: string,
+  icon: any,
+  accentColor?: string,
+  isPrimary?: boolean,
+  variant?: 'default' | 'simple',
+  trend?: 'up' | 'down' | 'neutral'
+}) {
+  if (variant === 'simple') {
+    return (
+      <div className="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 transition-colors">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1 opacity-80">{label}</p>
+        <div className="flex items-baseline gap-2">
+          <p className="text-xl font-bold text-slate-900 dark:text-white">{value}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`
+      relative overflow-hidden rounded-xl p-5 border transition-all duration-200 group
+      ${isPrimary
+        ? 'bg-white border-primary/20 shadow-sm hover:border-primary/40'
+        : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm dark:bg-slate-800 dark:border-slate-700'
+      }
+    `}>
+      <div className="flex flex-col h-full justify-between">
+        <div className="flex items-start justify-between mb-4">
+          <div className={`
+            p-2 rounded-lg transition-colors
+            ${isPrimary ? 'bg-primary/10 text-primary' : 'bg-slate-50 text-slate-500 dark:bg-slate-700 dark:text-slate-400 group-hover:bg-slate-100 dark:group-hover:bg-slate-600'}
+          `}>
+            <Icon className={`w-5 h-5 ${isPrimary ? '' : accentColor}`} />
+          </div>
+        </div>
+
+        <div>
+          <p className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-1">
+            {value}
+          </p>
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            {label}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

@@ -6,84 +6,69 @@
 
 :root {
   --color-primary: #C77A1F;
-  --color-bg: #F7F5F1;
+  --color-bg: #F8FAFC; /* Slate 50 */
   --color-surface: #FFFFFF;
-  --color-surface-muted: #FBF9F6;
-  --color-border: #E3DDD5;
-  --color-text: #3E2F25;
+  --color-surface-muted: #F1F5F9; /* Slate 100 */
+  --color-border: #E2E8F0; /* Slate 200 */
+  --color-text: #0F172A; /* Slate 900 */
+  --color-text-secondary: #64748B; /* Slate 500 */
 }
 
 html {
-  font-size: 17px;
+  font-size: 16px; /* Restore standard size for better compatibility */
 }
 
 body {
   background-color: var(--color-bg);
   color: var(--color-text);
-  line-height: 1.65;
-  transition: background-color 0.6s cubic-bezier(0.4, 0, 0.2, 1), color 0.6s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .dark body {
-  background-color: #12100d;
-  color: #f7f3ee;
+  background-color: #0F172A;
+  color: #F8FAFC;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  letter-spacing: -0.01em;
+h1, h2, h3, h4, h5, h6 {
+  letter-spacing: -0.02em; /* Tighter tracking for modern feel */
+  font-weight: 600;
 }
 
 .lucide {
-  stroke-width: 1.75;
+  stroke-width: 1.5; /* Thinner icons */
 }
 
 
 @layer components {
   .btn-primary {
-    @apply bg-primary text-white font-semibold py-3 px-5 rounded-xl transition-all duration-300 ease-out shadow-sm hover:shadow-md;
+    @apply bg-primary text-white font-medium py-2.5 px-4 rounded-lg transition-all duration-200 shadow-sm hover:shadow hover:bg-primary-dark/90 active:scale-[0.98];
   }
 
   .btn-secondary {
-    @apply bg-white text-primary-dark font-semibold py-3 px-5 rounded-xl border border-primary-darker transition-all duration-300 ease-out hover:bg-primary-light hover:border-primary-dark/20 dark:bg-dark-card dark:text-dark-text dark:hover:bg-dark-hover dark:border-dark-border shadow-sm hover:shadow-md;
+    @apply bg-white text-slate-700 font-medium py-2.5 px-4 rounded-lg border border-slate-200 transition-all duration-200 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 shadow-sm active:scale-[0.98];
   }
 
   .card {
-    @apply bg-white border border-primary-darker rounded-2xl shadow-sm p-6 md:p-8 dark:bg-dark-card dark:border-dark-border transition-all duration-300 ease-in-out;
-    transition: background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+    @apply bg-white border border-slate-200 rounded-xl shadow-sm p-6 dark:bg-slate-800 dark:border-slate-700 transition-all duration-200;
   }
 
   .input-field {
-    @apply w-full px-4 py-3 text-base border border-primary-darker rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-transparent dark:bg-dark-hover dark:border-dark-border dark:text-dark-text dark:placeholder-dark-text-secondary transition-all duration-200 ease-in-out;
+    @apply w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary dark:bg-slate-900 dark:border-slate-700 dark:text-white transition-all duration-200;
   }
 
   .label-field {
-    @apply block text-base font-semibold text-primary-dark mb-2 dark:text-dark-accent;
+    @apply block text-sm font-medium text-slate-700 mb-1.5 dark:text-slate-300;
   }
 
   .container-custom {
-    @apply container mx-auto px-4 py-10;
+    @apply container mx-auto px-4 py-8;
   }
 
-  /* Sistema de sombras mejorado */
+  /* Refined Shadows */
   .shadow-primary {
-    box-shadow: 0 12px 28px -14px rgba(199, 122, 31, 0.4);
-  }
-
-  .shadow-primary-lg {
-    box-shadow: 0 20px 40px -18px rgba(199, 122, 31, 0.45);
-  }
-
-  .dark .shadow-primary {
-    box-shadow: 0 12px 28px -14px rgba(199, 122, 31, 0.5);
-  }
-
-  .dark .shadow-primary-lg {
-    box-shadow: 0 20px 40px -18px rgba(199, 122, 31, 0.6);
+    box-shadow: 0 4px 6px -1px rgba(199, 122, 31, 0.1), 0 2px 4px -1px rgba(199, 122, 31, 0.06);
   }
 }
 
@@ -100,42 +85,17 @@ input[type="number"] {
 }
 
 @keyframes slideIn {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 
 .animate-slide-in {
-  animation: slideIn 0.3s ease-out;
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in {
-  animation: fadeInUp 0.45s ease-out forwards;
+  animation: slideIn 0.3s ease-out forwards;
 }
 
 @keyframes spin-slow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .animate-spin-slow {
