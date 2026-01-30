@@ -188,9 +188,8 @@ export default function SelectorSandwiches({
           return (
             <div
               key={sandwich.id ?? `sandwich-${index}`}
-              className={`rounded-xl border border-primary/30 bg-primary-light/20 p-4 transition-transform duration-300 dark:border-dark-border dark:bg-dark-hover ${
-                isRecentlyAdded ? 'animate-pedido-heartbeat' : ''
-              }`}
+              className={`rounded-xl border border-primary/30 bg-primary-light/20 p-4 transition-transform duration-300 dark:border-dark-border dark:bg-dark-hover ${isRecentlyAdded ? 'animate-pedido-heartbeat' : ''
+                }`}
             >
               <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                 {/* Variedad */}
@@ -215,12 +214,12 @@ export default function SelectorSandwiches({
                             style={
                               opcion.veggie
                                 ? {
-                                    backgroundImage: 'url(/veggie.svg)',
-                                    backgroundRepeat: 'no-repeat',
-                                    backgroundPosition: 'right 6px center',
-                                    backgroundSize: '14px',
-                                    paddingRight: '26px',
-                                  }
+                                  backgroundImage: 'url(/veggie.svg)',
+                                  backgroundRepeat: 'no-repeat',
+                                  backgroundPosition: 'right 6px center',
+                                  backgroundSize: '14px',
+                                  paddingRight: '26px',
+                                }
                                 : undefined
                             }
                           >
@@ -323,7 +322,7 @@ export default function SelectorSandwiches({
 
               {/* Subtotal y botón eliminar */}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+                <span className="font-medium text-slate-700 dark:text-gray-300">
                   Subtotal: {formatCurrency(subtotal)}
                 </span>
                 {sandwiches.length > 1 && (
@@ -360,11 +359,10 @@ export default function SelectorSandwiches({
                 key={opcion.value}
                 onClick={() => handleComboSelection(opcion.value)}
                 disabled={disabled}
-                className={`rounded-full border px-4 py-2 font-semibold transition-colors ${
-                  comboSeleccionado === opcion.value
+                className={`rounded-full border px-4 py-2 font-semibold transition-colors ${comboSeleccionado === opcion.value
                     ? 'border-primary bg-primary text-white'
                     : 'border-primary/30 bg-transparent text-primary-dark dark:border-dark-border'
-                }`}
+                  }`}
               >
                 {comboSugerido.count} x {opcion.label}
               </button>

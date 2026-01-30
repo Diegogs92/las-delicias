@@ -111,12 +111,12 @@ export default function Footer() {
               onClick={closeCommentForm}
               className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             />
-            <div className="relative w-full max-w-md rounded-2xl border border-primary/10 bg-white p-6 text-primary-dark shadow-xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+            <div className="relative w-full max-w-md rounded-2xl border border-primary/10 bg-white p-6 text-slate-700 shadow-xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
               <div className="mb-3 flex items-center justify-between text-base font-semibold">
                 <span>Comparte tu comentario</span>
                 <button
                   onClick={closeCommentForm}
-                  className="rounded-full p-1 text-primary-dark/70 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
+                  className="rounded-full p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -127,7 +127,7 @@ export default function Footer() {
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
                   placeholder="Escribe tu comentario..."
-                  className="h-28 w-full resize-none rounded-lg border border-primary/15 bg-primary-light/60 px-3 py-2 text-base text-primary-dark placeholder-primary-dark/60 focus:border-primary/40 focus:outline-none dark:border-dark-border dark:bg-dark-hover dark:text-dark-text dark:placeholder-dark-text-secondary"
+                  className="h-28 w-full resize-none rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-base text-slate-900 placeholder-slate-400 focus:border-primary/40 focus:outline-none dark:border-dark-border dark:bg-dark-hover dark:text-dark-text dark:placeholder-dark-text-secondary"
                   required
                 />
                 {errorMessage && (
@@ -139,7 +139,7 @@ export default function Footer() {
                   <button
                     type="button"
                     onClick={closeCommentForm}
-                    className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary-dark/70 transition hover:bg-primary/10 hover:text-primary-dark dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white"
+                    className="rounded-full px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white"
                   >
                     Cancelar
                   </button>

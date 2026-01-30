@@ -49,7 +49,7 @@ export default function FormularioCliente({
 
   return (
     <div className="space-y-3">
-      <label className="block text-sm font-semibold uppercase tracking-wide text-primary-dark dark:text-white">
+      <label className="block text-sm font-semibold uppercase tracking-wide text-slate-700 dark:text-white">
         Cliente <span className="text-red-500">*</span>
       </label>
 
@@ -83,12 +83,12 @@ export default function FormularioCliente({
         </>
       ) : (
         <div className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 dark:border-white/10 dark:bg-white/5">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-primary-dark dark:text-white">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-slate-900 dark:text-white">
             Crear Nuevo Cliente
           </h3>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-primary-dark/80 dark:text-white/80">
+            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-white/80">
               Nombre Completo <span className="text-red-500">*</span>
             </label>
             <input
@@ -103,7 +103,7 @@ export default function FormularioCliente({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-primary-dark/80 dark:text-white/80">
+            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-white/80">
               Teléfono (opcional)
             </label>
             <input

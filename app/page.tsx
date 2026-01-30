@@ -162,13 +162,13 @@ export default function Home() {
         <section className="card mb-8">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="text-sm uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
                 Capacidad especial
               </p>
-              <h2 className="text-xl font-bold text-primary-dark dark:text-white sm:text-2xl">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
                 Capacidad Fiestas 2025
               </h2>
-              <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary sm:text-sm">
+              <p className="text-xs text-slate-600 dark:text-dark-text-secondary sm:text-sm">
                 Seguimiento en tiempo real de los sandwiches de 12.000 sándwiches por día.
               </p>
             </div>
@@ -212,7 +212,7 @@ export default function Home() {
                   key={date}
                   className={`rounded-2xl border border-primary/15 p-4 shadow-sm dark:border-dark-border ${colors.bgLight} transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:border-primary/30`}
                 >
-                  <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                  <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
                     {label}
                   </p>
                   <div className="mt-1 flex flex-col gap-1">
@@ -224,10 +224,10 @@ export default function Home() {
                         disponibles
                       </span>
                     </div>
-                    <p className="text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-dark-text-secondary">
                       Usados: {formatNumber(ocupado)}
                     </p>
-                    <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                    <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
                       Capacidad: {formatNumber(capacidad)} sandwiches
                     </p>
                   </div>
@@ -238,7 +238,7 @@ export default function Home() {
                         style={{ width: `${porcentaje}%` }}
                       />
                     </div>
-                    <span className="min-w-[38px] text-right text-xs font-bold text-primary-dark/60 dark:text-dark-text-secondary">
+                    <span className="min-w-[38px] text-right text-xs font-bold text-slate-600 dark:text-dark-text-secondary">
                       {porcentaje}%
                     </span>
                   </div>

@@ -1211,43 +1211,43 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
         const items = agruparPorProducto
           ? Array.from(
-              rawItems.reduce((acc, item) => {
-                const key = `${item.productoId}::${item.unidad ?? ''}`;
-                const existente = acc.get(key);
-                if (!existente) {
-                  acc.set(key, {
-                    itemId: key,
-                    pedidoId: item.pedidoId,
-                    productoId: item.productoId,
-                    nombre: item.nombre,
-                    precio: item.precio,
-                    cantidadOriginal: Number(item.cantidadOriginal ?? 0),
-                    cantidadDevolver: '' as '',
-                    unidad: item.unidad ?? null,
-                    fuentes: [
-                      {
-                        itemId: item.itemId,
-                        pedidoId: item.pedidoId,
-                        cantidadOriginal: Number(item.cantidadOriginal ?? 0),
-                        precio: item.precio,
-                      },
-                    ],
-                  });
-                } else {
-                  existente.cantidadOriginal += Number(item.cantidadOriginal ?? 0);
-                  existente.fuentes = [
-                    ...(existente.fuentes ?? []),
+            rawItems.reduce((acc, item) => {
+              const key = `${item.productoId}::${item.unidad ?? ''}`;
+              const existente = acc.get(key);
+              if (!existente) {
+                acc.set(key, {
+                  itemId: key,
+                  pedidoId: item.pedidoId,
+                  productoId: item.productoId,
+                  nombre: item.nombre,
+                  precio: item.precio,
+                  cantidadOriginal: Number(item.cantidadOriginal ?? 0),
+                  cantidadDevolver: '' as '',
+                  unidad: item.unidad ?? null,
+                  fuentes: [
                     {
                       itemId: item.itemId,
                       pedidoId: item.pedidoId,
                       cantidadOriginal: Number(item.cantidadOriginal ?? 0),
                       precio: item.precio,
                     },
-                  ];
-                }
-                return acc;
-              }, new Map<string, DevolucionItem>())
-            ).map(([, value]) => value)
+                  ],
+                });
+              } else {
+                existente.cantidadOriginal += Number(item.cantidadOriginal ?? 0);
+                existente.fuentes = [
+                  ...(existente.fuentes ?? []),
+                  {
+                    itemId: item.itemId,
+                    pedidoId: item.pedidoId,
+                    cantidadOriginal: Number(item.cantidadOriginal ?? 0),
+                    precio: item.precio,
+                  },
+                ];
+              }
+              return acc;
+            }, new Map<string, DevolucionItem>())
+          ).map(([, value]) => value)
           : rawItems;
 
         if (!items.length) {
@@ -1967,46 +1967,46 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
           if (pendingError) throw pendingError;
 
-            if (pendingPedido?.id) {
-              const deleteItems = (supabase as any)
-                .from('reventa_pedido_items')
-                .delete()
-                .eq('pedido_id', pendingPedido.id);
-              const deletePromos = (supabase as any)
-                .from('reventa_pedido_promociones')
-                .delete()
-                .eq('pedido_id', pendingPedido.id);
+          if (pendingPedido?.id) {
+            const deleteItems = (supabase as any)
+              .from('reventa_pedido_items')
+              .delete()
+              .eq('pedido_id', pendingPedido.id);
+            const deletePromos = (supabase as any)
+              .from('reventa_pedido_promociones')
+              .delete()
+              .eq('pedido_id', pendingPedido.id);
 
-              const [{ error: deleteItemsError }, { error: deletePromosError }] = await Promise.all([
-                deleteItems,
-                deletePromos,
-              ]);
+            const [{ error: deleteItemsError }, { error: deletePromosError }] = await Promise.all([
+              deleteItems,
+              deletePromos,
+            ]);
 
-              if (deleteItemsError) throw deleteItemsError;
-              if (deletePromosError) throw deletePromosError;
+            if (deleteItemsError) throw deleteItemsError;
+            if (deletePromosError) throw deletePromosError;
 
-              const insertOps: Array<Promise<any>> = [];
-              if (cleanItems.length) {
-                insertOps.push(
-                  (supabase as any)
-                    .from('reventa_pedido_items')
-                    .insert(cleanItems.map((item) => ({ ...item, pedido_id: pendingPedido.id })))
-                );
-              }
-              if (cleanPromos.length) {
-                insertOps.push(
-                  (supabase as any)
-                    .from('reventa_pedido_promociones')
-                    .insert(cleanPromos.map((promo) => ({ ...promo, pedido_id: pendingPedido.id })))
-                );
-              }
-
-              if (insertOps.length) {
-                const results = await Promise.all(insertOps);
-                const insertError = results.find((res) => res?.error)?.error;
-                if (insertError) throw insertError;
-              }
+            const insertOps: Array<Promise<any>> = [];
+            if (cleanItems.length) {
+              insertOps.push(
+                (supabase as any)
+                  .from('reventa_pedido_items')
+                  .insert(cleanItems.map((item) => ({ ...item, pedido_id: pendingPedido.id })))
+              );
             }
+            if (cleanPromos.length) {
+              insertOps.push(
+                (supabase as any)
+                  .from('reventa_pedido_promociones')
+                  .insert(cleanPromos.map((promo) => ({ ...promo, pedido_id: pendingPedido.id })))
+              );
+            }
+
+            if (insertOps.length) {
+              const results = await Promise.all(insertOps);
+              const insertError = results.find((res) => res?.error)?.error;
+              if (insertError) throw insertError;
+            }
+          }
         } catch (err) {
           console.error('Error sincronizando pedido pendiente:', err);
         }
@@ -2161,11 +2161,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           .order('fecha_entrega', { ascending: false });
         const devolucionesPromise = isFanzolato(cliente.nombre)
           ? (supabase as any)
-              .from('reventa_pedido_movimientos')
-              .select('id, fecha_entrega, cantidad, precio_unitario, subtotal, producto:reventa_productos(nombre)')
-              .eq('cliente_id', cliente.id)
-              .eq('tipo', 'devolucion')
-              .order('fecha_entrega', { ascending: false })
+            .from('reventa_pedido_movimientos')
+            .select('id, fecha_entrega, cantidad, precio_unitario, subtotal, producto:reventa_productos(nombre)')
+            .eq('cliente_id', cliente.id)
+            .eq('tipo', 'devolucion')
+            .order('fecha_entrega', { ascending: false })
           : Promise.resolve({ data: [], error: null });
 
         const [pedidosRes, devolucionesRes] = await Promise.all([pedidosPromise, devolucionesPromise]);
@@ -2760,7 +2760,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         ) : (
           <>
             <div className="flex flex-1 items-center gap-2">
-              <span className="font-medium text-primary-dark dark:text-white">
+              <span className="font-medium text-slate-900 dark:text-white">
                 {cliente.nombre}
               </span>
               <button
@@ -2785,14 +2785,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => void openHistorialCliente(cliente)}
-                className="rounded p-1 text-primary-dark hover:bg-primary/10"
+                className="rounded p-1 text-slate-700 hover:bg-primary/10"
                 title="Historial"
                 aria-label="Historial"
               >
                 <History size={16} />
               </button>
               {prearmadoDiasMap[cliente.id]?.length ? (
-                <div className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <div className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400 dark:text-dark-text-secondary">
                   <div className="flex flex-col">
                     {prearmadoDiasMap[cliente.id].map((label) => (
                       <span key={label}>{label}</span>
@@ -2817,13 +2817,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             {!esEspecial && (
               <div className="flex items-center gap-2">
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    Math.abs(saldo) < 0.01
-                      ? 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-200'
-                      : saldo > 0
-                        ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                        : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                  }`}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${Math.abs(saldo) < 0.01
+                    ? 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-200'
+                    : saldo > 0
+                      ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                      : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                    }`}
                 >
                   {Math.abs(saldo) < 0.01
                     ? 'Al día'
@@ -2885,9 +2884,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               {mostrarAccionPedido && (
                 <button
                   type="button"
-                  className={`btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40 ${
-                    accionPedidoDisabled ? 'cursor-not-allowed opacity-60' : ''
-                  }`}
+                  className={`btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40 ${accionPedidoDisabled ? 'cursor-not-allowed opacity-60' : ''
+                    }`}
                   onClick={() => {
                     if (accionPedidoDisabled) return;
                     if (!tienePedidoHoy || pedidoEntregadoHoy) {
@@ -2995,9 +2993,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         {mostrarAccionPedido && (
           <button
             type="button"
-            className={`btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40 ${
-              accionPedidoDisabled ? 'cursor-not-allowed opacity-60' : ''
-            }`}
+            className={`btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40 ${accionPedidoDisabled ? 'cursor-not-allowed opacity-60' : ''
+              }`}
             onClick={() => {
               if (accionPedidoDisabled) return;
               if (!tienePedidoHoy || pedidoEntregadoHoy) {
@@ -3379,214 +3376,213 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     <div className="space-y-6">
       {mode === 'mensuales' && (
         <div className="card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Clientes con precio de salón
-            </p>
-            <h3 className="text-2xl font-semibold text-primary-dark dark:text-white">
-              {formatMonthLabel(salonMonth)}
-            </h3>
-          </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
-              <label className="text-sm font-medium text-primary-dark dark:text-white">Mes</label>
-              <input
-                type="month"
-                className="input-field"
-                value={salonMonth}
-                onChange={(e) => setSalonMonth(e.target.value)}
-              />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
+                Clientes con precio de salón
+              </p>
+              <h3 className="text-2xl font-semibold text-slate-900 dark:text-white">
+                {formatMonthLabel(salonMonth)}
+              </h3>
             </div>
-            <button
-              type="button"
-              className="btn-primary flex items-center gap-2"
-              onClick={() => setSalonAgregarOpen(true)}
-            >
-              <Plus size={16} />
-              Agregar cliente
-            </button>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-slate-700 dark:text-white">Mes</label>
+                <input
+                  type="month"
+                  className="input-field"
+                  value={salonMonth}
+                  onChange={(e) => setSalonMonth(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                className="btn-primary flex items-center gap-2"
+                onClick={() => setSalonAgregarOpen(true)}
+              >
+                <Plus size={16} />
+                Agregar cliente
+              </button>
+            </div>
           </div>
-        </div>
 
-        {salonLoading ? (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
-        ) : salonClientes.length === 0 ? (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            No hay clientes con precio de salón.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {salonClientes.map((cliente) => {
-              const totalPedido = salonPedidosTotales[cliente.id] ?? 0;
-              const pago = salonPagosMap[cliente.id] ?? 0;
-              const diferencia = totalPedido - pago;
-              return (
-                <div
-                  key={cliente.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-primary-dark dark:text-white">
-                        {cliente.nombre}
-                      </span>
-                      <button
-                        type="button"
-                        className="rounded p-1 text-red-600 hover:bg-red-50"
-                        onClick={() => void handleEliminarSalonCliente(cliente.id)}
-                        title="Eliminar cliente"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                    <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                      Total pedido: {formatCurrency(totalPedido)}
-                    </div>
-                    <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                      Pagado: {formatCurrency(pago)}
-                    </div>
-                    <div
-                      className={`text-xs font-semibold ${
-                        diferencia > 0
+          {salonLoading ? (
+            <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
+          ) : salonClientes.length === 0 ? (
+            <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+              No hay clientes con precio de salón.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {salonClientes.map((cliente) => {
+                const totalPedido = salonPedidosTotales[cliente.id] ?? 0;
+                const pago = salonPagosMap[cliente.id] ?? 0;
+                const diferencia = totalPedido - pago;
+                return (
+                  <div
+                    key={cliente.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-slate-700 dark:text-white">
+                          {cliente.nombre}
+                        </span>
+                        <button
+                          type="button"
+                          className="rounded p-1 text-red-600 hover:bg-red-50"
+                          onClick={() => void handleEliminarSalonCliente(cliente.id)}
+                          title="Eliminar cliente"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                      <div className="text-xs text-slate-400 dark:text-dark-text-secondary">
+                        Total pedido: {formatCurrency(totalPedido)}
+                      </div>
+                      <div className="text-xs text-slate-400 dark:text-dark-text-secondary">
+                        Pagado: {formatCurrency(pago)}
+                      </div>
+                      <div
+                        className={`text-xs font-semibold ${diferencia > 0
                           ? 'text-red-600 dark:text-red-400'
                           : 'text-green-600 dark:text-green-400'
-                      }`}
-                    >
-                      {diferencia > 0 ? 'Falta' : 'Al dia'}: {formatCurrency(Math.abs(diferencia))}
+                          }`}
+                      >
+                        {diferencia > 0 ? 'Falta' : 'Al dia'}: {formatCurrency(Math.abs(diferencia))}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        className="btn-secondary text-xs"
+                        onClick={() => abrirSalonPedido(cliente)}
+                      >
+                        Pedido del dia
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary text-xs"
+                        onClick={() => abrirSalonPago(cliente)}
+                      >
+                        Registrar pago mensual
+                      </button>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      className="btn-secondary text-xs"
-                      onClick={() => abrirSalonPedido(cliente)}
-                    >
-                      Pedido del dia
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary text-xs"
-                      onClick={() => abrirSalonPago(cliente)}
-                    >
-                      Registrar pago mensual
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {salonProductos.length === 0 && (
-          <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-            No hay productos en la categoria Pedidos.
-          </p>
-        )}
+                );
+              })}
+            </div>
+          )}
+          {salonProductos.length === 0 && (
+            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+              No hay productos en la categoria Pedidos.
+            </p>
+          )}
         </div>
       )}
       {/* Sección de gestión de clientes */}
       {mode !== 'mensuales' && (
         <div className="card space-y-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
-            <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
-              {clientesTitulo}
-            </p>
-            {mode === 'clientes' && (
-              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-                {formatNumber(clientesVisibles.length)}{' '}
-                {clientesVisibles.length === 1 ? 'cliente' : 'clientes'}
-              </h2>
-            )}
-          </div>
-          <div className="flex-1" />
-          <div className="flex gap-2">
-            {allowBuscarCliente && (
-              <input
-                type="text"
-                placeholder="Buscar cliente"
-                className="input-field"
-                ref={searchInputRef}
-                value={searchClientes}
-                onChange={(e) => setSearchClientes(e.target.value)}
-              />
-            )}
-            {allowCrearCliente && (
-              <>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <p className="text-sm uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
+                {clientesTitulo}
+              </p>
+              {mode === 'clientes' && (
+                <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
+                  {formatNumber(clientesVisibles.length)}{' '}
+                  {clientesVisibles.length === 1 ? 'cliente' : 'clientes'}
+                </h2>
+              )}
+            </div>
+            <div className="flex-1" />
+            <div className="flex gap-2">
+              {allowBuscarCliente && (
                 <input
                   type="text"
-                  placeholder="Nombre del nuevo cliente"
+                  placeholder="Buscar cliente"
                   className="input-field"
-                  value={nuevoNombre}
-                  onChange={(e) => setNuevoNombre(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && void handleCrearCliente()}
+                  ref={searchInputRef}
+                  value={searchClientes}
+                  onChange={(e) => setSearchClientes(e.target.value)}
                 />
-                <button
-                  type="button"
-                  className="btn-primary flex items-center gap-2"
-                  onClick={() => void handleCrearCliente()}
-                >
-                  <Plus size={16} />
-                  Agregar
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        {loading ? (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
-        ) : isSpecialTab ? (
-          <div className="space-y-3">
-            {clientesVisibles.length === 0 ? (
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                No hay clientes cargados.
-              </p>
-            ) : (
-              <div className="rounded-lg border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
-                {renderClienteEspecialRow(clientesVisibles[0])}
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {clientesEspeciales.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary">
-                  <span>Especiales</span>
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/50 dark:text-dark-text-secondary">
-                    {formatNumber(clientesEspeciales.length)}
-                  </span>
-                </div>
-                <div className="space-y-2">
-                  {clientesEspeciales.map((cliente) => renderClienteRow(cliente))}
-                </div>
-              </div>
-            )}
-
-            {clientesAgrupados.map(([letra, grupo]) => {
-              const isSearchActive = Boolean(searchClientes.trim());
-              const isExpanded = isSearchActive ? true : Boolean(expandedLetters[letra]);
-              return (
-                <div key={letra} className="space-y-2">
+              )}
+              {allowCrearCliente && (
+                <>
+                  <input
+                    type="text"
+                    placeholder="Nombre del nuevo cliente"
+                    className="input-field"
+                    value={nuevoNombre}
+                    onChange={(e) => setNuevoNombre(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && void handleCrearCliente()}
+                  />
                   <button
                     type="button"
-                    className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/70 dark:bg-dark-hover dark:text-dark-text-secondary"
-                    onClick={() => handleToggleGrupo(letra)}
-                    aria-expanded={isExpanded}
+                    className="btn-primary flex items-center gap-2"
+                    onClick={() => void handleCrearCliente()}
                   >
-                    <span>{letra}</span>
-                    <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-dark/50 dark:text-dark-text-secondary">
-                      {formatNumber(grupo.length)}
-                      {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                    </span>
+                    <Plus size={16} />
+                    Agregar
                   </button>
-                  {isExpanded && grupo.map((cliente) => renderClienteRow(cliente))}
-                </div>
-              );
-            })}
+                </>
+              )}
+            </div>
           </div>
-        )}
+
+          {loading ? (
+            <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
+          ) : isSpecialTab ? (
+            <div className="space-y-3">
+              {clientesVisibles.length === 0 ? (
+                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                  No hay clientes cargados.
+                </p>
+              ) : (
+                <div className="rounded-lg border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
+                  {renderClienteEspecialRow(clientesVisibles[0])}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {clientesEspeciales.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                    <span>Especiales</span>
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400 dark:text-dark-text-secondary">
+                      {formatNumber(clientesEspeciales.length)}
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {clientesEspeciales.map((cliente) => renderClienteRow(cliente))}
+                  </div>
+                </div>
+              )}
+
+              {clientesAgrupados.map(([letra, grupo]) => {
+                const isSearchActive = Boolean(searchClientes.trim());
+                const isExpanded = isSearchActive ? true : Boolean(expandedLetters[letra]);
+                return (
+                  <div key={letra} className="space-y-2">
+                    <button
+                      type="button"
+                      className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-600 dark:bg-dark-hover dark:text-dark-text-secondary"
+                      onClick={() => handleToggleGrupo(letra)}
+                      aria-expanded={isExpanded}
+                    >
+                      <span>{letra}</span>
+                      <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400 dark:text-dark-text-secondary">
+                        {formatNumber(grupo.length)}
+                        {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                      </span>
+                    </button>
+                    {isExpanded && grupo.map((cliente) => renderClienteRow(cliente))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -3595,7 +3591,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 Entrega - {entregaSeleccionada.clienteNombre}
               </h3>
               <button
@@ -3609,7 +3605,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
             {entregaPaso === 'inicio' ? (
               <div className="space-y-4">
-                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
                   Como se entregara el pedido?
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -3624,7 +3620,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">
                     Cadete
                   </label>
                   <select
@@ -3641,7 +3637,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     ))}
                   </select>
                   {cadetes.length === 0 && (
-                    <p className="mt-2 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                    <p className="mt-2 text-xs text-slate-400 dark:text-dark-text-secondary">
                       No hay cadetes cargados.
                     </p>
                   )}
@@ -3667,51 +3663,51 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       )}
 
       {entregaSeleccionada && entregaModo && (
-          <EntregaQuickModal
-            isOpen={entregaModalOpen}
-            onClose={closeEntregaModal}
-            vista={entregaVista}
-            clienteNombre={entregaSeleccionada.clienteNombre}
-            esClienteEspecial={entregaSeleccionada.esEspecial}
-            totalPedido={entregaTotalPedido}
-            saldoPrevio={entregaSeleccionada.saldoPrevio}
-            entregaModo={entregaModo}
-            cadeteId={entregaCadeteId}
-            pedidoId={entregaPedidoId}
-            pedidoReventa={entregaPedidoReventa}
-            fecha={entregaFecha}
-            onFechaChange={setEntregaFecha}
-            diaPlantilla={entregaDiaPlantilla}
-            onDiaPlantillaChange={setEntregaDiaPlantilla}
-            items={entregaItems}
-            productos={productosOrdenados}
-            promociones={promocionesReventa}
-            promoItems={entregaPromos}
-            observaciones={entregaObservaciones}
-            onObservacionesChange={handleEntregaObservacionesChange}
-            loadingPedido={entregaLoadingPedido}
-            pedidoEncontrado={entregaPedidoEncontrado}
-            pedidoEntregado={entregaPedidoEntregado}
-            onAddItem={addEntregaItem}
-            onAddPromo={addEntregaPromo}
-            onRemoveItem={removeEntregaItem}
-            onRemovePromo={removeEntregaPromo}
-            onUpdateItem={updateEntregaItem}
-            onUpdatePromo={updateEntregaPromo}
-            onRevertirEntrega={handleRevertirEntrega}
-            onConfirmar={handleConfirmarEntrega}
-          />
+        <EntregaQuickModal
+          isOpen={entregaModalOpen}
+          onClose={closeEntregaModal}
+          vista={entregaVista}
+          clienteNombre={entregaSeleccionada.clienteNombre}
+          esClienteEspecial={entregaSeleccionada.esEspecial}
+          totalPedido={entregaTotalPedido}
+          saldoPrevio={entregaSeleccionada.saldoPrevio}
+          entregaModo={entregaModo}
+          cadeteId={entregaCadeteId}
+          pedidoId={entregaPedidoId}
+          pedidoReventa={entregaPedidoReventa}
+          fecha={entregaFecha}
+          onFechaChange={setEntregaFecha}
+          diaPlantilla={entregaDiaPlantilla}
+          onDiaPlantillaChange={setEntregaDiaPlantilla}
+          items={entregaItems}
+          productos={productosOrdenados}
+          promociones={promocionesReventa}
+          promoItems={entregaPromos}
+          observaciones={entregaObservaciones}
+          onObservacionesChange={handleEntregaObservacionesChange}
+          loadingPedido={entregaLoadingPedido}
+          pedidoEncontrado={entregaPedidoEncontrado}
+          pedidoEntregado={entregaPedidoEntregado}
+          onAddItem={addEntregaItem}
+          onAddPromo={addEntregaPromo}
+          onRemoveItem={removeEntregaItem}
+          onRemovePromo={removeEntregaPromo}
+          onUpdateItem={updateEntregaItem}
+          onUpdatePromo={updateEntregaPromo}
+          onRevertirEntrega={handleRevertirEntrega}
+          onConfirmar={handleConfirmarEntrega}
+        />
       )}
 
-{devolucionModalOpen && devolucionCliente && (
+      {devolucionModalOpen && devolucionCliente && (
         <div className="fixed inset-0 z-[99999] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-3xl rounded-2xl bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <div className="space-y-1">
-                <p className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[11px] uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
                   Devolucion de productos
                 </p>
-                <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                   {devolucionCliente.nombre}
                 </h3>
               </div>
@@ -3719,7 +3715,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={closeDevolucionModal}
-                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-1 text-slate-600 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
@@ -3727,7 +3723,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
             {!isFanzolato(devolucionCliente.nombre) && (
               <div className="mb-4">
-                <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-dark-text">
+                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">
                   Fecha del pedido
                 </label>
                 <input
@@ -3740,9 +3736,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             )}
 
             {devolucionLoading ? (
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido...</p>
+              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando pedido...</p>
             ) : !devolucionPedidoEncontrado ? (
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
                 No hay productos entregados.
               </p>
             ) : !devolucionPedidoEntregado ? (
@@ -3754,7 +3750,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
                   <table className="min-w-full text-xs">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
-                      <tr className="text-left text-primary-dark dark:text-white">
+                      <tr className="text-left text-slate-700 dark:text-white">
                         <th className="px-3 py-1.5 font-semibold">Producto</th>
                         <th className="px-3 py-1.5 font-semibold">Cantidad</th>
                         <th className="px-3 py-1.5 font-semibold w-[120px]">Devolver</th>
@@ -3769,7 +3765,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     <tbody>
                       {devolucionItems.length === 0 ? (
                         <tr>
-                          <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPreciosDevolucion ? 5 : 3}>
+                          <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={mostrarPreciosDevolucion ? 5 : 3}>
                             Sin productos.
                           </td>
                         </tr>
@@ -3834,11 +3830,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 </div>
 
                 {mostrarPreciosDevolucion && (
-                <div className="mt-3 flex items-center justify-between text-xs font-semibold text-primary-dark dark:text-white">
-                  <span>Total a devolver:</span>
-                  <span>{formatCurrency(devolucionTotal)}</span>
-                </div>
-              )}
+                  <div className="mt-3 flex items-center justify-between text-xs font-semibold text-primary-dark dark:text-white">
+                    <span>Total a devolver:</span>
+                    <span>{formatCurrency(devolucionTotal)}</span>
+                  </div>
+                )}
 
                 <div className="mt-3 flex justify-end gap-2">
                   <button type="button" className="btn-secondary text-xs" onClick={closeDevolucionModal} disabled={devolucionSaving}>
@@ -3890,17 +3886,17 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               >
                 Cancelar
               </button>
-                <button
-                  type="button"
-                  className="btn-primary text-sm bg-red-600 hover:bg-red-700"
-                  onClick={async () => {
-                    setConfirmEliminarPrearmadoOpen(false);
-                    await confirmEliminarPrearmado();
-                  }}
-                  disabled={prearmSaving}
-                >
-                  Eliminar pedido
-                </button>
+              <button
+                type="button"
+                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                onClick={async () => {
+                  setConfirmEliminarPrearmadoOpen(false);
+                  await confirmEliminarPrearmado();
+                }}
+                disabled={prearmSaving}
+              >
+                Eliminar pedido
+              </button>
             </div>
           </div>
         </div>
@@ -4002,28 +3998,28 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     Ver todas
                   </button>
                 </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHistorialCliente(null);
-                      setHistorialPedidos([]);
-                      setHistorialDevoluciones([]);
-                      setHistorialDevolucionDeleteTarget(null);
-                    }}
-                    className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
-                  >
-                    X
-                  </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHistorialCliente(null);
+                    setHistorialPedidos([]);
+                    setHistorialDevoluciones([]);
+                    setHistorialDevolucionDeleteTarget(null);
+                  }}
+                  className="rounded-md p-1 text-slate-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  X
+                </button>
               </div>
             </div>
 
             {historialLoading ? (
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando historial...</p>
+              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando historial...</p>
             ) : (
               <div className="flex-1 overflow-y-auto pr-1">
                 <div className="space-y-2">
                   {historialPedidosFiltrados.length === 0 ? (
-                    <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                    <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
                       No hay pedidos registrados.
                     </p>
                   ) : (
@@ -4054,35 +4050,35 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         <div key={pedido.id} className="rounded-xl border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                             <div className="space-y-1">
-                              <div className="text-sm font-semibold text-primary-dark dark:text-white">
+                              <div className="text-sm font-semibold text-slate-900 dark:text-white">
                                 {pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido'}
                               </div>
-                              <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                              <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
                                 Fecha: {formatDateDisplay(pedido.fecha_entrega)}
                               </div>
-                              <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                              <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
                                 Estado: {entregado ? 'Entregado' : 'Pendiente'}
                               </div>
-                              <div className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                              <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
                                 Modo: {modoEntregaLabel}
                               </div>
                             </div>
                             <div className="text-right text-xs">
-                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                              <div className="text-slate-500 dark:text-dark-text-secondary">
                                 Total pedido: {formatCurrency(totalPedido)}
                               </div>
-                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                              <div className="text-slate-500 dark:text-dark-text-secondary">
                                 Saldo previo: {formatCurrency(saldoPrevio)}
                               </div>
-                              <div className="font-semibold text-primary-dark dark:text-white">
+                              <div className="font-semibold text-slate-900 dark:text-white">
                                 Total esperado: {formatCurrency(totalEsperado)}
                               </div>
                             </div>
                             <div className="text-right text-xs">
-                              <div className="text-primary-dark/70 dark:text-dark-text-secondary">
+                              <div className="text-slate-500 dark:text-dark-text-secondary">
                                 Pagado: {montoPagado !== null && montoPagado !== undefined ? formatCurrency(montoPagado) : '--'}
                               </div>
-                              <div className="font-semibold text-primary-dark dark:text-white">
+                              <div className="font-semibold text-slate-900 dark:text-white">
                                 Estado: {estadoPago}
                               </div>
                             </div>
@@ -4098,8 +4094,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           </div>
 
                           {pedido.items?.length ? (
-                            <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
-                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                            <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-slate-700 dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
                                 Detalle
                               </p>
                               <div className="space-y-1">
@@ -4181,7 +4177,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 Eliminar pedido
               </h3>
               <button
@@ -4192,7 +4188,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 X
               </button>
             </div>
-            <p className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            <p className="mt-3 text-sm text-slate-500 dark:text-dark-text-secondary">
               Se eliminara el pedido {historialDeleteTarget.pedido_reventa ? `R${historialDeleteTarget.pedido_reventa}` : ''}
               {' '}del {formatDateDisplay(historialDeleteTarget.fecha_entrega)}.
             </p>
@@ -4223,7 +4219,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 Eliminar devolucion
               </h3>
               <button
@@ -4234,7 +4230,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 X
               </button>
             </div>
-            <p className="mt-3 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            <p className="mt-3 text-sm text-slate-500 dark:text-dark-text-secondary">
               Se eliminara la devolucion del {formatDateDisplay(historialDevolucionDeleteTarget.fecha_entrega)}.
             </p>
             <div className="mt-5 flex justify-end gap-2">
@@ -4264,7 +4260,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 Editar saldo
               </h3>
               <button
@@ -4278,11 +4274,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 X
               </button>
             </div>
-            <p className="mt-2 text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+            <p className="mt-2 text-xs text-slate-500 dark:text-dark-text-secondary">
               Cliente: {saldoEditTarget.nombre}
             </p>
             <div className="mt-4 space-y-1">
-              <label className="text-xs font-semibold text-primary-dark dark:text-white">
+              <label className="text-xs font-semibold text-slate-700 dark:text-white">
                 Saldo final (usar negativo para deuda)
               </label>
               <input
@@ -4328,29 +4324,29 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-3 shadow-xl dark:bg-dark-card"
           >
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-dark-text">
                 Pedido prearmado - {prearmCliente?.nombre ?? 'Cliente'}
               </h3>
               <button
                 type="button"
                 onClick={closePrearmModal}
-                className="rounded p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded p-1 text-slate-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
             </div>
 
             {prearmLoading ? (
-              <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
+              <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
             ) : (
               <>
-                <p className="mb-2 text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="mb-2 text-[11px] text-slate-500 dark:text-dark-text-secondary">
                   Se guardara el mismo pedido para los dias seleccionados.
                 </p>
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
                   <table className="min-w-full text-xs">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
-                      <tr className="text-left text-primary-dark dark:text-white">
+                      <tr className="text-left text-slate-700 dark:text-white">
                         <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
                         <th className="px-3 py-1.5 font-semibold w-[12%]">Cantidad</th>
                         <th className="px-3 py-1.5 font-semibold w-[14%]">Unidad</th>
@@ -4362,7 +4358,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     <tbody>
                       {prearmItems.length === 0 ? (
                         <tr>
-                          <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={6}>
+                          <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={6}>
                             Sin productos cargados.
                           </td>
                         </tr>
@@ -4434,10 +4430,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   ))}
                                 </select>
                               </td>
-                              <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[10%]">
+                              <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[10%]">
                                 {formatCurrency(producto?.precio ?? 0)}
                               </td>
-                              <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[12%]">
+                              <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[12%]">
                                 {formatCurrency(subtotal)}
                               </td>
                               <td className="px-3 py-1.5 text-right w-[12%]">
@@ -4477,7 +4473,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <div className="mt-3 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
                   <table className="min-w-full text-xs">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
-                      <tr className="text-left text-primary-dark dark:text-white">
+                      <tr className="text-left text-slate-700 dark:text-white">
                         <th className="px-3 py-1.5 font-semibold w-[45%]">Promoción</th>
                         <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
                         <th className="px-3 py-1.5 font-semibold w-[15%]">Precio</th>
@@ -4488,7 +4484,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     <tbody>
                       {prearmPromos.length === 0 ? (
                         <tr>
-                          <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={5}>
+                          <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={5}>
                             Sin promociones cargadas.
                           </td>
                         </tr>
@@ -4509,7 +4505,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   placeholder="Selecciona promoción"
                                 />
                                 {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
-                                  <p className="mt-1 text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                  <p className="mt-1 text-[11px] text-slate-500 dark:text-dark-text-secondary">
                                     {formatPromocionDetalle(promo.detalle)}
                                   </p>
                                 )}
@@ -4525,16 +4521,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                     onChange={(e) => updatePrearmPromo(index, 'cantidad', stripNonDigits(e.target.value))}
                                   />
                                   {promo && promoUnidades > 0 && (
-                                    <p className="text-[11px] font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                                    <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-text-secondary">
                                       {formatNumberInput(String(promoUnidades))} {promo.producto}
                                     </p>
                                   )}
                                 </div>
                               </td>
-                              <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[15%] align-top">
+                              <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[15%] align-top">
                                 {formatCurrency(promo?.precio ?? 0)}
                               </td>
-                              <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[15%] align-top">
+                              <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[15%] align-top">
                                 {formatCurrency(subtotal)}
                               </td>
                               <td className="px-3 py-1.5 text-right w-[10%] align-top">
@@ -4564,7 +4560,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 </div>
 
                 <div className="mt-3 flex justify-end gap-2">
-                  <div className="mr-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-primary-dark dark:text-white">
+                  <div className="mr-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
                     <span>Total:</span>
                     <span>{formatCurrency(prearmTotal)}</span>
                     {prearmCliente && prearmadoMap[prearmCliente.id] && (
@@ -4600,65 +4596,66 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           <div className="w-full max-w-md rounded-xl bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-2 flex items-center justify-between">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[11px] uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
                   {prearmadoMap[prearmCliente.id] ? 'Editar pedido para' : 'Pedido para'}
                 </p>
-                <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                   {prearmCliente.nombre}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={closePrearmDiasModal}
-                className="rounded-md p-1 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-1 text-slate-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
             </div>
-            {prearmLoading ? (
-              <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
-            ) : (
-              <>
-              <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
-                Selecciona los dias para los que se guardara el pedido.
-              </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {WEEK_DAYS.map((dia) => {
-                    const activo = prearmDiasSeleccionados.includes(dia.value);
-                    return (
-                      <button
-                        key={dia.value}
-                        type="button"
-                        className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                          activo
-                            ? 'border-primary bg-primary/10 text-primary-dark'
-                            : 'border-primary/20 text-primary-dark/70 hover:border-primary/40'
-                        }`}
-                        onClick={() => togglePrearmDia(dia.value)}
-                      >
-                        {dia.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="mt-5 flex justify-end gap-2">
-                  <button type="button" className="btn-secondary" onClick={closePrearmDiasModal}>
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => {
-                      setPrearmDiasModalOpen(false);
-                      setPrearmModalOpen(true);
-                    }}
-                    disabled={!prearmDiasSeleccionados.length}
-                  >
-                    Continuar
-                  </button>
-                </div>
-              </>
-            )}
+            {
+              prearmLoading ? (
+                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
+              ) : (
+                <>
+                  <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                    Selecciona los dias para los que se guardara el pedido.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {WEEK_DAYS.map((dia) => {
+                      const activo = prearmDiasSeleccionados.includes(dia.value);
+                      return (
+                        <button
+                          key={dia.value}
+                          type="button"
+                          className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${activo
+                            ? 'border-primary bg-primary/10 text-slate-700'
+                            : 'border-primary/20 text-slate-500 hover:border-primary/40'
+                            }`}
+                          onClick={() => togglePrearmDia(dia.value)}
+                        >
+                          {dia.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-5 flex justify-end gap-2">
+                    <button type="button" className="btn-secondary" onClick={closePrearmDiasModal}>
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => {
+                        setPrearmDiasModalOpen(false);
+                        setPrearmModalOpen(true);
+                      }}
+                      disabled={!prearmDiasSeleccionados.length}
+                    >
+                      Continuar
+                    </button>
+                  </div>
+                </>
+              )
+            }
           </div>
         </div>,
         document.body,
@@ -4668,7 +4665,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 Agregar cliente salón
               </h3>
               <button
@@ -4717,7 +4714,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-3 shadow-xl dark:bg-dark-card"
           >
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-dark-text">
                 Pedido del día - {salonPedidoCliente.nombre}
               </h3>
               <div className="flex items-center gap-2">
@@ -4737,7 +4734,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </div>
             </div>
 
-            <p className="mb-2 text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+            <p className="mb-2 text-xs text-slate-500 dark:text-dark-text-secondary">
               Se guardara el pedido para el dia seleccionado.
             </p>
 
@@ -4751,7 +4748,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
               <table className="min-w-full text-xs">
                 <thead className="bg-primary/5 dark:bg-dark-hover">
-                  <tr className="text-left text-primary-dark dark:text-white">
+                  <tr className="text-left text-slate-700 dark:text-white">
                     <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
                     <th className="px-3 py-1.5 font-semibold w-[12%]">Cantidad</th>
                     <th className="px-3 py-1.5 font-semibold w-[14%]">Unidad</th>
@@ -4763,7 +4760,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <tbody>
                   {salonPedidoItems.length === 0 ? (
                     <tr>
-                      <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={6}>
+                      <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={6}>
                         Sin productos cargados.
                       </td>
                     </tr>
@@ -4814,10 +4811,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               <option value="kg">kg</option>
                             </select>
                           </td>
-                          <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[10%]">
+                          <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[10%]">
                             {formatCurrency(item.precio ?? 0)}
                           </td>
-                          <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[12%]">
+                          <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[12%]">
                             {formatCurrency(subtotal)}
                           </td>
                           <td className="px-3 py-1.5 text-right w-[12%]">
@@ -4848,7 +4845,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </div>
 
             <div className="mt-3 flex flex-wrap justify-end gap-2">
-              <div className="mr-auto flex items-center gap-2 text-xs font-semibold text-primary-dark dark:text-white">
+              <div className="mr-auto flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-white">
                 <span>Total:</span>
                 <span>{formatCurrency(totalSalonPedido)}</span>
               </div>
@@ -4886,7 +4883,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 Registrar pago mensual
               </h3>
               <button
@@ -4898,17 +4895,17 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
 
-            <div className="space-y-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            <div className="space-y-2 text-sm text-slate-500 dark:text-dark-text-secondary">
               <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Cliente:</span>{' '}
+                <span className="font-semibold text-slate-700 dark:text-white">Cliente:</span>{' '}
                 {salonPagoCliente.nombre}
               </div>
               <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Mes:</span>{' '}
+                <span className="font-semibold text-slate-700 dark:text-white">Mes:</span>{' '}
                 {formatMonthLabel(salonMonth)}
               </div>
               <div>
-                <span className="font-semibold text-primary-dark dark:text-white">Total pedido:</span>{' '}
+                <span className="font-semibold text-slate-700 dark:text-white">Total pedido:</span>{' '}
                 {formatCurrency(
                   salonPedidosTotales[salonPagoCliente.id] ?? 0
                 )}
@@ -4916,7 +4913,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </div>
 
             <div className="mt-4">
-              <label className="mb-1 block text-sm font-medium text-primary-dark dark:text-white">
+              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-white">
                 Monto recibido
               </label>
               <input

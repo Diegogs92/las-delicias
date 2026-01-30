@@ -95,7 +95,7 @@ const formatEstadoLabel = (normalized: string, raw?: string | null) => {
 const getEstadoIcon = (estado?: string | null) => {
   const current = normalizeEstado(estado ?? '');
   const iconClass = "w-4 h-4 inline-block mr-1";
-  
+
   switch (current) {
     case 'senado':
       return <DollarSign className={iconClass} />;
@@ -188,10 +188,10 @@ const generarMensajeWhatsApp = (pedido: Pedido) => {
   const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
   const fechaRetiro = pedido.fecha_retiro
     ? new Date(`${pedido.fecha_retiro}T00:00:00`).toLocaleDateString('es-AR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      })
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    })
     : 'fecha a confirmar';
   const horaRetiroDisplay = formatHoraRetiroDisplay(pedido.hora_retiro);
   const horaRetiroMensaje = pedido.hora_retiro
@@ -591,7 +591,7 @@ export default function PedidosPage() {
     return orderedKeys.map((key) => {
       const entry = grouped.get(key)!;
       const pedidosOrdenados = [...entry.pedidos];
-      
+
       // Aplicar ordenamiento según selección
       switch (ordenamiento) {
         case 'reciente':
@@ -630,7 +630,7 @@ export default function PedidosPage() {
           });
           break;
       }
-      
+
       return {
         key,
         label: entry.label,
@@ -716,7 +716,7 @@ export default function PedidosPage() {
 
   const appliedFiltersCount = appliedFilters.length;
 
-const handleMarcarEntregado = useCallback(
+  const handleMarcarEntregado = useCallback(
     async (pedido: Pedido) => {
       const estadoActual = normalizeEstado(pedido.estado_pedido);
       const estabaEnEspera = Boolean(pedido.en_espera);
@@ -1159,885 +1159,889 @@ const handleMarcarEntregado = useCallback(
 
   return (
     <>
-    <div className="max-w-screen-2xl mx-auto">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-8">
-        <div>
-          <h1 className="text-4xl font-bold text-primary-dark dark:text-dark-text">Pedidos</h1>
-          <p className="text-primary-dark/70 dark:text-dark-text-secondary">
-            Consultá y gestioná todos los pedidos distinguiendo sus estados.
-          </p>
-        </div>
-      </div>
-
-      <div className="card mb-6">
-        <div className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-primary-dark dark:text-dark-text-secondary w-5 h-5" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            placeholder="Buscar por cliente, teléfono o código..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="input-field pl-12 pr-16"
-          />
-          <kbd className="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-semibold text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded">
-            Ctrl+F
-          </kbd>
+      <div className="max-w-screen-2xl mx-auto">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-8">
+          <div>
+            <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text">Pedidos</h1>
+            <p className="text-slate-500 dark:text-dark-text-secondary">
+              Consultá y gestioná todos los pedidos distinguiendo sus estados.
+            </p>
+          </div>
         </div>
 
-        {/* Contador de resultados */}
-        {searchTerm.trim() && (
-          <div className="mb-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-            <span className="font-semibold">{formatNumber(filteredPedidos.length)}</span> resultado{filteredPedidos.length !== 1 ? 's' : ''} encontrado{filteredPedidos.length !== 1 ? 's' : ''}
+        <div className="card mb-6">
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-dark-text-secondary w-5 h-5" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              placeholder="Buscar por cliente, teléfono o código..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="input-field pl-12 pr-16"
+            />
+            <kbd className="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-semibold text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded">
+              Ctrl+F
+            </kbd>
           </div>
-        )}
-        <div className="mt-6 space-y-3 rounded-3xl border border-primary/10 bg-white/80 p-4 shadow-sm dark:border-dark-border/60 dark:bg-dark-card/60">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
-                Agenda
-              </span>
-              {quickDatePresets.map((preset) => (
-                <button
-                  key={preset.key}
-                  type="button"
-                  onClick={preset.action}
-                  className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition ${preset.className}`}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-2 rounded-full border border-primary/30 bg-white px-3 py-1 shadow-sm dark:border-dark-border dark:bg-dark-bg">
-                <ArrowUpDown className="h-4 w-4 text-primary-dark dark:text-white" />
-                <select
-                  value={ordenamiento}
-                  onChange={(e) =>
-                    setOrdenamiento(e.target.value as 'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido')
-                  }
-                  className="bg-transparent text-sm font-semibold text-primary-dark focus:outline-none dark:text-white"
-                >
-                  <option value="reciente">Pedidos recientes</option>
-                  <option value="fecha">Fecha de retiro</option>
-                  <option value="hora">Hora de retiro</option>
-                  <option value="monto">Monto (mayor a menor)</option>
-                  <option value="apellido">Apellido cliente</option>
-                </select>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowFilters(true)}
-                className="flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/20 hover:shadow-md dark:border-primary/40 dark:bg-primary/20 dark:text-white"
-              >
-                <Filter className="h-4 w-4" />
-                <span className="hidden sm:inline">Panel</span>
-                {appliedFiltersCount > 0 && (
-                  <span className="rounded-full bg-white/60 px-2 text-xs text-primary-dark dark:bg-white/20 dark:text-white">
-                    {appliedFiltersCount}
-                  </span>
-                )}
-              </button>
-              {appliedFiltersCount > 0 && (
-                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-dark dark:bg-primary/20 dark:text-white">
-                  {appliedFiltersCount} filtro{appliedFiltersCount !== 1 ? 's' : ''} aplicados
-                </span>
-              )}
-            </div>
-          </div>
-          {appliedFiltersCount > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              {appliedFilters.map((chip) => {
-                const Icon = chip.icon;
-                return (
-                  <span
-                    key={chip.key}
-                    className="flex items-center gap-2 rounded-full border border-primary/20 bg-white px-3 py-1 text-sm font-medium text-primary-dark shadow-sm dark:border-white/20 dark:bg-dark-bg dark:text-white"
-                  >
-                    <Icon className="h-3.5 w-3.5 text-primary" />
-                    <span>
-                      <span className="font-semibold">{chip.label}:</span> {chip.value}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={chip.onClear}
-                      className="rounded-full bg-primary/10 p-1 text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/20 hover:shadow-sm dark:bg-white/10 dark:text-white"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                );
-              })}
-              <button
-                type="button"
-                onClick={handleClearToolbarFilters}
-                className="text-sm font-semibold text-primary underline-offset-4 transition hover:text-primary-dark hover:underline dark:text-white"
-              >
-                Limpiar todo
-              </button>
+
+          {/* Contador de resultados */}
+          {searchTerm.trim() && (
+            <div className="mb-4 text-sm text-slate-500 dark:text-dark-text-secondary">
+              <span className="font-semibold">{formatNumber(filteredPedidos.length)}</span> resultado{filteredPedidos.length !== 1 ? 's' : ''} encontrado{filteredPedidos.length !== 1 ? 's' : ''}
             </div>
           )}
-        </div>
+          <div className="mt-6 space-y-3 rounded-3xl border border-primary/10 bg-white/80 p-4 shadow-sm dark:border-dark-border/60 dark:bg-dark-card/60">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-sm uppercase tracking-[0.35em] text-slate-400 dark:text-dark-text-secondary">
+                  Agenda
+                </span>
+                {quickDatePresets.map((preset) => (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    onClick={preset.action}
+                    className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition ${preset.className}`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2 rounded-full border border-primary/30 bg-white px-3 py-1 shadow-sm dark:border-dark-border dark:bg-dark-bg">
+                  <ArrowUpDown className="h-4 w-4 text-slate-500 dark:text-white" />
+                  <select
+                    value={ordenamiento}
+                    onChange={(e) =>
+                      setOrdenamiento(e.target.value as 'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido')
+                    }
+                    className="bg-transparent text-sm font-semibold text-slate-700 focus:outline-none dark:text-white"
+                  >
+                    <option value="reciente">Pedidos recientes</option>
+                    <option value="fecha">Fecha de retiro</option>
+                    <option value="hora">Hora de retiro</option>
+                    <option value="monto">Monto (mayor a menor)</option>
+                    <option value="apellido">Apellido cliente</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFilters(true)}
+                  className="flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-semibold text-slate-700 transition-all hover:-translate-y-0.5 hover:bg-primary/20 hover:shadow-md dark:border-primary/40 dark:bg-primary/20 dark:text-white"
+                >
+                  <Filter className="h-4 w-4" />
+                  <span className="hidden sm:inline">Panel</span>
+                  {appliedFiltersCount > 0 && (
+                    <span className="rounded-full bg-white/60 px-2 text-xs text-primary-dark dark:bg-white/20 dark:text-white">
+                      {appliedFiltersCount}
+                    </span>
+                  )}
+                </button>
+                {appliedFiltersCount > 0 && (
+                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-dark dark:bg-primary/20 dark:text-white">
+                    {appliedFiltersCount} filtro{appliedFiltersCount !== 1 ? 's' : ''} aplicados
+                  </span>
+                )}
+              </div>
+            </div>
+            {appliedFiltersCount > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                {appliedFilters.map((chip) => {
+                  const Icon = chip.icon;
+                  return (
+                    <span
+                      key={chip.key}
+                      className="flex items-center gap-2 rounded-full border border-primary/20 bg-white px-3 py-1 text-sm font-medium text-primary-dark shadow-sm dark:border-white/20 dark:bg-dark-bg dark:text-white"
+                    >
+                      <Icon className="h-3.5 w-3.5 text-primary" />
+                      <span>
+                        <span className="font-semibold">{chip.label}:</span> {chip.value}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={chip.onClear}
+                        className="rounded-full bg-primary/10 p-1 text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/20 hover:shadow-sm dark:bg-white/10 dark:text-white"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={handleClearToolbarFilters}
+                  className="text-sm font-semibold text-primary underline-offset-4 transition hover:text-primary-dark hover:underline dark:text-white"
+                >
+                  Limpiar todo
+                </button>
+              </div>
+            )}
+          </div>
 
-        <div className="mt-6 mb-4 flex flex-wrap gap-3">
-          {estadoChips.map((chip) => {
-            const isActive = chip.value === activeEstado;
-            return (
-              <button
-                type="button"
-                key={chip.value}
-                onClick={() => setActiveEstado(chip.value)}
-                className={`flex items-center gap-3 rounded-full border px-6 py-4 text-lg font-medium transition-all hover:-translate-y-0.5 hover:shadow-lg ${
-                  isActive
+          <div className="mt-6 mb-4 flex flex-wrap gap-3">
+            {estadoChips.map((chip) => {
+              const isActive = chip.value === activeEstado;
+              return (
+                <button
+                  type="button"
+                  key={chip.value}
+                  onClick={() => setActiveEstado(chip.value)}
+                  className={`flex items-center gap-3 rounded-full border px-6 py-4 text-lg font-medium transition-all hover:-translate-y-0.5 hover:shadow-lg ${isActive
                     ? 'bg-primary text-white border-primary shadow-md'
                     : 'bg-white border-primary/40 text-primary-dark hover:bg-primary-light/40'
-                }`}
-              >
-                <span>{chip.label}</span>
-                <span
-                  className={`rounded-full px-3 py-1 text-sm font-semibold ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-primary-light text-primary-dark'
-                  }`}
+                    }`}
                 >
-                  {formatNumber(chip.count)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="card mb-8">
-        <h2 className="text-2xl font-bold text-primary-dark mb-4">Resumen</h2>
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-          <div className="text-center">
-            <p className="text-3xl font-bold text-primary">{formatNumber(filteredPedidos.length)}</p>
-            <p className="text-primary-dark text-sm mt-1">Pedidos</p>
-          </div>
-          <div className="text-center">
-            <p className="text-3xl font-bold text-primary">{totales.totalSandwiches}</p>
-            <p className="text-primary-dark text-sm mt-1">Sandwiches</p>
-          </div>
-          <div className="text-center" title="Suma de precio_total de todos los pedidos">
-            <p className="text-3xl font-bold text-primary">{formatCurrency(totales.valorTotalPedidos)}</p>
-            <p className="text-primary-dark text-sm mt-1">Valor total de pedidos</p>
-          </div>
-          <div className="text-center" title="Señas + saldos pagados">
-            <p className="text-3xl font-bold text-emerald-600">
-              {formatCurrency(totales.cobradoTotal)}
-            </p>
-            <p className="text-primary-dark text-sm mt-1">Cobrado total</p>
-          </div>
-          <div className="text-center" title="Total de señas recibidas">
-            <p className="text-3xl font-bold text-primary">{formatCurrency(totales.senas)}</p>
-            <p className="text-primary-dark text-sm mt-1">Señas</p>
-          </div>
-          <div className="text-center" title="Saldo cobrado (total - seña) en pedidos con saldo pagado">
-            <p className="text-3xl font-bold text-green-600">
-              {formatCurrency(totales.saldosPagados)}
-            </p>
-            <p className="text-primary-dark text-sm mt-1">Saldos pagados</p>
-          </div>
-          <div className="text-center" title="Saldo pendiente (total - seña) en pedidos sin saldo pagado">
-            <p className="text-3xl font-bold text-red-600">
-              {formatCurrency(totales.saldosPendientes)}
-            </p>
-            <p className="text-primary-dark text-sm mt-1">Saldos pendientes</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="min-h-[420px]">
-        {loading ? (
-          <div className="space-y-4">
-            <SkeletonLoader type="list" />
-          </div>
-        ) : pedidosVisibles === 0 ? (
-          <div className="card text-center py-12">
-            <p className="text-xl text-primary-dark dark:text-primary-dark-light">
-              {activeEstado === 'todos'
-                ? 'No se encontraron pedidos con los filtros actuales.'
-                : `No hay pedidos en el estado "${formatEstadoLabel(activeEstado)}".`}
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-10">
-            {estadoSections.map((section) => (
-              <section key={section.key} className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 text-primary-dark dark:text-dark-text">
-                  <div className="flex items-center gap-2">
-                    <Tag className="w-5 h-5 text-primary" />
-                    <h2 className="text-2xl font-semibold">{section.label}</h2>
-                  </div>
-                  <span className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                    {formatNumber(section.pedidos.length)}{' '}
-                    {section.pedidos.length === 1 ? 'pedido' : 'pedidos'}
-                  </span>
-                </div>
-
-                <div className="space-y-4">
-                {section.pedidos.map((pedido) => {
-                  const telefonoLimpio = pedido.cliente?.telefono
-                    ? pedido.cliente.telefono.replace(/\D/g, '')
-                    : '';
-                  const telefonoWa = telefonoLimpio ? `https://wa.me/${telefonoLimpio}` : null;
-                  const estadoNormalizado = normalizeEstado(pedido.estado_pedido);
-                  const estaPendienteCocina = estadoNormalizado === 'pendiente de cocina';
-                  const estaEnPreparacion = estadoNormalizado === 'en preparacion';
-                  const estaListo = estadoNormalizado === 'listo para entregar';
-                  const estaEntregado = estadoNormalizado === 'entregado';
-                  const estaCancelado = estadoNormalizado === 'cancelado';
-                  const estaPagadoTotalmente = pedido.estado_pago === 'Pagado totalmente';
-                  const estaSeleccionable = estaPendienteCocina || estaEnPreparacion || estaListo;
-                  // Solo puede estar en espera si está pagado totalmente y NO está entregado ni cancelado
-                  const puedeEstarEnEspera = estaPagadoTotalmente && !estaEntregado && !estaCancelado;
-                  const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
-                  const reversionEnProgreso = pedidoReversionEnProgreso === pedido.id;
-                  const puedeRevertirEntrega = (isAdmin || isDeveloper) && estaEntregado;
-                  const dynamicAction = (() => {
-                    if (estaListo) {
-                      const enProgreso = entregadoEnProgreso;
-                      return {
-                        label: enProgreso ? 'Entregando...' : 'Entregar pedido',
-                        icon: CheckCircle,
-                        action: () => handleMarcarEntregado(pedido),
-                        disabled: enProgreso,
-                        className: enProgreso
-                          ? 'bg-green-300 text-white cursor-wait'
-                          : 'bg-green-600 text-white hover:bg-green-700',
-                      };
-                    }
-
-                    if (estaEntregado) {
-                      return {
-                        label: 'Ver comanda',
-                        icon: FileText,
-                        action: () => handleVerPdf(pedido),
-                        disabled: false,
-                        className: 'bg-gray-500 text-white hover:bg-gray-600',
-                      };
-                    }
-
-                    // Si no está pendiente de cocina, significa que ya fue impreso → mostrar Ver PDF
-                    if (!estaPendienteCocina) {
-                      return {
-                        label: 'Ver comanda',
-                        icon: FileText,
-                        action: () => handleVerPdf(pedido),
-                        disabled: false,
-                        className: 'bg-gray-500 text-white hover:bg-gray-600',
-                      };
-                    }
-
-                    // Si está pendiente de cocina, no mostrar ningún botón de acción
-                    return {
-                      label: '',
-                      icon: ClipboardCheck,
-                      action: undefined,
-                      disabled: true,
-                      className: 'hidden',
-                    };
-                  })();
-
-                  const isSelected = estaSeleccionable && selectedPedidos.includes(pedido.id);
-                  const tieneSaldoPendiente =
-                    !pedido.saldo_restante_pagado &&
-                    (Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)) > 0;
-                  const saldoPendiente = Math.max(
-                    0,
-                    Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)
-                  );
-                  const saldoPagado = Boolean(pedido.saldo_restante_pagado) || saldoPendiente <= 0;
-                  const totalSandwiches =
-                    pedido.sandwiches?.reduce(
-                      (acc, sandwich) => acc + Number(sandwich.cantidad ?? 0),
-                      0
-                    ) ?? 0;
-                  return (
-                    <div
-                      key={pedido.id}
-                      className={`rounded-2xl border border-primary/10 bg-white/90 p-4 sm:p-5 shadow-xl transition-all duration-300 dark:border-dark-border/60 dark:bg-dark-card/70 ${
-                        isSelected ? 'ring-2 ring-primary/40' : ''
+                  <span>{chip.label}</span>
+                  <span
+                    className={`rounded-full px-3 py-1 text-sm font-semibold ${isActive ? 'bg-white/20 text-white' : 'bg-primary-light text-primary-dark'
                       }`}
-                    >
-                      <div className="flex flex-col gap-3">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                            <div className="flex flex-1 items-start gap-3">
-                              {estaSeleccionable ? (
-                                <input
-                                  type="checkbox"
-                                  checked={isSelected}
-                                  onChange={(e) => togglePedidoSeleccion(pedido.id, e.target.checked)}
-                                  className="mt-1 h-5 w-5 rounded-full border-2 border-primary/40 text-primary accent-primary focus:ring-primary"
-                                />
-                              ) : (
-                                <span className="mt-1 h-5 w-5" aria-hidden="true" />
-                              )}
-                              <div className="space-y-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <h3 className="text-3xl font-black text-primary-dark dark:text-primary-dark-light">
-                                    {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
-                                  </h3>
-                                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xl sm:text-2xl font-semibold uppercase tracking-[0.35em] text-primary-dark dark:bg-primary/20 dark:text-white">
-                                    {getCodigoDisplay(pedido, 'Sin código')}
-                                  </span>
-                                  {pedido.cliente?.telefono && (
-                                    <span className="rounded-full bg-primary/5 px-3 py-1 text-sm font-semibold text-primary-dark dark:bg-primary/10 dark:text-white">
-                                      {pedido.cliente.telefono}
+                  >
+                    {formatNumber(chip.count)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="card mb-8">
+          <h2 className="text-2xl font-bold text-slate-900 mb-4">Resumen</h2>
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+            <div className="text-center">
+              <p className="text-3xl font-bold text-slate-900">{formatNumber(filteredPedidos.length)}</p>
+              <p className="text-slate-500 text-sm mt-1">Pedidos</p>
+            </div>
+            <div className="text-center">
+              <p className="text-3xl font-bold text-slate-900">{totales.totalSandwiches}</p>
+              <p className="text-slate-500 text-sm mt-1">Sandwiches</p>
+            </div>
+            <div className="text-center" title="Suma de precio_total de todos los pedidos">
+              <p className="text-3xl font-bold text-slate-900">{formatCurrency(totales.valorTotalPedidos)}</p>
+              <p className="text-slate-500 text-sm mt-1">Valor total de pedidos</p>
+            </div>
+            <div className="text-center" title="Señas + saldos pagados">
+              <p className="text-3xl font-bold text-emerald-600">
+                {formatCurrency(totales.cobradoTotal)}
+              </p>
+              <p className="text-slate-500 text-sm mt-1">Cobrado total</p>
+            </div>
+            <div className="text-center" title="Total de señas recibidas">
+              <p className="text-3xl font-bold text-slate-900">{formatCurrency(totales.senas)}</p>
+              <p className="text-slate-500 text-sm mt-1">Señas</p>
+            </div>
+            <div className="text-center" title="Saldo cobrado (total - seña) en pedidos con saldo pagado">
+              <p className="text-3xl font-bold text-green-600">
+                {formatCurrency(totales.saldosPagados)}
+              </p>
+              <p className="text-slate-500 text-sm mt-1">Saldos pagados</p>
+            </div>
+            <div className="text-center" title="Saldo pendiente (total - seña) en pedidos sin saldo pagado">
+              <p className="text-3xl font-bold text-red-600">
+                {formatCurrency(totales.saldosPendientes)}
+              </p>
+              <p className="text-slate-500 text-sm mt-1">Saldos pendientes</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="min-h-[420px]">
+          {loading ? (
+            <div className="space-y-4">
+              <SkeletonLoader type="list" />
+            </div>
+          ) : pedidosVisibles === 0 ? (
+            <div className="card text-center py-12">
+              <p className="text-xl text-primary-dark dark:text-primary-dark-light">
+                {activeEstado === 'todos'
+                  ? 'No se encontraron pedidos con los filtros actuales.'
+                  : `No hay pedidos en el estado "${formatEstadoLabel(activeEstado)}".`}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-10">
+              {estadoSections.map((section) => (
+                <section key={section.key} className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-slate-900 dark:text-dark-text">
+                    <div className="flex items-center gap-2">
+                      <Tag className="w-5 h-5 text-primary" />
+                      <h2 className="text-2xl font-semibold">{section.label}</h2>
+                    </div>
+                    <span className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                      {formatNumber(section.pedidos.length)}{' '}
+                      {section.pedidos.length === 1 ? 'pedido' : 'pedidos'}
+                    </span>
+                  </div>
+
+                  <div className="space-y-4">
+                    {section.pedidos.map((pedido) => {
+                      const telefonoLimpio = pedido.cliente?.telefono
+                        ? pedido.cliente.telefono.replace(/\D/g, '')
+                        : '';
+                      const telefonoWa = telefonoLimpio ? `https://wa.me/${telefonoLimpio}` : null;
+                      const estadoNormalizado = normalizeEstado(pedido.estado_pedido);
+                      const estaPendienteCocina = estadoNormalizado === 'pendiente de cocina';
+                      const estaEnPreparacion = estadoNormalizado === 'en preparacion';
+                      const estaListo = estadoNormalizado === 'listo para entregar';
+                      const estaEntregado = estadoNormalizado === 'entregado';
+                      const estaCancelado = estadoNormalizado === 'cancelado';
+                      const estaPagadoTotalmente = pedido.estado_pago === 'Pagado totalmente';
+                      const estaSeleccionable = estaPendienteCocina || estaEnPreparacion || estaListo;
+                      // Solo puede estar en espera si está pagado totalmente y NO está entregado ni cancelado
+                      const puedeEstarEnEspera = estaPagadoTotalmente && !estaEntregado && !estaCancelado;
+                      const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
+                      const reversionEnProgreso = pedidoReversionEnProgreso === pedido.id;
+                      const puedeRevertirEntrega = (isAdmin || isDeveloper) && estaEntregado;
+                      const dynamicAction = (() => {
+                        if (estaListo) {
+                          const enProgreso = entregadoEnProgreso;
+                          return {
+                            label: enProgreso ? 'Entregando...' : 'Entregar pedido',
+                            icon: CheckCircle,
+                            action: () => handleMarcarEntregado(pedido),
+                            disabled: enProgreso,
+                            className: enProgreso
+                              ? 'bg-green-300 text-white cursor-wait'
+                              : 'bg-green-600 text-white hover:bg-green-700',
+                          };
+                        }
+
+                        if (estaEntregado) {
+                          return {
+                            label: 'Ver comanda',
+                            icon: FileText,
+                            action: () => handleVerPdf(pedido),
+                            disabled: false,
+                            className: 'bg-gray-500 text-white hover:bg-gray-600',
+                          };
+                        }
+
+                        // Si no está pendiente de cocina, significa que ya fue impreso → mostrar Ver PDF
+                        if (!estaPendienteCocina) {
+                          return {
+                            label: 'Ver comanda',
+                            icon: FileText,
+                            action: () => handleVerPdf(pedido),
+                            disabled: false,
+                            className: 'bg-gray-500 text-white hover:bg-gray-600',
+                          };
+                        }
+
+                        // Si está pendiente de cocina, no mostrar ningún botón de acción
+                        return {
+                          label: '',
+                          icon: ClipboardCheck,
+                          action: undefined,
+                          disabled: true,
+                          className: 'hidden',
+                        };
+                      })();
+
+                      const isSelected = estaSeleccionable && selectedPedidos.includes(pedido.id);
+                      const tieneSaldoPendiente =
+                        !pedido.saldo_restante_pagado &&
+                        (Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)) > 0;
+                      const saldoPendiente = Math.max(
+                        0,
+                        Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)
+                      );
+                      const saldoPagado = Boolean(pedido.saldo_restante_pagado) || saldoPendiente <= 0;
+                      const totalSandwiches =
+                        pedido.sandwiches?.reduce(
+                          (acc, sandwich) => acc + Number(sandwich.cantidad ?? 0),
+                          0
+                        ) ?? 0;
+                      return (
+                        <div
+                          key={pedido.id}
+                          className={`rounded-2xl border border-primary/10 bg-white/90 p-4 sm:p-5 shadow-xl transition-all duration-300 dark:border-dark-border/60 dark:bg-dark-card/70 ${isSelected ? 'ring-2 ring-primary/40' : ''
+                            }`}
+                        >
+                          <div className="flex flex-col gap-3">
+                            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                              <div className="flex flex-1 items-start gap-3">
+                                {estaSeleccionable ? (
+                                  <input
+                                    type="checkbox"
+                                    checked={isSelected}
+                                    onChange={(e) => togglePedidoSeleccion(pedido.id, e.target.checked)}
+                                    className="mt-1 h-5 w-5 rounded-full border-2 border-primary/40 text-primary accent-primary focus:ring-primary"
+                                  />
+                                ) : (
+                                  <span className="mt-1 h-5 w-5" aria-hidden="true" />
+                                )}
+                                <div className="space-y-2">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <h3 className="text-3xl font-black text-slate-900 dark:text-primary-dark-light">
+                                      {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
+                                    </h3>
+                                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xl sm:text-2xl font-semibold uppercase tracking-[0.35em] text-slate-700 dark:bg-primary/20 dark:text-white">
+                                      {getCodigoDisplay(pedido, 'Sin código')}
                                     </span>
-                                  )}
-                                  {pedido.observaciones && (
-                                    <span className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300">
-                                      <FileText className="h-3.5 w-3.5" />
-                                      {pedido.observaciones}
+                                    {pedido.cliente?.telefono && (
+                                      <span className="rounded-full bg-slate-50 px-3 py-1 text-sm font-semibold text-slate-600 dark:bg-primary/10 dark:text-white">
+                                        {pedido.cliente.telefono}
+                                      </span>
+                                    )}
+                                    {pedido.observaciones && (
+                                      <span className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+                                        <FileText className="h-3.5 w-3.5" />
+                                        {pedido.observaciones}
+                                      </span>
+                                    )}
+                                    {pedido.en_espera && (
+                                      <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
+                                        En espera
+                                      </span>
+                                    )}
+                                    {pedido.en_salon && !estaEntregado && (
+                                      <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
+                                        En salón
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-dark-text-secondary">
+                                    <span className="inline-flex items-center gap-1 font-semibold">
+                                      <Tag className="h-4 w-4 text-primary" />
+                                      Tomó: {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
                                     </span>
-                                  )}
-                                  {pedido.en_espera && (
-                                    <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
-                                      En espera
+                                    <span className="inline-flex items-center gap-1">
+                                      <Calendar className="h-4 w-4 text-primary" />
+                                      Entrega {formatDate(pedido.fecha_retiro)} | {formatTime(pedido.hora_retiro)}
+                                    </span >
+                                    {
+                                      pedido.empleado_entrega_pedido && (
+                                        <span className="inline-flex items-center gap-1">
+                                          <CheckCircle className="h-4 w-4 text-emerald-500" />
+                                          Entregó: {pedido.empleado_entrega_pedido.nombre}
+                                        </span>
+                                      )
+                                    }
+                                  </div >
+                                  <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
+                                    <span
+                                      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${getEstadoBadgeClass(
+                                        pedido.estado_pedido
+                                      )}`}
+                                    >
+                                      {getEstadoIcon(pedido.estado_pedido)}
+                                      {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
                                     </span>
-                                  )}
-                                  {pedido.en_salon && !estaEntregado && (
-                                    <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
-                                      En salón
+                                    <span
+                                      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${pedido.estado_pago === 'Pagado totalmente'
+                                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-100'
+                                        : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-100'
+                                        }`}
+                                    >
+                                      <DollarSign className="h-4 w-4" />
+                                      {pedido.estado_pago}
                                     </span>
+                                  </div>
+                                </div >
+                              </div >
+                              <div className="flex flex-col items-end gap-3">
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleEditarPedido(pedido)}
+                                    disabled={estaEntregado}
+                                    className={`rounded-full border border-primary/40 p-1.5 text-slate-600 transition-all dark:border-dark-border dark:text-dark-text ${estaEntregado
+                                      ? 'cursor-not-allowed opacity-40'
+                                      : 'hover:-translate-y-0.5 hover:bg-primary-light/60 hover:shadow-md dark:hover:bg-dark-hover'
+                                      }`}
+                                    title="Editar pedido"
+                                    aria-label="Editar pedido"
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </button>
+                                  {isAdmin && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDelete(pedido.id)}
+                                      className="rounded-full border border-red-200 p-1.5 text-red-600 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-md hover:shadow-red-200/40 dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
+                                      title="Eliminar pedido"
+                                      aria-label="Eliminar pedido"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
                                   )}
                                 </div>
-                              <div className="flex flex-wrap items-center gap-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                                <span className="inline-flex items-center gap-1 font-semibold">
-                                  <Tag className="h-4 w-4 text-primary" />
-                                  Tomó: {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <Calendar className="h-4 w-4 text-primary" />
-                                  Entrega {formatDate(pedido.fecha_retiro)} | {formatTime(pedido.hora_retiro)}
-                                </span>
-                                {pedido.empleado_entrega_pedido && (
-                                  <span className="inline-flex items-center gap-1">
-                                    <CheckCircle className="h-4 w-4 text-emerald-500" />
-                                    Entregó: {pedido.empleado_entrega_pedido.nombre}
+                                {telefonoWa ? (
+                                  <a
+                                    href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-2 rounded-full bg-green-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-green-700 hover:shadow-lg hover:shadow-green-400/30 dark:bg-green-500 dark:hover:bg-green-600"
+                                    title="Enviar mensaje de WhatsApp"
+                                  >
+                                    <MessageCircle className="h-4 w-4" />
+                                    Enviar WhatsApp
+                                  </a>
+                                ) : (
+                                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-red-500">
+                                    <Phone className="h-4 w-4" />
+                                    Sin teléfono
                                   </span>
                                 )}
                               </div>
-                              <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-                                <span
-                                  className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${getEstadoBadgeClass(
-                                    pedido.estado_pedido
-                                  )}`}
-                                >
-                                  {getEstadoIcon(pedido.estado_pedido)}
-                                  {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
-                                </span>
-                                <span
-                                  className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${
-                                    pedido.estado_pago === 'Pagado totalmente'
-                                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-100'
-                                      : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-100'
-                                  }`}
-                                >
-                                  <DollarSign className="h-4 w-4" />
-                                  {pedido.estado_pago}
-                                </span>
+                            </div >
+
+                            <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
+                              <div className="rounded-xl border border-primary/10 bg-primary/5 p-3 dark:border-white/10 dark:bg-white/5">
+                                <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                                  <span className="font-semibold">Pedido</span>
+                                  <span className="font-semibold">
+                                    {totalSandwiches} {totalSandwiches === 1 ? 'unidad' : 'unidades'}
+                                  </span>
+                                </div>
+                                <div className="space-y-2">
+                                  {pedido.sandwiches?.length ? (
+                                    pedido.sandwiches.map((sandwich) => (
+                                      <div
+                                        key={sandwich.id}
+                                        className="rounded-xl bg-white/90 p-2.5 text-sm shadow-sm ring-1 ring-primary/5 dark:bg-dark-card/70"
+                                      >
+                                        <div className="flex items-center justify-between font-semibold text-slate-700 dark:text-primary-dark-light">
+                                          <span>
+                                            {sandwich.cantidad}x {sandwich.variedad ?? 'Sandwich'}
+                                          </span>
+                                          {sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' && (
+                                            <span className="text-xs font-medium text-slate-500 dark:text-dark-text-secondary">
+                                              Pan {sandwich.tipo_pan}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+                                    ))
+                                  ) : (
+                                    <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Sin ítems cargados.</p>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex flex-col">
+                                <div className="rounded-xl border border-primary/10 p-3 dark:border-white/10">
+                                  <h4 className="text-[11px] uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                                    Pagos
+                                  </h4>
+                                  <div className="mt-3 space-y-2 text-sm text-slate-700 dark:text-primary-dark-light">
+                                    <div className="flex items-center justify-between">
+                                      <span>Total</span>
+                                      <span className="font-semibold">
+                                        {formatCurrency(Number(pedido.precio_total ?? 0))}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                      <span>
+                                        Seña {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}
+                                      </span>
+                                      <span className="font-semibold text-primary">
+                                        {formatCurrency(Number(pedido.sena ?? 0))}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                      <span>Saldo</span>
+                                      <span
+                                        className={`font-semibold ${saldoPagado ? 'text-emerald-600' : 'text-red-600'
+                                          }`}
+                                      >
+                                        {formatCurrency(saldoPendiente)}
+                                      </span>
+                                    </div>
+                                    {pedido.medio_pago_saldo && (
+                                      <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                                        Medio saldo: {pedido.medio_pago_saldo}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                          <div className="flex flex-col items-end gap-3">
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleEditarPedido(pedido)}
-                                disabled={estaEntregado}
-                                className={`rounded-full border border-primary/40 p-1.5 text-primary-dark transition-all dark:border-dark-border dark:text-dark-text ${
-                                  estaEntregado
-                                    ? 'cursor-not-allowed opacity-40'
-                                    : 'hover:-translate-y-0.5 hover:bg-primary-light/60 hover:shadow-md dark:hover:bg-dark-hover'
-                                }`}
-                                title="Editar pedido"
-                                aria-label="Editar pedido"
-                              >
-                                <Edit className="h-4 w-4" />
-                              </button>
-                              {isAdmin && (
+
+                            <div className="mt-3 flex flex-wrap gap-2 border-t border-primary/10 pt-3">
+                              {pedido.estado_pago !== 'Pagado totalmente' && (
                                 <button
                                   type="button"
-                                  onClick={() => handleDelete(pedido.id)}
-                                  className="rounded-full border border-red-200 p-1.5 text-red-600 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-md hover:shadow-red-200/40 dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
-                                  title="Eliminar pedido"
-                                  aria-label="Eliminar pedido"
+                                  onClick={() => handleSolicitarPagoSaldo(pedido)}
+                                  className="inline-flex items-center gap-2 rounded-xl bg-amber-500/90 px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-amber-600 hover:shadow-lg hover:shadow-amber-400/30"
+                                  title="Completar pago del saldo pendiente"
                                 >
-                                  <Trash2 className="h-4 w-4" />
+                                  <DollarSign className="h-4 w-4" />
+                                  Completar pago
+                                </button>
+                              )}
+                              {puedeEstarEnEspera && !pedido.en_espera && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleEspera(pedido)}
+                                  className="inline-flex items-center gap-2 rounded-xl border-2 border-orange-300 bg-orange-50 px-3.5 py-1.5 text-sm font-semibold text-orange-900 transition-all hover:-translate-y-0.5 hover:bg-orange-100 hover:shadow-md hover:shadow-orange-200/40"
+                                  title="Cliente llegó antes - Marcar en espera"
+                                >
+                                  <Timer className="h-4 w-4" />
+                                  Poner en espera
+                                </button>
+                              )}
+                              {dynamicAction.action && dynamicAction.label && dynamicAction.label !== 'Ver comanda' && (
+                                <button
+                                  type="button"
+                                  onClick={() => dynamicAction.action?.()}
+                                  disabled={dynamicAction.disabled}
+                                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${dynamicAction.disabled ? 'cursor-not-allowed opacity-60' : ''
+                                    } ${dynamicAction.className}`}
+                                >
+                                  <dynamicAction.icon className="h-4 w-4" />
+                                  {dynamicAction.label}
+                                </button>
+                              )}
+                              {puedeRevertirEntrega && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRevertirEntrega(pedido)}
+                                  disabled={reversionEnProgreso}
+                                  className={`inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30 ${reversionEnProgreso ? 'cursor-not-allowed opacity-60' : ''
+                                    }`}
+                                >
+                                  <ArrowUpDown className="h-4 w-4" />
+                                  {reversionEnProgreso ? 'Revirtiendo...' : 'Revertir entrega'}
+                                </button>
+                              )}
+                              {!estaPendienteCocina && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleVerPdf(pedido)}
+                                  className="inline-flex items-center gap-2 rounded-xl border border-primary/20 px-3.5 py-1.5 text-sm font-semibold text-slate-700 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:text-white"
+                                >
+                                  <FileText className="h-4 w-4" />
+                                  Ver comanda
                                 </button>
                               )}
                             </div>
-                            {telefonoWa ? (
-                              <a
-                                href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 rounded-full bg-green-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-green-700 hover:shadow-lg hover:shadow-green-400/30 dark:bg-green-500 dark:hover:bg-green-600"
-                              title="Enviar mensaje de WhatsApp"
-                            >
-                                <MessageCircle className="h-4 w-4" />
-                                Enviar WhatsApp
-                              </a>
-                            ) : (
-                              <span className="inline-flex items-center gap-2 text-xs font-semibold text-red-500">
-                                <Phone className="h-4 w-4" />
-                                Sin teléfono
-                              </span>
+                          </div >
+                        </div >
+                      );
+
+                    })}
+                  </div >
+                </section >
+              ))}
+            </div >
+          )}
+        </div >
+
+        {editingPedido && (
+          <ModalPortal>
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 px-4 py-6 overflow-y-auto">
+              <div className="w-full max-w-4xl max-h-[95vh] my-auto overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-dark-card">
+                <div className="sticky top-0 flex items-center justify-between rounded-t-xl bg-primary px-4 py-3 text-white z-10">
+                  <h2 className="text-lg font-semibold">
+                    {paymentOnlyMode ? 'Completar pago del pedido' : 'Editar pedido'}
+                  </h2>
+                  <button onClick={handleCloseModal} className="rounded-full p-1 transition-all hover:bg-white/10 hover:text-gray-200">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                <div className="p-4 sm:p-6">
+                  <PedidoForm
+                    key={editingPedido.id}
+                    pedido={editingPedido}
+                    onSuccess={handlePedidoActualizado}
+                    onCancel={handleCloseModal}
+                    paymentOnly={paymentOnlyMode}
+                  />
+                </div>
+              </div>
+            </div>
+          </ModalPortal>
+        )}
+
+        {
+          showPaymentConfirm && pedidoParaPagar && (
+            <ModalPortal>
+              <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
+                <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
+                  <h3 className="mb-3 text-xl font-bold text-amber-600 dark:text-amber-500">
+                    Confirmar pago de saldo
+                  </h3>
+                  <div className="mb-6 space-y-3">
+                    <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+                      <span className="font-semibold">Cliente:</span>{' '}
+                      {pedidoParaPagar.cliente?.apellido_nombre || 'Desconocido'}
+                    </p>
+                    <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
+                      <div className="mb-2 flex justify-between text-sm">
+                        <span className="text-gray-600 dark:text-gray-400">Total del pedido:</span>
+                        <span className="font-semibold">{formatCurrency(Number(pedidoParaPagar.precio_total ?? 0))}</span>
+                      </div>
+                      <div className="mb-2 flex justify-between text-sm">
+                        <span className="text-gray-600 dark:text-gray-400">Seña pagada:</span>
+                        <span className="font-semibold text-green-600">
+                          -{formatCurrency(Number(pedidoParaPagar.sena ?? 0))}
+                        </span>
+                      </div>
+                      <div className="border-t border-gray-300 pt-2 dark:border-gray-600">
+                        <div className="flex justify-between">
+                          <span className="font-bold text-amber-700 dark:text-amber-500">Saldo a pagar:</span>
+                          <span className="text-xl font-bold text-amber-700 dark:text-amber-500">
+                            {formatCurrency(
+                              Math.max(0, Number(pedidoParaPagar.precio_total ?? 0) - Number(pedidoParaPagar.sena ?? 0))
                             )}
-                          </div>
-                        </div>
-
-                        <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
-                          <div className="rounded-xl border border-primary/10 bg-primary/5 p-3 dark:border-white/10 dark:bg-white/5">
-                            <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-[0.3em] text-primary-dark/70 dark:text-dark-text-secondary">
-                              <span className="font-semibold">Pedido</span>
-                              <span className="font-semibold">
-                                {totalSandwiches} {totalSandwiches === 1 ? 'unidad' : 'unidades'}
-                              </span>
-                            </div>
-                            <div className="space-y-2">
-                              {pedido.sandwiches?.length ? (
-                                pedido.sandwiches.map((sandwich) => (
-                                  <div
-                                    key={sandwich.id}
-                                    className="rounded-xl bg-white/90 p-2.5 text-sm shadow-sm ring-1 ring-primary/5 dark:bg-dark-card/70"
-                                  >
-                                    <div className="flex items-center justify-between font-semibold text-primary-dark dark:text-primary-dark-light">
-                                      <span>
-                                        {sandwich.cantidad}x {sandwich.variedad ?? 'Sandwich'}
-                                      </span>
-                                      {sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' && (
-                                        <span className="text-xs font-medium text-primary-dark/50 dark:text-dark-text-secondary">
-                                          Pan {sandwich.tipo_pan}
-                                        </span>
-                                      )}
-                                    </div>
-                                  </div>
-                                ))
-                              ) : (
-                                <p className="text-sm text-primary-dark/60 dark:text-dark-text-secondary">Sin ítems cargados.</p>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex flex-col">
-                            <div className="rounded-xl border border-primary/10 p-3 dark:border-white/10">
-                              <h4 className="text-[11px] uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
-                                Pagos
-                              </h4>
-                              <div className="mt-3 space-y-2 text-sm text-primary-dark dark:text-primary-dark-light">
-                                <div className="flex items-center justify-between">
-                                  <span>Total</span>
-                                  <span className="font-semibold">
-                                    {formatCurrency(Number(pedido.precio_total ?? 0))}
-                                  </span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span>
-                                    Seña {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}
-                                  </span>
-                                  <span className="font-semibold text-primary">
-                                    {formatCurrency(Number(pedido.sena ?? 0))}
-                                  </span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span>Saldo</span>
-                                  <span
-                                    className={`font-semibold ${
-                                      saldoPagado ? 'text-emerald-600' : 'text-red-600'
-                                    }`}
-                                  >
-                                    {formatCurrency(saldoPendiente)}
-                                  </span>
-                                </div>
-                                {pedido.medio_pago_saldo && (
-                                  <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-                                    Medio saldo: {pedido.medio_pago_saldo}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="mt-3 flex flex-wrap gap-2 border-t border-primary/10 pt-3">
-                          {pedido.estado_pago !== 'Pagado totalmente' && (
-                            <button
-                              type="button"
-                              onClick={() => handleSolicitarPagoSaldo(pedido)}
-                              className="inline-flex items-center gap-2 rounded-xl bg-amber-500/90 px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-amber-600 hover:shadow-lg hover:shadow-amber-400/30"
-                              title="Completar pago del saldo pendiente"
-                            >
-                              <DollarSign className="h-4 w-4" />
-                              Completar pago
-                            </button>
-                          )}
-                          {puedeEstarEnEspera && !pedido.en_espera && (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleEspera(pedido)}
-                              className="inline-flex items-center gap-2 rounded-xl border-2 border-orange-300 bg-orange-50 px-3.5 py-1.5 text-sm font-semibold text-orange-900 transition-all hover:-translate-y-0.5 hover:bg-orange-100 hover:shadow-md hover:shadow-orange-200/40"
-                              title="Cliente llegó antes - Marcar en espera"
-                            >
-                              <Timer className="h-4 w-4" />
-                              Poner en espera
-                            </button>
-                          )}
-                          {dynamicAction.action && dynamicAction.label && dynamicAction.label !== 'Ver comanda' && (
-                            <button
-                              type="button"
-                              onClick={() => dynamicAction.action?.()}
-                              disabled={dynamicAction.disabled}
-                              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                                dynamicAction.disabled ? 'cursor-not-allowed opacity-60' : ''
-                              } ${dynamicAction.className}`}
-                            >
-                              <dynamicAction.icon className="h-4 w-4" />
-                              {dynamicAction.label}
-                            </button>
-                          )}
-                          {puedeRevertirEntrega && (
-                            <button
-                              type="button"
-                              onClick={() => handleRevertirEntrega(pedido)}
-                              disabled={reversionEnProgreso}
-                              className={`inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30 ${
-                                reversionEnProgreso ? 'cursor-not-allowed opacity-60' : ''
-                              }`}
-                            >
-                              <ArrowUpDown className="h-4 w-4" />
-                              {reversionEnProgreso ? 'Revirtiendo...' : 'Revertir entrega'}
-                            </button>
-                          )}
-                          {!estaPendienteCocina && (
-                            <button
-                              type="button"
-                              onClick={() => handleVerPdf(pedido)}
-                              className="inline-flex items-center gap-2 rounded-xl border border-primary/20 px-3.5 py-1.5 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:text-white"
-                            >
-                              <FileText className="h-4 w-4" />
-                              Ver comanda
-                            </button>
-                          )}
+                          </span>
                         </div>
                       </div>
                     </div>
-                  );
-
-                })}
-              </div>
-            </section>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {editingPedido && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 px-4 py-6 overflow-y-auto">
-            <div className="w-full max-w-4xl max-h-[95vh] my-auto overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-dark-card">
-              <div className="sticky top-0 flex items-center justify-between rounded-t-xl bg-primary px-4 py-3 text-white z-10">
-                <h2 className="text-lg font-semibold">
-                  {paymentOnlyMode ? 'Completar pago del pedido' : 'Editar pedido'}
-                </h2>
-                <button onClick={handleCloseModal} className="rounded-full p-1 transition-all hover:bg-white/10 hover:text-gray-200">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="p-4 sm:p-6">
-                <PedidoForm
-                  key={editingPedido.id}
-                  pedido={editingPedido}
-                  onSuccess={handlePedidoActualizado}
-                  onCancel={handleCloseModal}
-                  paymentOnly={paymentOnlyMode}
-                />
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
-      {showPaymentConfirm && pedidoParaPagar && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
-            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
-              <h3 className="mb-3 text-xl font-bold text-amber-600 dark:text-amber-500">
-                Confirmar pago de saldo
-              </h3>
-              <div className="mb-6 space-y-3">
-                <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                  <span className="font-semibold">Cliente:</span>{' '}
-                  {pedidoParaPagar.cliente?.apellido_nombre || 'Desconocido'}
-                </p>
-                <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
-                  <div className="mb-2 flex justify-between text-sm">
-                    <span className="text-gray-600 dark:text-gray-400">Total del pedido:</span>
-                    <span className="font-semibold">{formatCurrency(Number(pedidoParaPagar.precio_total ?? 0))}</span>
+                    <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+                      ¿Deseas registrar el pago de este saldo?
+                    </p>
                   </div>
-                  <div className="mb-2 flex justify-between text-sm">
-                    <span className="text-gray-600 dark:text-gray-400">Seña pagada:</span>
-                    <span className="font-semibold text-green-600">
-                      -{formatCurrency(Number(pedidoParaPagar.sena ?? 0))}
+                  <div className="flex justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={handleCancelarPago}
+                      className="btn-secondary"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmarPago}
+                      className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30"
+                    >
+                      Registrar pago
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </ModalPortal>
+          )
+        }
+
+        {
+          showDeleteConfirm && (
+            <ModalPortal>
+              <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
+                <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
+                  <h3 className="mb-3 text-xl font-bold text-slate-900 dark:text-white">Eliminar pedido</h3>
+                  <p className="mb-6 text-sm text-slate-600 dark:text-dark-text-secondary">
+                    ¿Estás seguro de que querés eliminar este pedido? Esta acción no se puede deshacer.
+                  </p>
+                  <div className="flex justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDeleteConfirm(false);
+                        setDeletingPedidoId(null);
+                      }}
+                      className="btn-secondary"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={confirmDelete}
+                      className="rounded-lg bg-red-500 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-red-600 hover:shadow-lg hover:shadow-red-400/30"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </ModalPortal>
+          )
+        }
+
+        {
+          showRevertConfirm && pedidoParaRevertir && (
+            <ModalPortal>
+              <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
+                <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
+                  <h3 className="mb-3 text-xl font-bold text-slate-900 dark:text-white">
+                    Revertir entrega
+                  </h3>
+                  <p className="mb-6 text-sm text-slate-600 dark:text-dark-text-secondary">
+                    Estas por revertir la entrega del pedido{' '}
+                    <span className="font-semibold">
+                      {getCodigoDisplay(pedidoParaRevertir, 'Sin codigo')}
                     </span>
+                    . El estado volvera a "Listo para entregar".
+                  </p>
+                  <div className="flex justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowRevertConfirm(false);
+                        setPedidoParaRevertir(null);
+                      }}
+                      className="btn-secondary"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={confirmRevertirEntrega}
+                      className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30"
+                    >
+                      Revertir
+                    </button>
                   </div>
-                  <div className="border-t border-gray-300 pt-2 dark:border-gray-600">
-                    <div className="flex justify-between">
-                      <span className="font-bold text-amber-700 dark:text-amber-500">Saldo a pagar:</span>
-                      <span className="text-xl font-bold text-amber-700 dark:text-amber-500">
-                        {formatCurrency(
-                          Math.max(0, Number(pedidoParaPagar.precio_total ?? 0) - Number(pedidoParaPagar.sena ?? 0))
-                        )}
-                      </span>
+                </div>
+              </div>
+            </ModalPortal>
+          )
+        }
+
+        {
+          showFilters && (
+            <div
+              className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-sm"
+              onClick={() => setShowFilters(false)}
+            >
+              <div
+                className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl dark:bg-dark-card"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="flex items-center justify-between border-b border-primary/10 px-5 py-4 dark:border-dark-border">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.35em] text-slate-400 dark:text-white/60">
+                      Panel de filtros
+                    </p>
+                    <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+                      Ajusta la busqueda
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowFilters(false)}
+                    className="rounded-full border border-primary/20 p-2 text-slate-500 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+                <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+                  <div>
+                    <label className="label-field">Medio de pago</label>
+                    <select
+                      value={medioPagoFiltro}
+                      onChange={(e) => setMedioPagoFiltro(e.target.value)}
+                      className="input-field"
+                    >
+                      <option value="">Todos</option>
+                      {MEDIOS_PAGO.map((medio) => (
+                        <option key={medio} value={medio}>
+                          {medio}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label-field">Estado de pago</label>
+                    <select
+                      value={estadoPagoFiltro}
+                      onChange={(e) => setEstadoPagoFiltro(e.target.value)}
+                      className="input-field"
+                    >
+                      <option value="">Todos</option>
+                      <option value="Señado">Señados</option>
+                      <option value="Pagado totalmente">Pagados completamente</option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="label-field">Fecha desde</label>
+                      <input
+                        type="date"
+                        value={fechaDesde}
+                        onChange={(e) => setFechaDesde(e.target.value)}
+                        className="input-field"
+                      />
+                    </div>
+                    <div>
+                      <label className="label-field">Fecha hasta</label>
+                      <input
+                        type="date"
+                        value={fechaHasta}
+                        onChange={(e) => setFechaHasta(e.target.value)}
+                        className="input-field"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-white">Atajos rapidos</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {quickDatePresets.map((preset) => (
+                        <button
+                          key={`drawer-${preset.key}`}
+                          type="button"
+                          onClick={preset.action}
+                          className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${preset.className}`}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 </div>
-                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-                  ¿Deseas registrar el pago de este saldo?
-                </p>
-              </div>
-              <div className="flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={handleCancelarPago}
-                  className="btn-secondary"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmarPago}
-                  className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30"
-                >
-                  Registrar pago
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
-      {showDeleteConfirm && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
-            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
-              <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">Eliminar pedido</h3>
-              <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                ¿Estás seguro de que querés eliminar este pedido? Esta acción no se puede deshacer.
-              </p>
-              <div className="flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowDeleteConfirm(false);
-                    setDeletingPedidoId(null);
-                  }}
-                  className="btn-secondary"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={confirmDelete}
-                  className="rounded-lg bg-red-500 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-red-600 hover:shadow-lg hover:shadow-red-400/30"
-                >
-                  Eliminar
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
-      {showRevertConfirm && pedidoParaRevertir && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
-            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
-              <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">
-                Revertir entrega
-              </h3>
-              <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-                Estas por revertir la entrega del pedido{' '}
-                <span className="font-semibold">
-                  {getCodigoDisplay(pedidoParaRevertir, 'Sin codigo')}
-                </span>
-                . El estado volvera a "Listo para entregar".
-              </p>
-              <div className="flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowRevertConfirm(false);
-                    setPedidoParaRevertir(null);
-                  }}
-                  className="btn-secondary"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={confirmRevertirEntrega}
-                  className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30"
-                >
-                  Revertir
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
-      {showFilters && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-sm"
-          onClick={() => setShowFilters(false)}
-        >
-          <div
-            className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl dark:bg-dark-card"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-primary/10 px-5 py-4 dark:border-dark-border">
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.35em] text-primary-dark/60 dark:text-white/60">
-                  Panel de filtros
-                </p>
-                <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
-                  Ajusta la busqueda
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowFilters(false)}
-                className="rounded-full border border-primary/20 p-2 text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
-              <div>
-                <label className="label-field">Medio de pago</label>
-                <select
-                  value={medioPagoFiltro}
-                  onChange={(e) => setMedioPagoFiltro(e.target.value)}
-                  className="input-field"
-                >
-                  <option value="">Todos</option>
-                  {MEDIOS_PAGO.map((medio) => (
-                    <option key={medio} value={medio}>
-                      {medio}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="label-field">Estado de pago</label>
-                <select
-                  value={estadoPagoFiltro}
-                  onChange={(e) => setEstadoPagoFiltro(e.target.value)}
-                  className="input-field"
-                >
-                  <option value="">Todos</option>
-                  <option value="Señado">Señados</option>
-                  <option value="Pagado totalmente">Pagados completamente</option>
-                </select>
-              </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="label-field">Fecha desde</label>
-                  <input
-                    type="date"
-                    value={fechaDesde}
-                    onChange={(e) => setFechaDesde(e.target.value)}
-                    className="input-field"
-                  />
-                </div>
-                <div>
-                  <label className="label-field">Fecha hasta</label>
-                  <input
-                    type="date"
-                    value={fechaHasta}
-                    onChange={(e) => setFechaHasta(e.target.value)}
-                    className="input-field"
-                  />
-                </div>
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-primary-dark dark:text-white">Atajos rapidos</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {quickDatePresets.map((preset) => (
-                    <button
-                      key={`drawer-${preset.key}`}
-                      type="button"
-                      onClick={preset.action}
-                      className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${preset.className}`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
+                <div className="grid grid-cols-2 gap-3 border-t border-primary/10 px-5 py-4 dark:border-dark-border">
+                  <button
+                    type="button"
+                    onClick={handleResetFilterFields}
+                    className="rounded-xl border border-primary/20 px-4 py-2 text-sm font-semibold text-slate-700 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                  >
+                    Limpiar filtros
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowFilters(false)}
+                    className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-xl"
+                  >
+                    Aplicar
+                  </button>
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3 border-t border-primary/10 px-5 py-4 dark:border-dark-border">
-              <button
-                type="button"
-                onClick={handleResetFilterFields}
-                className="rounded-xl border border-primary/20 px-4 py-2 text-sm font-semibold text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-              >
-                Limpiar filtros
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowFilters(false)}
-                className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-xl"
-              >
-                Aplicar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          )
+        }
 
-      <ToastContainer />
-    </div>
+        <ToastContainer />
+      </div >
 
-    {/* Botón flotante de imprimir comanda */}
-      {!loading && selectedPedidos.length > 0 && (
-        <ModalPortal>
-          <div className="fixed left-4 sm:left-6 bottom-24 sm:bottom-14 lg:bottom-10 z-[10000] flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={handleAgregarSalon}
-              disabled={agregandoSalon || pedidosElegiblesSalon.length === 0}
-              className="flex items-center gap-2 rounded-full bg-sky-600 px-6 py-3 font-semibold text-white shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-sky-500 dark:hover:bg-sky-600"
-              title="Agregar pedidos seleccionados a salón"
-            >
-              <Timer className="h-5 w-5" />
-              <span className="whitespace-nowrap">
-                {agregandoSalon
-                  ? 'Agregando...'
-                  : `Agregar a salón (${formatNumber(selectedPedidos.length)})`}
-              </span>
-            </button>
-            {pedidosElegiblesComanda.length > 0 && (
+      {/* Botón flotante de imprimir comanda */}
+      {
+        !loading && selectedPedidos.length > 0 && (
+          <ModalPortal>
+            <div className="fixed left-4 sm:left-6 bottom-24 sm:bottom-14 lg:bottom-10 z-[10000] flex flex-col gap-2">
               <button
                 type="button"
-                onClick={handleImprimirComanda}
-                disabled={imprimiendoComandas}
-                className="flex items-center gap-2 rounded-full bg-purple-600 px-6 py-3 font-semibold text-white shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-purple-500 dark:hover:bg-purple-600"
-                title="Imprimir comanda de pedidos seleccionados"
+                onClick={handleAgregarSalon}
+                disabled={agregandoSalon || pedidosElegiblesSalon.length === 0}
+                className="flex items-center gap-2 rounded-full bg-sky-600 px-6 py-3 font-semibold text-white shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-sky-500 dark:hover:bg-sky-600"
+                title="Agregar pedidos seleccionados a salón"
               >
-                <Printer className="w-5 h-5" />
+                <Timer className="h-5 w-5" />
                 <span className="whitespace-nowrap">
-                  {imprimiendoComandas
-                    ? 'Procesando...'
-                    : `Imprimir comanda (${formatNumber(pedidosElegiblesComanda.length)})`}
+                  {agregandoSalon
+                    ? 'Agregando...'
+                    : `Agregar a salón (${formatNumber(selectedPedidos.length)})`}
                 </span>
               </button>
-            )}
-          </div>
-        </ModalPortal>
-      )}
+              {pedidosElegiblesComanda.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleImprimirComanda}
+                  disabled={imprimiendoComandas}
+                  className="flex items-center gap-2 rounded-full bg-purple-600 px-6 py-3 font-semibold text-white shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-purple-500 dark:hover:bg-purple-600"
+                  title="Imprimir comanda de pedidos seleccionados"
+                >
+                  <Printer className="w-5 h-5" />
+                  <span className="whitespace-nowrap">
+                    {imprimiendoComandas
+                      ? 'Procesando...'
+                      : `Imprimir comanda (${formatNumber(pedidosElegiblesComanda.length)})`}
+                  </span>
+                </button>
+              )}
+            </div>
+          </ModalPortal>
+        )
+      }
     </>
   );
 }

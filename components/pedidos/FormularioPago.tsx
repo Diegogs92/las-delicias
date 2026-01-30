@@ -55,9 +55,9 @@ export default function FormularioPago({
       paymentOnly && pedido
         ? Number(pedido.precio_total ?? 0)
         : sandwiches.reduce(
-            (total, item) => total + Number(item.precio_unitario ?? 0) * Number(item.cantidad ?? 0),
-            0
-          ),
+          (total, item) => total + Number(item.precio_unitario ?? 0) * Number(item.cantidad ?? 0),
+          0
+        ),
     [sandwiches, paymentOnly, pedido]
   );
 
@@ -106,7 +106,7 @@ export default function FormularioPago({
               </span>
             </div>
             <div className="flex items-center justify-between border-t border-blue-200 pt-2 dark:border-blue-800">
-              <span className="text-primary-dark/70 dark:text-dark-text-secondary">Seña pagada:</span>
+              <span className="text-slate-600 dark:text-slate-400">Total a pagar:</span>
               <span className="font-semibold text-green-600 dark:text-green-400">
                 - {formatCurrency(montoSena)}
                 {pedido?.medio_pago_sena && <span className="ml-1 text-xs">({pedido.medio_pago_sena})</span>}
@@ -152,7 +152,7 @@ export default function FormularioPago({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Pago de seña */}
       <div className="card space-y-4">
-        <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Pago de seña</h2>
+        <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Detalle del pago</h3>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
