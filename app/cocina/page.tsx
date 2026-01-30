@@ -251,7 +251,7 @@ export default function CocinaPage() {
               </p>
             </div>
             <div className="flex w-full flex-col gap-4 md:w-auto md:items-end">
-              <div className="grid grid-cols-1 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setShowEnPreparacionModal(true)}

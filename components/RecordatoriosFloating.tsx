@@ -128,6 +128,82 @@ export default function RecordatoriosFloating() {
   return (
     <>
       <div className="pointer-events-none fixed right-4 top-1/2 z-40 -translate-y-1/2 space-y-2">
+        {listaExpandida ? (
+          <div className="pointer-events-auto w-72 rounded-2xl border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-emerald-900 dark:text-emerald-100">Recordatorios activos</h3>
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
+                onClick={() => setListaExpandida(false)}
+                aria-label="Minimizar recordatorios activos"
+              >
+                <Bell className="h-3.5 w-3.5" />
+                {formatNumber(recordatorios.length)}
+              </button>
+            </div>
+            <div className="mt-2 max-h-56 space-y-2 overflow-y-auto pr-1">
+              {loading ? (
+                <p className="text-sm text-emerald-800/70 dark:text-emerald-200/70">Cargando...</p>
+              ) : recordatoriosOrdenados.length === 0 ? (
+                <p className="text-sm text-emerald-800/70 dark:text-emerald-200/70">Sin recordatorios.</p>
+              ) : (
+                recordatoriosOrdenados.map((item) => {
+                  const ts = toTimestamp(item.fecha, item.hora);
+                  const vencido = ts > 0 && ts < now;
+                  const puedeEliminar = isAdmin || (employeeId && item.created_by === employeeId);
+                  return (
+                    <div
+                      key={item.id}
+                      className={`rounded-xl border p-2.5 ${vencido
+                          ? 'border-rose-200 bg-rose-50 dark:border-rose-900/40 dark:bg-rose-900/20'
+                          : 'border-emerald-200 bg-white/70 dark:border-emerald-800/40 dark:bg-emerald-900/20'
+                        }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">{item.titulo}</p>
+                          <p className="text-[11px] text-emerald-700/80 dark:text-emerald-200/70">
+                            {item.fecha} · {item.hora}
+                          </p>
+                        </div>
+                        {puedeEliminar && (
+                          <button
+                            type="button"
+                            className="rounded-full border border-emerald-200 p-1 text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
+                            onClick={() => setConfirmarId(item.id)}
+                            aria-label="Marcar como listo"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      {item.nota && (
+                        <p className="mt-1.5 text-xs text-emerald-800/80 dark:text-emerald-200/80">{item.nota}</p>
+                      )}
+                      {vencido && (
+                        <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-rose-700 dark:text-rose-300">
+                          Vencido
+                        </p>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="pointer-events-auto inline-flex h-12 items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/95 px-3 text-[11px] font-semibold text-emerald-700 shadow-lg backdrop-blur-xl transition hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
+            onClick={() => setListaExpandida(true)}
+            aria-label="Abrir recordatorios activos"
+          >
+            <Bell className="h-4 w-4" />
+            {formatNumber(recordatorios.length)}
+          </button>
+        )}
+
         {crearExpandido ? (
           <div className="pointer-events-auto w-72 rounded-2xl border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
             <div className="flex items-center justify-between">
@@ -194,83 +270,6 @@ export default function RecordatoriosFloating() {
               <Bell className="h-5 w-5" />
               <Plus className="absolute -right-2 -top-2 h-3.5 w-3.5 rounded-full bg-amber-200 p-0.5 text-amber-800" />
             </div>
-          </button>
-        )}
-
-        {listaExpandida ? (
-          <div className="pointer-events-auto w-72 rounded-2xl border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-emerald-900 dark:text-emerald-100">Recordatorios activos</h3>
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
-                onClick={() => setListaExpandida(false)}
-                aria-label="Minimizar recordatorios activos"
-              >
-                <Bell className="h-3.5 w-3.5" />
-                {formatNumber(recordatorios.length)}
-              </button>
-            </div>
-            <div className="mt-2 max-h-56 space-y-2 overflow-y-auto pr-1">
-              {loading ? (
-                <p className="text-sm text-emerald-800/70 dark:text-emerald-200/70">Cargando...</p>
-              ) : recordatoriosOrdenados.length === 0 ? (
-                <p className="text-sm text-emerald-800/70 dark:text-emerald-200/70">Sin recordatorios.</p>
-              ) : (
-                recordatoriosOrdenados.map((item) => {
-                  const ts = toTimestamp(item.fecha, item.hora);
-                  const vencido = ts > 0 && ts < now;
-                  const puedeEliminar = isAdmin || (employeeId && item.created_by === employeeId);
-                  return (
-                    <div
-                      key={item.id}
-                      className={`rounded-xl border p-2.5 ${
-                        vencido
-                          ? 'border-rose-200 bg-rose-50 dark:border-rose-900/40 dark:bg-rose-900/20'
-                          : 'border-emerald-200 bg-white/70 dark:border-emerald-800/40 dark:bg-emerald-900/20'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">{item.titulo}</p>
-                          <p className="text-[11px] text-emerald-700/80 dark:text-emerald-200/70">
-                            {item.fecha} · {item.hora}
-                          </p>
-                        </div>
-                        {puedeEliminar && (
-                          <button
-                            type="button"
-                            className="rounded-full border border-emerald-200 p-1 text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
-                            onClick={() => setConfirmarId(item.id)}
-                            aria-label="Marcar como listo"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                      {item.nota && (
-                        <p className="mt-1.5 text-xs text-emerald-800/80 dark:text-emerald-200/80">{item.nota}</p>
-                      )}
-                      {vencido && (
-                        <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-rose-700 dark:text-rose-300">
-                          Vencido
-                        </p>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="pointer-events-auto inline-flex h-12 items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/95 px-3 text-[11px] font-semibold text-emerald-700 shadow-lg backdrop-blur-xl transition hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
-            onClick={() => setListaExpandida(true)}
-            aria-label="Abrir recordatorios activos"
-          >
-            <Bell className="h-4 w-4" />
-            {formatNumber(recordatorios.length)}
           </button>
         )}
       </div>
