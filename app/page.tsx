@@ -397,7 +397,7 @@ function MetricCard({
     <div className={`
       relative overflow-hidden rounded-xl p-5 border transition-all duration-200 group
       ${isPrimary
-        ? 'bg-white border-primary/20 shadow-sm hover:border-primary/40'
+        ? 'bg-white dark:bg-slate-800 border-primary/20 dark:border-slate-700 shadow-sm hover:border-primary/40'
         : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm dark:bg-slate-800 dark:border-slate-700'
       }
     `}>
