@@ -3533,7 +3533,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
   const abrirSalonPago = (cliente: SalonCliente) => {
     setSalonPagoCliente(cliente);
-    setSalonPagoMonto(salonPagosMap[cliente.id] ? String(salonPagosMap[cliente.id]) : '');
+    setSalonPagoMonto('');
     setSalonPagoOpen(true);
   };
 
@@ -3868,7 +3868,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         className="btn-secondary text-xs"
                         onClick={() => abrirSalonPago(cliente)}
                       >
-                        Registrar pago mensual
+                        {salonPagosMap[cliente.id] > 0 ? 'Registrar otro pago' : 'Registrar pago mensual'}
                       </button>
                     </div>
                   </div>
