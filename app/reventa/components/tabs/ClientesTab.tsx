@@ -477,6 +477,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [salonPagoCliente, setSalonPagoCliente] = useState<SalonCliente | null>(null);
   const [salonPagoMonto, setSalonPagoMonto] = useState('');
   const [salonPagoSaving, setSalonPagoSaving] = useState(false);
+  const [salonHistorialCliente, setSalonHistorialCliente] = useState<SalonCliente | null>(null);
   const mostrarPreciosDevolucion = devolucionCliente
     ? !isSpecialCliente(devolucionCliente.nombre)
     : true;
@@ -3279,6 +3280,73 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     return salonPedidosMap[`${salonPedidoCliente.id}-${salonPedidoFecha}`] ?? null;
   }, [salonPedidoCliente, salonPedidoFecha, salonPedidosMap]);
 
+  const salonHistorialPedidos = useMemo(() => {
+    if (!salonHistorialCliente) return [];
+    return Object.values(salonPedidosMap)
+      .filter((pedido) => pedido.salonClienteId === salonHistorialCliente.id)
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  }, [salonHistorialCliente, salonPedidosMap]);
+
+  const handleImprimirSalonPedido = useCallback((pedido: SalonPedido, clienteNombre: string) => {
+    const detalleItems = (pedido.items ?? []).map((item) => ({
+      nombre: item.variedad ?? 'Producto',
+      cantidad: Number(item.cantidad ?? 0),
+      precioUnitario: Number(item.precio ?? 0),
+      unidad: item.unidad ?? 'un',
+      observaciones: pedido.observaciones ?? undefined,
+    }));
+
+    if (!detalleItems.length) return;
+
+    const html = buildReventaEntregaPdfHtml({
+      pedidoId: pedido.id,
+      pedidoReventa: null,
+      fecha: pedido.fecha,
+      clienteNombre,
+      includeSaldo: false,
+      showPrices: true,
+      showTotal: true,
+      observaciones: pedido.observaciones ?? undefined,
+      items: detalleItems,
+    });
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(iframe);
+    const iframeWindow = iframe.contentWindow;
+    if (!iframeWindow) {
+      document.body.removeChild(iframe);
+      return;
+    }
+    const iframeDoc = iframeWindow.document;
+    iframeDoc.open();
+    iframeDoc.write(html);
+    iframeDoc.close();
+
+    let printed = false;
+    const cleanup = () => {
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe);
+      }
+    };
+    const doPrint = () => {
+      if (printed) return;
+      printed = true;
+      iframeWindow.focus();
+      iframeWindow.print();
+      window.setTimeout(cleanup, 1000);
+    };
+    iframe.addEventListener('load', doPrint);
+    window.setTimeout(doPrint, 0);
+  }, []);
+
   const handleGuardarSalonPedido = async () => {
     if (!salonPedidoCliente) return;
     if (!salonPedidoFecha || !isValidDateString(salonPedidoFecha)) {
@@ -3552,6 +3620,15 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         <span className="font-semibold text-slate-700 dark:text-white">
                           {cliente.nombre}
                         </span>
+                        <button
+                          type="button"
+                          className="rounded p-1 text-primary-dark hover:bg-primary/10 dark:text-white"
+                          onClick={() => setSalonHistorialCliente(cliente)}
+                          title="Historial"
+                          aria-label="Historial"
+                        >
+                          <History size={16} />
+                        </button>
                         <button
                           type="button"
                           className="rounded p-1 text-red-600 hover:bg-red-50"
@@ -5198,6 +5275,111 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 {salonPagoSaving ? 'Registrando...' : 'Registrar pago'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {salonHistorialCliente && (
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-5 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                  Historial de pedidos
+                </p>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                  {salonHistorialCliente.nombre}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSalonHistorialCliente(null)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+
+            {salonHistorialPedidos.length === 0 ? (
+              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                No hay pedidos registrados para este mes.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {salonHistorialPedidos.map((pedido) => (
+                  <div
+                    key={`${pedido.salonClienteId}-${pedido.fecha}`}
+                    className="rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                        {formatDateDisplay(pedido.fecha)}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold text-slate-600 dark:text-dark-text-secondary">
+                          Total: {formatCurrency(
+                            pedido.items.reduce(
+                              (acc, item) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
+                              0
+                            )
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn-secondary text-xs"
+                          onClick={() => handleImprimirSalonPedido(pedido, salonHistorialCliente.nombre)}
+                        >
+                          Imprimir
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
+                          onClick={() => void handleEliminarSalonPedido(salonHistorialCliente.id, pedido.fecha)}
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    </div>
+                    <div className="mt-2 overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
+                      <table className="min-w-full text-xs">
+                        <thead className="bg-primary/5 dark:bg-dark-hover">
+                          <tr className="text-left text-slate-700 dark:text-white">
+                            <th className="px-3 py-1.5 font-semibold">Producto</th>
+                            <th className="px-3 py-1.5 font-semibold">Cantidad</th>
+                            <th className="px-3 py-1.5 font-semibold">Unidad</th>
+                            <th className="px-3 py-1.5 font-semibold">Subtotal</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {pedido.items.map((item, index) => {
+                            const subtotal = Number(item.cantidad ?? 0) * Number(item.precio ?? 0);
+                            return (
+                              <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">{item.variedad}</td>
+                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">
+                                  {item.cantidad}
+                                </td>
+                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">
+                                  {item.unidad === 'paq' ? 'Paquetes' : item.unidad}
+                                </td>
+                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">
+                                  {formatCurrency(subtotal)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    {pedido.observaciones && (
+                      <div className="mt-2 text-xs text-slate-500 dark:text-dark-text-secondary">
+                        Observaciones: {pedido.observaciones}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
