@@ -24,6 +24,12 @@ const getDefaultHora = () => {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 };
 
+const formatHoraDisplay = (hora?: string | null) => {
+  if (!hora) return '00:00';
+  const normalized = hora.trim();
+  return normalized.length >= 5 ? normalized.slice(0, 5) : normalized;
+};
+
 export default function RecordatoriosFloating() {
   const { employeeId, isAdmin } = useAuth();
   const { showToast, ToastContainer } = useToast();
@@ -235,7 +241,7 @@ export default function RecordatoriosFloating() {
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">{item.titulo}</p>
                           <p className="text-[11px] text-emerald-700/80 dark:text-emerald-200/70">
-                            {item.fecha} · {item.hora}
+                            {item.fecha} · {formatHoraDisplay(item.hora)}
                           </p>
                         </div>
                         {puedeEliminar && (
