@@ -147,25 +147,37 @@ export default function ReventaPage() {
       if (entregadosRes.error) throw entregadosRes.error;
 
       if (!isMountedRef.current) return;
-      const prearmados = (prearmadosRes.data ?? []).map((row: any) => ({
-        clienteId: row.cliente_id,
-        nombre: row.cliente?.nombre ?? 'Cliente',
-      }));
-      const pedidos = (pedidosRes.data ?? []).map((row: any) => ({
-        id: row.id,
-        pedidoReventa: row.pedido_reventa ?? null,
-        clienteId: row.cliente_id,
-        nombre: row.cliente?.nombre ?? 'Cliente',
-        entregado: Boolean(row.entregado),
-        cadeteId: row.cadete_id ?? null,
-      }));
-      const entregados = (entregadosRes.data ?? []).map((row: any) => ({
-        id: row.id,
-        pedidoReventa: row.pedido_reventa ?? null,
-        clienteId: row.cliente_id,
-        nombre: row.cliente?.nombre ?? 'Cliente',
-        cadeteId: row.cadete_id ?? null,
-      }));
+      const prearmados = (prearmadosRes.data ?? [])
+        .map((row: any) => ({
+          clienteId: row.cliente_id,
+          nombre: row.cliente?.nombre ?? 'Cliente',
+        }))
+        .sort((a: { nombre: string }, b: { nombre: string }) =>
+          a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }),
+        );
+      const pedidos = (pedidosRes.data ?? [])
+        .map((row: any) => ({
+          id: row.id,
+          pedidoReventa: row.pedido_reventa ?? null,
+          clienteId: row.cliente_id,
+          nombre: row.cliente?.nombre ?? 'Cliente',
+          entregado: Boolean(row.entregado),
+          cadeteId: row.cadete_id ?? null,
+        }))
+        .sort((a: { nombre: string }, b: { nombre: string }) =>
+          a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }),
+        );
+      const entregados = (entregadosRes.data ?? [])
+        .map((row: any) => ({
+          id: row.id,
+          pedidoReventa: row.pedido_reventa ?? null,
+          clienteId: row.cliente_id,
+          nombre: row.cliente?.nombre ?? 'Cliente',
+          cadeteId: row.cadete_id ?? null,
+        }))
+        .sort((a: { nombre: string }, b: { nombre: string }) =>
+          a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }),
+        );
 
       setResumenCounts({
         prearmadosHoy: prearmados.length,
