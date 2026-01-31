@@ -1219,7 +1219,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   }, [entregaFecha, isValidDateString]);
 
   const cargarPedidoDevolucion = useCallback(
-    async (clienteId: string, fecha: string, agruparPorProducto: boolean) => {
+    async (clienteId: string, fecha: string, usarProductosActivos: boolean) => {
       if (!isValidDateString(fecha)) {
         setDevolucionPedidoId(null);
         setDevolucionPedidoEncontrado(false);
@@ -1231,13 +1231,36 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       setDevolucionLoading(true);
       try {
+        if (usarProductosActivos) {
+          const items = (productosActivos ?? []).map((producto) => {
+            const unidades = getUnidadesPermitidas(producto);
+            const unidadBase = unidades[0] ?? 'un';
+            return {
+              itemId: `producto-${producto.id}-${unidadBase}`,
+              pedidoId: '',
+              productoId: producto.id,
+              nombre: producto.nombre ?? 'Producto',
+              precio: Number(producto.precio ?? 0),
+              cantidadOriginal: 0,
+              cantidadDevolver: '' as '',
+              unidad: unidadBase,
+            };
+          });
+
+          setDevolucionPedidoId(null);
+          setDevolucionPedidoEncontrado(items.length > 0);
+          setDevolucionPedidoEntregado(true);
+          setDevolucionItems(items);
+          return;
+        }
+
         let query = (supabase as any)
           .from('reventa_pedidos_dia')
           .select('id, entregado, fecha_entrega, items:reventa_pedido_items(id, producto_id, cantidad, unidad, reventa_productos(nombre, precio))')
           .eq('cliente_id', clienteId)
           .eq('entregado', true);
 
-        if (!agruparPorProducto) {
+        if (!usarProductosActivos) {
           query = query.eq('fecha_entrega', fecha);
         }
 
@@ -1267,46 +1290,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           }))
         );
 
-        const items = agruparPorProducto
-          ? Array.from(
-            rawItems.reduce((acc, item) => {
-              const key = `${item.productoId}::${item.unidad ?? ''}`;
-              const existente = acc.get(key);
-              if (!existente) {
-                acc.set(key, {
-                  itemId: key,
-                  pedidoId: item.pedidoId,
-                  productoId: item.productoId,
-                  nombre: item.nombre,
-                  precio: item.precio,
-                  cantidadOriginal: Number(item.cantidadOriginal ?? 0),
-                  cantidadDevolver: '' as '',
-                  unidad: item.unidad ?? null,
-                  fuentes: [
-                    {
-                      itemId: item.itemId,
-                      pedidoId: item.pedidoId,
-                      cantidadOriginal: Number(item.cantidadOriginal ?? 0),
-                      precio: item.precio,
-                    },
-                  ],
-                });
-              } else {
-                existente.cantidadOriginal += Number(item.cantidadOriginal ?? 0);
-                existente.fuentes = [
-                  ...(existente.fuentes ?? []),
-                  {
-                    itemId: item.itemId,
-                    pedidoId: item.pedidoId,
-                    cantidadOriginal: Number(item.cantidadOriginal ?? 0),
-                    precio: item.precio,
-                  },
-                ];
-              }
-              return acc;
-            }, new Map<string, DevolucionItem>())
-          ).map(([, value]) => value)
-          : rawItems;
+        const items = rawItems;
 
         if (!items.length) {
           setDevolucionPedidoId(null);
@@ -1331,7 +1315,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         setDevolucionLoading(false);
       }
     },
-    [isValidDateString, showToast]
+    [isValidDateString, productosActivos, showToast]
   );
 
   const openDevolucionModal = useCallback((cliente: ReventaCliente) => {
@@ -1457,20 +1441,21 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   ]);
 
   const handleConfirmarDevolucion = useCallback(async () => {
-    if (!devolucionCliente || !devolucionPedidoEncontrado) return;
-    if (!devolucionPedidoEntregado) {
+    if (!devolucionCliente) return;
+    const usarSeleccionFanzolato = isFanzolato(devolucionCliente.nombre);
+    if (!usarSeleccionFanzolato && !devolucionPedidoEncontrado) return;
+    if (!usarSeleccionFanzolato && !devolucionPedidoEntregado) {
       showToast('El pedido no esta entregado.', 'info');
       return;
     }
-
-    const usarSeleccionFanzolato = isFanzolato(devolucionCliente.nombre);
     const observacionesTexto = devolucionObservaciones.trim();
     const baseItems = usarSeleccionFanzolato ? devolucionSeleccionItems : devolucionItems;
     const itemsADevolver = baseItems
       .map((item) => {
         const raw = item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver);
         const parsed = Number.isFinite(raw) ? raw : 0;
-        const clamped = Math.max(0, Math.min(parsed, item.cantidadOriginal || 0));
+        const limite = usarSeleccionFanzolato ? Number.POSITIVE_INFINITY : item.cantidadOriginal || 0;
+        const clamped = Math.max(0, Math.min(parsed, limite));
         return {
           ...item,
           cantidadDevolver: clamped,
@@ -1484,36 +1469,38 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
 
     if (usarSeleccionFanzolato) {
-      const invalido = itemsADevolver.some((item) => !item.productoId || !item.fuentes?.length || !item.pedidoId);
+      const invalido = itemsADevolver.some((item) => !item.productoId);
       if (invalido) {
         showToast('Selecciona productos vÃ¡lidos para devolver.', 'info');
         return;
       }
     }
 
-    const itemsExpandidos = itemsADevolver.flatMap((item) => {
-      if (!item.fuentes?.length) return [item];
-      let restante = Number(item.cantidadDevolver ?? 0);
-      const expandidos: DevolucionItem[] = [];
-      for (const fuente of item.fuentes) {
-        if (restante <= 0) break;
-        const maxDisponible = Number(fuente.cantidadOriginal ?? 0);
-        if (maxDisponible <= 0) continue;
-        const cantidadAsignada = Math.min(restante, maxDisponible);
-        if (cantidadAsignada <= 0) continue;
-        expandidos.push({
-          ...item,
-          itemId: fuente.itemId,
-          pedidoId: fuente.pedidoId,
-          cantidadOriginal: maxDisponible,
-          cantidadDevolver: cantidadAsignada,
-          precio: fuente.precio,
-          fuentes: undefined,
-        });
-        restante -= cantidadAsignada;
-      }
-      return expandidos;
-    });
+    const itemsExpandidos = usarSeleccionFanzolato
+      ? itemsADevolver
+      : itemsADevolver.flatMap((item) => {
+        if (!item.fuentes?.length) return [item];
+        let restante = Number(item.cantidadDevolver ?? 0);
+        const expandidos: DevolucionItem[] = [];
+        for (const fuente of item.fuentes) {
+          if (restante <= 0) break;
+          const maxDisponible = Number(fuente.cantidadOriginal ?? 0);
+          if (maxDisponible <= 0) continue;
+          const cantidadAsignada = Math.min(restante, maxDisponible);
+          if (cantidadAsignada <= 0) continue;
+          expandidos.push({
+            ...item,
+            itemId: fuente.itemId,
+            pedidoId: fuente.pedidoId,
+            cantidadOriginal: maxDisponible,
+            cantidadDevolver: cantidadAsignada,
+            precio: fuente.precio,
+            fuentes: undefined,
+          });
+          restante -= cantidadAsignada;
+        }
+        return expandidos;
+      });
 
     const totalDevolucion = itemsExpandidos.reduce(
       (acc, item) => acc + Number(item.precio ?? 0) * Number(item.cantidadDevolver),
@@ -1574,7 +1561,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           if (ajusteError) throw ajusteError;
         } else {
           const movimientosPayload = itemsExpandidos.map((item) => ({
-            pedido_id: item.pedidoId,
+            pedido_id: item.pedidoId || null,
             cliente_id: devolucionCliente.id,
             fecha_entrega: devolucionFecha,
             tipo: 'devolucion',
@@ -4142,7 +4129,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando pedido...</p>
             ) : !devolucionPedidoEncontrado ? (
               <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
-                No hay productos entregados.
+                {isFanzolato(devolucionCliente.nombre)
+                  ? 'No hay productos disponibles.'
+                  : 'No hay productos entregados.'}
               </p>
             ) : !devolucionPedidoEntregado ? (
               <p className="text-sm text-amber-700 dark:text-amber-300">
