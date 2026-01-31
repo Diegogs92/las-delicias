@@ -860,7 +860,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                                                     className={
                                                       diferencia > 0
                                                         ? 'text-emerald-700 dark:text-emerald-300'
-                                                        : 'text-amber-700 dark:text-amber-300'
+                                                        : 'text-primary-dark dark:text-white'
                                                     }
                                                   >
                                                     {diferencia > 0 ? 'Devuelve' : 'Reintegro'}: {formatCurrency(Math.abs(diferencia))}
@@ -910,7 +910,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-semibold ${
             arqueoRegistrado
               ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800/50 dark:bg-green-900/30 dark:text-green-100'
-              : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-900/30 dark:text-amber-100'
+              : 'border-amber-200 bg-amber-50 text-primary-dark dark:border-amber-800/50 dark:bg-amber-900/30 dark:text-white'
           }`}
         >
           <span>
@@ -923,7 +923,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
               arqueoRegistrado
                 ? 'border border-green-300 bg-white text-green-800 hover:bg-green-100 dark:border-green-700 dark:bg-green-900/40 dark:text-green-100 dark:hover:bg-green-900/60'
-                : 'border border-amber-300 bg-white text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900/60'
+                : 'border border-amber-300 bg-white text-primary-dark hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/40 dark:text-white dark:hover:bg-amber-900/60'
             }`}
           >
             {arqueoRegistrado ? 'Revisar arqueo' : 'Realizar arqueo'}

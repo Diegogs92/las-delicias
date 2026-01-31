@@ -977,7 +977,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                             enviosLoading
                               ? 'bg-primary/10 text-primary-dark dark:text-white'
                               : tieneActividadEnCurso
-                                ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                                ? 'bg-amber-100 text-primary-dark dark:bg-amber-900/30 dark:text-white'
                                 : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                           }`}
                         >
@@ -1206,7 +1206,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                           className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                                             realizado
                                               ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                                              : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                                              : 'bg-amber-100 text-primary-dark dark:bg-amber-900/30 dark:text-white'
                                           }`}
                                         >
                                           {realizado ? 'Realizado' : 'Pendiente'}
@@ -1406,7 +1406,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                   className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${
                                     egreso.egreso_realizado
                                       ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                                      : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                                      : 'bg-amber-100 text-primary-dark dark:bg-amber-900/30 dark:text-white'
                                   }`}
                                 >
                                   {egreso.egreso_realizado ? 'Realizado' : 'Pendiente'}
@@ -1575,7 +1575,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                     ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
                     : pagoPreview.estado === 'a_favor'
                       ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
-                      : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
+                      : 'border-amber-300 bg-amber-50 text-primary-dark dark:border-amber-700 dark:bg-amber-900/20 dark:text-white'
                 }`}
               >
                 {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
@@ -1676,7 +1676,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                     ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
                     : gastoPreview.estado === 'devuelve'
                       ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
-                      : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
+                      : 'border-amber-300 bg-amber-50 text-primary-dark dark:border-amber-700 dark:bg-amber-900/20 dark:text-white'
                 }`}
               >
                 {gastoPreview.estado === 'completo' && <div className="font-semibold">Sin devolucion</div>}

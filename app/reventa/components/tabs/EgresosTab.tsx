@@ -380,7 +380,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                         className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                           isLocal || realizado
                             ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                            : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                            : 'bg-amber-100 text-primary-dark dark:bg-amber-900/30 dark:text-white'
                         }`}
                       >
                         {isLocal ? 'Gastado' : realizado ? 'Realizado' : 'Pendiente'}
@@ -496,7 +496,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                     ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
                     : gastoPreview.estado === 'devuelve'
                       ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
-                      : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'
+                      : 'border-amber-300 bg-amber-50 text-primary-dark dark:border-amber-700 dark:bg-amber-900/20 dark:text-white'
                 }`}
               >
                 {gastoPreview.estado === 'completo' && <div className="font-semibold">Sin devolucion</div>}
