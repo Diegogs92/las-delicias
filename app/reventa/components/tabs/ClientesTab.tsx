@@ -1394,10 +1394,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           }
 
           if (value === '') return { ...item, cantidadDevolver: '' };
-          const parsed = Number(value);
-          if (!Number.isFinite(parsed)) return { ...item, cantidadDevolver: '' };
-          const clamped = Math.max(0, Math.min(parsed, item.cantidadOriginal || 0));
-          return { ...item, cantidadDevolver: String(clamped) };
+          return { ...item, cantidadDevolver: value };
         })
       );
     },
@@ -1435,11 +1432,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     const observacionesTexto = devolucionObservaciones.trim();
     const baseItems = usarSeleccionFanzolato ? devolucionSeleccionItems : devolucionItems;
     const itemsADevolver = baseItems
-      .map((item) => ({
-        ...item,
-        cantidadDevolver: item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver),
-      }))
-      .filter((item) => item.cantidadDevolver > 0);
+      .map((item) => {
+        const raw = item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver);
+        const parsed = Number.isFinite(raw) ? raw : 0;
+        const clamped = Math.max(0, Math.min(parsed, item.cantidadOriginal || 0));
+        return {
+          ...item,
+          cantidadDevolver: clamped,
+        };
+      })
+      .filter((item) => Number(item.cantidadDevolver) > 0);
 
     if (!itemsADevolver.length) {
       showToast('Selecciona productos para devolver.', 'info');
@@ -3349,6 +3351,71 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     window.setTimeout(doPrint, 0);
   }, []);
 
+  const handleImprimirHistorialPedido = useCallback((pedido: {
+    id: string;
+    pedido_reventa?: number | null;
+    fecha_entrega: string;
+    saldo_previo?: number | null;
+    items: Array<{ cantidad: number; unidad?: 'gr' | 'kg' | 'un' | 'paq' | null; reventa_productos: { nombre: string; precio: number } }>;
+  }, clienteNombre: string) => {
+    const detalleItems = (pedido.items ?? []).map((item) => ({
+      nombre: item.reventa_productos?.nombre ?? 'Producto',
+      cantidad: Number(item.cantidad ?? 0),
+      precioUnitario: Number(item.reventa_productos?.precio ?? 0),
+      unidad: item.unidad ?? 'un',
+    }));
+
+    if (!detalleItems.length) return;
+
+    const html = buildReventaEntregaPdfHtml({
+      pedidoId: pedido.id,
+      pedidoReventa: pedido.pedido_reventa ?? null,
+      fecha: pedido.fecha_entrega,
+      clienteNombre,
+      saldoAnterior: Number(pedido.saldo_previo ?? 0),
+      includeSaldo: true,
+      showPrices: true,
+      showTotal: true,
+      items: detalleItems,
+    });
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(iframe);
+    const iframeWindow = iframe.contentWindow;
+    if (!iframeWindow) {
+      document.body.removeChild(iframe);
+      return;
+    }
+    const iframeDoc = iframeWindow.document;
+    iframeDoc.open();
+    iframeDoc.write(html);
+    iframeDoc.close();
+
+    let printed = false;
+    const cleanup = () => {
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe);
+      }
+    };
+    const doPrint = () => {
+      if (printed) return;
+      printed = true;
+      iframeWindow.focus();
+      iframeWindow.print();
+      window.setTimeout(cleanup, 1000);
+    };
+    iframe.addEventListener('load', doPrint);
+    window.setTimeout(doPrint, 0);
+  }, []);
+
   const handleGuardarSalonPedido = async () => {
     if (!salonPedidoCliente) return;
     if (!salonPedidoFecha || !isValidDateString(salonPedidoFecha)) {
@@ -4392,7 +4459,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                 Estado: {estadoPago}
                               </div>
                             </div>
-                            <div className="text-right">
+                            <div className="text-right space-y-2">
+                              <button
+                                type="button"
+                                className="btn-secondary text-xs"
+                                onClick={() => handleImprimirHistorialPedido(pedido, historialCliente.nombre)}
+                              >
+                                Imprimir
+                              </button>
                               <button
                                 type="button"
                                 className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:bg-dark-bg dark:text-red-300 dark:hover:bg-red-900/30"
