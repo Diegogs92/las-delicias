@@ -193,7 +193,7 @@ interface DevolucionItem {
   nombre: string;
   precio: number;
   cantidadOriginal: number;
-  cantidadDevolver: number | '';
+  cantidadDevolver: number | string | '';
   unidad: 'gr' | 'kg' | 'un' | 'paq' | null;
   fuentes?: Array<{
     itemId: string;
@@ -246,7 +246,7 @@ interface EntregaPromocionItem {
 
 interface SalonPedidoItem {
   variedad: string;
-  cantidad: number | '';
+  cantidad: number | string | '';
   unidad: 'un' | 'paq' | 'gr' | 'kg';
   precio: number;
 }
@@ -424,6 +424,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [devolucionSeleccionItems, setDevolucionSeleccionItems] = useState<DevolucionItem[]>([]);
   const [devolucionLoading, setDevolucionLoading] = useState(false);
   const [devolucionSaving, setDevolucionSaving] = useState(false);
+  const [devolucionObservaciones, setDevolucionObservaciones] = useState('');
   const [deleteClienteTarget, setDeleteClienteTarget] = useState<{
     id: string;
     nombre: string;
@@ -1305,6 +1306,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     setDevolucionPedidoEntregado(false);
     setDevolucionItems([]);
     setDevolucionSeleccionItems([]);
+    setDevolucionObservaciones('');
     setDevolucionModalOpen(true);
   }, []);
 
@@ -1316,6 +1318,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     setDevolucionPedidoEntregado(false);
     setDevolucionItems([]);
     setDevolucionSeleccionItems([]);
+    setDevolucionObservaciones('');
     setDevolucionLoading(false);
     setDevolucionSaving(false);
   }, []);
@@ -1328,7 +1331,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         const parsed = Number(value);
         if (!Number.isFinite(parsed)) return { ...item, cantidadDevolver: '' };
         const clamped = Math.max(0, Math.min(parsed, item.cantidadOriginal));
-        return { ...item, cantidadDevolver: clamped };
+        return { ...item, cantidadDevolver: String(clamped) };
       })
     );
   }, []);
@@ -1393,7 +1396,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           const parsed = Number(value);
           if (!Number.isFinite(parsed)) return { ...item, cantidadDevolver: '' };
           const clamped = Math.max(0, Math.min(parsed, item.cantidadOriginal || 0));
-          return { ...item, cantidadDevolver: clamped };
+          return { ...item, cantidadDevolver: String(clamped) };
         })
       );
     },
@@ -1428,6 +1431,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
 
     const usarSeleccionFanzolato = isFanzolato(devolucionCliente.nombre);
+    const observacionesTexto = devolucionObservaciones.trim();
     const baseItems = usarSeleccionFanzolato ? devolucionSeleccionItems : devolucionItems;
     const itemsADevolver = baseItems
       .map((item) => ({
@@ -1517,12 +1521,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       if (totalDevolucion > 0.01) {
         if (!isSpecialCliente(devolucionCliente.nombre)) {
+          const notaBase = `Devolucion de productos (${devolucionFecha})`;
+          const nota = observacionesTexto ? `${notaBase} - ${observacionesTexto}` : notaBase;
           const { error: ajusteError } = await (supabase as any)
             .from('reventa_pagos_ajustes')
             .insert({
               cliente_id: devolucionCliente.id,
               monto: totalDevolucion,
-              nota: `Devolucion de productos (${devolucionFecha})`,
+              nota,
               alertar_en_fecha: fechaAlerta,
               pedido_fecha: devolucionFecha,
             });
@@ -1535,9 +1541,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             fecha_entrega: devolucionFecha,
             tipo: 'devolucion',
             producto_id: item.productoId,
-            cantidad: item.cantidadDevolver,
+            cantidad: Number(item.cantidadDevolver ?? 0),
             precio_unitario: item.precio,
             subtotal: Number(item.precio ?? 0) * Number(item.cantidadDevolver ?? 0),
+            observaciones: observacionesTexto || null,
           }));
 
           if (movimientosPayload.length) {
@@ -3248,16 +3255,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             unidad: value as SalonPedidoItem['unidad'],
           };
         }
-        if (value === '') {
-          return {
-            ...item,
-            cantidad: '',
-          };
-        }
-        const cantidad = Number(value);
         return {
           ...item,
-          cantidad: Number.isFinite(cantidad) ? cantidad : item.cantidad,
+          cantidad: value === '' ? '' : value,
         };
       })
     );
@@ -3990,7 +3990,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             </tr>
                           ) : (
                             devolucionItems.map((item, index) => {
-                              const cantidadDevolver = item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver);
+                          const cantidadDevolver = item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver);
                               const subtotal = Number(item.precio ?? 0) * cantidadDevolver;
                               const permiteDecimal =
                                 item.unidad === 'kg' || (item.nombre && KILO_PATTERN.test(item.nombre));
@@ -4013,13 +4013,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                       inputMode={permiteDecimal ? 'decimal' : 'numeric'}
                                       pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
                                       className="input-field w-24"
-                                      value={
-                                        item.cantidadDevolver === ''
-                                          ? ''
-                                          : permiteDecimal
-                                            ? String(item.cantidadDevolver)
-                                            : formatNumberInput(item.cantidadDevolver)
-                                      }
+                                  value={
+                                    item.cantidadDevolver === ''
+                                      ? ''
+                                      : permiteDecimal
+                                        ? String(item.cantidadDevolver)
+                                        : formatNumberInput(item.cantidadDevolver)
+                                  }
                                       onChange={(e) =>
                                         updateDevolucionItem(
                                           index,
@@ -4056,6 +4056,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     <span>{formatCurrency(devolucionTotal)}</span>
                   </div>
                 )}
+
+                <div className="mt-3">
+                  <label className="label-field">Observaciones</label>
+                  <textarea
+                    className="input-field min-h-[70px]"
+                    value={devolucionObservaciones}
+                    onChange={(e) => setDevolucionObservaciones(e.target.value)}
+                    placeholder="Observaciones para la devoluciÃ³n..."
+                  />
+                </div>
 
                 <div className="mt-3 flex justify-end gap-2">
                   <button type="button" className="btn-secondary text-xs" onClick={closeDevolucionModal} disabled={devolucionSaving}>
