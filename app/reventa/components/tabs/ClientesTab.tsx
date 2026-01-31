@@ -405,6 +405,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [devolucionPedidoEntregado, setDevolucionPedidoEntregado] = useState(false);
   const [devolucionPedidoEncontrado, setDevolucionPedidoEncontrado] = useState(false);
   const [devolucionItems, setDevolucionItems] = useState<DevolucionItem[]>([]);
+  const [devolucionSeleccionItems, setDevolucionSeleccionItems] = useState<DevolucionItem[]>([]);
   const [devolucionLoading, setDevolucionLoading] = useState(false);
   const [devolucionSaving, setDevolucionSaving] = useState(false);
   const [deleteClienteTarget, setDeleteClienteTarget] = useState<{
@@ -915,6 +916,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     () => devolucionItems.some((item) => Number(item.cantidadDevolver || 0) > 0),
     [devolucionItems]
   );
+  const devolucionTieneItemsSeleccion = useMemo(
+    () => devolucionSeleccionItems.some((item) => Number(item.cantidadDevolver || 0) > 0),
+    [devolucionSeleccionItems]
+  );
 
 
   const cargarPedidoEntrega = useCallback(
@@ -1278,12 +1283,23 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
   useEffect(() => {
     if (!devolucionModalOpen || !devolucionCliente) return;
+    const esFanzolatoCliente = isFanzolato(devolucionCliente.nombre);
     void cargarPedidoDevolucion(
       devolucionCliente.id,
       devolucionFecha,
-      isFanzolato(devolucionCliente.nombre)
+      esFanzolatoCliente
     );
-  }, [devolucionModalOpen, devolucionCliente, devolucionFecha, cargarPedidoDevolucion]);
+    if (esFanzolatoCliente && devolucionSeleccionItems.length === 0) {
+      addDevolucionSeleccionItem();
+    }
+  }, [
+    devolucionModalOpen,
+    devolucionCliente,
+    devolucionFecha,
+    cargarPedidoDevolucion,
+    addDevolucionSeleccionItem,
+    devolucionSeleccionItems.length,
+  ]);
 
   const openDevolucionModal = useCallback((cliente: ReventaCliente) => {
     setDevolucionCliente(cliente);
@@ -1292,6 +1308,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     setDevolucionPedidoEncontrado(false);
     setDevolucionPedidoEntregado(false);
     setDevolucionItems([]);
+    setDevolucionSeleccionItems([]);
     setDevolucionModalOpen(true);
   }, []);
 
@@ -1302,6 +1319,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     setDevolucionPedidoEncontrado(false);
     setDevolucionPedidoEntregado(false);
     setDevolucionItems([]);
+    setDevolucionSeleccionItems([]);
     setDevolucionLoading(false);
     setDevolucionSaving(false);
   }, []);
@@ -1319,6 +1337,73 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     );
   }, []);
 
+  const addDevolucionSeleccionItem = useCallback(() => {
+    setDevolucionSeleccionItems((prev) => [
+      ...prev,
+      {
+        itemId: `manual-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        pedidoId: '',
+        productoId: '',
+        nombre: '',
+        precio: 0,
+        cantidadOriginal: 0,
+        cantidadDevolver: '',
+        unidad: 'un',
+      },
+    ]);
+  }, []);
+
+  const removeDevolucionSeleccionItem = useCallback((index: number) => {
+    setDevolucionSeleccionItems((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const updateDevolucionSeleccionItem = useCallback(
+    (index: number, field: 'productoId' | 'cantidad', value: string) => {
+      setDevolucionSeleccionItems((prev) =>
+        prev.map((item, i) => {
+          if (i !== index) return item;
+          if (field === 'productoId') {
+            if (!value) {
+              return {
+                ...item,
+                productoId: '',
+                nombre: '',
+                precio: 0,
+                cantidadOriginal: 0,
+                cantidadDevolver: '',
+                unidad: 'un',
+                fuentes: [],
+              };
+            }
+            const [productoId, unidadKey] = value.split('::');
+            const disponible = devolucionItems.find(
+              (cand) => cand.productoId === productoId && (cand.unidad ?? '') === (unidadKey ?? '')
+            );
+            if (!disponible) return item;
+            return {
+              ...item,
+              productoId: disponible.productoId,
+              pedidoId: disponible.pedidoId,
+              nombre: disponible.nombre,
+              precio: disponible.precio,
+              cantidadOriginal: disponible.cantidadOriginal,
+              cantidadDevolver: '',
+              unidad: disponible.unidad ?? 'un',
+              fuentes: disponible.fuentes ?? [],
+            };
+          }
+
+          if (value === '') return { ...item, cantidadDevolver: '' };
+          const parsed = Number(value);
+          if (!Number.isFinite(parsed)) return { ...item, cantidadDevolver: '' };
+          const clamped = Math.max(0, Math.min(parsed, item.cantidadOriginal || 0));
+          return { ...item, cantidadDevolver: clamped };
+        })
+      );
+    },
+    [devolucionItems]
+  );
+
   const handleConfirmarDevolucion = useCallback(async () => {
     if (!devolucionCliente || !devolucionPedidoEncontrado) return;
     if (!devolucionPedidoEntregado) {
@@ -1326,7 +1411,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       return;
     }
 
-    const itemsADevolver = devolucionItems
+    const usarSeleccionFanzolato = isFanzolato(devolucionCliente.nombre);
+    const baseItems = usarSeleccionFanzolato ? devolucionSeleccionItems : devolucionItems;
+    const itemsADevolver = baseItems
       .map((item) => ({
         ...item,
         cantidadDevolver: item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver),
@@ -1336,6 +1423,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     if (!itemsADevolver.length) {
       showToast('Selecciona productos para devolver.', 'info');
       return;
+    }
+
+    if (usarSeleccionFanzolato) {
+      const invalido = itemsADevolver.some((item) => !item.productoId || !item.fuentes?.length || !item.pedidoId);
+      if (invalido) {
+        showToast('Selecciona productos vÃ¡lidos para devolver.', 'info');
+        return;
+      }
     }
 
     const itemsExpandidos = itemsADevolver.flatMap((item) => {
@@ -1375,32 +1470,34 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
     setDevolucionSaving(true);
     try {
-      const updates = itemsExpandidos.map((item) => ({
-        itemId: item.itemId,
-        nuevaCantidad: item.cantidadOriginal - Number(item.cantidadDevolver),
-      }));
+      if (!isFanzolato(devolucionCliente.nombre)) {
+        const updates = itemsExpandidos.map((item) => ({
+          itemId: item.itemId,
+          nuevaCantidad: item.cantidadOriginal - Number(item.cantidadDevolver),
+        }));
 
-      const updatePromises = updates
-        .filter((item) => item.nuevaCantidad > 0)
-        .map((item) =>
-          (supabase as any)
-            .from('reventa_pedido_items')
-            .update({ cantidad: item.nuevaCantidad })
-            .eq('id', item.itemId)
-        );
+        const updatePromises = updates
+          .filter((item) => item.nuevaCantidad > 0)
+          .map((item) =>
+            (supabase as any)
+              .from('reventa_pedido_items')
+              .update({ cantidad: item.nuevaCantidad })
+              .eq('id', item.itemId)
+          );
 
-      const deletePromises = updates
-        .filter((item) => item.nuevaCantidad <= 0)
-        .map((item) =>
-          (supabase as any)
-            .from('reventa_pedido_items')
-            .delete()
-            .eq('id', item.itemId)
-        );
+        const deletePromises = updates
+          .filter((item) => item.nuevaCantidad <= 0)
+          .map((item) =>
+            (supabase as any)
+              .from('reventa_pedido_items')
+              .delete()
+              .eq('id', item.itemId)
+          );
 
-      const results = await Promise.all([...updatePromises, ...deletePromises]);
-      const updateError = results.find((result) => result.error)?.error;
-      if (updateError) throw updateError;
+        const results = await Promise.all([...updatePromises, ...deletePromises]);
+        const updateError = results.find((result) => result.error)?.error;
+        if (updateError) throw updateError;
+      }
 
       if (totalDevolucion > 0.01) {
         if (!isSpecialCliente(devolucionCliente.nombre)) {
@@ -1451,6 +1548,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     devolucionCliente,
     devolucionFecha,
     devolucionItems,
+    devolucionSeleccionItems,
     devolucionPedidoEntregado,
     devolucionPedidoEncontrado,
     refetchSaldos,
@@ -3747,87 +3845,184 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </p>
             ) : (
               <>
-                <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
-                  <table className="min-w-full text-xs">
-                    <thead className="bg-primary/5 dark:bg-dark-hover">
-                      <tr className="text-left text-slate-700 dark:text-white">
-                        <th className="px-3 py-1.5 font-semibold">Producto</th>
-                        <th className="px-3 py-1.5 font-semibold">Cantidad</th>
-                        <th className="px-3 py-1.5 font-semibold w-[120px]">Devolver</th>
-                        {mostrarPreciosDevolucion && (
-                          <>
-                            <th className="px-3 py-1.5 font-semibold">Precio</th>
-                            <th className="px-3 py-1.5 font-semibold">Subtotal</th>
-                          </>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {devolucionItems.length === 0 ? (
-                        <tr>
-                          <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={mostrarPreciosDevolucion ? 5 : 3}>
-                            Sin productos.
-                          </td>
-                        </tr>
-                      ) : (
-                        devolucionItems.map((item, index) => {
-                          const cantidadDevolver = item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver);
-                          const subtotal = Number(item.precio ?? 0) * cantidadDevolver;
-                          const permiteDecimal =
-                            item.unidad === 'kg' || (item.nombre && KILO_PATTERN.test(item.nombre));
-                          const unidadLabel =
-                            item.unidad === 'paq' ? 'paq' : item.unidad === 'un' ? 'un' : item.unidad ?? '';
-                          return (
-                            <tr key={item.itemId} className="border-t border-primary/10 dark:border-dark-border">
-                              <td className="px-3 py-1.5">{item.nombre}</td>
-                              <td className="px-3 py-1.5">
-                                {permiteDecimal
-                                  ? `${formatCantidadReventa(item.nombre, item.cantidadOriginal)} ${unidadLabel}`.trim()
-                                  : `${formatNumber(item.cantidadOriginal)} ${unidadLabel}`.trim()}
+                {isFanzolato(devolucionCliente.nombre) ? (
+                  <>
+                    <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
+                      <table className="min-w-full text-xs">
+                        <thead className="bg-primary/5 dark:bg-dark-hover">
+                          <tr className="text-left text-slate-700 dark:text-white">
+                            <th className="px-3 py-1.5 font-semibold w-[45%]">Producto</th>
+                            <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
+                            <th className="px-3 py-1.5 font-semibold w-[15%]">Unidad</th>
+                            <th className="px-3 py-1.5 text-right font-semibold w-[15%]">Acciones</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {devolucionSeleccionItems.length === 0 ? (
+                            <tr>
+                              <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={4}>
+                                Sin productos seleccionados.
                               </td>
-                              <td className="px-3 py-1.5">
-                                <input
-                                  type="text"
-                                  min={0}
-                                  max={item.cantidadOriginal}
-                                  step={permiteDecimal ? '0.01' : '1'}
-                                  inputMode={permiteDecimal ? 'decimal' : 'numeric'}
-                                  pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
-                                  className="input-field w-24"
-                                  value={
-                                    item.cantidadDevolver === ''
-                                      ? ''
-                                      : permiteDecimal
-                                        ? String(item.cantidadDevolver)
-                                        : formatNumberInput(item.cantidadDevolver)
-                                  }
-                                  onChange={(e) =>
-                                    updateDevolucionItem(
-                                      index,
-                                      permiteDecimal
-                                        ? stripNonDigitsAllowDecimal(e.target.value)
-                                        : stripNonDigits(e.target.value)
-                                    )
-                                  }
-                                />
-                              </td>
-                              {mostrarPreciosDevolucion && (
-                                <>
-                                  <td className="px-3 py-1.5 text-primary-dark dark:text-white">
-                                    {formatCurrency(item.precio ?? 0)}
-                                  </td>
-                                  <td className="px-3 py-1.5 text-primary-dark dark:text-white">
-                                    {formatCurrency(subtotal)}
-                                  </td>
-                                </>
-                              )}
                             </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                          ) : (
+                            devolucionSeleccionItems.map((item, index) => {
+                              const permiteDecimal =
+                                item.unidad === 'kg' || (item.nombre && KILO_PATTERN.test(item.nombre));
+                              return (
+                                <tr key={item.itemId} className="border-t border-primary/10 dark:border-dark-border">
+                                  <td className="px-3 py-1.5 w-[45%]">
+                                    <ProductCombobox
+                                      className="input-field"
+                                      value={item.productoId ? `${item.productoId}::${item.unidad ?? ''}` : ''}
+                                      options={devolucionItems.map((prod) => ({
+                                        id: `${prod.productoId}::${prod.unidad ?? ''}`,
+                                        nombre: prod.nombre,
+                                      }))}
+                                      onChange={(nextValue) =>
+                                        updateDevolucionSeleccionItem(index, 'productoId', nextValue)
+                                      }
+                                      placeholder="Selecciona producto"
+                                    />
+                                  </td>
+                                  <td className="px-3 py-1.5 w-[15%]">
+                                    <input
+                                      type="text"
+                                      inputMode={permiteDecimal ? 'decimal' : 'numeric'}
+                                      pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
+                                      className="input-field"
+                                      value={
+                                        item.cantidadDevolver === ''
+                                          ? ''
+                                          : permiteDecimal
+                                            ? String(item.cantidadDevolver)
+                                            : formatNumberInput(item.cantidadDevolver)
+                                      }
+                                      onChange={(e) =>
+                                        updateDevolucionSeleccionItem(
+                                          index,
+                                          'cantidad',
+                                          permiteDecimal
+                                            ? stripNonDigitsAllowDecimal(e.target.value)
+                                            : stripNonDigits(e.target.value)
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  <td className="px-3 py-1.5 w-[15%] text-slate-700 dark:text-white">
+                                    {item.unidad === 'paq' ? 'Paquetes' : item.unidad || 'un'}
+                                  </td>
+                                  <td className="px-3 py-1.5 w-[15%] text-right">
+                                    <button
+                                      type="button"
+                                      className="rounded-lg border border-red-300 bg-white px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:bg-dark-bg dark:text-red-400 dark:hover:bg-red-950 dark:hover:text-red-300"
+                                      onClick={() => removeDevolucionSeleccionItem(index)}
+                                    >
+                                      Quitar
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="mt-2 flex justify-end">
+                      <button
+                        type="button"
+                        className="btn-primary text-xs inline-flex items-center gap-2"
+                        onClick={addDevolucionSeleccionItem}
+                      >
+                        <Plus className="h-4 w-4" />
+                        Agregar producto
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
+                      <table className="min-w-full text-xs">
+                        <thead className="bg-primary/5 dark:bg-dark-hover">
+                          <tr className="text-left text-slate-700 dark:text-white">
+                            <th className="px-3 py-1.5 font-semibold">Producto</th>
+                            <th className="px-3 py-1.5 font-semibold">Cantidad</th>
+                            <th className="px-3 py-1.5 font-semibold w-[120px]">Devolver</th>
+                            {mostrarPreciosDevolucion && (
+                              <>
+                                <th className="px-3 py-1.5 font-semibold">Precio</th>
+                                <th className="px-3 py-1.5 font-semibold">Subtotal</th>
+                              </>
+                            )}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {devolucionItems.length === 0 ? (
+                            <tr>
+                              <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={mostrarPreciosDevolucion ? 5 : 3}>
+                                Sin productos.
+                              </td>
+                            </tr>
+                          ) : (
+                            devolucionItems.map((item, index) => {
+                              const cantidadDevolver = item.cantidadDevolver === '' ? 0 : Number(item.cantidadDevolver);
+                              const subtotal = Number(item.precio ?? 0) * cantidadDevolver;
+                              const permiteDecimal =
+                                item.unidad === 'kg' || (item.nombre && KILO_PATTERN.test(item.nombre));
+                              const unidadLabel =
+                                item.unidad === 'paq' ? 'paq' : item.unidad === 'un' ? 'un' : item.unidad ?? '';
+                              return (
+                                <tr key={item.itemId} className="border-t border-primary/10 dark:border-dark-border">
+                                  <td className="px-3 py-1.5">{item.nombre}</td>
+                                  <td className="px-3 py-1.5">
+                                    {permiteDecimal
+                                      ? `${formatCantidadReventa(item.nombre, item.cantidadOriginal)} ${unidadLabel}`.trim()
+                                      : `${formatNumber(item.cantidadOriginal)} ${unidadLabel}`.trim()}
+                                  </td>
+                                  <td className="px-3 py-1.5">
+                                    <input
+                                      type="text"
+                                      min={0}
+                                      max={item.cantidadOriginal}
+                                      step={permiteDecimal ? '0.01' : '1'}
+                                      inputMode={permiteDecimal ? 'decimal' : 'numeric'}
+                                      pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
+                                      className="input-field w-24"
+                                      value={
+                                        item.cantidadDevolver === ''
+                                          ? ''
+                                          : permiteDecimal
+                                            ? String(item.cantidadDevolver)
+                                            : formatNumberInput(item.cantidadDevolver)
+                                      }
+                                      onChange={(e) =>
+                                        updateDevolucionItem(
+                                          index,
+                                          permiteDecimal
+                                            ? stripNonDigitsAllowDecimal(e.target.value)
+                                            : stripNonDigits(e.target.value)
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  {mostrarPreciosDevolucion && (
+                                    <>
+                                      <td className="px-3 py-1.5 text-primary-dark dark:text-white">
+                                        {formatCurrency(item.precio ?? 0)}
+                                      </td>
+                                      <td className="px-3 py-1.5 text-primary-dark dark:text-white">
+                                        {formatCurrency(subtotal)}
+                                      </td>
+                                    </>
+                                  )}
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
 
                 {mostrarPreciosDevolucion && (
                   <div className="mt-3 flex items-center justify-between text-xs font-semibold text-primary-dark dark:text-white">
@@ -3844,7 +4039,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     type="button"
                     className="btn-primary text-xs"
                     onClick={() => void handleConfirmarDevolucion()}
-                    disabled={devolucionSaving || (mostrarPreciosDevolucion ? devolucionTotal <= 0 : !devolucionTieneItems)}
+                    disabled={devolucionSaving || (mostrarPreciosDevolucion ? devolucionTotal <= 0 : (isFanzolato(devolucionCliente.nombre) ? !devolucionTieneItemsSeleccion : !devolucionTieneItems))}
                   >
                     {devolucionSaving ? 'Guardando...' : 'Confirmar devolucion'}
                   </button>
