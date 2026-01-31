@@ -1546,7 +1546,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       if (totalDevolucion > 0.01) {
         if (!isSpecialCliente(devolucionCliente.nombre)) {
-          const notaBase = `Devolucion de productos (${devolucionFecha})`;
+          const notaBase = `Devolución de productos (${devolucionFecha})`;
           const nota = observacionesTexto ? `${notaBase} - ${observacionesTexto}` : notaBase;
           const { error: ajusteError } = await (supabase as any)
             .from('reventa_pagos_ajustes')
@@ -1583,11 +1583,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       }
 
       await refetchSaldos();
-      showToast('Devolucion registrada.', 'success');
+      showToast('Devolución registrada.', 'success');
       closeDevolucionModal();
     } catch (err) {
       console.error('Error registrando devolucion:', err);
-      showToast('No se pudo registrar la devolucion.', 'error');
+      showToast('No se pudo registrar la devolución.', 'error');
     } finally {
       setDevolucionSaving(false);
     }
@@ -2394,11 +2394,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       setHistorialDevoluciones((prev) =>
         prev.filter((mov) => mov.id !== historialDevolucionDeleteTarget.id)
       );
-      showToast('Devolucion eliminada.', 'success');
+      showToast('Devolución eliminada.', 'success');
       setHistorialDevolucionDeleteTarget(null);
     } catch (err) {
       console.error('Error eliminando devolucion del historial:', err);
-      showToast('No se pudo eliminar la devolucion.', 'error');
+      showToast('No se pudo eliminar la devolución.', 'error');
     } finally {
       setHistorialDevolucionDeleting(false);
     }
@@ -4095,7 +4095,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <div className="space-y-1">
                 <p className="text-[11px] uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                  Devolucion de productos
+                  Devolución de productos
                 </p>
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                   {devolucionCliente.nombre}
@@ -4331,7 +4331,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     className="input-field min-h-[70px]"
                     value={devolucionObservaciones}
                     onChange={(e) => setDevolucionObservaciones(e.target.value)}
-                    placeholder="Observaciones para la devoluciÃ³n..."
+                    placeholder="Observaciones para la devolución..."
                   />
                 </div>
 
@@ -4345,7 +4345,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     onClick={() => void handleConfirmarDevolucion()}
                     disabled={devolucionSaving || (mostrarPreciosDevolucion ? devolucionTotal <= 0 : (isFanzolato(devolucionCliente.nombre) ? !devolucionTieneItemsSeleccion : !devolucionTieneItems))}
                   >
-                    {devolucionSaving ? 'Guardando...' : 'Confirmar devolucion'}
+                    {devolucionSaving ? 'Guardando...' : 'Confirmar devolución'}
                   </button>
                 </div>
               </>
@@ -4726,7 +4726,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
-                Eliminar devolucion
+                Eliminar devolución
               </h3>
               <button
                 type="button"
@@ -4737,7 +4737,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
             <p className="mt-3 text-sm text-slate-500 dark:text-dark-text-secondary">
-              Se eliminara la devolucion del {formatDateDisplay(historialDevolucionDeleteTarget.fecha_entrega)}.
+              Se eliminara la devolución del {formatDateDisplay(historialDevolucionDeleteTarget.fecha_entrega)}.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
