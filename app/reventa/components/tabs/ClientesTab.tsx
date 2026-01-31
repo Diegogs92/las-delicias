@@ -1281,26 +1281,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     [isValidDateString, showToast]
   );
 
-  useEffect(() => {
-    if (!devolucionModalOpen || !devolucionCliente) return;
-    const esFanzolatoCliente = isFanzolato(devolucionCliente.nombre);
-    void cargarPedidoDevolucion(
-      devolucionCliente.id,
-      devolucionFecha,
-      esFanzolatoCliente
-    );
-    if (esFanzolatoCliente && devolucionSeleccionItems.length === 0) {
-      addDevolucionSeleccionItem();
-    }
-  }, [
-    devolucionModalOpen,
-    devolucionCliente,
-    devolucionFecha,
-    cargarPedidoDevolucion,
-    addDevolucionSeleccionItem,
-    devolucionSeleccionItems.length,
-  ]);
-
   const openDevolucionModal = useCallback((cliente: ReventaCliente) => {
     setDevolucionCliente(cliente);
     setDevolucionFecha(formatDate(new Date()));
@@ -1403,6 +1383,26 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     },
     [devolucionItems]
   );
+
+  useEffect(() => {
+    if (!devolucionModalOpen || !devolucionCliente) return;
+    const esFanzolatoCliente = isFanzolato(devolucionCliente.nombre);
+    void cargarPedidoDevolucion(
+      devolucionCliente.id,
+      devolucionFecha,
+      esFanzolatoCliente
+    );
+    if (esFanzolatoCliente && devolucionSeleccionItems.length === 0) {
+      addDevolucionSeleccionItem();
+    }
+  }, [
+    devolucionModalOpen,
+    devolucionCliente,
+    devolucionFecha,
+    cargarPedidoDevolucion,
+    addDevolucionSeleccionItem,
+    devolucionSeleccionItems.length,
+  ]);
 
   const handleConfirmarDevolucion = useCallback(async () => {
     if (!devolucionCliente || !devolucionPedidoEncontrado) return;
