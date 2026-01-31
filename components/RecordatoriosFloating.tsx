@@ -107,6 +107,7 @@ export default function RecordatoriosFloating() {
       if (error) throw error;
       setTitulo('');
       setNota('');
+      void fetchRecordatorios();
       showToast('Recordatorio guardado.', 'success');
     } catch (err) {
       console.error('Error guardando recordatorio:', err);
@@ -114,16 +115,17 @@ export default function RecordatoriosFloating() {
     } finally {
       setSaving(false);
     }
-  }, [titulo, fecha, hora, nota, employeeId, showToast]);
+  }, [titulo, fecha, hora, nota, employeeId, showToast, fetchRecordatorios]);
 
   const eliminar = useCallback(async (id: string) => {
     try {
       const { error } = await (supabase as any).from('recordatorios').delete().eq('id', id);
       if (error) throw error;
+      void fetchRecordatorios();
     } catch (err) {
       console.error('Error eliminando recordatorio:', err);
     }
-  }, []);
+  }, [fetchRecordatorios]);
 
   return (
     <>
