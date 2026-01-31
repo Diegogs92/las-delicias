@@ -30,6 +30,13 @@ const formatHoraDisplay = (hora?: string | null) => {
   return normalized.length >= 5 ? normalized.slice(0, 5) : normalized;
 };
 
+const formatFechaHoraDisplay = (fecha?: string | null, hora?: string | null) => {
+  if (!fecha) return `-- -- ---- ${formatHoraDisplay(hora)}`;
+  const [year, month, day] = fecha.split('-');
+  if (!year || !month || !day) return `${fecha} ${formatHoraDisplay(hora)}`;
+  return `${day}-${month}-${year} ${formatHoraDisplay(hora)}`;
+};
+
 export default function RecordatoriosFloating() {
   const { employeeId, isAdmin } = useAuth();
   const { showToast, ToastContainer } = useToast();
@@ -241,7 +248,7 @@ export default function RecordatoriosFloating() {
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">{item.titulo}</p>
                           <p className="text-[11px] text-emerald-700/80 dark:text-emerald-200/70">
-                            {item.fecha} · {formatHoraDisplay(item.hora)}
+                            {formatFechaHoraDisplay(item.fecha, item.hora)}
                           </p>
                         </div>
                         {puedeEliminar && (
