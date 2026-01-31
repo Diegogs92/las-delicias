@@ -106,6 +106,18 @@ const getUnidadesPermitidas = (producto?: ReventaProducto) => {
   if (permiteKg) unidades.push('kg');
   return unidades.length ? unidades : ['un'];
 };
+const getUnidadesPermitidasSalon = (producto?: SalonProducto) => {
+  const permiteUn = producto?.permite_un ?? true;
+  const permitePaq = producto?.permite_paq ?? true;
+  const permiteGr = producto?.permite_gr ?? false;
+  const permiteKg = producto?.permite_kg ?? false;
+  const unidades: Array<'un' | 'paq' | 'gr' | 'kg'> = [];
+  if (permiteUn) unidades.push('un');
+  if (permitePaq) unidades.push('paq');
+  if (permiteGr) unidades.push('gr');
+  if (permiteKg) unidades.push('kg');
+  return unidades.length ? unidades : ['un'];
+};
 
 const getDayOfWeekFromDate = (dateValue: string) => {
   if (!dateValue) return 1;
@@ -200,6 +212,10 @@ interface SalonProducto {
   id: string;
   nombre: string;
   precio: number;
+  permite_un?: boolean | null;
+  permite_paq?: boolean | null;
+  permite_gr?: boolean | null;
+  permite_kg?: boolean | null;
 }
 
 interface HistorialDevolucion {
@@ -716,7 +732,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     try {
       const { data, error } = await (supabase as any)
         .from('reventa_productos_salon')
-        .select('id, nombre, precio, activo')
+        .select('id, nombre, precio, activo, permite_un, permite_paq, permite_gr, permite_kg')
         .eq('activo', true)
         .order('nombre', { ascending: true });
 
@@ -3217,10 +3233,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         if (idx !== index) return item;
         if (field === 'variedad') {
           const producto = salonProductos.find((prod) => prod.nombre === value);
+          const unidades = getUnidadesPermitidasSalon(producto);
+          const unidadValida = unidades.includes(item.unidad);
           return {
             ...item,
             variedad: value,
             precio: Number(producto?.precio ?? 0),
+            unidad: (unidadValida ? item.unidad : unidades[0]) as SalonPedidoItem['unidad'],
           };
         }
         if (field === 'unidad') {
@@ -3229,7 +3248,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             unidad: value as SalonPedidoItem['unidad'],
           };
         }
-        const cantidad = value === '' ? '' : Number(value);
+        if (value === '') {
+          return {
+            ...item,
+            cantidad: '',
+          };
+        }
+        const cantidad = Number(value);
         return {
           ...item,
           cantidad: Number.isFinite(cantidad) ? cantidad : item.cantidad,
@@ -3311,6 +3336,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             pedido_id: pedidoId,
             variedad: item.variedad,
             cantidad: item.cantidad,
+            unidad: item.unidad,
             precio: item.precio,
           }))
         );
@@ -4963,6 +4989,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     salonPedidoItems.map((item, index) => {
                       const subtotal =
                         Number(item.precio ?? 0) * (item.cantidad === '' ? 0 : Number(item.cantidad));
+                      const producto = salonProductos.find((prod) => prod.nombre === item.variedad);
+                      const unidades = getUnidadesPermitidasSalon(producto);
+                      const permiteDecimal =
+                        item.unidad === 'kg' ||
+                        item.unidad === 'gr' ||
+                        (producto?.nombre && KILO_PATTERN.test(producto.nombre));
                       return (
                         <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
                           <td className="px-3 py-1.5 w-[38%]">
@@ -4981,11 +5013,25 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           <td className="px-3 py-1.5 w-[12%]">
                             <input
                               type="text"
-                              inputMode="numeric"
-                              pattern="[0-9]*"
+                              inputMode={permiteDecimal ? 'decimal' : 'numeric'}
+                              pattern={permiteDecimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
                               className="input-field"
-                              value={item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
-                              onChange={(e) => updateSalonPedidoItem(index, 'cantidad', stripNonDigits(e.target.value))}
+                              value={
+                                item.cantidad === ''
+                                  ? ''
+                                  : permiteDecimal
+                                    ? String(item.cantidad)
+                                    : formatNumberInput(String(item.cantidad))
+                              }
+                              onChange={(e) =>
+                                updateSalonPedidoItem(
+                                  index,
+                                  'cantidad',
+                                  permiteDecimal
+                                    ? stripNonDigitsAllowDecimal(e.target.value)
+                                    : stripNonDigits(e.target.value)
+                                )
+                              }
                               data-salon-row={index}
                               data-salon-field="cantidad"
                               onKeyDown={(event) => handleSalonItemKeyDown(event, index, 'cantidad')}
@@ -5000,10 +5046,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               data-salon-field="unidad"
                               onKeyDown={(event) => handleSalonItemKeyDown(event, index, 'unidad')}
                             >
-                              <option value="un">un</option>
-                              <option value="paq">Paquetes</option>
-                              <option value="gr">gr</option>
-                              <option value="kg">kg</option>
+                              {unidades.map((unidad) => (
+                                <option key={unidad} value={unidad}>
+                                  {unidad === 'paq' ? 'Paquetes' : unidad}
+                                </option>
+                              ))}
                             </select>
                           </td>
                           <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[10%]">
