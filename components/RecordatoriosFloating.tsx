@@ -266,12 +266,12 @@ export default function RecordatoriosFloating() {
         ) : (
           <button
             type="button"
-            className="pointer-events-auto inline-flex h-12 items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/95 px-3 text-[11px] font-semibold text-emerald-700 shadow-lg backdrop-blur-xl transition hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
+            className="pointer-events-auto inline-flex h-12 w-12 flex-col items-center justify-center rounded-full border border-emerald-200 bg-emerald-50/95 text-[10px] font-semibold text-emerald-700 shadow-lg backdrop-blur-xl transition hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
             onClick={() => setListaExpandida(true)}
             aria-label="Abrir recordatorios activos"
           >
             <Bell className="h-4 w-4" />
-            {formatNumber(recordatorios.length)}
+            <span className="leading-none">{formatNumber(recordatorios.length)}</span>
           </button>
         )}
       </div>
