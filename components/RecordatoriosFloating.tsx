@@ -130,75 +130,6 @@ export default function RecordatoriosFloating() {
   return (
     <>
       <div className="pointer-events-none fixed right-4 top-1/2 z-40 -translate-y-1/2 space-y-2">
-        {crearExpandido ? (
-          <div className="pointer-events-auto w-72 rounded-2xl border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-amber-900 dark:text-amber-100">Recordatorios</h3>
-              <button
-                type="button"
-                className="rounded-full border border-amber-200 bg-white/80 p-1.5 text-amber-700 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40"
-                onClick={() => setCrearExpandido(false)}
-                aria-label="Minimizar recordatorios"
-              >
-                <div className="relative">
-                  <Bell className="h-4 w-4" />
-                  <Plus className="absolute -right-1.5 -top-1.5 h-3 w-3 rounded-full bg-amber-200 p-0.5 text-amber-800" />
-                </div>
-              </button>
-            </div>
-            <div className="mt-2 space-y-2">
-              <input
-                type="text"
-                className="input-field text-sm"
-                placeholder="Recordatorio..."
-                value={titulo}
-                onChange={(e) => setTitulo(e.target.value)}
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="date"
-                  className="input-field w-full min-w-0 text-sm"
-                  value={fecha}
-                  onChange={(e) => setFecha(e.target.value)}
-                />
-                <input
-                  type="time"
-                  className="input-field w-full min-w-0 text-sm"
-                  value={hora}
-                  onChange={(e) => setHora(e.target.value)}
-                />
-              </div>
-              <textarea
-                className="input-field min-h-[60px] text-sm"
-                placeholder="Nota opcional"
-                value={nota}
-                onChange={(e) => setNota(e.target.value)}
-              />
-              <button
-                type="button"
-                className="btn-primary w-full text-xs"
-                onClick={() => void guardar()}
-                disabled={!titulo.trim() || !fecha || saving}
-              >
-                <Plus className="mr-2 inline-block h-3.5 w-3.5" />
-                {saving ? 'Guardando...' : 'Crear recordatorio'}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="pointer-events-auto inline-flex h-12 w-12 items-center justify-center rounded-full border border-amber-200 bg-amber-50/95 text-amber-700 shadow-lg backdrop-blur-xl transition hover:bg-amber-100 dark:border-amber-900/40 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40"
-            onClick={() => setCrearExpandido(true)}
-            aria-label="Abrir recordatorios"
-          >
-            <div className="relative">
-              <Bell className="h-5 w-5" />
-              <Plus className="absolute -right-2 -top-2 h-3.5 w-3.5 rounded-full bg-amber-200 p-0.5 text-amber-800" />
-            </div>
-          </button>
-        )}
-
         {listaExpandida ? (
           <div className="pointer-events-auto w-72 rounded-2xl border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30">
             <div className="flex items-center justify-between">
@@ -272,6 +203,75 @@ export default function RecordatoriosFloating() {
           >
             <Bell className="h-4 w-4" />
             {formatNumber(recordatorios.length)}
+          </button>
+        )}
+
+        {crearExpandido ? (
+          <div className="pointer-events-auto w-72 rounded-2xl border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-amber-900 dark:text-amber-100">Recordatorios</h3>
+              <button
+                type="button"
+                className="rounded-full border border-amber-200 bg-white/80 p-1.5 text-amber-700 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40"
+                onClick={() => setCrearExpandido(false)}
+                aria-label="Minimizar recordatorios"
+              >
+                <div className="relative">
+                  <Bell className="h-4 w-4" />
+                  <Plus className="absolute -right-1.5 -top-1.5 h-3 w-3 rounded-full bg-amber-200 p-0.5 text-amber-800" />
+                </div>
+              </button>
+            </div>
+            <div className="mt-2 space-y-2">
+              <input
+                type="text"
+                className="input-field text-sm"
+                placeholder="Recordatorio..."
+                value={titulo}
+                onChange={(e) => setTitulo(e.target.value)}
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="date"
+                  className="input-field w-full min-w-0 text-sm"
+                  value={fecha}
+                  onChange={(e) => setFecha(e.target.value)}
+                />
+                <input
+                  type="time"
+                  className="input-field w-full min-w-0 text-sm"
+                  value={hora}
+                  onChange={(e) => setHora(e.target.value)}
+                />
+              </div>
+              <textarea
+                className="input-field min-h-[60px] text-sm"
+                placeholder="Nota opcional"
+                value={nota}
+                onChange={(e) => setNota(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn-primary w-full text-xs"
+                onClick={() => void guardar()}
+                disabled={!titulo.trim() || !fecha || saving}
+              >
+                <Plus className="mr-2 inline-block h-3.5 w-3.5" />
+                {saving ? 'Guardando...' : 'Crear recordatorio'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="pointer-events-auto inline-flex h-12 w-12 items-center justify-center rounded-full border border-amber-200 bg-amber-50/95 text-amber-700 shadow-lg backdrop-blur-xl transition hover:bg-amber-100 dark:border-amber-900/40 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40"
+            onClick={() => setCrearExpandido(true)}
+            aria-label="Abrir recordatorios"
+          >
+            <div className="relative">
+              <Bell className="h-5 w-5" />
+              <Plus className="absolute -right-2 -top-2 h-3.5 w-3.5 rounded-full bg-amber-200 p-0.5 text-amber-800" />
+            </div>
           </button>
         )}
       </div>
