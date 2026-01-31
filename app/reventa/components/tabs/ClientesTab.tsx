@@ -258,6 +258,13 @@ interface SalonPedido {
   items: SalonPedidoItem[];
   observaciones?: string | null;
 }
+interface SalonPagoHistorial {
+  id: string;
+  salonClienteId: string;
+  mes: string;
+  monto: number;
+  createdAt: string;
+}
 
 type ClientesTabMode = 'clientes' | 'cantina' | 'fanzolato' | 'mensuales';
 
@@ -463,6 +470,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [salonPedidosMap, setSalonPedidosMap] = useState<Record<string, SalonPedido>>({});
   const [salonPedidosTotales, setSalonPedidosTotales] = useState<Record<string, number>>({});
   const [salonPagosMap, setSalonPagosMap] = useState<Record<string, number>>({});
+  const [salonPagosHistorialMap, setSalonPagosHistorialMap] = useState<Record<string, SalonPagoHistorial[]>>({});
   const [salonLoading, setSalonLoading] = useState(false);
   const [salonMonth, setSalonMonth] = useState(() => formatMonthInput(new Date()));
   const [salonAgregarOpen, setSalonAgregarOpen] = useState(false);
@@ -813,7 +821,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     if (!salonMonthRange) return;
     setSalonLoading(true);
     try {
-      const [pedidosRes, pagosRes] = await Promise.all([
+      const [pedidosRes, pagosRes, pagosHistorialRes] = await Promise.all([
         (supabase as any)
           .from('reventa_pedidos_salon')
           .select('id, salon_cliente_id, fecha, observaciones, items:reventa_pedido_salon_items(variedad, cantidad, unidad, precio)')
@@ -823,10 +831,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           .from('reventa_pagos_salon')
           .select('salon_cliente_id, mes, monto_pagado')
           .eq('mes', salonMonthDate),
+        (supabase as any)
+          .from('reventa_pagos_salon_historial')
+          .select('id, salon_cliente_id, mes, monto_pagado, created_at')
+          .eq('mes', salonMonthDate)
+          .order('created_at', { ascending: false }),
       ]);
 
       if (pedidosRes.error) throw pedidosRes.error;
       if (pagosRes.error) throw pagosRes.error;
+      if (pagosHistorialRes.error) throw pagosHistorialRes.error;
 
       const pedidosMap: Record<string, SalonPedido> = {};
       const pedidosTotales: Record<string, number> = {};
@@ -862,9 +876,26 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         pagosMap[pago.salon_cliente_id] = Number(pago.monto_pagado ?? 0);
       });
 
+      const pagosHistorialMap: Record<string, SalonPagoHistorial[]> = {};
+      (pagosHistorialRes.data ?? []).forEach((pago: any) => {
+        if (!pago?.salon_cliente_id) return;
+        const entry: SalonPagoHistorial = {
+          id: pago.id,
+          salonClienteId: pago.salon_cliente_id,
+          mes: pago.mes,
+          monto: Number(pago.monto_pagado ?? 0),
+          createdAt: pago.created_at ?? '',
+        };
+        if (!pagosHistorialMap[entry.salonClienteId]) {
+          pagosHistorialMap[entry.salonClienteId] = [];
+        }
+        pagosHistorialMap[entry.salonClienteId].push(entry);
+      });
+
       setSalonPedidosMap(pedidosMap);
       setSalonPedidosTotales(pedidosTotales);
       setSalonPagosMap(pagosMap);
+      setSalonPagosHistorialMap(pagosHistorialMap);
     } catch (err) {
       console.error('Error cargando resumen salon:', err);
       showToast('No se pudo cargar el resumen de salon.', 'error');
@@ -3289,6 +3320,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
   }, [salonHistorialCliente, salonPedidosMap]);
 
+  const salonHistorialPagos = useMemo(() => {
+    if (!salonHistorialCliente) return [];
+    return (salonPagosHistorialMap[salonHistorialCliente.id] ?? []).slice();
+  }, [salonHistorialCliente, salonPagosHistorialMap]);
+
   const handleImprimirSalonPedido = useCallback((pedido: SalonPedido, clienteNombre: string) => {
     const detalleItems = (pedido.items ?? []).map((item) => ({
       nombre: item.variedad ?? 'Producto',
@@ -3511,18 +3547,28 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
     setSalonPagoSaving(true);
     try {
-      const { error } = await (supabase as any)
+      const { error: historialError } = await (supabase as any)
+        .from('reventa_pagos_salon_historial')
+        .insert({
+          salon_cliente_id: salonPagoCliente.id,
+          mes: salonMonthDate,
+          monto_pagado: monto,
+        });
+      if (historialError) throw historialError;
+
+      const montoActual = Number(salonPagosMap[salonPagoCliente.id] ?? 0);
+      const { error: totalError } = await (supabase as any)
         .from('reventa_pagos_salon')
         .upsert(
           {
             salon_cliente_id: salonPagoCliente.id,
             mes: salonMonthDate,
-            monto_pagado: monto,
+            monto_pagado: montoActual + monto,
           },
           { onConflict: 'salon_cliente_id,mes' }
         );
 
-      if (error) throw error;
+      if (totalError) throw totalError;
       showToast('Pago mensual registrado.', 'success');
       setSalonPagoOpen(false);
       setSalonPagoCliente(null);
@@ -5376,86 +5422,125 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
 
-            {salonHistorialPedidos.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
-                No hay pedidos registrados para este mes.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {salonHistorialPedidos.map((pedido) => (
-                  <div
-                    key={`${pedido.salonClienteId}-${pedido.fecha}`}
-                    className="rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                        {formatDateDisplay(pedido.fecha)}
-                      </span>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-600 dark:text-dark-text-secondary">
-                          Total: {formatCurrency(
-                            pedido.items.reduce(
-                              (acc, item) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
-                              0
-                            )
-                          )}
-                        </span>
-                        <button
-                          type="button"
-                          className="btn-secondary text-xs"
-                          onClick={() => handleImprimirSalonPedido(pedido, salonHistorialCliente.nombre)}
-                        >
-                          Imprimir
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-secondary text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
-                          onClick={() => void handleEliminarSalonPedido(salonHistorialCliente.id, pedido.fecha)}
-                        >
-                          Eliminar
-                        </button>
-                      </div>
-                    </div>
-                    <div className="mt-2 overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
-                      <table className="min-w-full text-xs">
-                        <thead className="bg-primary/5 dark:bg-dark-hover">
-                          <tr className="text-left text-slate-700 dark:text-white">
-                            <th className="px-3 py-1.5 font-semibold">Producto</th>
-                            <th className="px-3 py-1.5 font-semibold">Cantidad</th>
-                            <th className="px-3 py-1.5 font-semibold">Unidad</th>
-                            <th className="px-3 py-1.5 font-semibold">Subtotal</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {pedido.items.map((item, index) => {
-                            const subtotal = Number(item.cantidad ?? 0) * Number(item.precio ?? 0);
-                            return (
-                              <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">{item.variedad}</td>
-                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">
-                                  {item.cantidad}
-                                </td>
-                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">
-                                  {item.unidad === 'paq' ? 'Paquetes' : item.unidad}
-                                </td>
-                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">
-                                  {formatCurrency(subtotal)}
-                                </td>
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+              <div>
+                {salonHistorialPedidos.length === 0 ? (
+                  <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                    No hay pedidos registrados para este mes.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {salonHistorialPedidos.map((pedido) => (
+                      <div
+                        key={`${pedido.salonClienteId}-${pedido.fecha}`}
+                        className="rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                            {formatDateDisplay(pedido.fecha)}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-600 dark:text-dark-text-secondary">
+                              Total: {formatCurrency(
+                                pedido.items.reduce(
+                                  (acc, item) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
+                                  0
+                                )
+                              )}
+                            </span>
+                            <button
+                              type="button"
+                              className="btn-secondary text-xs"
+                              onClick={() => handleImprimirSalonPedido(pedido, salonHistorialCliente.nombre)}
+                            >
+                              Imprimir
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-secondary text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
+                              onClick={() => void handleEliminarSalonPedido(salonHistorialCliente.id, pedido.fecha)}
+                            >
+                              Eliminar
+                            </button>
+                          </div>
+                        </div>
+                        <div className="mt-2 overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
+                          <table className="min-w-full text-xs">
+                            <thead className="bg-primary/5 dark:bg-dark-hover">
+                              <tr className="text-left text-slate-700 dark:text-white">
+                                <th className="px-3 py-1.5 font-semibold">Producto</th>
+                                <th className="px-3 py-1.5 font-semibold">Cantidad</th>
+                                <th className="px-3 py-1.5 font-semibold">Unidad</th>
+                                <th className="px-3 py-1.5 font-semibold">Subtotal</th>
                               </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                    {pedido.observaciones && (
-                      <div className="mt-2 text-xs text-slate-500 dark:text-dark-text-secondary">
-                        Observaciones: {pedido.observaciones}
+                            </thead>
+                            <tbody>
+                              {pedido.items.map((item, index) => {
+                                const subtotal = Number(item.cantidad ?? 0) * Number(item.precio ?? 0);
+                                return (
+                                  <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                                    <td className="px-3 py-1.5 text-slate-700 dark:text-white">{item.variedad}</td>
+                                    <td className="px-3 py-1.5 text-slate-700 dark:text-white">
+                                      {item.cantidad}
+                                    </td>
+                                    <td className="px-3 py-1.5 text-slate-700 dark:text-white">
+                                      {item.unidad === 'paq' ? 'Paquetes' : item.unidad}
+                                    </td>
+                                    <td className="px-3 py-1.5 text-slate-700 dark:text-white">
+                                      {formatCurrency(subtotal)}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                        {pedido.observaciones && (
+                          <div className="mt-2 text-xs text-slate-500 dark:text-dark-text-secondary">
+                            Observaciones: {pedido.observaciones}
+                          </div>
+                        )}
                       </div>
-                    )}
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
-            )}
+
+              <div className="rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+                <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                  Pagos del mes
+                </p>
+                {salonHistorialPagos.length === 0 ? (
+                  <p className="mt-2 text-sm text-slate-500 dark:text-dark-text-secondary">
+                    No hay pagos registrados para este mes.
+                  </p>
+                ) : (
+                  <div className="mt-3 space-y-2 text-sm">
+                    {salonHistorialPagos.map((pago) => (
+                      <div
+                        key={pago.id}
+                        className="flex items-center justify-between rounded-lg border border-primary/10 bg-primary/5 px-3 py-2 text-slate-700 dark:border-dark-border dark:bg-dark-bg dark:text-white"
+                      >
+                        <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                          {pago.createdAt
+                            ? new Date(pago.createdAt).toLocaleString('es-AR', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                            : ''}
+                        </div>
+                        <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                          {formatCurrency(pago.monto)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
