@@ -3298,11 +3298,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
     if (!detalleItems.length) return;
 
+    const monthLabel = formatMonthLabel(pedido.fecha.slice(0, 7));
+    const clienteLabel = monthLabel ? `${clienteNombre} (${monthLabel})` : clienteNombre;
     const html = buildReventaEntregaPdfHtml({
       pedidoId: pedido.id,
       pedidoReventa: null,
       fecha: pedido.fecha,
-      clienteNombre,
+      clienteNombre: clienteLabel,
       includeSaldo: false,
       showPrices: true,
       showTotal: true,
