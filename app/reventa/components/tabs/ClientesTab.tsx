@@ -1234,7 +1234,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         if (usarProductosActivos) {
           const items = (productosActivos ?? []).map((producto) => {
             const unidades = getUnidadesPermitidas(producto);
-            const unidadBase = unidades[0] ?? 'un';
+            const unidadBase = (unidades[0] ?? 'un') as 'un' | 'paq' | 'gr' | 'kg';
             return {
               itemId: `producto-${producto.id}-${unidadBase}`,
               pedidoId: '',
