@@ -5448,6 +5448,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   salonPedidosTotales[salonPagoCliente.id] ?? 0
                 )}
               </div>
+              <div>
+                <span className="font-semibold text-slate-700 dark:text-white">Restante:</span>{' '}
+                {formatCurrency(
+                  Math.max(
+                    0,
+                    Number(salonPedidosTotales[salonPagoCliente.id] ?? 0) -
+                      Number(salonPagosMap[salonPagoCliente.id] ?? 0)
+                  )
+                )}
+              </div>
             </div>
 
             <div className="mt-4">
