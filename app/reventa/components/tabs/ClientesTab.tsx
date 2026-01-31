@@ -486,6 +486,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [salonPagoMonto, setSalonPagoMonto] = useState('');
   const [salonPagoSaving, setSalonPagoSaving] = useState(false);
   const [salonHistorialCliente, setSalonHistorialCliente] = useState<SalonCliente | null>(null);
+  const [salonPagoEditTarget, setSalonPagoEditTarget] = useState<SalonPagoHistorial | null>(null);
+  const [salonPagoDeleteTarget, setSalonPagoDeleteTarget] = useState<SalonPagoHistorial | null>(null);
+  const [salonPagoEditMonto, setSalonPagoEditMonto] = useState('');
+  const [salonPagoEditSaving, setSalonPagoEditSaving] = useState(false);
   const mostrarPreciosDevolucion = devolucionCliente
     ? !isSpecialCliente(devolucionCliente.nombre)
     : true;
@@ -3581,6 +3585,89 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
   };
 
+  const handleGuardarEdicionPagoSalon = async () => {
+    if (!salonPagoEditTarget) return;
+    const monto = parseNumberInput(salonPagoEditMonto);
+    if (!Number.isFinite(monto) || monto <= 0) {
+      showToast('Ingresa un monto valido.', 'info');
+      return;
+    }
+
+    setSalonPagoEditSaving(true);
+    try {
+      const { error: updateError } = await (supabase as any)
+        .from('reventa_pagos_salon_historial')
+        .update({ monto_pagado: monto })
+        .eq('id', salonPagoEditTarget.id);
+      if (updateError) throw updateError;
+
+      const historialActual = salonPagosHistorialMap[salonPagoEditTarget.salonClienteId] ?? [];
+      const totalActual = historialActual.reduce(
+        (acc, pago) => acc + (pago.id === salonPagoEditTarget.id ? monto : Number(pago.monto ?? 0)),
+        0
+      );
+      const { error: totalError } = await (supabase as any)
+        .from('reventa_pagos_salon')
+        .upsert(
+          {
+            salon_cliente_id: salonPagoEditTarget.salonClienteId,
+            mes: salonPagoEditTarget.mes,
+            monto_pagado: totalActual,
+          },
+          { onConflict: 'salon_cliente_id,mes' }
+        );
+      if (totalError) throw totalError;
+
+      showToast('Pago actualizado.', 'success');
+      setSalonPagoEditTarget(null);
+      setSalonPagoEditMonto('');
+      await cargarSalonResumen();
+    } catch (err) {
+      console.error('Error actualizando pago mensual:', err);
+      showToast('No se pudo actualizar el pago.', 'error');
+    } finally {
+      setSalonPagoEditSaving(false);
+    }
+  };
+
+  const handleEliminarPagoSalon = async () => {
+    if (!salonPagoDeleteTarget) return;
+    setSalonPagoEditSaving(true);
+    try {
+      const { error: deleteError } = await (supabase as any)
+        .from('reventa_pagos_salon_historial')
+        .delete()
+        .eq('id', salonPagoDeleteTarget.id);
+      if (deleteError) throw deleteError;
+
+      const historialActual = salonPagosHistorialMap[salonPagoDeleteTarget.salonClienteId] ?? [];
+      const totalActual = historialActual.reduce(
+        (acc, pago) => acc + (pago.id === salonPagoDeleteTarget.id ? 0 : Number(pago.monto ?? 0)),
+        0
+      );
+      const { error: totalError } = await (supabase as any)
+        .from('reventa_pagos_salon')
+        .upsert(
+          {
+            salon_cliente_id: salonPagoDeleteTarget.salonClienteId,
+            mes: salonPagoDeleteTarget.mes,
+            monto_pagado: totalActual,
+          },
+          { onConflict: 'salon_cliente_id,mes' }
+        );
+      if (totalError) throw totalError;
+
+      showToast('Pago eliminado.', 'success');
+      setSalonPagoDeleteTarget(null);
+      await cargarSalonResumen();
+    } catch (err) {
+      console.error('Error eliminando pago mensual:', err);
+      showToast('No se pudo eliminar el pago.', 'error');
+    } finally {
+      setSalonPagoEditSaving(false);
+    }
+  };
+
   const handleAgregarSalonCliente = async () => {
     if (!salonClienteNombre.trim()) {
       showToast('Ingresa un nombre.', 'info');
@@ -5403,7 +5490,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       {salonHistorialCliente && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-5 shadow-xl dark:bg-dark-card">
+          <div className="w-full max-w-6xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
                 <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
@@ -5422,7 +5509,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
 
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
               <div>
                 {salonHistorialPedidos.length === 0 ? (
                   <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
@@ -5465,35 +5552,35 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           </div>
                         </div>
                         <div className="mt-2 overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
-                          <table className="min-w-full text-xs">
-                            <thead className="bg-primary/5 dark:bg-dark-hover">
-                              <tr className="text-left text-slate-700 dark:text-white">
-                                <th className="px-3 py-1.5 font-semibold">Producto</th>
-                                <th className="px-3 py-1.5 font-semibold">Cantidad</th>
-                                <th className="px-3 py-1.5 font-semibold">Unidad</th>
-                                <th className="px-3 py-1.5 font-semibold">Subtotal</th>
+                      <table className="min-w-full text-xs">
+                        <thead className="bg-primary/5 dark:bg-dark-hover">
+                          <tr className="text-left text-slate-700 dark:text-white">
+                            <th className="px-3 py-1.5 font-semibold">Producto</th>
+                            <th className="px-3 py-1.5 font-semibold">Cantidad</th>
+                            <th className="px-3 py-1.5 font-semibold">Unidad</th>
+                            <th className="px-3 py-1.5 font-semibold text-right">Subtotal</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {pedido.items.map((item, index) => {
+                            const subtotal = Number(item.cantidad ?? 0) * Number(item.precio ?? 0);
+                            return (
+                              <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">{item.variedad}</td>
+                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">
+                                  {item.cantidad}
+                                </td>
+                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">
+                                  {item.unidad === 'paq' ? 'Paquetes' : item.unidad}
+                                </td>
+                                <td className="px-3 py-1.5 text-right font-semibold text-slate-700 dark:text-white">
+                                  {formatCurrency(subtotal)}
+                                </td>
                               </tr>
-                            </thead>
-                            <tbody>
-                              {pedido.items.map((item, index) => {
-                                const subtotal = Number(item.cantidad ?? 0) * Number(item.precio ?? 0);
-                                return (
-                                  <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                                    <td className="px-3 py-1.5 text-slate-700 dark:text-white">{item.variedad}</td>
-                                    <td className="px-3 py-1.5 text-slate-700 dark:text-white">
-                                      {item.cantidad}
-                                    </td>
-                                    <td className="px-3 py-1.5 text-slate-700 dark:text-white">
-                                      {item.unidad === 'paq' ? 'Paquetes' : item.unidad}
-                                    </td>
-                                    <td className="px-3 py-1.5 text-slate-700 dark:text-white">
-                                      {formatCurrency(subtotal)}
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
+                            );
+                          })}
+                        </tbody>
+                      </table>
                         </div>
                         {pedido.observaciones && (
                           <div className="mt-2 text-xs text-slate-500 dark:text-dark-text-secondary">
@@ -5519,7 +5606,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     {salonHistorialPagos.map((pago) => (
                       <div
                         key={pago.id}
-                        className="flex items-center justify-between rounded-lg border border-primary/10 bg-primary/5 px-3 py-2 text-slate-700 dark:border-dark-border dark:bg-dark-bg dark:text-white"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/10 bg-primary/5 px-3 py-2 text-slate-700 dark:border-dark-border dark:bg-dark-bg dark:text-white"
                       >
                         <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
                           {pago.createdAt
@@ -5532,14 +5619,144 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             })
                             : ''}
                         </div>
-                        <div className="text-sm font-semibold text-slate-900 dark:text-white">
-                          {formatCurrency(pago.monto)}
+                        <div className="flex items-center gap-2">
+                          <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                            {formatCurrency(pago.monto)}
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-secondary text-xs"
+                            onClick={() => {
+                              setSalonPagoEditTarget(pago);
+                              setSalonPagoEditMonto(String(pago.monto ?? ''));
+                            }}
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-secondary text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
+                            onClick={() => setSalonPagoDeleteTarget(pago)}
+                          >
+                            Eliminar
+                          </button>
                         </div>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {salonPagoEditTarget && (
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+                Editar pago mensual
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSalonPagoEditTarget(null)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+
+            <div className="space-y-2 text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+              <div className="flex justify-between">
+                <span className="font-semibold text-primary-dark dark:text-white">Fecha:</span>
+                <span>
+                  {salonPagoEditTarget.createdAt
+                    ? new Date(salonPagoEditTarget.createdAt).toLocaleString('es-AR', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                    : ''}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-3">
+              <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
+                Monto recibido
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                className="input-field w-full"
+                value={formatNumberInput(salonPagoEditMonto)}
+                onChange={(e) => setSalonPagoEditMonto(stripNonDigits(e.target.value))}
+                placeholder="0"
+                autoFocus
+              />
+            </div>
+
+            <div className="mt-3 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary text-sm"
+                onClick={() => setSalonPagoEditTarget(null)}
+                disabled={salonPagoEditSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary text-sm"
+                onClick={() => void handleGuardarEdicionPagoSalon()}
+                disabled={salonPagoEditSaving}
+              >
+                {salonPagoEditSaving ? 'Guardando...' : 'Guardar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {salonPagoDeleteTarget && (
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+                Eliminar pago
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSalonPagoDeleteTarget(null)}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+              >
+                X
+              </button>
+            </div>
+            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+              Se eliminara este pago del mes.
+            </p>
+            <div className="mt-3 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary text-sm"
+                onClick={() => setSalonPagoDeleteTarget(null)}
+                disabled={salonPagoEditSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                onClick={() => void handleEliminarPagoSalon()}
+                disabled={salonPagoEditSaving}
+              >
+                {salonPagoEditSaving ? 'Eliminando...' : 'Eliminar'}
+              </button>
             </div>
           </div>
         </div>

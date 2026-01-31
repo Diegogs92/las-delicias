@@ -39,4 +39,28 @@ BEGIN
       FOR INSERT
       WITH CHECK (true);
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'reventa_pagos_salon_historial'
+      AND policyname = 'Allow anon update reventa_pagos_salon_historial'
+  ) THEN
+    CREATE POLICY "Allow anon update reventa_pagos_salon_historial"
+      ON public.reventa_pagos_salon_historial
+      FOR UPDATE
+      USING (true);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'reventa_pagos_salon_historial'
+      AND policyname = 'Allow anon delete reventa_pagos_salon_historial'
+  ) THEN
+    CREATE POLICY "Allow anon delete reventa_pagos_salon_historial"
+      ON public.reventa_pagos_salon_historial
+      FOR DELETE
+      USING (true);
+  END IF;
 END $$;
