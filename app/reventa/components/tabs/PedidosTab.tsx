@@ -503,7 +503,7 @@ export function PedidosTab({
             }}
             obtenerPagoEstado={(pedido) => getPagoEstado(pedido)}
             onRegistrarEntrega={!esLocal ? handleRegistrarEntrega : undefined}
-            onRegistrarPago={!esLocal ? (pedido) => void handleAbrirPago(pedido) : undefined}
+            onRegistrarPago={(pedido) => void handleAbrirPago(pedido)}
             onEliminar={(pedido) => {
               const cliente = clientes.find((c) => c.id === pedido.cliente_id);
               setEliminarTarget({

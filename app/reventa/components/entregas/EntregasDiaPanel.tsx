@@ -143,6 +143,7 @@ export function EntregasDiaPanel({
 
           const estadoEnvio = obtenerEstadoEnvio ? obtenerEstadoEnvio(pedido) : 0;
           const pagoEstado = obtenerPagoEstado ? obtenerPagoEstado(pedido) : null;
+          const pagoParcial = Boolean(pagoEstado && !pagoEstado.completo);
 
           return (
             <EntregaListItem
@@ -166,8 +167,8 @@ export function EntregasDiaPanel({
               mostrarAccionesEnvio={mostrarEstadoEnvio}
               pagoEstadoTexto={pagoEstado?.texto ?? null}
               pagoEstadoCompleto={pagoEstado?.completo ?? false}
-              mostrarRegistrarPago={!pagoEstado}
-              registrarPagoLabel={registrarPagoLabel}
+              mostrarRegistrarPago={!pagoEstado || pagoParcial}
+              registrarPagoLabel={pagoParcial ? 'Completar pago' : registrarPagoLabel}
               estadoEnvioFinalLabel={estadoEnvioFinalLabel}
               onRegistrarEntrega={onRegistrarEntrega ? () => onRegistrarEntrega(pedido) : undefined}
               onRegistrarPago={onRegistrarPago ? () => onRegistrarPago(pedido) : undefined}
