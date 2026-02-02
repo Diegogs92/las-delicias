@@ -2,10 +2,15 @@
 
 import { useAuth } from '@/contexts/AuthContext';
 import LoginForm from './LoginForm';
+import LoadingOverlay from './LoadingOverlay';
 import ListaEsperaGlobal from './ListaEsperaGlobal';
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <LoadingOverlay />;
+  }
 
   if (!isAuthenticated) {
     return <LoginForm />;

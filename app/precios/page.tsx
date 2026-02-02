@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency, formatNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
 import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
+import SkeletonLoader from '@/components/SkeletonLoader';
 
 import { DashboardStats } from './components/DashboardStats';
 import { AccionesRapidas } from './components/AccionesRapidas';
@@ -1483,8 +1484,8 @@ export default function PreciosPage() {
         </div>
 
         {loadingVariedad ? (
-          <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-            <p className="p-4 text-sm text-slate-600 dark:text-dark-text-secondary">Cargando precios...</p>
+          <div className="rounded-xl border border-primary/20 p-4 dark:border-dark-border">
+            <SkeletonLoader type="table" />
           </div>
         ) : filtradosVariedad.length === 0 ? (
           <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
@@ -1605,8 +1606,8 @@ export default function PreciosPage() {
         </div>
 
         {loadingReventa || loadingSalon ? (
-          <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-            <p className="p-4 text-sm text-slate-600 dark:text-dark-text-secondary">Cargando precios...</p>
+          <div className="rounded-xl border border-primary/20 p-4 dark:border-dark-border">
+            <SkeletonLoader type="table" />
           </div>
         ) : filtradosUnificados.length === 0 ? (
           <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
@@ -1837,8 +1838,8 @@ export default function PreciosPage() {
           </div>
 
           {loadingPromociones ? (
-            <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-              <p className="p-4 text-sm text-slate-600 dark:text-dark-text-secondary">Cargando promociones...</p>
+            <div className="rounded-xl border border-primary/20 p-4 dark:border-dark-border">
+              <SkeletonLoader type="table" />
             </div>
           ) : promocionesFiltradas.length === 0 ? (
             <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">

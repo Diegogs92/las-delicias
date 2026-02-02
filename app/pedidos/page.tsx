@@ -1307,6 +1307,13 @@ export default function PedidosPage() {
 
         <div className="card mb-8">
           <h2 className="text-2xl font-bold text-slate-900 mb-4">Resumen</h2>
+          {loading ? (
+            <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+              {[...Array(7)].map((_, index) => (
+                <SkeletonLoader key={`resumen-pedidos-${index}`} type="metric" />
+              ))}
+            </div>
+          ) : (
           <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
             <div className="text-center">
               <p className="text-3xl font-bold text-slate-900">{formatNumber(filteredPedidos.length)}</p>
@@ -1343,6 +1350,7 @@ export default function PedidosPage() {
               <p className="text-slate-500 text-sm mt-1">Saldos pendientes</p>
             </div>
           </div>
+          )}
         </div>
 
         <div className="min-h-[420px]">

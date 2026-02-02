@@ -23,6 +23,7 @@ interface AuthSession {
 
 interface AuthContextType {
   isAuthenticated: boolean;
+  isLoading: boolean;
   role: UserRole | null;
   isAdmin: boolean;
   isDeveloper: boolean;
@@ -145,6 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const role = session?.username === 'dgarcias' ? 'developer' : rawRole;
     return {
       isAuthenticated: Boolean(session),
+      isLoading,
       role,
       isAdmin: role === 'admin' || role === 'developer',
       isDeveloper: role === 'developer',
@@ -154,18 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login,
       logout,
     };
-  }, [session, login, logout]);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 to-red-50 dark:from-gray-900 dark:to-gray-800">
-        <div className="text-center animate-fade-in">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600 mx-auto" />
-          <p className="mt-4 text-gray-600 dark:text-gray-400">Cargando...</p>
-        </div>
-      </div>
-    );
-  }
+  }, [session, isLoading, login, logout]);
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 }

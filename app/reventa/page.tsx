@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/useToast';
 import { X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
+import SkeletonLoader from '@/components/SkeletonLoader';
 
 // Hooks
 import { useClientes } from './hooks/useClientes';
@@ -459,6 +460,12 @@ export default function ReventaPage() {
 
             {resumenError ? (
               <p className="text-sm text-red-600 dark:text-red-300">{resumenError}</p>
+            ) : resumenLoading ? (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {[...Array(4)].map((_, index) => (
+                  <SkeletonLoader key={`resumen-skeleton-${index}`} type="metric" />
+                ))}
+              </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <button
@@ -472,7 +479,7 @@ export default function ReventaPage() {
                     Prearmados hoy
                   </p>
                   <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
-                    {resumenLoading ? '...' : resumenCounts.prearmadosHoy}
+                    {resumenCounts.prearmadosHoy}
                   </p>
                 </button>
                 <button
@@ -486,7 +493,7 @@ export default function ReventaPage() {
                     Pedidos creados
                   </p>
                   <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
-                    {resumenLoading ? '...' : resumenCounts.pedidosHoy}
+                    {resumenCounts.pedidosHoy}
                   </p>
                 </button>
                 <button
@@ -500,7 +507,7 @@ export default function ReventaPage() {
                     Entregados hoy
                   </p>
                   <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
-                    {resumenLoading ? '...' : resumenCounts.entregadosHoy}
+                    {resumenCounts.entregadosHoy}
                   </p>
                 </button>
                 <button

@@ -13,6 +13,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
+import SkeletonLoader from '@/components/SkeletonLoader';
 
 type PedidoRow = {
   id: string;
@@ -561,9 +562,33 @@ export default function EstadisticasPage() {
       </header>
 
       {loading ? (
-        <div className="card text-sm text-slate-600 dark:text-dark-text-secondary">
-          Cargando estadísticas...
-        </div>
+        <>
+          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+            {[...Array(6)].map((_, index) => (
+              <SkeletonLoader key={`stats-metric-${index}`} type="metric" />
+            ))}
+          </section>
+          <section className="grid gap-4 lg:grid-cols-2">
+            {[...Array(2)].map((_, index) => (
+              <div key={`stats-chart-${index}`} className="card animate-pulse">
+                <div className="h-4 w-1/3 rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="mt-4 h-40 w-full rounded bg-gray-200 dark:bg-gray-700" />
+              </div>
+            ))}
+          </section>
+          <section className="grid gap-4 lg:grid-cols-3">
+            {[...Array(3)].map((_, index) => (
+              <div key={`stats-list-${index}`} className="card animate-pulse">
+                <div className="h-4 w-1/3 rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="mt-4 space-y-3">
+                  {[...Array(5)].map((__, rowIndex) => (
+                    <div key={`stats-row-${index}-${rowIndex}`} className="h-3 w-full rounded bg-gray-200 dark:bg-gray-700" />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+        </>
       ) : (
         <>
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
