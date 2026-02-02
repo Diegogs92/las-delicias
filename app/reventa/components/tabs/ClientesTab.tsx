@@ -456,6 +456,19 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       saldo_previo?: number | null;
       entregado?: boolean | null;
       items: Array<{ cantidad: number; unidad?: 'gr' | 'kg' | 'un' | 'paq' | null; reventa_productos: { nombre: string; precio: number } }>;
+      promos?: Array<{
+        cantidad: number;
+        promocion?: {
+          producto: string;
+          precio: number;
+          unidad?: 'un' | 'kg' | 'paq' | 'gr' | null;
+          cantidad?: number;
+          detalle?: {
+            tipo: 'surtidas' | 'detalle';
+            items?: Array<{ nombre: string; cantidad: number }>;
+          } | null;
+        } | null;
+      }>;
     }>
   >([]);
   const [historialDevoluciones, setHistorialDevoluciones] = useState<HistorialDevolucion[]>([]);
@@ -2302,7 +2315,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       try {
         const pedidosPromise = (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('id, pedido_reventa, fecha_entrega, cadete_id, monto_pagado, saldo_previo, entregado, items:reventa_pedido_items(cantidad, unidad, reventa_productos(nombre, precio))')
+          .select(
+            'id, pedido_reventa, fecha_entrega, cadete_id, monto_pagado, saldo_previo, entregado, items:reventa_pedido_items(cantidad, unidad, reventa_productos(nombre, precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(producto, precio, unidad, cantidad, detalle))'
+          )
           .eq('cliente_id', cliente.id)
           .order('fecha_entrega', { ascending: false });
         const devolucionesPromise = isFanzolato(cliente.nombre)
@@ -3384,6 +3399,19 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     fecha_entrega: string;
     saldo_previo?: number | null;
     items: Array<{ cantidad: number; unidad?: 'gr' | 'kg' | 'un' | 'paq' | null; reventa_productos: { nombre: string; precio: number } }>;
+    promos?: Array<{
+      cantidad: number;
+      promocion?: {
+        producto: string;
+        precio: number;
+        unidad?: 'un' | 'kg' | 'paq' | 'gr' | null;
+        cantidad?: number;
+        detalle?: {
+          tipo: 'surtidas' | 'detalle';
+          items?: Array<{ nombre: string; cantidad: number }>;
+        } | null;
+      } | null;
+    }>;
   }, clienteNombre: string) => {
     const detalleItems = (pedido.items ?? []).map((item) => ({
       nombre: item.reventa_productos?.nombre ?? 'Producto',
@@ -3391,8 +3419,37 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       precioUnitario: Number(item.reventa_productos?.precio ?? 0),
       unidad: item.unidad ?? 'un',
     }));
+    const detallePromos = (pedido.promos ?? []).map((promo) => {
+      const promoData = promo.promocion;
+      const detalle = formatPromocionDetalle(promoData?.detalle);
+      const unidades = Number(promoData?.cantidad ?? 0) * Number(promo.cantidad ?? 0);
+      const unidadesLabel = unidades > 0 ? formatPromoTotalLabel(unidades, promoData?.unidad ?? 'un') : '';
+      const unidadLabel =
+        promoData?.unidad === 'paq'
+          ? 'paquetes'
+          : promoData?.unidad === 'gr'
+            ? 'gr'
+            : promoData?.unidad === 'kg'
+              ? 'kg'
+              : 'un';
+      const unidadesTexto = unidadesLabel ? ` (${unidadesLabel} ${unidadLabel})` : '';
+      const detalleTexto = detalle && detalle !== 'Surtidas' ? ` (${detalle})` : '';
+      const nombre = promoData?.producto
+        ? `Promo: ${promoData.producto}${detalleTexto}${unidadesTexto}`
+        : `Promo${unidadesTexto}`;
+      return {
+        nombre,
+        cantidad: Number(promo.cantidad ?? 0),
+        precioUnitario: Number(promoData?.precio ?? 0),
+        unidad: 'pr' as const,
+      };
+    });
 
-    if (!detalleItems.length) return;
+    const itemsImprimir = [...detalleItems, ...detallePromos].filter(
+      (item) => Number(item.cantidad) > 0
+    );
+
+    if (!itemsImprimir.length) return;
 
     const html = buildReventaEntregaPdfHtml({
       pedidoId: pedido.id,
@@ -3403,7 +3460,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       includeSaldo: true,
       showPrices: true,
       showTotal: true,
-      items: detalleItems,
+      items: itemsImprimir,
     });
 
     const iframe = document.createElement('iframe');
@@ -4523,10 +4580,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     </p>
                   ) : (
                     historialPedidosFiltrados.map((pedido) => {
-                      const totalPedido = (pedido.items ?? []).reduce(
+                      const totalItems = (pedido.items ?? []).reduce(
                         (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
                         0
                       );
+                      const totalPromos = (pedido.promos ?? []).reduce((acc, promo) => {
+                        const cantidad = Number(promo.cantidad ?? 0);
+                        const precioPromo = Number(promo.promocion?.precio ?? 0);
+                        return acc + cantidad * precioPromo;
+                      }, 0);
+                      const totalPedido = totalItems + totalPromos;
                       const entregado = Boolean(pedido.entregado);
                       const saldoPrevio = Number(pedido.saldo_previo ?? 0);
                       const totalEsperado = totalPedido - saldoPrevio;
@@ -4599,7 +4662,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             </div>
                           </div>
 
-                          {pedido.items?.length ? (
+                          {pedido.items?.length || pedido.promos?.length ? (
                             <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-slate-700 dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
                               <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
                                 Detalle
@@ -4608,12 +4671,42 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                 {pedido.items.map((item, index) => {
                                   const unidadLabel = item.unidad === 'paq' ? 'Paquetes' : item.unidad ?? 'un';
                                   return (
-                                    <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
+                                    <div key={`${pedido.id}-item-${index}`} className="flex items-center justify-between">
                                       <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
                                       <span className="font-semibold">
                                         {formatCurrency(item.reventa_productos?.precio ?? 0)} x
                                         {formatCantidadReventa(item.reventa_productos?.nombre ?? '', Number(item.cantidad))}{' '}
                                         {unidadLabel}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                                {(pedido.promos ?? []).map((promo, index) => {
+                                  const promoData = promo.promocion;
+                                  const cantidad = Number(promo.cantidad ?? 0);
+                                  const precio = Number(promoData?.precio ?? 0);
+                                  const unidades = Number(promoData?.cantidad ?? 0) * cantidad;
+                                  const unidadesLabel = formatPromoTotalLabel(unidades, promoData?.unidad ?? 'un');
+                                  const unidadLabel =
+                                    promoData?.unidad === 'paq'
+                                      ? 'paquetes'
+                                      : promoData?.unidad === 'gr'
+                                        ? 'gr'
+                                        : promoData?.unidad === 'kg'
+                                          ? 'kg'
+                                          : 'un';
+                                  const detalle = formatPromocionDetalle(promoData?.detalle);
+
+                                  return (
+                                    <div key={`${pedido.id}-promo-${index}`} className="flex items-center justify-between">
+                                      <div>
+                                        <span className="font-semibold">Promo:</span>{' '}
+                                        <span>{promoData?.producto ?? 'Promocion'}</span>
+                                        {detalle && detalle !== 'Surtidas' ? ` (${detalle})` : ''}
+                                      </div>
+                                      <span className="font-semibold">
+                                        {formatCurrency(precio)} x {formatPromoTotalLabel(cantidad, 'un')}
+                                        {unidades > 0 ? ` (${unidadesLabel} ${unidadLabel})` : ''}
                                       </span>
                                     </div>
                                   );
