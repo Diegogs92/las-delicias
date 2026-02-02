@@ -273,10 +273,10 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
+          <p className="text-sm uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
             Egresos
           </p>
-          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
             Registrar egreso
           </h2>
         </div>
@@ -293,16 +293,16 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       <div className="card space-y-4">
         <div className="flex flex-wrap items-start gap-3">
           <div>
-            <p className="text-sm uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+            <p className="text-sm uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
               Historial de egresos
             </p>
-            <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
               {fechaFiltro ? `Egresos del ${formatDateDisplay(fechaFiltro)}` : 'Todos los egresos'}
             </h3>
           </div>
           <div className="ml-auto flex flex-col items-end gap-4">
             <div className="space-y-1">
-              <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
+              <label className="text-sm font-medium text-slate-900 dark:text-white">Fecha</label>
               <input
                 type="date"
                 className="input-field"
@@ -321,11 +321,11 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
         </div>
         <div className="flex justify-end">
           <div className="text-right">
-            <div className="text-lg font-bold text-primary-dark dark:text-white">
+            <div className="text-lg font-bold text-slate-900 dark:text-white">
               Total gastado: {formatCurrency(totalEgresos)}
             </div>
             {Math.abs(totalDiferencia) > 0.01 && (
-              <div className="text-sm font-semibold text-primary-dark/70 dark:text-white/70">
+              <div className="text-sm font-semibold text-slate-600 dark:text-white/70">
                 Devuelto:{' '}
                 <span
                   className={`${
@@ -342,9 +342,9 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
         </div>
 
         {loading ? (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando...</p>
+          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">Cargando...</p>
         ) : egresosFiltrados.length === 0 ? (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
             {fechaFiltro
               ? 'No hay egresos registrados para esta fecha.'
               : 'No hay egresos registrados.'}
@@ -367,11 +367,11 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-primary-dark dark:text-white">
+                      <span className="font-semibold text-slate-900 dark:text-white">
                         {NORMALIZE_CONCEPTO(egreso.concepto)}
                       </span>
                       {egreso.egreso_reventa ? (
-                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark dark:text-white">
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-slate-900 dark:text-white">
                           E{egreso.egreso_reventa}
                           {observacionTexto ? ` - ${observacionTexto}` : ''}
                         </span>
@@ -380,20 +380,20 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                         className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                           isLocal || realizado
                             ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                            : 'bg-amber-100 text-primary-dark dark:bg-amber-900/30 dark:text-white'
+                            : 'bg-amber-100 text-slate-900 dark:bg-amber-900/30 dark:text-white'
                         }`}
                       >
                         {isLocal ? 'Gastado' : realizado ? 'Realizado' : 'Pendiente'}
                       </span>
                       {isLocal ? (
-                        <span className="text-sm text-primary-dark/60 dark:text-white/60">Local</span>
+                        <span className="text-sm text-slate-500 dark:text-white/60">Local</span>
                       ) : cadete ? (
-                        <span className="text-sm text-primary-dark/60 dark:text-white/60">
+                        <span className="text-sm text-slate-500 dark:text-white/60">
                           Cadete: {cadete.nombre}
                         </span>
                       ) : null}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-primary-dark/70 dark:text-white/70">
+                    <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-white/70">
                       {isLocal ? (
                         <span>Gastado: {formatCurrency(montoGastado)}</span>
                       ) : (
@@ -411,12 +411,12 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                       
                     </div>
                     {observacionTexto && (
-                      <div className="mt-1 text-sm text-primary-dark/60 dark:text-white/60">
+                      <div className="mt-1 text-sm text-slate-500 dark:text-white/60">
                         Observaciones: {observacionTexto}
                       </div>
                     )}
                   </div>
-                  <div className="font-semibold text-primary-dark dark:text-white">
+                  <div className="font-semibold text-slate-900 dark:text-white">
                     {formatCurrency(montoGastado)}
                   </div>
                   <button
@@ -437,7 +437,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                 Registrar gasto
               </h3>
               <button
@@ -452,29 +452,29 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               </button>
             </div>
 
-            <div className="space-y-2 text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+            <div className="space-y-2 text-xs text-slate-600 dark:text-dark-text-secondary">
               <div className="flex justify-between">
-                <span className="font-semibold text-primary-dark dark:text-white">Concepto:</span>
+                <span className="font-semibold text-slate-900 dark:text-white">Concepto:</span>
                 <span>{NORMALIZE_CONCEPTO(gastoTarget.concepto)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="font-semibold text-primary-dark dark:text-white">Fecha:</span>
+                <span className="font-semibold text-slate-900 dark:text-white">Fecha:</span>
                 <span>{formatDateDisplay(gastoTarget.fecha)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="font-semibold text-primary-dark dark:text-white">Entregado:</span>
+                <span className="font-semibold text-slate-900 dark:text-white">Entregado:</span>
                 <span>{formatCurrency((gastoTarget as any).monto_entregado ?? 0)}</span>
               </div>
               {gastoTarget.egreso_reventa ? (
                 <div className="flex justify-between">
-                  <span className="font-semibold text-primary-dark dark:text-white">Egreso:</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">Egreso:</span>
                   <span>E{gastoTarget.egreso_reventa}</span>
                 </div>
               ) : null}
             </div>
 
             <div className="mt-3">
-              <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
+              <label className="mb-1 block text-xs font-medium text-slate-900 dark:text-white">
                 Monto gastado
               </label>
               <input
@@ -496,7 +496,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                     ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
                     : gastoPreview.estado === 'devuelve'
                       ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
-                      : 'border-amber-300 bg-amber-50 text-primary-dark dark:border-amber-700 dark:bg-amber-900/20 dark:text-white'
+                      : 'border-amber-300 bg-amber-50 text-slate-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-white'
                 }`}
               >
                 {gastoPreview.estado === 'completo' && <div className="font-semibold">Sin devolucion</div>}
@@ -538,7 +538,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                 Eliminar egreso
               </h3>
               <button
@@ -549,7 +549,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 X
               </button>
             </div>
-            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+            <p className="text-xs text-slate-600 dark:text-dark-text-secondary">
               Eliminar este egreso?
             </p>
             <div className="mt-3 flex justify-end gap-2">
@@ -584,7 +584,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                 Registrar egreso
               </h3>
               <button
@@ -598,7 +598,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-medium text-primary-dark dark:text-white">Fecha</label>
+                <label className="text-xs font-medium text-slate-900 dark:text-white">Fecha</label>
                 <input
                   type="date"
                   className="input-field text-sm py-1.5"
@@ -690,5 +690,6 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     </div>
   );
 }
+
 
 

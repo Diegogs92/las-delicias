@@ -47,7 +47,7 @@ export function CadeteCard({
       }`}
     >
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-primary-dark dark:text-dark-text">
+        <h3 className="text-lg font-semibold text-slate-900 dark:text-dark-text">
           {cadete.nombre}
         </h3>
         <div className="flex items-center gap-2">
@@ -65,15 +65,15 @@ export function CadeteCard({
 
       <div className="mb-3">
         <div className="mb-1 flex items-center justify-between text-sm">
-          <span className="font-medium text-primary-dark/70 dark:text-dark-text/70">
+          <span className="font-medium text-slate-600 dark:text-dark-text/70">
             Entregas ({formatNumber(entregas.length)}):
           </span>
-          <span className="font-semibold text-primary-dark dark:text-dark-text">
+          <span className="font-semibold text-slate-900 dark:text-dark-text">
             {formatCurrency(totalEntregas)}
           </span>
         </div>
         {entregas.length > 0 && (
-          <div className="ml-2 space-y-1 text-xs text-primary-dark/60 dark:text-dark-text/60">
+          <div className="ml-2 space-y-1 text-xs text-slate-500 dark:text-dark-text/60">
             {entregas.slice(0, 3).map((entrega, idx) => (
               <div key={idx} className="flex items-center justify-between">
                 <span>{entrega.clienteNombre}</span>
@@ -96,12 +96,12 @@ export function CadeteCard({
       {totalEgresos > 0 && (
         <div className="mb-3">
           <div className="mb-1 flex items-center justify-between text-sm">
-            <span className="font-medium text-primary-dark/70 dark:text-dark-text/70">Egresos:</span>
+            <span className="font-medium text-slate-600 dark:text-dark-text/70">Egresos:</span>
             <span className="font-semibold text-red-600 dark:text-red-400">
               -{formatCurrency(totalEgresos)}
             </span>
           </div>
-          <div className="ml-2 space-y-1 text-xs text-primary-dark/60 dark:text-dark-text/60">
+          <div className="ml-2 space-y-1 text-xs text-slate-500 dark:text-dark-text/60">
             {egresos.insumosCasaCentral > 0 && (
               <div className="flex items-center justify-between">
                 <span>Insumos Casa Central</span>
@@ -140,7 +140,7 @@ export function CadeteCard({
 
       <div className="mb-3 rounded-md border border-primary/20 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold text-primary-dark dark:text-dark-text">Total a rendir:</span>
+          <span className="text-sm font-semibold text-slate-900 dark:text-dark-text">Total a rendir:</span>
           <span className="text-lg font-bold text-primary dark:text-primary-light">
             {formatCurrency(totalARendir)}
           </span>
@@ -158,3 +158,4 @@ export function CadeteCard({
     </div>
   );
 }
+

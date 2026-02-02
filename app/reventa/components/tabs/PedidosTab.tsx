@@ -457,15 +457,15 @@ export function PedidosTab({
       <div className="card space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm uppercase tracking-[0.5em] text-primary-dark/60 dark:text-dark-text-secondary">
+            <p className="text-sm uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
               {tituloPanel}
             </p>
-            <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+            <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
               {tituloPanel}
             </h2>
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-medium text-primary-dark dark:text-white">Fecha</label>
+            <label className="text-sm font-medium text-slate-900 dark:text-white">Fecha</label>
             <input
               type="date"
               className="input-field"
@@ -483,7 +483,7 @@ export function PedidosTab({
         </div>
 
         {loadingPedidos ? (
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
             Cargando pedidos...
           </p>
         ) : (
@@ -530,7 +530,7 @@ export function PedidosTab({
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                 Revertir entrega
               </h3>
               <button
@@ -541,7 +541,7 @@ export function PedidosTab({
                 X
               </button>
             </div>
-            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+            <p className="text-xs text-slate-600 dark:text-dark-text-secondary">
               Revertir entrega del pedido de &quot;{revertirTarget.clienteNombre}&quot;?
             </p>
             <div className="mt-3 flex justify-end gap-2">
@@ -560,7 +560,7 @@ export function PedidosTab({
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                 Registrar pago
               </h3>
               <button
@@ -575,33 +575,33 @@ export function PedidosTab({
               </button>
             </div>
 
-            <div className="space-y-2 text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+            <div className="space-y-2 text-xs text-slate-600 dark:text-dark-text-secondary">
               <div className="flex justify-between">
-                <span className="font-semibold text-primary-dark dark:text-white">Cliente:</span>
+                <span className="font-semibold text-slate-900 dark:text-white">Cliente:</span>
                 <span>{pagoTarget.clienteNombre}</span>
               </div>
               <div className="flex justify-between">
-                <span className="font-semibold text-primary-dark dark:text-white">Total pedido:</span>
+                <span className="font-semibold text-slate-900 dark:text-white">Total pedido:</span>
                 <span>{formatCurrency(pagoTarget.totalPedido)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="font-semibold text-primary-dark dark:text-white">Saldo previo:</span>
+                <span className="font-semibold text-slate-900 dark:text-white">Saldo previo:</span>
                 <span>{formatCurrency(saldoPrevioPago)}</span>
               </div>
               {pagoTarget.montoPagadoActual > 0 ? (
                 <div className="flex justify-between">
-                  <span className="font-semibold text-primary-dark dark:text-white">Pagado previamente:</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">Pagado previamente:</span>
                   <span>{formatCurrency(pagoTarget.montoPagadoActual)}</span>
                 </div>
               ) : null}
               <div className="flex justify-between border-t border-primary/20 pt-2 dark:border-dark-border">
-                <span className="font-semibold text-primary-dark dark:text-white">Saldo pendiente:</span>
+                <span className="font-semibold text-slate-900 dark:text-white">Saldo pendiente:</span>
                 <span className="font-bold text-primary dark:text-primary-light">{formatCurrency(totalEsperadoPago)}</span>
               </div>
             </div>
 
             <div className="mt-3">
-              <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
+              <label className="mb-1 block text-xs font-medium text-slate-900 dark:text-white">
                 Monto recibido
               </label>
               <input
@@ -623,7 +623,7 @@ export function PedidosTab({
                     ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300'
                     : pagoPreview.estado === 'a_favor'
                       ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
-                      : 'border-amber-300 bg-amber-50 text-primary-dark dark:border-amber-700 dark:bg-amber-900/20 dark:text-white'
+                      : 'border-amber-300 bg-amber-50 text-slate-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-white'
                 }`}
               >
                 {pagoPreview.estado === 'completo' && <div className="font-semibold">Pago completo</div>}
@@ -665,7 +665,7 @@ export function PedidosTab({
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-primary-dark dark:text-white">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                 Eliminar pedido
               </h3>
               <button
@@ -676,7 +676,7 @@ export function PedidosTab({
                 X
               </button>
             </div>
-            <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+            <p className="text-xs text-slate-600 dark:text-dark-text-secondary">
               Eliminar el pedido de &quot;{eliminarTarget.clienteNombre}&quot;?
             </p>
             <div className="mt-3 flex justify-end gap-2">
@@ -704,5 +704,6 @@ export function PedidosTab({
     </div>
   );
 }
+
 
 

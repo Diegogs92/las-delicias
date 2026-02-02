@@ -447,8 +447,8 @@ export function EntregaQuickModal({
   const resumenPedido = pedidoEncontrado && !loadingPedido ? (
     <div className="rounded-md border border-primary/15 bg-primary/5 p-2.5 text-xs dark:border-dark-border dark:bg-dark-bg">
       <div className="flex items-center justify-between">
-        <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del día:</span>
-        <span className="font-semibold text-primary-dark dark:text-dark-text">
+        <span className="text-slate-600 dark:text-dark-text/70">Pedido del día:</span>
+        <span className="font-semibold text-slate-900 dark:text-dark-text">
           {formatCurrency(totalPedido)}
         </span>
       </div>
@@ -458,13 +458,13 @@ export function EntregaQuickModal({
   const resumenEntrega = (
     <div className="space-y-1.5 rounded-md border border-primary/15 bg-primary/5 p-2.5 text-xs dark:border-dark-border dark:bg-dark-bg">
       <div className="flex items-center justify-between">
-        <span className="text-primary-dark/70 dark:text-dark-text/70">Pedido del día:</span>
-        <span className="font-semibold text-primary-dark dark:text-dark-text">
+        <span className="text-slate-600 dark:text-dark-text/70">Pedido del día:</span>
+        <span className="font-semibold text-slate-900 dark:text-dark-text">
           {formatCurrency(totalPedido)}
         </span>
       </div>
       <div className="flex items-center justify-between">
-        <span className="text-primary-dark/70 dark:text-dark-text/70">
+        <span className="text-slate-600 dark:text-dark-text/70">
           {saldoPrevio > 0 ? 'Saldo a favor:' : 'Deuda anterior:'}
         </span>
         <span
@@ -480,7 +480,7 @@ export function EntregaQuickModal({
       </div>
       <div className="border-t border-primary/20 pt-1.5 dark:border-dark-border">
         <div className="flex items-center justify-between">
-          <span className="font-semibold text-primary-dark dark:text-dark-text">Total a cobrar:</span>
+          <span className="font-semibold text-slate-900 dark:text-dark-text">Total a cobrar:</span>
           <span className="text-base font-bold text-primary dark:text-primary-light">
             {formatCurrency(totalEsperado)}
           </span>
@@ -492,9 +492,9 @@ export function EntregaQuickModal({
   const contenidoPedido = (
     <>
       {loadingPedido ? (
-        <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">Cargando pedido...</p>
+        <p className="text-xs text-slate-600 dark:text-dark-text-secondary">Cargando pedido...</p>
       ) : !pedidoEncontrado ? (
-        <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+        <p className="text-xs text-slate-600 dark:text-dark-text-secondary">
           No hay pedido para esa fecha.
         </p>
       ) : pedidoEntregado && esVistaEntrega ? (
@@ -536,14 +536,14 @@ export function EntregaQuickModal({
       ) : (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
               Productos
             </p>
           </div>
           <div className="rounded-lg border border-primary/20 dark:border-dark-border">
             <table className="min-w-full text-xs">
               <thead className="bg-primary/5 dark:bg-dark-hover">
-                <tr className="text-left text-primary-dark dark:text-white">
+                <tr className="text-left text-slate-900 dark:text-white">
                   <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
                   <th className="px-3 py-1.5 font-semibold w-[12%]">Cantidad</th>
                   <th className="px-3 py-1.5 font-semibold w-[14%]">Unidad</th>
@@ -559,7 +559,7 @@ export function EntregaQuickModal({
               <tbody>
                 {items.length === 0 ? (
                   <tr>
-                    <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPrecios ? 6 : 4}>
+                    <td className="px-3 py-2 text-slate-600 dark:text-dark-text-secondary" colSpan={mostrarPrecios ? 6 : 4}>
                       Sin productos cargados.
                     </td>
                   </tr>
@@ -575,7 +575,7 @@ export function EntregaQuickModal({
                       <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
                         <td className="px-3 py-1.5 w-[38%]">
                           {esVistaEntrega ? (
-                            <span className="text-primary-dark dark:text-white">{producto?.nombre ?? 'Producto'}</span>
+                            <span className="text-slate-900 dark:text-white">{producto?.nombre ?? 'Producto'}</span>
                           ) : (
                             <ProductCombobox
                               className="input-field"
@@ -600,7 +600,7 @@ export function EntregaQuickModal({
                         </td>
                         <td className="px-3 py-1.5 w-[12%]">
                           {esVistaEntrega ? (
-                            <span className="text-primary-dark dark:text-white">
+                            <span className="text-slate-900 dark:text-white">
                               {item.cantidad === ''
                                 ? ''
                                 : permiteDecimal
@@ -638,7 +638,7 @@ export function EntregaQuickModal({
                         </td>
                         <td className="px-3 py-1.5 w-[14%]">
                           {esVistaEntrega ? (
-                            <span className="text-primary-dark dark:text-white">
+                            <span className="text-slate-900 dark:text-white">
                               {item.unidad === 'paq' ? 'Paquetes' : item.unidad}
                             </span>
                           ) : (
@@ -661,10 +661,10 @@ export function EntregaQuickModal({
                         </td>
                         {mostrarPrecios && (
                           <>
-                            <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[10%]">
+                            <td className="px-3 py-1.5 text-slate-900 dark:text-white w-[10%]">
                               {formatCurrency(producto?.precio ?? 0)}
                             </td>
-                            <td className="px-3 py-1.5 text-primary-dark dark:text-white w-[12%]">
+                            <td className="px-3 py-1.5 text-slate-900 dark:text-white w-[12%]">
                               {formatCurrency(subtotal)}
                             </td>
                           </>
@@ -714,14 +714,14 @@ export function EntregaQuickModal({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
                 Promociones
               </p>
             </div>
             <div className="rounded-lg border border-primary/20 dark:border-dark-border">
               <table className="min-w-full text-xs">
                 <thead className="bg-primary/5 dark:bg-dark-hover">
-                  <tr className="text-left text-primary-dark dark:text-white">
+                  <tr className="text-left text-slate-900 dark:text-white">
                     <th className="px-3 py-1.5 font-semibold w-[45%]">Promoción</th>
                     <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
                     {mostrarPrecios && (
@@ -736,7 +736,7 @@ export function EntregaQuickModal({
                 <tbody>
                   {promoItems.length === 0 ? (
                     <tr>
-                      <td className="px-3 py-2 text-primary-dark/70 dark:text-dark-text-secondary" colSpan={mostrarPrecios ? 5 : 3}>
+                      <td className="px-3 py-2 text-slate-600 dark:text-dark-text-secondary" colSpan={mostrarPrecios ? 5 : 3}>
                         Sin promociones cargadas.
                       </td>
                     </tr>
@@ -751,9 +751,9 @@ export function EntregaQuickModal({
                           <td className="px-3 py-1.5 w-[45%] align-top">
                             {esVistaEntrega ? (
                               <div className="space-y-1">
-                                <span className="text-primary-dark dark:text-white">{promo?.producto ?? 'Promoción'}</span>
+                                <span className="text-slate-900 dark:text-white">{promo?.producto ?? 'Promoción'}</span>
                                 {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
-                                  <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                  <p className="text-[11px] text-slate-500 dark:text-dark-text-secondary">
                                     {formatPromocionDetalle(promo.detalle)}
                                   </p>
                                 )}
@@ -771,7 +771,7 @@ export function EntregaQuickModal({
                                   placeholder="Selecciona promoción"
                                 />
                                 {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
-                                  <p className="text-[11px] text-primary-dark/60 dark:text-dark-text-secondary">
+                                  <p className="text-[11px] text-slate-500 dark:text-dark-text-secondary">
                                     {formatPromocionDetalle(promo.detalle)}
                                   </p>
                                 )}
@@ -781,7 +781,7 @@ export function EntregaQuickModal({
                           <td className="px-3 py-1.5 w-[15%] align-top">
                             <div className="space-y-1">
                               {esVistaEntrega ? (
-                                <span className="text-primary-dark dark:text-white">
+                                <span className="text-slate-900 dark:text-white">
                                   {item.cantidad === '' ? '' : formatNumberInput(String(item.cantidad))}
                                 </span>
                               ) : (
@@ -798,7 +798,7 @@ export function EntregaQuickModal({
                                 />
                               )}
                               {promo && promoUnidades > 0 && (
-                                <p className="text-[11px] font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+                                <p className="text-[11px] font-semibold text-slate-600 dark:text-dark-text-secondary">
                                   {formatNumberInput(String(promoUnidades))} {promo.producto}
                                 </p>
                               )}
@@ -806,10 +806,10 @@ export function EntregaQuickModal({
                           </td>
                           {mostrarPrecios && (
                             <>
-                              <td className="px-3 py-1.5 w-[15%] align-top text-primary-dark dark:text-white">
+                              <td className="px-3 py-1.5 w-[15%] align-top text-slate-900 dark:text-white">
                                 {formatCurrency(promo?.precio ?? 0)}
                               </td>
-                              <td className="px-3 py-1.5 w-[15%] align-top text-primary-dark dark:text-white">
+                              <td className="px-3 py-1.5 w-[15%] align-top text-slate-900 dark:text-white">
                                 {formatCurrency(subtotal)}
                               </td>
                             </>
@@ -836,7 +836,7 @@ export function EntregaQuickModal({
           </div>
           {!esVistaEntrega && (
             <div className="space-y-1">
-              <label className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <label className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
                 Observaciones
               </label>
               <textarea
@@ -862,7 +862,7 @@ export function EntregaQuickModal({
         className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-3 shadow-xl dark:bg-dark-card"
       >
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-dark-text">
             {esVistaEntrega ? 'Entrega' : 'Pedido del día'} - {clienteNombre}
           </h3>
           <div className="flex items-center gap-2">
@@ -890,7 +890,7 @@ export function EntregaQuickModal({
               {mostrarPago && pedidoEncontrado && !loadingPedido && (
                 <>
                   <div>
-                    <label className="mb-1 block text-[11px] font-medium text-primary-dark dark:text-dark-text">
+                    <label className="mb-1 block text-[11px] font-medium text-slate-900 dark:text-dark-text">
                       Monto recibido
                     </label>
                     <input
@@ -907,7 +907,7 @@ export function EntregaQuickModal({
                       autoFocus
                       disabled={noPagaNada}
                     />
-                    <label className="mt-1.5 flex items-center gap-2 text-xs text-primary-dark/80 dark:text-dark-text/80">
+                    <label className="mt-1.5 flex items-center gap-2 text-xs text-slate-700 dark:text-dark-text/80">
                       <input
                         type="checkbox"
                         checked={noPagaNada}
@@ -946,7 +946,7 @@ export function EntregaQuickModal({
               <div className="flex flex-wrap justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                  className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-slate-900 dark:hover:bg-dark-hover"
                   onClick={onClose}
                 >
                   Cancelar
@@ -975,7 +975,7 @@ export function EntregaQuickModal({
             <div className="flex flex-wrap justify-end gap-2 pt-1">
               <button
                 type="button"
-                className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-primary-dark dark:hover:bg-dark-hover"
+                className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-slate-900 dark:hover:bg-dark-hover"
                 onClick={onClose}
               >
                 Cancelar
@@ -1001,3 +1001,4 @@ export function EntregaQuickModal({
     document.body
   );
 }
+
