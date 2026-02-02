@@ -64,6 +64,15 @@ interface PedidoCadete {
     cantidad: number;
     reventa_productos: { nombre: string; precio: number };
   }>;
+  promos?: Array<{
+    cantidad: number;
+    promocion?: {
+      precio: number;
+    } | null;
+    promociones?: {
+      precio: number;
+    } | null;
+  }>;
 }
 
 interface EgresoCadete {
@@ -100,6 +109,15 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       saldo_previo?: number | null;
       cliente?: { nombre?: string | null } | null;
       items: Array<{ cantidad: number; reventa_productos: { nombre: string; precio: number } }>;
+      promos?: Array<{
+        cantidad: number;
+        promocion?: {
+          precio: number;
+        } | null;
+        promociones?: {
+          precio: number;
+        } | null;
+      }>;
     }>
   >([]);
   const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
@@ -161,6 +179,19 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
     return historialPedidos.filter((pedido) => pedido.fecha_entrega === historialFechaFiltro);
   }, [historialFechaFiltro, historialPedidos, isValidDateString]);
 
+  const calcularTotalPedido = useCallback((pedido: PedidoCadete) => {
+    const totalItems = (pedido.items ?? []).reduce(
+      (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
+      0
+    );
+    const totalPromos = (pedido.promos ?? []).reduce((acc, promo) => {
+      const cantidad = Number(promo.cantidad ?? 0);
+      const precioPromo = Number(promo.promocion?.precio ?? promo.promociones?.precio ?? 0);
+      return acc + cantidad * precioPromo;
+    }, 0);
+    return totalItems + totalPromos;
+  }, []);
+
   const historialEgresosFiltrados = useMemo(() => {
     if (!historialFechaFiltro || !isValidDateString(historialFechaFiltro)) {
       return historialEgresos;
@@ -208,12 +239,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
   const enviosConTotal = useMemo(() => {
     return enviosCadetes.map((pedido) => ({
       ...pedido,
-      totalPedido: pedido.items.reduce(
-        (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
-        0
-      ),
+      totalPedido: calcularTotalPedido(pedido),
     }));
-  }, [enviosCadetes]);
+  }, [calcularTotalPedido, enviosCadetes]);
 
   const saldoPrevioPago = pagoTarget ? (saldosMap[pagoTarget.clienteId] ?? 0) : 0;
   const totalEsperadoPago = pagoTarget ? pagoTarget.totalPedido - saldoPrevioPago : 0;
@@ -307,9 +335,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
     setEnviosCadetesLoading(true);
     try {
       const baseSelect =
-        'id, cliente_id, pedido_reventa, fecha_entrega, entregado, cadete_id, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
+        'id, cliente_id, pedido_reventa, fecha_entrega, entregado, cadete_id, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))';
       const withPagosSelect =
-        'id, cliente_id, pedido_reventa, fecha_entrega, entregado, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))';
+        'id, cliente_id, pedido_reventa, fecha_entrega, entregado, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))';
 
       let { data, error } = await (supabase as any)
         .from('reventa_pedidos_dia')
@@ -420,7 +448,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       try {
         const pedidosResponse = await (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('id, pedido_reventa, fecha_entrega, cliente_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))')
+          .select(
+            'id, pedido_reventa, fecha_entrega, cliente_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))'
+          )
           .eq('cadete_id', cadete.id)
           .order('fecha_entrega', { ascending: false });
 
@@ -1310,10 +1340,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                   {historialMovimientos.map((movimiento) => {
                     if (movimiento.tipo === 'pedido' && movimiento.pedido) {
                       const pedido = movimiento.pedido;
-                      const totalPedido = (pedido.items ?? []).reduce(
-                        (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
-                        0
-                      );
+      const totalPedido = calcularTotalPedido(pedido as PedidoCadete);
                       const saldoPrevio = Number(pedido.saldo_previo ?? 0);
                       const totalEsperado = totalPedido - saldoPrevio;
                       const montoPagado = pedido.monto_pagado;
