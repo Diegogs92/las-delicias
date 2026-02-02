@@ -62,6 +62,7 @@ export function PedidosTab({
     clienteNombre: string;
     pedidoFecha: string;
     totalPedido: number;
+    montoPagadoActual: number;
   } | null>(null);
   const [pagoMonto, setPagoMonto] = useState('');
   const [pagoSaving, setPagoSaving] = useState(false);
@@ -152,7 +153,9 @@ export function PedidosTab({
   const pedidosMostrar = esLocal ? pedidosLocal : pedidosCadete;
   const tituloPanel = esLocal ? 'Pedidos entregados en local' : 'Envíos';
   const saldoPrevioPago = pagoTarget ? (saldosMap[pagoTarget.clienteId] ?? 0) : 0;
-  const totalEsperadoPago = pagoTarget ? pagoTarget.totalPedido - saldoPrevioPago : 0;
+  const totalEsperadoPago = pagoTarget
+    ? pagoTarget.totalPedido - saldoPrevioPago - pagoTarget.montoPagadoActual
+    : 0;
   const pagoPreview = useMemo(() => {
     const monto = Number(pagoMonto);
     if (!pagoTarget || !Number.isFinite(monto) || monto <= 0) {
@@ -201,6 +204,7 @@ export function PedidosTab({
       clienteNombre: cliente?.nombre ?? 'cliente',
       pedidoFecha: pedido.fecha_entrega,
       totalPedido: pedido.totalPedido,
+      montoPagadoActual: Number(pedido.monto_pagado ?? 0),
     });
     setPagoMonto('');
     setPagoModalOpen(true);
@@ -213,14 +217,26 @@ export function PedidosTab({
       showToast('Ingresa un monto valido.', 'info');
       return;
     }
+    if (monto - totalEsperadoPago > 0.01) {
+      showToast('El monto supera el saldo pendiente.', 'info');
+      return;
+    }
 
     setPagoSaving(true);
     try {
+      const montoPagadoTotal = pagoTarget.montoPagadoActual + monto;
+      if (pagoTarget.pedidoId) {
+        const { error: deleteError } = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .delete()
+          .eq('pedido_id', pagoTarget.pedidoId);
+        if (deleteError) throw deleteError;
+      }
       const resultado = await registrarAjusteEntrega({
         pedidoId: pagoTarget.pedidoId,
         clienteId: pagoTarget.clienteId,
         fechaPedido: pagoTarget.pedidoFecha,
-        montoPagado: monto,
+        montoPagado: montoPagadoTotal,
         totalPedido: pagoTarget.totalPedido,
         saldoPrevio: saldoPrevioPago,
       });
@@ -232,7 +248,7 @@ export function PedidosTab({
       const { error: updateError } = await (supabase as any)
         .from('reventa_pedidos_dia')
         .update({
-          monto_pagado: monto,
+          monto_pagado: montoPagadoTotal,
           saldo_previo: saldoPrevioPago,
         })
         .eq('id', pagoTarget.pedidoId);
@@ -572,8 +588,14 @@ export function PedidosTab({
                 <span className="font-semibold text-primary-dark dark:text-white">Saldo previo:</span>
                 <span>{formatCurrency(saldoPrevioPago)}</span>
               </div>
+              {pagoTarget.montoPagadoActual > 0 ? (
+                <div className="flex justify-between">
+                  <span className="font-semibold text-primary-dark dark:text-white">Pagado previamente:</span>
+                  <span>{formatCurrency(pagoTarget.montoPagadoActual)}</span>
+                </div>
+              ) : null}
               <div className="flex justify-between border-t border-primary/20 pt-2 dark:border-dark-border">
-                <span className="font-semibold text-primary-dark dark:text-white">Total a cobrar:</span>
+                <span className="font-semibold text-primary-dark dark:text-white">Saldo pendiente:</span>
                 <span className="font-bold text-primary dark:text-primary-light">{formatCurrency(totalEsperadoPago)}</span>
               </div>
             </div>
