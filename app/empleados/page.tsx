@@ -148,10 +148,10 @@ export default function EmpleadosPage() {
       <div className="max-w-3xl mx-auto py-12">
         <div className="card text-center animate-fade-in">
           <Users className="w-12 h-12 mx-auto text-primary mb-4" />
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-dark-text mb-2">
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
             Sección exclusiva para administradores
           </h1>
-          <p className="text-slate-900 dark:text-dark-text-secondary">
+          <p className="text-slate-900 dark:text-slate-300">
             No tenés permisos para acceder al análisis de empleados.
           </p>
         </div>
@@ -165,8 +165,8 @@ export default function EmpleadosPage() {
         <div className="flex items-center gap-3">
           <Users className="w-10 h-10 text-primary dark:text-dark-accent" />
           <div>
-            <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text">Empleados</h1>
-            <p className="text-slate-900 dark:text-dark-text-secondary">
+            <h1 className="text-4xl font-bold text-slate-900 dark:text-white">Empleados</h1>
+            <p className="text-slate-900 dark:text-slate-300">
               Análisis de la actividad y desempeño del equipo.
             </p>
           </div>
@@ -174,61 +174,83 @@ export default function EmpleadosPage() {
       </header>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="card flex items-center gap-4">
-          <div className="rounded-xl bg-primary/10 p-3 text-primary">
+        <div className="card flex items-center gap-4 dark:border-dark-border dark:bg-dark-card">
+          <div className="rounded-xl bg-primary/10 p-3 text-primary dark:bg-primary/20 dark:text-primary/90">
             <Users className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Activos</p>
-            <p className="text-2xl font-semibold text-slate-900">{formatNumber(totalEmpleadosActivos)}</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">
+              Activos
+            </p>
+            <p className="text-2xl font-semibold text-slate-900 dark:text-white">
+              {formatNumber(totalEmpleadosActivos)}
+            </p>
           </div>
         </div>
-        <div className="card flex items-center gap-4">
-          <div className="rounded-xl bg-emerald-100 p-3 text-emerald-700">
+        <div className="card flex items-center gap-4 dark:border-dark-border dark:bg-dark-card">
+          <div className="rounded-xl bg-emerald-100 p-3 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
             <CheckCircle className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Entregados</p>
-            <p className="text-2xl font-semibold text-slate-900">{formatNumber(totalPedidosEntregados)}</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">
+              Entregados
+            </p>
+            <p className="text-2xl font-semibold text-slate-900 dark:text-white">
+              {formatNumber(totalPedidosEntregados)}
+            </p>
           </div>
         </div>
-        <div className="card flex items-center gap-4">
-          <div className="rounded-xl bg-amber-100 p-3 text-amber-700">
+        <div className="card flex items-center gap-4 dark:border-dark-border dark:bg-dark-card">
+          <div className="rounded-xl bg-amber-100 p-3 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
             <Clock className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Pendientes</p>
-            <p className="text-2xl font-semibold text-slate-900">{formatNumber(totalPedidosPendientes)}</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">
+              Pendientes
+            </p>
+            <p className="text-2xl font-semibold text-slate-900 dark:text-white">
+              {formatNumber(totalPedidosPendientes)}
+            </p>
           </div>
         </div>
-        <div className="card flex items-center gap-4">
-          <div className="rounded-xl bg-primary/10 p-3 text-primary">
+        <div className="card flex items-center gap-4 dark:border-dark-border dark:bg-dark-card">
+          <div className="rounded-xl bg-primary/10 p-3 text-primary dark:bg-primary/20 dark:text-primary/90">
             <DollarSign className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Ventas</p>
-            <p className="text-2xl font-semibold text-slate-900">{formatCurrency(totalVentas)}</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">
+              Ventas
+            </p>
+            <p className="text-2xl font-semibold text-slate-900 dark:text-white">
+              {formatCurrency(totalVentas)}
+            </p>
           </div>
         </div>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1.4fr_0.9fr]">
-        <div className="card">
+        <div className="card dark:border-dark-border dark:bg-dark-card">
           <div className="mb-4 flex items-center gap-3">
             <TrendingUp className="h-5 w-5 text-primary" />
             <div>
-              <h2 className="text-xl font-semibold text-slate-900">Ranking por ventas</h2>
-              <p className="text-sm text-slate-500">Total asignado por empleado.</p>
+              <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+                Ranking por ventas
+              </h2>
+              <p className="text-sm text-slate-500 dark:text-slate-300">
+                Total asignado por empleado.
+              </p>
             </div>
           </div>
           {loadingEmpleados || loadingPedidos ? (
-            <p className="text-sm text-slate-500">Cargando métricas...</p>
+            <p className="text-sm text-slate-500 dark:text-slate-300">Cargando métricas...</p>
           ) : stats.length === 0 ? (
-            <p className="text-sm text-slate-500">Todavía no hay pedidos asociados a empleados.</p>
+            <p className="text-sm text-slate-500 dark:text-slate-300">
+              Todavía no hay pedidos asociados a empleados.
+            </p>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-slate-200">
+            <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-dark-border">
               <table className="min-w-full text-sm">
-                <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.2em] text-slate-500">
+                <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.2em] text-slate-500 dark:bg-dark-hover dark:text-slate-300">
                   <tr>
                     <th className="px-4 py-3">Empleado</th>
                     <th className="px-4 py-3">Pedidos</th>
@@ -239,12 +261,20 @@ export default function EmpleadosPage() {
                 </thead>
                 <tbody>
                   {stats.map((empleado) => (
-                    <tr key={empleado.id} className="border-t border-slate-100">
-                      <td className="px-4 py-3 font-semibold text-slate-900">{empleado.nombre}</td>
-                      <td className="px-4 py-3 text-slate-600">{empleado.pedidosAsignados}</td>
-                      <td className="px-4 py-3 text-emerald-600">{empleado.pedidosEntregados}</td>
-                      <td className="px-4 py-3 text-amber-600">{empleado.pedidosPendientes}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-slate-900">
+                    <tr key={empleado.id} className="border-t border-slate-100 dark:border-dark-border">
+                      <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                        {empleado.nombre}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                        {empleado.pedidosAsignados}
+                      </td>
+                      <td className="px-4 py-3 text-emerald-600 dark:text-emerald-300">
+                        {empleado.pedidosEntregados}
+                      </td>
+                      <td className="px-4 py-3 text-amber-600 dark:text-amber-300">
+                        {empleado.pedidosPendientes}
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-white">
                         {formatCurrency(empleado.ventasTotales)}
                       </td>
                     </tr>
@@ -255,30 +285,43 @@ export default function EmpleadosPage() {
           )}
         </div>
 
-        <aside className="card">
+        <aside className="card dark:border-dark-border dark:bg-dark-card">
           <div className="mb-4 flex items-center gap-3">
             <Activity className="h-5 w-5 text-primary" />
             <div>
-              <h2 className="text-xl font-semibold text-slate-900">Actividad reciente</h2>
-              <p className="text-sm text-slate-500">Últimos pedidos registrados.</p>
+              <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+                Actividad reciente
+              </h2>
+              <p className="text-sm text-slate-500 dark:text-slate-300">
+                Últimos pedidos registrados.
+              </p>
             </div>
           </div>
           {loadingPedidos ? (
-            <p className="text-sm text-slate-500">Cargando actividad...</p>
+            <p className="text-sm text-slate-500 dark:text-slate-300">Cargando actividad...</p>
           ) : actividadReciente.length === 0 ? (
-            <p className="text-sm text-slate-500">Sin actividad reciente.</p>
+            <p className="text-sm text-slate-500 dark:text-slate-300">Sin actividad reciente.</p>
           ) : (
             <div className="space-y-3">
               {actividadReciente.map((item) => (
-                <div key={item.id} className="rounded-xl border border-slate-200 p-3">
+                <div
+                  key={item.id}
+                  className="rounded-xl border border-slate-200 p-3 dark:border-dark-border dark:bg-dark-hover/40"
+                >
                   <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold text-slate-900">{item.empleado}</p>
-                    <span className="text-xs text-slate-500">{item.fecha}</span>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {item.empleado}
+                    </p>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">{item.fecha}</span>
                   </div>
-                  <p className="text-xs text-slate-500">{item.cliente}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{item.cliente}</p>
                   <div className="mt-2 flex items-center justify-between text-xs">
-                    <span className="rounded-full bg-slate-100 px-2 py-1 text-slate-600">{item.estado}</span>
-                    <span className="font-semibold text-slate-900">{formatCurrency(item.total)}</span>
+                    <span className="rounded-full bg-slate-100 px-2 py-1 text-slate-600 dark:bg-slate-700 dark:text-slate-200">
+                      {item.estado}
+                    </span>
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      {formatCurrency(item.total)}
+                    </span>
                   </div>
                 </div>
               ))}
