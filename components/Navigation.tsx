@@ -81,7 +81,8 @@ export default function Navigation() {
   const configLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
     ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),
     ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
-    ...(isAdmin ? [{ href: '/empleados', label: 'Usuarios', icon: UserCheck }] : []),
+    ...(isAdmin ? [{ href: '/empleados', label: 'Empleados', icon: Users }] : []),
+    ...(isAdmin ? [{ href: '/usuarios', label: 'Usuarios', icon: UserCheck }] : []),
   ];
   const tabParam = searchParams.get('tab') ?? '';
   const isConfigRoute = configLinks.some((link) => {
