@@ -49,6 +49,8 @@ interface EntregaDashboard {
   hora: string;
   estado: string;
   estadoClass: string;
+  origen: 'pedidos' | 'reventa';
+  origenClass: string;
 }
 
 interface ActividadDashboard {
@@ -126,6 +128,19 @@ const buildItemsLabel = (sandwiches: Array<{ cantidad?: number | null; variedad?
   return parts.join(', ');
 };
 
+const buildItemsLabelReventa = (
+  items: Array<{ cantidad?: number | null; reventa_productos?: { nombre?: string | null } | null }> = [],
+) => {
+  if (!items.length) return '-';
+  const parts = items
+    .slice(0, 2)
+    .map((item) => `${formatNumber(Number(item.cantidad ?? 0))}x ${item.reventa_productos?.nombre ?? 'Producto'}`);
+  if (items.length > 2) {
+    parts.push(`+${items.length - 2} mas`);
+  }
+  return parts.join(', ');
+};
+
 const formatHoraEntrega = (hora?: string | null) => {
   const label = formatHoraRetiroDisplay(hora ?? null);
   return label || 'Sin hora';
@@ -143,6 +158,13 @@ const getEstadoBadge = (estado?: string | null) => {
     return { label: estado ?? 'Cancelado', className: 'bg-rose-100 text-rose-700' };
   }
   return { label: estado ?? 'Pendiente', className: 'bg-slate-100 text-slate-600' };
+};
+
+const getEstadoBadgeReventa = (entregado?: boolean | null) => {
+  if (entregado) {
+    return { label: 'Entregado', className: 'bg-emerald-100 text-emerald-700' };
+  }
+  return { label: 'Pendiente', className: 'bg-amber-100 text-amber-700' };
 };
 
 const buildActividad = (pedido: any): ActividadDashboard => {
@@ -217,7 +239,9 @@ export default function Home() {
           .order('hora_retiro', { ascending: true, nullsFirst: true }),
         supabase
           .from('reventa_pedidos_dia')
-          .select('id, entregado, monto_pagado')
+          .select(
+            'id, pedido_reventa, entregado, monto_pagado, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(nombre))',
+          )
           .eq('fecha_entrega', hoyStr),
       ]);
 
@@ -253,9 +277,10 @@ export default function Home() {
         setResumenHistorico({ ...resumenInicial });
         setCapacidadEspecial({ ...CAPACIDAD_BASE });
       }
+      const entregasPedidos: EntregaDashboard[] = [];
       if (!pedidosHoyResponse.error && pedidosHoyResponse.data) {
         const pedidosHoy = pedidosHoyResponse.data as any[];
-        const entregas = pedidosHoy.slice(0, 8).map((pedido) => {
+        const entregas = pedidosHoy.map((pedido) => {
           const badge = getEstadoBadge(pedido.estado_pedido);
           return {
             id: pedido.id,
@@ -265,9 +290,11 @@ export default function Home() {
             hora: formatHoraEntrega(pedido.hora_retiro),
             estado: badge.label,
             estadoClass: badge.className,
+            origen: 'pedidos',
+            origenClass: 'bg-slate-100 text-slate-700',
           } as EntregaDashboard;
         });
-        setEntregasHoy(entregas);
+        entregasPedidos.push(...entregas);
 
         const activity = [...pedidosHoy]
           .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
@@ -276,14 +303,18 @@ export default function Home() {
         setActividadReciente(activity);
       } else {
         console.error('Error al obtener entregas del dia:', pedidosHoyResponse.error);
-        setEntregasHoy([]);
         setActividadReciente([]);
       }
 
+      const entregasReventa: EntregaDashboard[] = [];
       if (!reventaDiaResponse.error && reventaDiaResponse.data) {
         const pedidosReventa = reventaDiaResponse.data as Array<{
+          id: string;
+          pedido_reventa?: number | null;
           entregado?: boolean | null;
           monto_pagado?: number | null;
+          cliente?: { nombre?: string | null } | null;
+          items?: Array<{ cantidad?: number | null; reventa_productos?: { nombre?: string | null } | null }>;
         }>;
         const pedidosTotales = pedidosReventa.length;
         const entregados = pedidosReventa.filter((row) => Boolean(row.entregado)).length;
@@ -293,10 +324,28 @@ export default function Home() {
           0
         );
         setResumenReventa({ pedidosTotales, entregados, pendientes, totalCobrado });
+
+        pedidosReventa.forEach((pedido) => {
+          const badge = getEstadoBadgeReventa(pedido.entregado);
+          entregasReventa.push({
+            id: pedido.id,
+            cliente: pedido.cliente?.nombre ?? 'Cliente',
+            codigo: pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : pedido.id.slice(0, 6).toUpperCase(),
+            items: buildItemsLabelReventa(pedido.items ?? []),
+            hora: 'Sin hora',
+            estado: badge.label,
+            estadoClass: badge.className,
+            origen: 'reventa',
+            origenClass: 'bg-amber-100 text-amber-700',
+          });
+        });
       } else {
         console.error('Error al obtener resumen de reventa:', reventaDiaResponse.error);
         setResumenReventa({ ...resumenReventaInicial });
       }
+
+      const entregasCombinadas = [...entregasPedidos, ...entregasReventa].slice(0, 8);
+      setEntregasHoy(entregasCombinadas);
     } finally {
       setLoadingDia(false);
       setLoadingHistorico(false);
@@ -420,12 +469,15 @@ export default function Home() {
                 Programacion de Entregas de Hoy
               </h2>
             </div>
-            <Link
-              href="/pedidos"
-              className="text-xs font-semibold uppercase tracking-[0.25em] text-primary hover:underline"
-            >
-              Ver todo
-            </Link>
+            <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.25em] text-primary">
+              <Link href="/pedidos" className="hover:underline">
+                Ver pedidos
+              </Link>
+              <span className="text-slate-300">|</span>
+              <Link href="/reventa" className="hover:underline">
+                Ver reventa
+              </Link>
+            </div>
           </div>
 
           {loadingDia ? (
@@ -434,7 +486,7 @@ export default function Home() {
             </div>
           ) : entregasHoy.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-sm text-slate-500 dark:border-dark-border dark:bg-dark-card">
-              No hay entregas programadas para hoy.
+              No hay entregas programadas para hoy (pedidos o reventa).
             </div>
           ) : (
             <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-dark-border">
@@ -445,6 +497,7 @@ export default function Home() {
                     <th className="px-4 py-3">Pedido</th>
                     <th className="px-4 py-3">Items</th>
                     <th className="px-4 py-3">Hora</th>
+                    <th className="px-4 py-3">Tipo</th>
                     <th className="px-4 py-3">Estado</th>
                     <th className="px-4 py-3 text-right">Accion</th>
                   </tr>
@@ -465,13 +518,18 @@ export default function Home() {
                         {entrega.hora}
                       </td>
                       <td className="px-4 py-3">
+                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${entrega.origenClass}`}>
+                          {entrega.origen === 'reventa' ? 'Reventa' : 'Pedidos'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
                         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${entrega.estadoClass}`}>
                           {entrega.estado}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Link
-                          href="/pedidos"
+                          href={entrega.origen === 'reventa' ? "/reventa" : "/pedidos"}
                           className="text-xs font-semibold text-slate-500 hover:text-primary"
                         >
                           Ver
