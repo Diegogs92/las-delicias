@@ -62,6 +62,7 @@ const defaultPlanilla = {
 export default function EmpleadosPage() {
   const { isAdmin } = useAuth();
   const { showToast, ToastContainer } = useToast();
+  const supabaseAny = supabase as any;
 
   const [empleados, setEmpleados] = useState<EmpleadoExtra[]>([]);
   const [search, setSearch] = useState('');
@@ -205,7 +206,7 @@ export default function EmpleadosPage() {
     const missing = empleadosList.filter((empleado) => !existingIds.has(empleado.id));
 
     if (missing.length) {
-      await supabase.from('empleados_planillas').insert(
+      await supabaseAny.from('empleados_planillas').insert(
         missing.map((empleado) => ({
           empleado_id: empleado.id,
           periodo_id: periodoId,
@@ -281,7 +282,7 @@ export default function EmpleadosPage() {
     };
 
     if (employeeForm.id) {
-      const { error } = await (supabase as any)
+      const { error } = await supabaseAny
         .from('empleados')
         .update(payload)
         .eq('id', employeeForm.id);
@@ -291,7 +292,7 @@ export default function EmpleadosPage() {
       }
       showToast('Empleado actualizado', 'success');
     } else {
-      const { error } = await (supabase as any).from('empleados').insert(payload);
+      const { error } = await supabaseAny.from('empleados').insert(payload);
       if (error) {
         showToast('No se pudo crear el empleado', 'error');
         return;
@@ -315,7 +316,7 @@ export default function EmpleadosPage() {
       showToast('Ingresá fechas válidas.', 'error');
       return;
     }
-    const { error } = await supabase.from('empleados_periodos').insert([
+    const { error } = await supabaseAny.from('empleados_periodos').insert([
       {
         fecha_inicio: periodoForm.fecha_inicio,
         fecha_fin: periodoForm.fecha_fin,
@@ -344,12 +345,12 @@ export default function EmpleadosPage() {
     if (updates.length) {
       await Promise.all(
         updates.map((item) =>
-          supabase.from('empleados_planillas').update({ deuda_final: item.deuda_final, bloqueado: true }).eq('id', item.id),
+          supabaseAny.from('empleados_planillas').update({ deuda_final: item.deuda_final, bloqueado: true }).eq('id', item.id),
         ),
       );
     }
 
-    await supabase
+    await supabaseAny
       .from('empleados_periodos')
       .update({ abierto: false, cerrado_at: new Date().toISOString() })
       .eq('id', selectedPeriodoId);
@@ -361,7 +362,7 @@ export default function EmpleadosPage() {
   };
 
   const handleSavePlanilla = async (planillaId: string, changes: Partial<PlanillaPeriodo>) => {
-    await supabase.from('empleados_planillas').update(changes).eq('id', planillaId);
+    await supabaseAny.from('empleados_planillas').update(changes).eq('id', planillaId);
     const updated = await fetchPlanillas(selectedPeriodoId ?? '');
     setPlanillas(updated);
   };
@@ -369,7 +370,7 @@ export default function EmpleadosPage() {
   const handleAddConsumo = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedEmpleadoId || !selectedPeriodoId) return;
-    const { error } = await supabase.from('empleados_consumos').insert([
+    const { error } = await supabaseAny.from('empleados_consumos').insert([
       {
         empleado_id: selectedEmpleadoId,
         periodo_id: selectedPeriodoId,
@@ -390,7 +391,7 @@ export default function EmpleadosPage() {
   const handleAddVale = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedEmpleadoId || !selectedPeriodoId) return;
-    const { error } = await supabase.from('empleados_vales').insert([
+    const { error } = await supabaseAny.from('empleados_vales').insert([
       {
         empleado_id: selectedEmpleadoId,
         periodo_id: selectedPeriodoId,
