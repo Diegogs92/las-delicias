@@ -46,6 +46,51 @@ export interface Empleado {
   updated_at: string;
 }
 
+export interface EmpleadoAsistencia {
+  id: string;
+  empleado_id: string;
+  fecha: string; // date
+  estado: string;
+  horas?: number | null;
+  observaciones?: string | null;
+  created_at: string;
+}
+
+export interface EmpleadoAdelanto {
+  id: string;
+  empleado_id: string;
+  fecha: string; // date
+  monto: number;
+  motivo?: string | null;
+  created_at: string;
+}
+
+export interface EmpleadoSueldo {
+  id: string;
+  empleado_id: string;
+  periodo_inicio: string; // date
+  periodo_fin: string; // date
+  sueldo_base: number;
+  horas_extra: number;
+  bonificaciones: number;
+  descuentos: number;
+  total?: number | null;
+  pagado_at?: string | null;
+  notas?: string | null;
+  created_at: string;
+}
+
+export interface EmpleadoAguinaldo {
+  id: string;
+  empleado_id: string;
+  anio: number;
+  semestre: number;
+  monto: number;
+  pagado_at?: string | null;
+  notas?: string | null;
+  created_at: string;
+}
+
 // Tabla reventa_clientes (solo nombre)
 export interface ReventaCliente {
   id: string;
@@ -219,6 +264,26 @@ export interface Database {
         Row: Empleado;
         Insert: Omit<Empleado, 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Omit<Empleado, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      empleados_asistencias: {
+        Row: EmpleadoAsistencia;
+        Insert: Omit<EmpleadoAsistencia, 'id' | 'created_at'>;
+        Update: Partial<Omit<EmpleadoAsistencia, 'id' | 'created_at'>>;
+      };
+      empleados_adelantos: {
+        Row: EmpleadoAdelanto;
+        Insert: Omit<EmpleadoAdelanto, 'id' | 'created_at'>;
+        Update: Partial<Omit<EmpleadoAdelanto, 'id' | 'created_at'>>;
+      };
+      empleados_sueldos: {
+        Row: EmpleadoSueldo;
+        Insert: Omit<EmpleadoSueldo, 'id' | 'created_at'>;
+        Update: Partial<Omit<EmpleadoSueldo, 'id' | 'created_at'>>;
+      };
+      empleados_aguinaldos: {
+        Row: EmpleadoAguinaldo;
+        Insert: Omit<EmpleadoAguinaldo, 'id' | 'created_at'>;
+        Update: Partial<Omit<EmpleadoAguinaldo, 'id' | 'created_at'>>;
       };
       reventa_clientes: {
         Row: ReventaCliente;
