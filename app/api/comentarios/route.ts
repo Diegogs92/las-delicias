@@ -69,7 +69,15 @@ export async function POST(request: Request) {
   });
 
   if (!emailResponse.ok) {
-    const errorBody = await emailResponse.json().catch(() => null);
+    const errorText = await emailResponse.text().catch(() => '');
+    let errorBody: unknown = null;
+    if (errorText) {
+      try {
+        errorBody = JSON.parse(errorText);
+      } catch {
+        errorBody = errorText;
+      }
+    }
     console.error('Web3Forms error:', emailResponse.status, errorBody);
     return NextResponse.json(
       {
