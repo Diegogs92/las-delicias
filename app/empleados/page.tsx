@@ -12,6 +12,7 @@ import {
   Sun,
   PartyPopper,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
@@ -78,7 +79,7 @@ const defaultPlanilla = {
   observaciones: '',
 };
 
-const PLANILLA_TIPOS: Array<{ value: string; label: string; icon: typeof ClipboardList; tone: string }> = [
+const PLANILLA_TIPOS: Array<{ value: string; label: string; icon: LucideIcon; tone: string }> = [
   { value: 'llegada_tarde', label: 'Llegada tarde', icon: AlertTriangle, tone: 'bg-amber-100 text-amber-700' },
   { value: 'falta_con_cert', label: 'Falta con certificado', icon: BadgeCheck, tone: 'bg-emerald-100 text-emerald-700' },
   { value: 'falta_sin_cert', label: 'Falta sin certificado', icon: AlertTriangle, tone: 'bg-rose-100 text-rose-700' },
