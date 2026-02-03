@@ -55,7 +55,9 @@ export async function POST(request: Request) {
     access_key: web3formsAccessKey,
     subject: 'Nuevo comentario - Las Delicias',
     from_name: payload.autor_nombre ?? 'Usuario Las Delicias',
-    mensaje: payload.mensaje,
+    name: payload.autor_nombre ?? 'Usuario Las Delicias',
+    email: 'no-reply@lasdelicias.app',
+    message: payload.mensaje,
     autor_usuario: payload.autor_usuario ?? 'N/D',
     page: request.headers.get('referer') ?? 'N/D',
   };
@@ -67,8 +69,14 @@ export async function POST(request: Request) {
   });
 
   if (!emailResponse.ok) {
+    const errorBody = await emailResponse.json().catch(() => null);
+    console.error('Web3Forms error:', emailResponse.status, errorBody);
     return NextResponse.json(
-      { error: 'No se pudo enviar el email del comentario.' },
+      {
+        error: 'No se pudo enviar el email del comentario.',
+        status: emailResponse.status,
+        details: errorBody,
+      },
       { status: 502 }
     );
   }
