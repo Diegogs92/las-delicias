@@ -498,7 +498,7 @@ export function EntregaQuickModal({
           No hay pedido para esa fecha.
         </p>
       ) : pedidoEntregado && esVistaEntrega ? (
-        <div className="space-y-2 text-sm text-amber-700 dark:text-amber-300">
+        <div className="space-y-2 text-sm text-red-600 dark:text-red-300">
           <p>El pedido ya fue entregado. Reverti la entrega para volver a cargarlo.</p>
           {onRevertirEntrega && !confirmRevertOpen && (
             <button

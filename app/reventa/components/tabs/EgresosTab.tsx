@@ -268,17 +268,25 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
     0
   );
   const totalDiferencia = totalEntregado - totalEgresos;
+  const diferenciaLabel = totalDiferencia >= 0 ? 'Devuelto' : 'Pendiente';
+  const diferenciaTone =
+    totalDiferencia >= 0
+      ? 'text-emerald-600 dark:text-emerald-300'
+      : 'text-red-600 dark:text-red-300';
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-xs uppercase tracking-[0.45em] text-slate-500 dark:text-dark-text-secondary">
             Egresos
           </p>
           <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
-            Registrar egreso
+            Gastos y adelantos
           </h2>
+          <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+            Seguimiento de insumos, adelantos y egresos del dÃ­a.
+          </p>
         </div>
         <button
           type="button"
@@ -288,6 +296,42 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
           <Plus size={16} />
           Registrar egreso
         </button>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+            Total entregado
+          </p>
+          <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+            {formatCurrency(totalEntregado)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+            Monto asignado para egresos.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+            Total gastado
+          </p>
+          <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+            {formatCurrency(totalEgresos)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+            Egresos registrados con comprobante.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+            {diferenciaLabel}
+          </p>
+          <p className={`mt-2 text-2xl font-semibold ${diferenciaTone}`}>
+            {formatCurrency(Math.abs(totalDiferencia))}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+            Diferencia entre entregado y gastado.
+          </p>
+        </div>
       </div>
 
       <div className="card space-y-4">

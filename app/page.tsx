@@ -1,7 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Package, TrendingUp, ChefHat, CheckCircle, Clock, BarChart3 } from 'lucide-react';
+import Link from 'next/link';
+import {
+  AlertTriangle,
+  BarChart3,
+  Bell,
+  CheckCircle,
+  ChefHat,
+  Clock,
+  Package,
+  Plus,
+  Settings,
+  Sparkles,
+  TrendingUp,
+} from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,6 +23,8 @@ import SkeletonLoader from '@/components/SkeletonLoader';
 import { FECHAS_CAPACIDAD_DESTACADAS } from '@/lib/capacidad';
 import type { VariedadNombre } from '@/lib/variedades';
 import { getCategoriaBase } from '@/lib/variedades';
+import { formatCodigoDisplay } from '@/lib/pedidos/utils';
+import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 
 interface ResumenPedidos {
   pedidosTotales: number;
@@ -17,6 +32,24 @@ interface ResumenPedidos {
   pendientes: number;
   totalSandwiches: number;
   totalIngresos: number;
+}
+
+interface EntregaDashboard {
+  id: string;
+  cliente: string;
+  codigo: string;
+  items: string;
+  hora: string;
+  estado: string;
+  estadoClass: string;
+}
+
+interface ActividadDashboard {
+  id: string;
+  titulo: string;
+  subtitulo: string;
+  icon: typeof CheckCircle;
+  iconBg: string;
 }
 
 const resumenInicial: ResumenPedidos = {
@@ -68,14 +101,74 @@ function calcularResumen(pedidos: any[]): ResumenPedidos {
   };
 }
 
+const buildItemsLabel = (sandwiches: Array<{ cantidad?: number | null; variedad?: string | null }> = []) => {
+  if (!sandwiches.length) return '-';
+  const parts = sandwiches
+    .slice(0, 2)
+    .map((item) => `${formatNumber(Number(item.cantidad ?? 0))}x ${item.variedad ?? 'Variedad'}`);
+  if (sandwiches.length > 2) {
+    parts.push(`+${sandwiches.length - 2} mas`);
+  }
+  return parts.join(', ');
+};
+
+const formatHoraEntrega = (hora?: string | null) => {
+  const label = formatHoraRetiroDisplay(hora ?? null);
+  return label || 'Sin hora';
+};
+
+const getEstadoBadge = (estado?: string | null) => {
+  const normalized = (estado ?? '').toLowerCase();
+  if (normalized.includes('listo') || normalized.includes('entregado')) {
+    return { label: estado ?? 'Listo', className: 'bg-emerald-100 text-emerald-700' };
+  }
+  if (normalized.includes('preparacion') || normalized.includes('cocina') || normalized.includes('horneando')) {
+    return { label: estado ?? 'En proceso', className: 'bg-amber-100 text-amber-700' };
+  }
+  if (normalized.includes('cancelado')) {
+    return { label: estado ?? 'Cancelado', className: 'bg-rose-100 text-rose-700' };
+  }
+  return { label: estado ?? 'Pendiente', className: 'bg-slate-100 text-slate-600' };
+};
+
+const buildActividad = (pedido: any): ActividadDashboard => {
+  const estado = (pedido?.estado_pedido ?? '').toLowerCase();
+  if (estado.includes('entregado')) {
+    return {
+      id: pedido.id,
+      titulo: `Pedido ${formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4))} entregado`,
+      subtitulo: pedido.cliente?.apellido_nombre ?? 'Cliente',
+      icon: CheckCircle,
+      iconBg: 'bg-emerald-100 text-emerald-600',
+    };
+  }
+  if (estado.includes('cancelado')) {
+    return {
+      id: pedido.id,
+      titulo: `Pedido ${formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4))} cancelado`,
+      subtitulo: pedido.cliente?.apellido_nombre ?? 'Cliente',
+      icon: AlertTriangle,
+      iconBg: 'bg-rose-100 text-rose-600',
+    };
+  }
+  return {
+    id: pedido.id,
+    titulo: `Pedido ${formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4))}`,
+    subtitulo: pedido.cliente?.apellido_nombre ?? 'Cliente',
+    icon: Clock,
+    iconBg: 'bg-slate-100 text-slate-600',
+  };
+};
+
 export default function Home() {
   const { isAdmin } = useAuth();
   const [resumenDia, setResumenDia] = useState<ResumenPedidos>(resumenInicial);
   const [resumenHistorico, setResumenHistorico] = useState<ResumenPedidos>(resumenInicial);
   const [loadingDia, setLoadingDia] = useState(true);
   const [loadingHistorico, setLoadingHistorico] = useState(true);
-  const mostrarCapacidadEspecial = false;
-  const [capacidadEspecial, setCapacidadEspecial] = useState<Record<string, number>>(() => ({
+  const [entregasHoy, setEntregasHoy] = useState<EntregaDashboard[]>([]);
+  const [actividadReciente, setActividadReciente] = useState<ActividadDashboard[]>([]);
+  const [, setCapacidadEspecial] = useState<Record<string, number>>(() => ({
     ...CAPACIDAD_BASE,
   }));
 
@@ -87,15 +180,13 @@ export default function Home() {
     const hoy = new Date();
     const inicioDia = new Date(hoy);
     inicioDia.setHours(0, 0, 0, 0);
-    const finDia = new Date(inicioDia);
-    finDia.setDate(finDia.getDate() + 1);
     const hoyStr = inicioDia.toISOString().split('T')[0];
 
     setLoadingDia(true);
     setLoadingHistorico(true);
 
     try {
-      const [pedidosDiaResponse, pedidosHistoricosResponse] = await Promise.all([
+      const [pedidosDiaResponse, pedidosHistoricosResponse, pedidosHoyResponse] = await Promise.all([
         supabase
           .from('pedidos')
           .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, sandwiches(cantidad)')
@@ -103,6 +194,11 @@ export default function Home() {
         supabase
           .from('pedidos')
           .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, fecha_retiro, sandwiches(cantidad, variedad)'),
+        supabase
+          .from('pedidos')
+          .select('id, codigo, estado_pedido, hora_retiro, created_at, cliente:clientes(apellido_nombre), sandwiches(cantidad, variedad)')
+          .eq('fecha_retiro', hoyStr)
+          .order('hora_retiro', { ascending: true, nullsFirst: true }),
       ]);
 
       if (!pedidosDiaResponse.error && pedidosDiaResponse.data) {
@@ -137,6 +233,32 @@ export default function Home() {
         setResumenHistorico({ ...resumenInicial });
         setCapacidadEspecial({ ...CAPACIDAD_BASE });
       }
+      if (!pedidosHoyResponse.error && pedidosHoyResponse.data) {
+        const pedidosHoy = pedidosHoyResponse.data as any[];
+        const entregas = pedidosHoy.slice(0, 8).map((pedido) => {
+          const badge = getEstadoBadge(pedido.estado_pedido);
+          return {
+            id: pedido.id,
+            cliente: pedido.cliente?.apellido_nombre ?? 'Cliente',
+            codigo: formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4)),
+            items: buildItemsLabel(pedido.sandwiches ?? []),
+            hora: formatHoraEntrega(pedido.hora_retiro),
+            estado: badge.label,
+            estadoClass: badge.className,
+          } as EntregaDashboard;
+        });
+        setEntregasHoy(entregas);
+
+        const activity = [...pedidosHoy]
+          .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
+          .slice(0, 4)
+          .map(buildActividad);
+        setActividadReciente(activity);
+      } else {
+        console.error('Error al obtener entregas del dia:', pedidosHoyResponse.error);
+        setEntregasHoy([]);
+        setActividadReciente([]);
+      }
     } finally {
       setLoadingDia(false);
       setLoadingHistorico(false);
@@ -144,178 +266,223 @@ export default function Home() {
   };
 
   return (
-    <div className="max-w-screen-2xl mx-auto">
-      <div className="text-center mb-6 sm:mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 transition-colors sm:text-4xl lg:text-5xl tracking-tight">
-          Las Delicias
-        </h1>
-        <p className="text-base text-slate-500 dark:text-slate-400 transition-colors sm:text-lg">
-          Sistema de Gestión de Pedidos
-        </p>
-      </div>
-
-      {/* Resumen de caja */}
-      <ResumenCaja />
-
-      {/* Capacidad especial */}
-      {mostrarCapacidadEspecial && (
-        <section className="card mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-sm uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
-                Capacidad especial
-              </p>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
-                Capacidad Fiestas 2025
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-dark-text-secondary sm:text-sm">
-                Seguimiento en tiempo real de los sandwiches de 12.000 sándwiches por día.
-              </p>
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FECHAS_CAPACIDAD_DESTACADAS.map(({ date, label, capacidad }) => {
-              const ocupado = capacidadEspecial[date] ?? 0;
-              const restante = Math.max(capacidad - ocupado, 0);
-              const porcentaje = Math.min(100, Math.round((ocupado / capacidad) * 100));
-
-              // Colores dinámicos según porcentaje
-              const getColorClasses = () => {
-                if (porcentaje >= 91) {
-                  return {
-                    bg: "bg-red-500 dark:bg-red-600",
-                    text: "text-red-700 dark:text-red-300",
-                    bgLight: "bg-red-50 dark:bg-red-900/20",
-                    progressBg: "bg-red-100 dark:bg-red-900/30",
-                  };
-                } else if (porcentaje >= 71) {
-                  return {
-                    bg: "bg-yellow-500 dark:bg-yellow-600",
-                    text: "text-yellow-700 dark:text-yellow-300",
-                    bgLight: "bg-yellow-50 dark:bg-yellow-900/20",
-                    progressBg: "bg-yellow-100 dark:bg-yellow-900/30",
-                  };
-                } else {
-                  return {
-                    bg: "bg-emerald-500 dark:bg-emerald-600",
-                    text: "text-emerald-700 dark:text-emerald-300",
-                    bgLight: "bg-emerald-50 dark:bg-emerald-900/20",
-                    progressBg: "bg-emerald-100 dark:bg-emerald-900/30",
-                  };
-                }
-              };
-
-              const colors = getColorClasses();
-
-              return (
-                <div
-                  key={date}
-                  className={`rounded-2xl border border-primary/15 p-4 shadow-sm dark:border-dark-border ${colors.bgLight} transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:border-primary/30`}
-                >
-                  <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
-                    {label}
-                  </p>
-                  <div className="mt-1 flex flex-col gap-1">
-                    <div className="flex items-baseline gap-2">
-                      <p className={`text-3xl font-extrabold ${colors.text} sm:text-4xl`}>
-                        {formatNumber(restante)}
-                      </p>
-                      <span className={`text-sm font-semibold ${colors.text}`}>
-                        disponibles
-                      </span>
-                    </div>
-                    <p className="text-xs font-semibold text-slate-700 dark:text-dark-text-secondary">
-                      Usados: {formatNumber(ocupado)}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
-                      Capacidad: {formatNumber(capacidad)} sandwiches
-                    </p>
-                  </div>
-                  <div className="mt-3 flex items-center gap-3">
-                    <div className={`h-3.5 flex-1 rounded-full ${colors.progressBg} relative overflow-hidden`}>
-                      <div
-                        className={`h-3.5 rounded-full ${colors.bg} transition-all duration-500 ease-out`}
-                        style={{ width: `${porcentaje}%` }}
-                      />
-                    </div>
-                    <span className="min-w-[38px] text-right text-xs font-bold text-slate-600 dark:text-dark-text-secondary">
-                      {porcentaje}%
-                    </span>
-                  </div>
-                </div>
-              );
+    <div className="max-w-screen-2xl mx-auto space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+            Panel Principal
+          </p>
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">
+            Buenos dias, Las Delicias
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+            {new Date().toLocaleDateString('es-AR', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
             })}
-          </div>
-        </section>
-      )}
-
-      {/* Resumen del día */}
-      <section className="mb-10 animate-fade-in">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary/10 rounded-lg text-primary">
-              <TrendingUp className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Resumen del día</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Estado actual de la operación</p>
-            </div>
-          </div>
+          </p>
         </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+            aria-label="Notificaciones"
+          >
+            <Bell className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+            aria-label="Configuracion"
+          >
+            <Settings className="h-5 w-5" />
+          </button>
+          <Link
+            href="/nuevos-pedidos"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-primary-dark"
+          >
+            <Plus className="h-4 w-4" />
+            Nuevo Pedido
+          </Link>
+        </div>
+      </header>
 
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {loadingDia ? (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            {[...Array(5)].map((_, i) => (
-              <SkeletonLoader key={i} type="metric" />
-            ))}
-          </div>
+          [...Array(4)].map((_, index) => <SkeletonLoader key={`kpi-${index}`} type="metric" />)
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <MetricCard
-              label="Pedidos del día"
+          <>
+            <DashboardKpi
+              label="Pedidos para hoy"
               value={formatNumber(resumenDia.pedidosTotales)}
+              meta={resumenDia.pedidosTotales ? `${formatNumber(resumenDia.pendientes)} pendientes` : 'Sin pedidos'}
               icon={Package}
-              trend="neutral"
             />
-            <MetricCard
-              label="Total Sandwiches"
-              value={formatNumber(resumenDia.totalSandwiches)}
-              icon={ChefHat}
-              accentColor="text-blue-600"
-            />
-            <MetricCard
-              label="Ingresos"
-              value={formatCurrency(resumenDia.totalIngresos)}
-              icon={TrendingUp}
-              accentColor="text-emerald-600"
-              isPrimary
-            />
-            <MetricCard
-              label="Entregados"
-              value={formatNumber(resumenDia.entregados)}
-              icon={CheckCircle}
-              accentColor="text-green-600"
-            />
-            <MetricCard
-              label="Pendientes"
+            <DashboardKpi
+              label="Pendientes en cocina"
               value={formatNumber(resumenDia.pendientes)}
-              icon={Clock}
-              accentColor="text-amber-500"
+              meta="Items por hornear"
+              icon={ChefHat}
+              accent="amber"
             />
-          </div>
+            <DashboardKpi
+              label="Ingresos de hoy"
+              value={formatCurrency(resumenDia.totalIngresos)}
+              meta="Cobros registrados"
+              icon={TrendingUp}
+              accent="emerald"
+            />
+            <DashboardKpi
+              label="Alertas de stock"
+              value={formatNumber(0)}
+              meta="Prioridad baja"
+              icon={AlertTriangle}
+              accent="rose"
+            />
+          </>
         )}
       </section>
 
-      {/* Resumen histórico - Solo para admins */}
-      {isAdmin && (
-        <section className="mb-8 animate-fade-in" style={{ animationDelay: '0.1s' }}>
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded-lg text-slate-600 dark:text-slate-300">
-              <BarChart3 className="w-5 h-5" />
+      <div className="grid gap-6 lg:grid-cols-[1.6fr_0.9fr]">
+        <section className="card">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                Entregas
+              </p>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                Programacion de Entregas de Hoy
+              </h2>
             </div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Histórico</h2>
+            <Link
+              href="/pedidos"
+              className="text-xs font-semibold uppercase tracking-[0.25em] text-primary hover:underline"
+            >
+              Ver todo
+            </Link>
           </div>
 
+          {loadingDia ? (
+            <div className="space-y-3">
+              <SkeletonLoader type="table" />
+            </div>
+          ) : entregasHoy.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-sm text-slate-500 dark:border-dark-border dark:bg-dark-card">
+              No hay entregas programadas para hoy.
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-dark-border">
+              <table className="min-w-full text-sm">
+                <thead className="bg-slate-50 text-left text-xs uppercase tracking-[0.2em] text-slate-500 dark:bg-dark-card dark:text-dark-text-secondary">
+                  <tr>
+                    <th className="px-4 py-3">Cliente</th>
+                    <th className="px-4 py-3">Pedido</th>
+                    <th className="px-4 py-3">Items</th>
+                    <th className="px-4 py-3">Hora</th>
+                    <th className="px-4 py-3">Estado</th>
+                    <th className="px-4 py-3 text-right">Accion</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {entregasHoy.map((entrega) => (
+                    <tr key={entrega.id} className="border-t border-slate-100 dark:border-dark-border">
+                      <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                        {entrega.cliente}
+                      </td>
+                      <td className="px-4 py-3 text-slate-500 dark:text-dark-text-secondary">
+                        {entrega.codigo}
+                      </td>
+                      <td className="px-4 py-3 text-slate-500 dark:text-dark-text-secondary">
+                        {entrega.items}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700 dark:text-dark-text">
+                        {entrega.hora}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${entrega.estadoClass}`}>
+                          {entrega.estado}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          href="/pedidos"
+                          className="text-xs font-semibold text-slate-500 hover:text-primary"
+                        >
+                          Ver
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <aside className="space-y-6">
+          <section className="card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">Actividad Reciente</h3>
+              <Link href="/pedidos" className="text-xs font-semibold text-primary hover:underline">Ver todo</Link>
+            </div>
+            <div className="space-y-3">
+              {actividadReciente.length === 0 ? (
+                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Sin actividad reciente.</p>
+              ) : (
+                actividadReciente.map((actividad) => (
+                  <div key={actividad.id} className="flex items-start gap-3">
+                    <div className={`flex h-9 w-9 items-center justify-center rounded-full ${actividad.iconBg}`}>
+                      <actividad.icon className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                        {actividad.titulo}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                        {actividad.subtitulo}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+
+          <section className="rounded-2xl bg-slate-900 p-6 text-white shadow-xl">
+            <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-white/60">
+              <Sparkles className="h-4 w-4" />
+              Especiales de temporada
+            </div>
+            <p className="text-sm text-white/70">
+              Hora de planear las fiestas. Actualiza los items de temporada y ajusta la produccion desde precios.
+            </p>
+            <Link
+              href="/precios"
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white"
+            >
+              Actualizar Menu
+            </Link>
+          </section>
+        </aside>
+      </div>
+
+      <ResumenCaja />
+
+      {isAdmin && (
+        <section className="card">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="rounded-xl bg-slate-100 p-2 text-slate-600 dark:bg-dark-card dark:text-dark-text">
+              <BarChart3 className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                Historico
+              </p>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Totales acumulados</h2>
+            </div>
+          </div>
           {loadingHistorico ? (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               {[...Array(5)].map((_, i) => (
@@ -324,102 +491,60 @@ export default function Home() {
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-              <MetricCard
-                label="Total Pedidos"
-                value={formatNumber(resumenHistorico.pedidosTotales)}
-                icon={Package}
-                variant="simple"
-              />
-              <MetricCard
-                label="Total Sandwiches"
-                value={formatNumber(resumenHistorico.totalSandwiches)}
-                icon={ChefHat}
-                variant="simple"
-              />
-              <MetricCard
-                label="Total Ingresos"
-                value={formatCurrency(resumenHistorico.totalIngresos)}
-                icon={TrendingUp}
-                variant="simple"
-                accentColor="text-emerald-600"
-              />
-              <MetricCard
-                label="Entregados"
-                value={formatNumber(resumenHistorico.entregados)}
-                icon={CheckCircle}
-                variant="simple"
-              />
-              <MetricCard
-                label="Pendientes"
-                value={formatNumber(resumenHistorico.pendientes)}
-                icon={Clock}
-                variant="simple"
-              />
+              <MiniStat label="Total Pedidos" value={formatNumber(resumenHistorico.pedidosTotales)} />
+              <MiniStat label="Total Sandwiches" value={formatNumber(resumenHistorico.totalSandwiches)} />
+              <MiniStat label="Total Ingresos" value={formatCurrency(resumenHistorico.totalIngresos)} />
+              <MiniStat label="Entregados" value={formatNumber(resumenHistorico.entregados)} />
+              <MiniStat label="Pendientes" value={formatNumber(resumenHistorico.pendientes)} />
             </div>
           )}
         </section>
       )}
-
     </div>
   );
 }
 
-// Sub-components for cleaner code
-function MetricCard({
+function DashboardKpi({
   label,
   value,
+  meta,
   icon: Icon,
-  accentColor = "text-primary",
-  isPrimary = false,
-  variant = 'default',
-  trend
+  accent = 'default',
 }: {
-  label: string,
-  value: string,
-  icon: any,
-  accentColor?: string,
-  isPrimary?: boolean,
-  variant?: 'default' | 'simple',
-  trend?: 'up' | 'down' | 'neutral'
+  label: string;
+  value: string;
+  meta: string;
+  icon: typeof Package;
+  accent?: 'default' | 'amber' | 'emerald' | 'rose';
 }) {
-  if (variant === 'simple') {
-    return (
-      <div className="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 transition-colors">
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1 opacity-80">{label}</p>
-        <div className="flex items-baseline gap-2">
-          <p className="text-xl font-bold text-slate-900 dark:text-white">{value}</p>
-        </div>
-      </div>
-    );
-  }
+  const accentMap: Record<string, string> = {
+    default: 'bg-slate-100 text-slate-600',
+    amber: 'bg-amber-100 text-amber-600',
+    emerald: 'bg-emerald-100 text-emerald-600',
+    rose: 'bg-rose-100 text-rose-600',
+  };
 
   return (
-    <div className={`
-      relative overflow-hidden rounded-xl p-5 border transition-all duration-200 group
-      ${isPrimary
-        ? 'bg-white dark:bg-slate-800 border-primary/20 dark:border-slate-700 shadow-sm hover:border-primary/40'
-        : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm dark:bg-slate-800 dark:border-slate-700'
-      }
-    `}>
-      <div className="flex flex-col h-full justify-between">
-        <div className="flex items-start justify-between mb-4">
-          <div className={`
-            p-2 rounded-lg transition-colors
-            ${isPrimary ? 'bg-primary/10 text-primary' : 'bg-slate-50 text-slate-500 dark:bg-slate-700 dark:text-slate-400 group-hover:bg-slate-100 dark:group-hover:bg-slate-600'}
-          `}>
-            <Icon className={`w-5 h-5 ${isPrimary ? '' : accentColor}`} />
-          </div>
-        </div>
-
-        <div>
-          <p className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-1">
-            {value}
-          </p>
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            {label}
-          </p>
-        </div>
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+          {label}
+        </p>
+        <span className={`flex h-8 w-8 items-center justify-center rounded-full ${accentMap[accent]}`}>
+          <Icon className="h-4 w-4" />
+        </span>
       </div>
+      <p className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">{value}</p>
+      <p className="text-xs text-slate-500 dark:text-dark-text-secondary">{meta}</p>
+    </div>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+      <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">{label}</p>
+      <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">{value}</p>
     </div>
   );
 }

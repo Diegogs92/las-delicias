@@ -864,6 +864,20 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
     }
   };
 
+  const cadetesConActividad = useMemo(() => {
+    const ids = new Set<string>();
+    Object.entries(enviosEnCursoMap).forEach(([id, active]) => {
+      if (active) ids.add(id);
+    });
+    Object.entries(egresosEnCursoMap).forEach(([id, active]) => {
+      if (active) ids.add(id);
+    });
+    return ids.size;
+  }, [enviosEnCursoMap, egresosEnCursoMap]);
+  const totalEnviosHoy = useMemo(() => {
+    return enviosConTotal.reduce((acc, pedido) => acc + Number(pedido.monto_pagado ?? 0), 0);
+  }, [enviosConTotal]);
+
   const handleEliminarCadete = async (id: string, nombre: string) => {
     if (!confirm(`Eliminar al cadete "${nombre}"?`)) return;
 
@@ -877,17 +891,18 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
   return (
     <div className="space-y-6">
-      <div className="card space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="space-y-1">
-            <p className="text-sm uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
-              Cadetes
+      <div className="card space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+              Logistica
             </p>
-            <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
-              {formatNumber(cadetes.length)} {cadetes.length === 1 ? 'cadete' : 'cadetes'}
-            </h2>
+            <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Cadetes</h2>
+            <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+              Gestion de envios, egresos y rendiciones del dia.
+            </p>
           </div>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end sm:justify-end">
+          <div className="flex flex-wrap items-end gap-2">
             <div className="w-full space-y-1 sm:w-48">
               <label className="text-sm font-medium text-slate-900 dark:text-white">Fecha</label>
               <input
@@ -913,6 +928,24 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               <Plus size={16} />
               Agregar
             </button>
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Cadetes activos</p>
+            <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(cadetes.length)}</p>
+            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Registrados en el sistema</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Con actividad</p>
+            <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(cadetesConActividad)}</p>
+            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Envios o egresos en curso</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Cobros del dia</p>
+            <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(totalEnviosHoy)}</p>
+            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Pedidos rendidos</p>
           </div>
         </div>
 

@@ -520,9 +520,48 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       return acc;
     }, {});
   }, [cadetes]);
+  const totalRendir = totalCobrado - totalEgresos;
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-xs uppercase tracking-[0.45em] text-slate-500 dark:text-dark-text-secondary">
+            Rendiciones
+          </p>
+          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
+            Rendición de cadetes
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+            Controla ingresos, egresos y cierres de caja.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          {rendicionesTab === 'diarias' && (
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-slate-900 dark:text-white">Fecha</label>
+              <input
+                type="date"
+                className="input-field"
+                value={fecha}
+                onChange={(e) => handleChangeFecha(e.target.value)}
+              />
+            </div>
+          )}
+          {rendicionesTab === 'mensuales' && (
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-slate-900 dark:text-white">Mes</label>
+              <input
+                type="month"
+                className="input-field"
+                value={salonMonth}
+                onChange={(e) => setSalonMonth(e.target.value)}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
       <div className="flex flex-wrap gap-2">
         {[
           { key: 'diarias', label: 'Rendiciones diarias' },
@@ -544,53 +583,82 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       </div>
 
       {rendicionesTab === 'diarias' && (
-        <div className="card space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
-              Rendiciones del dia
-            </p>
-            <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
-              Historial de rendiciones
-            </h2>
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+                Total cobrado
+              </p>
+              <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+                {formatCurrency(totalCobrado)}
+              </p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+                Cobros registrados a cadetes.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+                Total egresos
+              </p>
+              <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+                {formatCurrency(totalEgresos)}
+              </p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+                Gastos asignados al día.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+                Total a rendir
+              </p>
+              <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+                {formatCurrency(totalRendir)}
+              </p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+                Diferencia entre cobros y egresos.
+              </p>
+            </div>
           </div>
-          <div className="space-y-1">
-            <label className="text-sm font-medium text-slate-900 dark:text-white">Fecha</label>
-            <input
-              type="date"
-              className="input-field"
-              value={fecha}
-              onChange={(e) => handleChangeFecha(e.target.value)}
-            />
-          </div>
-        </div>
 
-        <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-slate-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
-          <div className="flex items-center justify-between">
-            <span>ENTRADA</span>
-            <span className="font-semibold text-green-600 dark:text-green-300">
-              {formatCurrency(totalCobrado)}
-            </span>
+          <div className="card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
+                  Rendiciones del día
+                </p>
+                <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+                  Historial de rendiciones
+                </h3>
+              </div>
+              {loadingResumen && (
+                <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                  Actualizando resumen...
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-slate-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+              <div className="flex items-center justify-between">
+                <span>ENTRADA</span>
+                <span className="font-semibold text-green-600 dark:text-green-300">
+                  {formatCurrency(totalCobrado)}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center justify-between">
+                <span>SALIDA</span>
+                <span className="font-semibold text-red-600 dark:text-red-300">
+                  {formatCurrency(totalEgresos)}
+                </span>
+              </div>
+              <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
+                <span className="font-semibold">Total a rendir</span>
+                <span className="font-semibold">
+                  {formatCurrency(totalRendir)}
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="mt-1 flex items-center justify-between">
-            <span>SALIDA</span>
-            <span className="font-semibold text-red-600 dark:text-red-300">
-              {formatCurrency(totalEgresos)}
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
-            <span className="font-semibold">Total a rendir</span>
-            <span className="font-semibold">
-              {formatCurrency(totalCobrado - totalEgresos)}
-            </span>
-          </div>
-          {loadingResumen && (
-            <p className="mt-2 text-xs text-slate-500 dark:text-dark-text-secondary">
-              Actualizando resumen...
-            </p>
-          )}
-        </div>
-        </div>
+        </>
       )}
 
       {rendicionesTab === 'mensuales' && (
@@ -603,15 +671,6 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
               Clientes con precio de salón
             </h3>
-          </div>
-          <div className="space-y-1">
-            <label className="text-sm font-medium text-slate-900 dark:text-white">Mes</label>
-            <input
-              type="month"
-              className="input-field"
-              value={salonMonth}
-              onChange={(e) => setSalonMonth(e.target.value)}
-            />
           </div>
         </div>
 

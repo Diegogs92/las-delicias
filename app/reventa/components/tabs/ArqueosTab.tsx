@@ -323,6 +323,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   };
 
   const total = calcularTotal();
+  const diferencia = total - totalRendiciones;
   const arqueoBloqueado = sinMovimientos && !arqueoGuardado;
 
   // Handler para cambiar cantidad
@@ -419,6 +420,57 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
   return (
     <div className="space-y-6">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+            Total rendido
+          </p>
+          <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+            {formatCurrency(totalRendiciones)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+            Cobros netos del día.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+            Total en caja
+          </p>
+          <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+            {formatCurrency(total)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+            Conteo de efectivo actual.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+            Diferencia
+          </p>
+          <p
+            className={`mt-2 text-2xl font-semibold ${
+              diferencia >= 0 ? 'text-emerald-600 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'
+            }`}
+          >
+            {formatCurrency(diferencia)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+            Caja vs. rendición.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+            Estado
+          </p>
+          <p className="mt-2 text-base font-semibold text-slate-900 dark:text-white">
+            {arqueoGuardado ? 'Arqueo realizado' : sinMovimientos ? 'Día sin movimientos' : 'Arqueo pendiente'}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+            {arqueoGuardado ? 'Actualizado el cierre.' : 'Pendiente de guardar.'}
+          </p>
+        </div>
+      </div>
+
       <div className="card space-y-4 pb-16">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -438,12 +490,12 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               <span>Total en caja: {formatCurrency(total)}</span>
               <span
                 className={
-                  total - totalRendiciones >= 0
+                  diferencia >= 0
                     ? 'text-green-600 dark:text-green-300'
                     : 'text-red-600 dark:text-red-300'
                 }
               >
-                Diferencia: {formatCurrency(total - totalRendiciones)}
+                Diferencia: {formatCurrency(diferencia)}
               </span>
             </div>
           ) : sinMovimientos ? (
@@ -549,8 +601,8 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                 </div>
                 <div className="mt-1 flex items-center justify-between text-xs">
                   <span className="text-slate-600 dark:text-dark-text/70">Diferencia vs. Rendición</span>
-                  <span className={`font-semibold ${total - totalRendiciones >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                    {formatCurrency(total - totalRendiciones)}
+                  <span className={`font-semibold ${diferencia >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                    {formatCurrency(diferencia)}
                   </span>
                 </div>
               </div>

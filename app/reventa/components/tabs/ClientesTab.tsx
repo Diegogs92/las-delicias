@@ -524,11 +524,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
     return clientes.filter((cliente) => !isSpecialCliente(cliente.nombre));
   }, [clientes, mode]);
-  const clientesTitulo = useMemo(() => {
-    if (mode === 'cantina') return 'Cantina';
-    if (mode === 'fanzolato') return 'Fanzolato';
-    return 'Clientes';
-  }, [mode]);
   const allowCrearCliente = mode === 'clientes';
   const allowBuscarCliente = mode === 'clientes';
   const isSpecialTab = mode === 'cantina' || mode === 'fanzolato';
@@ -544,6 +539,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       .filter((cliente) => !searchTerm || cliente.nombre.toLowerCase().includes(searchTerm))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }, [clientesVisibles, searchTerm]);
+  const saldoPendienteTotal = useMemo(() => {
+    return clientesVisibles.reduce((acc, cliente) => {
+      const saldo = Number(saldosMap[cliente.id] ?? 0);
+      return saldo < 0 ? acc + Math.abs(saldo) : acc;
+    }, 0);
+  }, [clientesVisibles, saldosMap]);
+  const clientesConSaldo = useMemo(() => {
+    return clientesVisibles.filter((cliente) => Number(saldosMap[cliente.id] ?? 0) < 0).length;
+  }, [clientesVisibles, saldosMap]);
+
   const clientesAgrupados = useMemo(() => {
     const grupos = new Map<string, ReventaCliente[]>();
     clientesRegulares.forEach((cliente) => {
@@ -3930,20 +3935,17 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       {/* Sección de gestión de clientes */}
       {mode !== 'mensuales' && (
         <div className="card space-y-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
-              <p className="text-sm uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
-                {clientesTitulo}
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                Gestion de clientes
               </p>
-              {mode === 'clientes' && (
-                <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
-                  {formatNumber(clientesVisibles.length)}{' '}
-                  {clientesVisibles.length === 1 ? 'cliente' : 'clientes'}
-                </h2>
-              )}
+              <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Clientes Reventa</h2>
+              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                Administrar cuentas, ver saldos y rastrear historial de pedidos.
+              </p>
             </div>
-            <div className="flex-1" />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {allowBuscarCliente && (
                 <input
                   type="text"
@@ -3970,10 +3972,40 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     onClick={() => void handleCrearCliente()}
                   >
                     <Plus size={16} />
-                    Agregar
+                    Nuevo cliente
                   </button>
                 </>
               )}
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                Saldo pendiente total
+              </p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                {formatCurrency(saldoPendienteTotal)}
+              </p>
+              <p className="text-xs text-rose-600">{formatNumber(clientesConSaldo)} clientes con deuda</p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                Clientes activos
+              </p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                {formatNumber(clientesVisibles.length)}
+              </p>
+              <p className="text-xs text-emerald-600">Total registrados</p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                Clientes con deuda
+              </p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                {formatNumber(clientesConSaldo)}
+              </p>
+              <p className="text-xs text-slate-500">Saldo negativo</p>
             </div>
           </div>
 
@@ -4191,7 +4223,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   : 'No hay productos entregados.'}
               </p>
             ) : !devolucionPedidoEntregado ? (
-              <p className="text-sm text-amber-700 dark:text-amber-300">
+              <p className="text-sm text-red-600 dark:text-red-300">
                 El pedido no esta entregado. Solo se permiten devoluciones en pedidos entregados.
               </p>
             ) : (

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
 import {
@@ -282,6 +283,25 @@ export default function PedidosPage() {
     () => pedidosSeleccionados.filter((pedido) => Boolean(pedido.en_salon)),
     [pedidosSeleccionados]
   );
+  const hoyStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const pedidosHoy = useMemo(
+    () => pedidos.filter((pedido) => pedido.fecha_retiro === hoyStr),
+    [pedidos, hoyStr]
+  );
+  const pedidosHoyCount = pedidosHoy.length;
+  const pedidosPendientesPrep = useMemo(
+    () =>
+      pedidosHoy.filter((pedido) => {
+        const estado = normalizeEstado(pedido.estado_pedido);
+        return estado === 'pendiente de cocina' || estado === 'en preparacion';
+      }).length,
+    [pedidosHoy]
+  );
+  const ingresosHoy = useMemo(
+    () => pedidosHoy.reduce((sum, pedido) => sum + Number(pedido.precio_total ?? 0), 0),
+    [pedidosHoy]
+  );
+
   const pedidosElegiblesComanda = useMemo(
     () =>
       pedidosSeleccionados.filter(
@@ -1159,31 +1179,99 @@ export default function PedidosPage() {
 
   return (
     <>
-      <div className="max-w-screen-2xl mx-auto">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-8">
+      <div className="max-w-screen-2xl mx-auto space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text">Pedidos</h1>
-            <p className="text-slate-500 dark:text-dark-text-secondary">
-              Consultá y gestioná todos los pedidos distinguiendo sus estados.
+            <h1 className="text-3xl font-bold text-slate-900 dark:text-dark-text sm:text-4xl">Gestion de Pedidos</h1>
+            <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+              Administra pedidos entrantes y flujo de cocina.
             </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-dark-text-secondary w-4 h-4" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                placeholder="Buscar ID o cliente..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="input-field pl-10 pr-10 !h-10"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowFilters(true)}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-primary/30 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-white"
+            >
+              <Filter className="h-4 w-4" />
+              Filtros
+              {appliedFiltersCount > 0 && (
+                <span className="rounded-full bg-primary/10 px-2 text-xs font-semibold text-primary-dark dark:text-white">
+                  {appliedFiltersCount}
+                </span>
+              )}
+            </button>
+            <Link
+              href="/nuevos-pedidos"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-primary-dark"
+            >
+              <PlusCircle className="h-4 w-4" />
+              Nuevo Pedido
+            </Link>
+          </div>
+        </header>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/nuevos-pedidos"
+            className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 hover:text-primary"
+          >
+            Nuevo Pedido
+          </Link>
+          <span className="text-slate-300">|</span>
+          <Link
+            href="/pedidos"
+            className="text-xs font-semibold uppercase tracking-[0.25em] text-primary"
+          >
+            Lista de pedidos
+          </Link>
+          <span className="text-slate-300">|</span>
+          <Link
+            href="/cocina"
+            className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 hover:text-primary"
+          >
+            Cocina
+          </Link>
+          <span className="text-slate-300">|</span>
+          <Link
+            href="/pedidos-en-espera"
+            className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 hover:text-primary"
+          >
+            Pedidos en espera
+          </Link>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Pedidos hoy</p>
+            <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosHoyCount)}</p>
+            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">{formatNumber(pedidosPendientesPrep)} pendientes de preparacion</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Pendientes de prep.</p>
+            <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosPendientesPrep)}</p>
+            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">En cocina ahora</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Ingresos totales</p>
+            <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(ingresosHoy)}</p>
+            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Cobros del dia</p>
           </div>
         </div>
 
-        <div className="card mb-6">
-          <div className="relative mb-4">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-dark-text-secondary w-5 h-5" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              placeholder="Buscar por cliente, teléfono o código..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="input-field pl-12 pr-16"
-            />
-            <kbd className="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-semibold text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded">
-              Ctrl+F
-            </kbd>
-          </div>
+        <div className="card">
+
 
           {/* Contador de resultados */}
           {searchTerm.trim() && (
