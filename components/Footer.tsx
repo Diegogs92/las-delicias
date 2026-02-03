@@ -5,7 +5,6 @@ import { Heart, Loader2, Send, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import type { Database } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/lib/supabase';
 
 export const CONTACT_EMAIL = 'dgarciasantillan@gmail.com';
 export const WHATSAPP_NUMBER = '543815151163';
@@ -57,11 +56,16 @@ export default function Footer() {
         autor_nombre: senderName || null,
         autor_usuario: senderUsername,
       };
-      // Cast necesario porque el tipado generado de Supabase no detecta la tabla nueva en tiempo de build
-      const { error } = await supabase.from(COMENTARIOS_TABLE as any).insert([payload] as any);
 
-      if (error) {
-        throw error;
+      const response = await fetch('/api/comentarios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => null);
+        throw new Error(errorBody?.error || 'No se pudo enviar el comentario.');
       }
 
       closeCommentForm();
