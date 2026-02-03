@@ -45,6 +45,7 @@ export interface Empleado {
   dni?: string | null;
   legajo?: string | null;
   lugar_trabajo?: string | null;
+  foto_url?: string | null;
   created_at: string;
   updated_at: string;
 }
