@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 
 export const CONTACT_EMAIL = 'dgarciasantillan@gmail.com';
 export const WHATSAPP_NUMBER = '543815151163';
+const WEB3FORMS_ACCESS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY;
 const VISTAS_SIN_CHROME = new Set(['tablet', 'tv']);
 const COMENTARIOS_TABLE = 'comentarios' as const;
 
@@ -66,6 +67,31 @@ export default function Footer() {
       if (!response.ok) {
         const errorBody = await response.json().catch(() => null);
         throw new Error(errorBody?.error || 'No se pudo enviar el comentario.');
+      }
+
+      if (!WEB3FORMS_ACCESS_KEY) {
+        throw new Error('Falta configurar Web3Forms.');
+      }
+
+      const emailPayload = {
+        access_key: WEB3FORMS_ACCESS_KEY,
+        subject: 'Nuevo comentario - Las Delicias',
+        from_name: senderName,
+        name: senderName,
+        email: 'no-reply@lasdelicias.app',
+        message: trimmedMessage,
+        autor_usuario: senderUsername ?? 'N/D',
+        page: window.location.href,
+      };
+
+      const emailResponse = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(emailPayload),
+      });
+
+      if (!emailResponse.ok) {
+        throw new Error('No se pudo enviar el email del comentario.');
       }
 
       closeCommentForm();
