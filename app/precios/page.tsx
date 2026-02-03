@@ -1383,6 +1383,23 @@ export default function PreciosPage() {
         </div>
       </header>
 
+      <section className="space-y-4">
+        <DashboardStats stats={preciosStats} />
+        <AccionesRapidas
+          categoriasFiestas={categoriasFiestas}
+          categoriasCatalogo={categoriasCatalogoContadas}
+          preciosFiestas={preciosVariedad}
+          preciosReventa={preciosReventa}
+          preciosSalon={preciosSalon}
+          onAjustarFiestas={handleAjustarFiestas}
+          onAjustarReventa={handleAjustarReventa}
+          onAjustarSalon={handleAjustarSalon}
+          onRenombrarCategoria={handleRenombrarCategoria}
+          onShowToast={showToast}
+          onOpenImportExport={() => setShowImportExport(true)}
+        />
+      </section>
+
       <div className="grid gap-6">
         <div className="space-y-6">
 
@@ -2755,22 +2772,6 @@ export default function PreciosPage() {
       )}
 
         </div>
-        <aside className="space-y-6">
-          <DashboardStats stats={preciosStats} />
-          <AccionesRapidas
-            categoriasFiestas={categoriasFiestas}
-            categoriasCatalogo={categoriasCatalogoContadas}
-            preciosFiestas={preciosVariedad}
-            preciosReventa={preciosReventa}
-            preciosSalon={preciosSalon}
-            onAjustarFiestas={handleAjustarFiestas}
-            onAjustarReventa={handleAjustarReventa}
-            onAjustarSalon={handleAjustarSalon}
-            onRenombrarCategoria={handleRenombrarCategoria}
-            onShowToast={showToast}
-            onOpenImportExport={() => setShowImportExport(true)}
-          />
-        </aside>
       </div>
 
       <ImportExportModal
