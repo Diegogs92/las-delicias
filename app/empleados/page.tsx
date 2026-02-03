@@ -43,6 +43,15 @@ interface MovimientoEmpleado {
   tipo?: string | null;
 }
 
+interface PlanillaDia {
+  id: string;
+  empleado_id: string;
+  periodo_id: string;
+  fecha: string;
+  tipo: string;
+  observaciones?: string | null;
+}
+
 interface EmpleadoExtra extends Empleado {
   dni?: string | null;
   legajo?: string | null;
@@ -72,6 +81,7 @@ export default function EmpleadosPage() {
   const [periodos, setPeriodos] = useState<PeriodoLiquidacion[]>([]);
   const [selectedPeriodoId, setSelectedPeriodoId] = useState<string | null>(null);
   const [planillas, setPlanillas] = useState<PlanillaPeriodo[]>([]);
+  const [planillaDias, setPlanillaDias] = useState<PlanillaDia[]>([]);
   const [consumos, setConsumos] = useState<MovimientoEmpleado[]>([]);
   const [vales, setVales] = useState<MovimientoEmpleado[]>([]);
 
@@ -100,6 +110,12 @@ export default function EmpleadosPage() {
     monto: '',
     descripcion: '',
     tipo: 'Anticipo',
+  });
+
+  const [planillaDiaForm, setPlanillaDiaForm] = useState({
+    fecha: new Date().toISOString().split('T')[0],
+    tipo: 'llegada_tarde',
+    observaciones: '',
   });
   const selectedEmpleado = useMemo(
     () => empleados.find((empleado) => empleado.id === selectedEmpleadoId) ?? null,
@@ -200,6 +216,20 @@ export default function EmpleadosPage() {
     };
   }, [showToast]);
 
+  const fetchPlanillaDias = useCallback(async (periodoId: string) => {
+    const { data, error } = await supabase
+      .from('empleados_planilla_dias')
+      .select('id, empleado_id, periodo_id, fecha, tipo, observaciones')
+      .eq('periodo_id', periodoId)
+      .order('fecha', { ascending: false });
+
+    if (error) {
+      showToast('No se pudieron cargar los registros diarios', 'error');
+      return [] as PlanillaDia[];
+    }
+    return (data as PlanillaDia[]) ?? [];
+  }, [showToast]);
+
   const ensurePlanillas = useCallback(async (periodoId: string, empleadosList: EmpleadoExtra[]) => {
     const existing = await fetchPlanillas(periodoId);
     const existingIds = new Set(existing.map((item) => item.empleado_id));
@@ -237,6 +267,8 @@ export default function EmpleadosPage() {
         const movimientos = await fetchMovimientos(open.id);
         setConsumos(movimientos.consumos);
         setVales(movimientos.vales);
+        const dias = await fetchPlanillaDias(open.id);
+        setPlanillaDias(dias);
       }
       setLoading(false);
     };
@@ -252,9 +284,11 @@ export default function EmpleadosPage() {
       const movimientos = await fetchMovimientos(selectedPeriodoId);
       setConsumos(movimientos.consumos);
       setVales(movimientos.vales);
+      const dias = await fetchPlanillaDias(selectedPeriodoId);
+      setPlanillaDias(dias);
     };
     void loadPeriodo();
-  }, [selectedPeriodoId, empleados, ensurePlanillas, fetchMovimientos]);
+  }, [selectedPeriodoId, empleados, ensurePlanillas, fetchMovimientos, fetchPlanillaDias]);
 
   if (!isAdmin) {
     return (
@@ -361,12 +395,6 @@ export default function EmpleadosPage() {
     setSelectedPeriodoId(open?.id ?? null);
   };
 
-  const handleSavePlanilla = async (planillaId: string, changes: Partial<PlanillaPeriodo>) => {
-    await supabaseAny.from('empleados_planillas').update(changes).eq('id', planillaId);
-    const updated = await fetchPlanillas(selectedPeriodoId ?? '');
-    setPlanillas(updated);
-  };
-
   const handleAddConsumo = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedEmpleadoId || !selectedPeriodoId) return;
@@ -410,8 +438,75 @@ export default function EmpleadosPage() {
     setValeForm({ fecha: new Date().toISOString().split('T')[0], monto: '', descripcion: '', tipo: 'Anticipo' });
   };
 
+  const recalcPlanilla = async (empleadoId: string, periodoId: string) => {
+    const dias = planillaDias.filter((item) => item.empleado_id === empleadoId && item.periodo_id === periodoId);
+    const counts = dias.reduce(
+      (acc, item) => {
+        switch (item.tipo) {
+          case 'llegada_tarde':
+            acc.llegadas_tarde += 1;
+            break;
+          case 'falta_con_cert':
+            acc.faltas_con_cert += 1;
+            break;
+          case 'falta_sin_cert':
+            acc.faltas_sin_cert += 1;
+            break;
+          case 'vacaciones':
+            acc.vacaciones += 1;
+            break;
+          case 'feriado':
+            acc.feriados += 1;
+            break;
+          default:
+            break;
+        }
+        return acc;
+      },
+      { llegadas_tarde: 0, faltas_con_cert: 0, faltas_sin_cert: 0, vacaciones: 0, feriados: 0 },
+    );
+
+    const planilla = planillas.find(
+      (item) => item.empleado_id === empleadoId && item.periodo_id === periodoId,
+    );
+    if (!planilla) return;
+
+    await supabaseAny.from('empleados_planillas').update({
+      ...counts,
+    }).eq('id', planilla.id);
+
+    const updated = await fetchPlanillas(periodoId);
+    setPlanillas(updated);
+  };
+
+  const handleAddPlanillaDia = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedEmpleadoId || !selectedPeriodoId) return;
+    const { error } = await supabaseAny.from('empleados_planilla_dias').insert([
+      {
+        empleado_id: selectedEmpleadoId,
+        periodo_id: selectedPeriodoId,
+        fecha: planillaDiaForm.fecha,
+        tipo: planillaDiaForm.tipo,
+        observaciones: planillaDiaForm.observaciones || null,
+      },
+    ]);
+    if (error) {
+      showToast('No se pudo guardar el registro diario', 'error');
+      return;
+    }
+    const dias = await fetchPlanillaDias(selectedPeriodoId);
+    setPlanillaDias(dias);
+    await recalcPlanilla(selectedEmpleadoId, selectedPeriodoId);
+    setPlanillaDiaForm({ fecha: new Date().toISOString().split('T')[0], tipo: 'llegada_tarde', observaciones: '' });
+  };
+
   const planillaSeleccionada = planillas.find(
     (planilla) => planilla.empleado_id === selectedEmpleadoId && planilla.periodo_id === selectedPeriodoId,
+  );
+
+  const planillaDiasEmpleado = planillaDias.filter(
+    (item) => item.empleado_id === selectedEmpleadoId && item.periodo_id === selectedPeriodoId,
   );
   return (
     <div className="max-w-screen-2xl mx-auto space-y-8">
@@ -718,32 +813,68 @@ export default function EmpleadosPage() {
                         ['Feriados', 'feriados'],
                         ['Anticipos / Vales', 'anticipos_vales'],
                       ] as const).map(([label, field]) => (
-                        <label key={field} className="flex flex-col gap-1">
+                        <div key={field} className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card">
                           <span className="text-xs text-slate-500">{label}</span>
-                          <input
-                            type="number"
-                            value={planillaSeleccionada[field] ?? 0}
-                            onChange={(event) =>
-                              handleSavePlanilla(planillaSeleccionada.id, {
-                                [field]: Number(event.target.value),
-                              } as any)
-                            }
-                            disabled={planillaSeleccionada.bloqueado || !selectedPeriodo?.abierto}
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                          />
-                        </label>
+                          <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                            {planillaSeleccionada[field] ?? 0}
+                          </span>
+                        </div>
                       ))}
-                      <label className="flex flex-col gap-1 sm:col-span-2">
-                        <span className="text-xs text-slate-500">Observaciones</span>
-                        <textarea
-                          value={planillaSeleccionada.observaciones ?? ''}
-                          onChange={(event) =>
-                            handleSavePlanilla(planillaSeleccionada.id, { observaciones: event.target.value })
-                          }
-                          disabled={planillaSeleccionada.bloqueado || !selectedPeriodo?.abierto}
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                        />
-                      </label>
+                      <div className="sm:col-span-2">
+                        <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Registrar día</p>
+                        <form onSubmit={handleAddPlanillaDia} className="mt-2 grid gap-2 sm:grid-cols-2">
+                          <input
+                            type="date"
+                            value={planillaDiaForm.fecha}
+                            onChange={(event) => setPlanillaDiaForm((prev) => ({ ...prev, fecha: event.target.value }))}
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                            required
+                            disabled={planillaSeleccionada.bloqueado || !selectedPeriodo?.abierto}
+                          />
+                          <select
+                            value={planillaDiaForm.tipo}
+                            onChange={(event) => setPlanillaDiaForm((prev) => ({ ...prev, tipo: event.target.value }))}
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                            disabled={planillaSeleccionada.bloqueado || !selectedPeriodo?.abierto}
+                          >
+                            <option value="llegada_tarde">Llegada tarde</option>
+                            <option value="falta_con_cert">Falta con certificado</option>
+                            <option value="falta_sin_cert">Falta sin certificado</option>
+                            <option value="vacaciones">Vacaciones</option>
+                            <option value="feriado">Feriado</option>
+                          </select>
+                          <input
+                            type="text"
+                            placeholder="Observaciones"
+                            value={planillaDiaForm.observaciones}
+                            onChange={(event) => setPlanillaDiaForm((prev) => ({ ...prev, observaciones: event.target.value }))}
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card sm:col-span-2"
+                            disabled={planillaSeleccionada.bloqueado || !selectedPeriodo?.abierto}
+                          />
+                          <button
+                            className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white sm:col-span-2"
+                            disabled={planillaSeleccionada.bloqueado || !selectedPeriodo?.abierto}
+                          >
+                            Registrar día
+                          </button>
+                        </form>
+                      </div>
+                    </div>
+                    <div className="mt-3 space-y-2 text-xs text-slate-500 dark:text-slate-300">
+                      {planillaDiasEmpleado.length === 0 ? (
+                        <p>Sin registros diarios.</p>
+                      ) : (
+                        planillaDiasEmpleado.map((item) => (
+                          <div key={item.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 dark:border-dark-border">
+                            <div>
+                              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                                {item.fecha} · {item.tipo.replace(/_/g, ' ')}
+                              </p>
+                              {item.observaciones && <p className="text-xs text-slate-500">{item.observaciones}</p>}
+                            </div>
+                          </div>
+                        ))
+                      )}
                     </div>
                     {planillaSeleccionada.bloqueado && (
                       <p className="mt-2 text-xs text-amber-600">Período cerrado - solo lectura.</p>

@@ -74,6 +74,16 @@ export interface EmpleadoPlanilla {
   created_at: string;
 }
 
+export interface EmpleadoPlanillaDia {
+  id: string;
+  empleado_id: string;
+  periodo_id: string;
+  fecha: string;
+  tipo: string;
+  observaciones?: string | null;
+  created_at: string;
+}
+
 export interface EmpleadoConsumo {
   id: string;
   empleado_id: string;
@@ -323,6 +333,11 @@ export interface Database {
         Row: EmpleadoPlanilla;
         Insert: Omit<EmpleadoPlanilla, 'id' | 'created_at'>;
         Update: Partial<Omit<EmpleadoPlanilla, 'id' | 'created_at'>>;
+      };
+      empleados_planilla_dias: {
+        Row: EmpleadoPlanillaDia;
+        Insert: Omit<EmpleadoPlanillaDia, 'id' | 'created_at'>;
+        Update: Partial<Omit<EmpleadoPlanillaDia, 'id' | 'created_at'>>;
       };
       empleados_consumos: {
         Row: EmpleadoConsumo;
