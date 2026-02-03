@@ -22,6 +22,7 @@ import {
   Timer,
   Trash2,
   X,
+  PlusCircle,
   DollarSign,
   ChefHat,
   PackageCheck,
