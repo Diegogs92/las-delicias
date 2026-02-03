@@ -499,7 +499,6 @@ export default function Home() {
                     <th className="px-4 py-3">Hora</th>
                     <th className="px-4 py-3">Tipo</th>
                     <th className="px-4 py-3">Estado</th>
-                    <th className="px-4 py-3 text-right">Accion</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -526,14 +525,6 @@ export default function Home() {
                         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${entrega.estadoClass}`}>
                           {entrega.estado}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <Link
-                          href={entrega.origen === 'reventa' ? "/reventa" : "/pedidos"}
-                          className="text-xs font-semibold text-slate-500 hover:text-primary"
-                        >
-                          Ver
-                        </Link>
                       </td>
                     </tr>
                   ))}
@@ -572,17 +563,17 @@ export default function Home() {
             </div>
           </section>
 
-          <section className="rounded-2xl bg-slate-900 p-6 text-white shadow-xl">
-            <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-white/60">
+          <section className="rounded-2xl border border-amber-200/70 bg-gradient-to-br from-amber-50 via-amber-100 to-orange-100 p-6 text-slate-900 shadow-sm dark:border-dark-border dark:bg-slate-900 dark:text-white">
+            <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-amber-700 dark:text-white/60">
               <Sparkles className="h-4 w-4" />
               Especiales de temporada
             </div>
-            <p className="text-sm text-white/70">
+            <p className="text-sm text-slate-600 dark:text-white/70">
               Hora de planear las fiestas. Actualiza los items de temporada y ajusta la produccion desde precios.
             </p>
             <Link
               href="/precios"
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white"
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm hover:-translate-y-0.5 hover:bg-primary-dark"
             >
               Actualizar Menu
             </Link>
