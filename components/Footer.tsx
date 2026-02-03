@@ -197,10 +197,9 @@ export default function Footer() {
         )}
 
         {toast && (
-          <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+          <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[100] flex justify-center px-4">
             <div
-              className={`rounded-full px-4 py-2 text-sm font-semibold text-white backdrop-blur ${toast.variant === 'success' ? 'bg-primary/70' : 'bg-red-500/80'
-                }`}
+              className={`rounded-full px-4 py-2 text-sm font-semibold text-white shadow-lg backdrop-blur ${toast.variant === 'success' ? 'bg-primary/70' : 'bg-red-500/80'}`}
             >
               {toast.message}
             </div>
