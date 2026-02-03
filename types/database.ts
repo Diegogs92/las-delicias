@@ -42,8 +42,57 @@ export interface Empleado {
   usuario: string;
   password_hash: string;
   rol: 'admin' | 'user' | 'developer';
+  dni?: string | null;
+  legajo?: string | null;
+  lugar_trabajo?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface EmpleadoPeriodo {
+  id: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  abierto: boolean;
+  creado_at: string;
+  cerrado_at?: string | null;
+}
+
+export interface EmpleadoPlanilla {
+  id: string;
+  empleado_id: string;
+  periodo_id: string;
+  llegadas_tarde: number;
+  faltas_con_cert: number;
+  faltas_sin_cert: number;
+  vacaciones: number;
+  feriados: number;
+  anticipos_vales: number;
+  observaciones?: string | null;
+  deuda_final?: number | null;
+  bloqueado: boolean;
+  created_at: string;
+}
+
+export interface EmpleadoConsumo {
+  id: string;
+  empleado_id: string;
+  periodo_id: string;
+  fecha: string;
+  monto: number;
+  descripcion?: string | null;
+  created_at: string;
+}
+
+export interface EmpleadoVale {
+  id: string;
+  empleado_id: string;
+  periodo_id: string;
+  fecha: string;
+  monto: number;
+  descripcion?: string | null;
+  tipo?: string | null;
+  created_at: string;
 }
 
 export interface EmpleadoAsistencia {
@@ -264,6 +313,26 @@ export interface Database {
         Row: Empleado;
         Insert: Omit<Empleado, 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Omit<Empleado, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      empleados_periodos: {
+        Row: EmpleadoPeriodo;
+        Insert: Omit<EmpleadoPeriodo, 'id' | 'creado_at' | 'cerrado_at'>;
+        Update: Partial<Omit<EmpleadoPeriodo, 'id' | 'creado_at'>>;
+      };
+      empleados_planillas: {
+        Row: EmpleadoPlanilla;
+        Insert: Omit<EmpleadoPlanilla, 'id' | 'created_at'>;
+        Update: Partial<Omit<EmpleadoPlanilla, 'id' | 'created_at'>>;
+      };
+      empleados_consumos: {
+        Row: EmpleadoConsumo;
+        Insert: Omit<EmpleadoConsumo, 'id' | 'created_at'>;
+        Update: Partial<Omit<EmpleadoConsumo, 'id' | 'created_at'>>;
+      };
+      empleados_vales: {
+        Row: EmpleadoVale;
+        Insert: Omit<EmpleadoVale, 'id' | 'created_at'>;
+        Update: Partial<Omit<EmpleadoVale, 'id' | 'created_at'>>;
       };
       empleados_asistencias: {
         Row: EmpleadoAsistencia;
