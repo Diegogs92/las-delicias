@@ -149,10 +149,10 @@ export default function EmpleadosPage() {
         <div className="card text-center animate-fade-in">
           <Users className="w-12 h-12 mx-auto text-primary mb-4" />
           <h1 className="text-3xl font-bold text-slate-900 dark:text-dark-text mb-2">
-            Secci?n exclusiva para administradores
+            Sección exclusiva para administradores
           </h1>
           <p className="text-slate-900 dark:text-dark-text-secondary">
-            No ten?s permisos para acceder al an?lisis de empleados.
+            No tenés permisos para acceder al análisis de empleados.
           </p>
         </div>
       </div>
@@ -167,7 +167,7 @@ export default function EmpleadosPage() {
           <div>
             <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text">Empleados</h1>
             <p className="text-slate-900 dark:text-dark-text-secondary">
-              An?lisis de la actividad y desempe?o del equipo.
+              Análisis de la actividad y desempeño del equipo.
             </p>
           </div>
         </div>
@@ -222,9 +222,9 @@ export default function EmpleadosPage() {
             </div>
           </div>
           {loadingEmpleados || loadingPedidos ? (
-            <p className="text-sm text-slate-500">Cargando m?tricas...</p>
+            <p className="text-sm text-slate-500">Cargando métricas...</p>
           ) : stats.length === 0 ? (
-            <p className="text-sm text-slate-500">Todav?a no hay pedidos asociados a empleados.</p>
+            <p className="text-sm text-slate-500">Todavía no hay pedidos asociados a empleados.</p>
           ) : (
             <div className="overflow-hidden rounded-xl border border-slate-200">
               <table className="min-w-full text-sm">
@@ -260,7 +260,7 @@ export default function EmpleadosPage() {
             <Activity className="h-5 w-5 text-primary" />
             <div>
               <h2 className="text-xl font-semibold text-slate-900">Actividad reciente</h2>
-              <p className="text-sm text-slate-500">?ltimos pedidos registrados.</p>
+              <p className="text-sm text-slate-500">Últimos pedidos registrados.</p>
             </div>
           </div>
           {loadingPedidos ? (

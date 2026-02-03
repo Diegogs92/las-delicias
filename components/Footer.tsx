@@ -58,7 +58,7 @@ export default function Footer() {
         autor_usuario: senderUsername,
       };
       // Cast necesario porque el tipado generado de Supabase no detecta la tabla nueva en tiempo de build
-      const { error } = await supabase.from(COMENTARIOS_TABLE as any).insert(payload as any);
+      const { error } = await supabase.from(COMENTARIOS_TABLE as any).insert([payload] as any);
 
       if (error) {
         throw error;
