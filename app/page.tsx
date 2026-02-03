@@ -34,6 +34,13 @@ interface ResumenPedidos {
   totalIngresos: number;
 }
 
+interface ResumenReventa {
+  pedidosTotales: number;
+  entregados: number;
+  pendientes: number;
+  totalCobrado: number;
+}
+
 interface EntregaDashboard {
   id: string;
   cliente: string;
@@ -58,6 +65,13 @@ const resumenInicial: ResumenPedidos = {
   pendientes: 0,
   totalSandwiches: 0,
   totalIngresos: 0,
+};
+
+const resumenReventaInicial: ResumenReventa = {
+  pedidosTotales: 0,
+  entregados: 0,
+  pendientes: 0,
+  totalCobrado: 0,
 };
 
 const CAPACIDAD_BASE = FECHAS_CAPACIDAD_DESTACADAS.reduce(
@@ -164,6 +178,7 @@ export default function Home() {
   const { isAdmin, userName } = useAuth();
   const [resumenDia, setResumenDia] = useState<ResumenPedidos>(resumenInicial);
   const [resumenHistorico, setResumenHistorico] = useState<ResumenPedidos>(resumenInicial);
+  const [resumenReventa, setResumenReventa] = useState<ResumenReventa>(resumenReventaInicial);
   const [loadingDia, setLoadingDia] = useState(true);
   const [loadingHistorico, setLoadingHistorico] = useState(true);
   const [entregasHoy, setEntregasHoy] = useState<EntregaDashboard[]>([]);
@@ -186,7 +201,8 @@ export default function Home() {
     setLoadingHistorico(true);
 
     try {
-      const [pedidosDiaResponse, pedidosHistoricosResponse, pedidosHoyResponse] = await Promise.all([
+      const [pedidosDiaResponse, pedidosHistoricosResponse, pedidosHoyResponse, reventaDiaResponse] =
+        await Promise.all([
         supabase
           .from('pedidos')
           .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, sandwiches(cantidad)')
@@ -199,6 +215,10 @@ export default function Home() {
           .select('id, codigo, estado_pedido, hora_retiro, created_at, cliente:clientes(apellido_nombre), sandwiches(cantidad, variedad)')
           .eq('fecha_retiro', hoyStr)
           .order('hora_retiro', { ascending: true, nullsFirst: true }),
+        supabase
+          .from('reventa_pedidos_dia')
+          .select('id, entregado, monto_pagado')
+          .eq('fecha_entrega', hoyStr),
       ]);
 
       if (!pedidosDiaResponse.error && pedidosDiaResponse.data) {
@@ -258,6 +278,24 @@ export default function Home() {
         console.error('Error al obtener entregas del dia:', pedidosHoyResponse.error);
         setEntregasHoy([]);
         setActividadReciente([]);
+      }
+
+      if (!reventaDiaResponse.error && reventaDiaResponse.data) {
+        const pedidosReventa = reventaDiaResponse.data as Array<{
+          entregado?: boolean | null;
+          monto_pagado?: number | null;
+        }>;
+        const pedidosTotales = pedidosReventa.length;
+        const entregados = pedidosReventa.filter((row) => Boolean(row.entregado)).length;
+        const pendientes = pedidosTotales - entregados;
+        const totalCobrado = pedidosReventa.reduce(
+          (acc, row) => acc + Number(row.monto_pagado ?? 0),
+          0
+        );
+        setResumenReventa({ pedidosTotales, entregados, pendientes, totalCobrado });
+      } else {
+        console.error('Error al obtener resumen de reventa:', reventaDiaResponse.error);
+        setResumenReventa({ ...resumenReventaInicial });
       }
     } finally {
       setLoadingDia(false);
@@ -343,6 +381,32 @@ export default function Home() {
             />
           </>
         )}
+      </section>
+
+      <section className="card">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+              Reventa
+            </p>
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+              Resumen de hoy
+            </h2>
+          </div>
+          <Link
+            href="/reventa"
+            className="text-xs font-semibold uppercase tracking-[0.25em] text-primary hover:text-primary-dark"
+          >
+            Ver reventa
+          </Link>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <MiniStat label="Pedidos" value={formatNumber(resumenReventa.pedidosTotales)} />
+          <MiniStat label="Entregados" value={formatNumber(resumenReventa.entregados)} />
+          <MiniStat label="Pendientes" value={formatNumber(resumenReventa.pendientes)} />
+          <MiniStat label="Cobrado" value={formatCurrency(resumenReventa.totalCobrado)} />
+        </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_0.9fr]">
