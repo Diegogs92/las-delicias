@@ -1360,7 +1360,7 @@ export default function PreciosPage() {
           <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">Productos</p>
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Productos y Precios</h1>
           <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
-            Gestiona inventario, promociones y ajustes por categor?a.
+            Gestiona inventario, promociones y ajustes por categoría.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -1370,7 +1370,7 @@ export default function PreciosPage() {
             onClick={() => setListaActiva('promociones')}
           >
             <Clock3 className="h-4 w-4" />
-            Nueva promoci?n
+            Nueva promoción
           </button>
           <button
             type="button"
@@ -1383,7 +1383,7 @@ export default function PreciosPage() {
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_0.9fr]">
+      <div className="grid gap-6">
         <div className="space-y-6">
 
       <div className="card space-y-4">
@@ -1405,7 +1405,7 @@ export default function PreciosPage() {
               </button>
             </div>
             <p className="text-xs text-slate-600 dark:text-dark-text-secondary">
-              Crea productos para fiestas, salon o reventa con categoria y precio.
+              Crea productos para fiestas, salón o reventa con categoría y precio.
             </p>
           </div>
           <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
@@ -1416,14 +1416,14 @@ export default function PreciosPage() {
               <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Filtro general</h3>
             </div>
             <p className="text-xs text-slate-600 dark:text-dark-text-secondary mb-2">
-              Aplica a fiestas, salon y reventa.
+              Aplica a fiestas, salón y reventa.
             </p>
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="input-field"
-              placeholder="Ej. Jamon, Facturas..."
+              placeholder="Ej. Jamón, Facturas..."
             />
           </div>
         </div>
@@ -1433,7 +1433,7 @@ export default function PreciosPage() {
         <div className="flex flex-wrap items-center gap-2">
           {[
             { key: 'fiestas', label: 'Fiestas' },
-            { key: 'catalogo', label: 'Reventa / Salon' },
+            { key: 'catalogo', label: 'Reventa / Salón' },
             { key: 'promociones', label: 'Promociones' },
             { key: 'historial', label: 'Historial' },
           ].map((item) => (
@@ -1466,7 +1466,7 @@ export default function PreciosPage() {
             </span>
             <div className="min-w-[190px]">
               <label className="sr-only" htmlFor="filtro-categoria-variedad">
-                Filtro categoria
+                Filtro categoría
               </label>
               <select
                 id="filtro-categoria-variedad"
@@ -1474,7 +1474,7 @@ export default function PreciosPage() {
                 value={filtroCategoriaVariedad}
                 onChange={(e) => setFiltroCategoriaVariedad(e.target.value)}
               >
-                <option value="Todas">Todas las categorias</option>
+                <option value="Todas">Todas las categorías</option>
                 {categoriasVariedad.map((categoria) => (
                   <option key={categoria} value={categoria}>
                     {categoria}
@@ -1496,7 +1496,7 @@ export default function PreciosPage() {
         ) : seccionesVariedadFiltradas.length === 0 ? (
           <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
             <p className="p-4 text-sm text-slate-600 dark:text-dark-text-secondary">
-              No hay productos en la categoria seleccionada.
+              No hay productos en la categoría seleccionada.
             </p>
           </div>
         ) : (
@@ -1579,7 +1579,7 @@ export default function PreciosPage() {
       <section className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">Salon y reventa</p>
+            <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">Salón y reventa</p>
             <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Lista de precios</h2>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -1588,7 +1588,7 @@ export default function PreciosPage() {
             </span>
             <div className="min-w-[190px]">
               <label className="sr-only" htmlFor="filtro-categoria-unificada">
-                Filtro categoria
+                Filtro categoría
               </label>
               <select
                 id="filtro-categoria-unificada"
@@ -1596,7 +1596,7 @@ export default function PreciosPage() {
                 value={filtroCategoriaUnificada}
                 onChange={(e) => setFiltroCategoriaUnificada(e.target.value)}
               >
-                <option value="Todas">Todas las categorias</option>
+                <option value="Todas">Todas las categorías</option>
                 {categoriasUnificadas.map((categoria) => (
                   <option key={categoria} value={categoria}>
                     {categoria}
@@ -1618,7 +1618,7 @@ export default function PreciosPage() {
         ) : seccionesUnificadasFiltradas.length === 0 ? (
           <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
             <p className="p-4 text-sm text-slate-600 dark:text-dark-text-secondary">
-              No hay productos en la categoria seleccionada.
+              No hay productos en la categoría seleccionada.
             </p>
           </div>
         ) : (
@@ -1637,7 +1637,7 @@ export default function PreciosPage() {
                       <tr className="text-left text-slate-900 dark:text-white">
                         <th className="px-4 py-2 font-semibold">Producto</th>
                         <th className="px-4 py-2 font-semibold">Precio Reventa</th>
-                        <th className="px-4 py-2 font-semibold">Precio Salon</th>
+                        <th className="px-4 py-2 font-semibold">Precio Salón</th>
                         <th className="px-4 py-2 font-semibold">Unidades</th>
                         <th className="px-4 py-2 text-right">Acciones</th>
                       </tr>
@@ -1871,7 +1871,7 @@ export default function PreciosPage() {
                       </td>
                       <td className="px-4 py-2 text-slate-900 dark:text-white">{formatCurrency(promo.precio)}</td>
                       <td className="px-4 py-2 text-slate-900 dark:text-white">
-                        {promo.destino === 'pedidos' ? 'Fiestas' : promo.destino === 'salon' ? 'Salon' : 'Reventa'}
+                        {promo.destino === 'pedidos' ? 'Fiestas' : promo.destino === 'salon' ? 'Salón' : 'Reventa'}
                       </td>
                       <td className="px-4 py-2 text-slate-600 dark:text-dark-text-secondary">
                         {formatDateTime(promo.updated_at)}
@@ -2009,7 +2009,7 @@ export default function PreciosPage() {
                 <div className="flex flex-wrap gap-2">
                   {[
                     { key: 'pedidos', label: 'Fiestas' },
-                    { key: 'salon', label: 'Salon' },
+                    { key: 'salon', label: 'Salón' },
                     { key: 'reventa', label: 'Reventa' },
                   ].map((destino) => {
                     const checked = editPromoDestino === destino.key;
@@ -2082,7 +2082,7 @@ export default function PreciosPage() {
                 <div className="flex flex-wrap gap-2">
                   {[
                     { key: 'pedidos', label: 'Fiestas', checked: destinoPedidos },
-                    { key: 'salon', label: 'Salon', checked: destinoSalon },
+                    { key: 'salon', label: 'Salón', checked: destinoSalon },
                     { key: 'reventa', label: 'Reventa', checked: destinoReventa },
                   ].map((destino) => (
                     <label
@@ -2137,7 +2137,7 @@ export default function PreciosPage() {
               <div className="space-y-3">
                 {destinoPedidos && (
                   <div className="space-y-1">
-                    <label className="label-field">Categoria fiestas</label>
+                    <label className="label-field">Categoría fiestas</label>
                     <select
                       className="input-field"
                       value={nuevaCategoriaVariedad}
@@ -2153,7 +2153,7 @@ export default function PreciosPage() {
                 )}
                 {destinoCatalogo && (
                   <div className="space-y-2">
-                    <label className="label-field">Categoria reventa/salon</label>
+                    <label className="label-field">Categoría reventa/salón</label>
                     <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
                       <label className="flex items-center gap-2">
                         <input
@@ -2186,7 +2186,7 @@ export default function PreciosPage() {
                         value={nuevaCategoriaCatalogo}
                         onChange={(e) => setNuevaCategoriaCatalogo(e.target.value)}
                       >
-                        <option value="">Selecciona una categoria</option>
+                        <option value="">Selecciona una categoría</option>
                         {categoriasCatalogo.map((categoria) => (
                           <option key={categoria} value={categoria}>
                             {categoria}
@@ -2199,7 +2199,7 @@ export default function PreciosPage() {
                         className="input-field"
                         value={nuevaCategoriaCatalogoNueva}
                         onChange={(e) => setNuevaCategoriaCatalogoNueva(e.target.value)}
-                        placeholder="Nueva categoria"
+                        placeholder="Nueva categoría"
                       />
                     )}
                   </div>
@@ -2219,7 +2219,7 @@ export default function PreciosPage() {
                       : destinoReventa && !destinoPedidos
                         ? 'Producto de reventa'
                         : destinoSalon && !destinoPedidos
-                          ? 'Producto de salon'
+                        ? 'Producto de salón'
                           : 'Selecciona o escribe una variedad'
                   }
                   list={destinoPedidos ? 'variedades-sugeridas' : undefined}
@@ -2464,9 +2464,9 @@ export default function PreciosPage() {
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.25em] text-slate-600 dark:text-dark-text-secondary">
-                  Actualizar categoria
+                  Actualizar categoría
                 </p>
-                <h3 className="text-lg font-semibold">¿Aplicar el nuevo precio a toda la categoria?</h3>
+                <h3 className="text-lg font-semibold">¿Aplicar el nuevo precio a toda la categoría?</h3>
               </div>
               <button
                 type="button"
@@ -2485,7 +2485,7 @@ export default function PreciosPage() {
                   {confirmCategoria.destino === 'fiestas'
                     ? 'Fiestas'
                     : confirmCategoria.destino === 'salon'
-                      ? 'Salon'
+                      ? 'Salón'
                       : 'Reventa'}
                 </span>
               </div>
@@ -2504,7 +2504,7 @@ export default function PreciosPage() {
                 onClick={() => confirmCategoria.onConfirm(true)}
                 className="btn-primary text-sm hover:-translate-y-0.5 hover:shadow-lg"
               >
-                Actualizar toda la categoria
+                Actualizar toda la categoría
               </button>
             </div>
           </div>
@@ -2517,7 +2517,7 @@ export default function PreciosPage() {
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                  {editTarget.tipo === 'variedad' ? editarVariedadCategoria : 'Reventa / Salon'}
+                  {editTarget.tipo === 'variedad' ? editarVariedadCategoria : 'Reventa / Salón'}
                 </p>
                 <h4 className="text-lg font-semibold text-slate-900 dark:text-white">
                   {editTarget.tipo === 'variedad' ? editarVariedadNombre || editTarget.label : editTarget.label}
@@ -2536,7 +2536,7 @@ export default function PreciosPage() {
               {editTarget.tipo === 'variedad' && (
                 <>
                   <div>
-                    <label className="label-field">Categoria</label>
+                    <label className="label-field">Categoría</label>
                     <select
                       className="input-field"
                       value={editarVariedadCategoria}
@@ -2571,13 +2571,13 @@ export default function PreciosPage() {
               {editTarget.tipo === 'catalogo' && (
                 <>
                   <div>
-                    <label className="label-field">Categoria</label>
+                    <label className="label-field">Categoría</label>
                     <input
                       type="text"
                       className="input-field"
                       value={editarProductoCategoria}
                       onChange={(e) => setEditarProductoCategoria(e.target.value)}
-                      placeholder="Nueva categoria"
+                      placeholder="Nueva categoría"
                       list="categorias-catalogo-edicion"
                     />
                     <datalist id="categorias-catalogo-edicion">
@@ -2594,7 +2594,7 @@ export default function PreciosPage() {
                           if (!e.target.checked) setNuevoNombreCategoria('');
                         }}
                       />
-                      Renombrar categoria en todos los productos
+                      Renombrar categoría en todos los productos
                     </label>
                     {renombrarCategoria && (
                       <input
@@ -2602,7 +2602,7 @@ export default function PreciosPage() {
                         className="input-field mt-2"
                         value={nuevoNombreCategoria}
                         onChange={(e) => setNuevoNombreCategoria(e.target.value)}
-                        placeholder="Nuevo nombre de categoria"
+                        placeholder="Nuevo nombre de categoría"
                       />
                     )}
                   </div>
@@ -2697,9 +2697,9 @@ export default function PreciosPage() {
                   Nuevo precio ($)
                   {editTarget.tipo === 'catalogo'
                     ? editarDestinoCatalogo === 'ambos'
-                      ? ' - Reventa y Salon'
+                      ? ' - Reventa y Salón'
                       : editarDestinoCatalogo === 'salon'
-                        ? ' - Salon'
+                        ? ' - Salón'
                         : ' - Reventa'
                     : ''}
                 </label>

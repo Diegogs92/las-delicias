@@ -40,7 +40,9 @@ export function StatCard({ label, value, icon, trend, subtitle, variant = 'defau
         </p>
         {icon && <div className="text-primary">{icon}</div>}
       </div>
-      <p className="mt-3 text-3xl font-bold text-primary-dark dark:text-white">{value}</p>
+      <p className="mt-3 text-2xl font-bold text-primary-dark break-words tabular-nums sm:text-3xl dark:text-white">
+        {value}
+      </p>
       {(trend || subtitle) && (
         <div className="mt-2 flex items-center gap-2 text-xs">
           {trend && (

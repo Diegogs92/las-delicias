@@ -161,7 +161,7 @@ const buildActividad = (pedido: any): ActividadDashboard => {
 };
 
 export default function Home() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, userName } = useAuth();
   const [resumenDia, setResumenDia] = useState<ResumenPedidos>(resumenInicial);
   const [resumenHistorico, setResumenHistorico] = useState<ResumenPedidos>(resumenInicial);
   const [loadingDia, setLoadingDia] = useState(true);
@@ -273,7 +273,7 @@ export default function Home() {
             Panel Principal
           </p>
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">
-            Buenos dias, Las Delicias
+            Buenos dias, {userName || 'Usuario'}
           </h1>
           <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
             {new Date().toLocaleDateString('es-AR', {
