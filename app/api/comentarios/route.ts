@@ -33,7 +33,8 @@ export async function POST(request: Request) {
     autor_usuario: typeof body?.autor_usuario === 'string' ? body.autor_usuario.trim() || null : null,
   };
 
-  const { error } = await supabaseAdmin.from('comentarios').insert([payload]);
+  // Cast necesario por discrepancia de tipos en build (schema cache).
+  const { error } = await supabaseAdmin.from('comentarios' as any).insert([payload] as any);
 
   if (error) {
     return NextResponse.json(
