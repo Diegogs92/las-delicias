@@ -133,14 +133,22 @@ export default function EmpleadosPage() {
   const totalVentas = stats.reduce((sum, item) => sum + item.ventasTotales, 0);
 
   const actividadReciente = useMemo(() => {
-    return pedidos.slice(0, 8).map((pedido) => ({
-      id: pedido.id,
-      empleado: pedido.empleado_toma_pedido?.nombre ?? 'Sin asignar',
-      cliente: pedido.cliente?.apellido_nombre ?? 'Cliente',
-      estado: pedido.estado_pedido ?? 'Pendiente',
-      total: Number(pedido.precio_total ?? 0),
-      fecha: pedido.created_at ? new Date(pedido.created_at).toLocaleString('es-AR') : 'Sin fecha',
-    }));
+    return pedidos.slice(0, 8).map((pedido) => {
+      const fechaEntrega = pedido.fecha_retiro
+        ? pedido.hora_retiro
+          ? new Date(`${pedido.fecha_retiro}T${pedido.hora_retiro}`).toLocaleString('es-AR')
+          : new Date(pedido.fecha_retiro).toLocaleDateString('es-AR')
+        : 'Sin fecha';
+
+      return {
+        id: pedido.id,
+        cliente: pedido.cliente?.apellido_nombre ?? 'Cliente',
+        codigo: pedido.codigo ?? 'Sin código',
+        fechaEntrega,
+        tipoEntrega: pedido.en_salon ? 'Local' : 'Cadete',
+        total: Number(pedido.precio_total ?? 0),
+      };
+    });
   }, [pedidos]);
 
   if (!isAdmin) {
@@ -308,19 +316,23 @@ export default function EmpleadosPage() {
                   key={item.id}
                   className="rounded-xl border border-slate-200 p-3 dark:border-dark-border dark:bg-dark-hover/40"
                 >
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                      {item.empleado}
-                    </p>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">{item.fecha}</span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{item.cliente}</p>
-                  <div className="mt-2 flex items-center justify-between text-xs">
-                    <span className="rounded-full bg-slate-100 px-2 py-1 text-slate-600 dark:bg-slate-700 dark:text-slate-200">
-                      {item.estado}
-                    </span>
-                    <span className="font-semibold text-slate-900 dark:text-white">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                        {item.cliente}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Pedido {item.codigo}
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold text-slate-900 dark:text-white">
                       {formatCurrency(item.total)}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                    <span>Entrega: {item.fechaEntrega}</span>
+                    <span className="rounded-full bg-slate-100 px-2 py-1 text-slate-600 dark:bg-slate-700 dark:text-slate-200">
+                      {item.tipoEntrega}
                     </span>
                   </div>
                 </div>
