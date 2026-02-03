@@ -281,14 +281,17 @@ export default function EmpleadosPage() {
     };
 
     if (employeeForm.id) {
-      const { error } = await supabase.from('empleados' as any).update(payload as any).eq('id', employeeForm.id);
+      const { error } = await (supabase as any)
+        .from('empleados')
+        .update(payload)
+        .eq('id', employeeForm.id);
       if (error) {
         showToast('No se pudo actualizar el empleado', 'error');
         return;
       }
       showToast('Empleado actualizado', 'success');
     } else {
-      const { error } = await supabase.from('empleados' as any).insert(payload as any);
+      const { error } = await (supabase as any).from('empleados').insert(payload);
       if (error) {
         showToast('No se pudo crear el empleado', 'error');
         return;
