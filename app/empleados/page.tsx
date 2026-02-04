@@ -11,6 +11,9 @@ import {
   AlertTriangle,
   Sun,
   PartyPopper,
+  Pencil,
+  Trash2,
+  ImagePlus,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -121,6 +124,8 @@ export default function EmpleadosPage() {
     lugar_trabajo: '',
     foto_url: '',
   });
+  const [fotoFile, setFotoFile] = useState<File | null>(null);
+  const [fotoPreview, setFotoPreview] = useState<string>('');
 
   const [periodoForm, setPeriodoForm] = useState({
     fecha_inicio: '',
@@ -142,6 +147,12 @@ export default function EmpleadosPage() {
 
   const [planillaDiaForm, setPlanillaDiaForm] = useState({
     fecha: new Date().toISOString().split('T')[0],
+    tipo: 'llegada_tarde',
+    observaciones: '',
+  });
+  const [planillaEditId, setPlanillaEditId] = useState<string | null>(null);
+  const [planillaEditForm, setPlanillaEditForm] = useState({
+    fecha: '',
     tipo: 'llegada_tarde',
     observaciones: '',
   });
@@ -258,6 +269,33 @@ export default function EmpleadosPage() {
     return (data as PlanillaDia[]) ?? [];
   }, [showToast]);
 
+  const handleFotoSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      setFotoFile(null);
+      setFotoPreview('');
+      return;
+    }
+    setFotoFile(file);
+    setFotoPreview(URL.createObjectURL(file));
+  };
+
+  const uploadFoto = async (empleadoId: string) => {
+    if (!fotoFile) return employeeForm.foto_url || null;
+    const ext = fotoFile.name.split('.').pop() || 'jpg';
+    const path = `avatars/${empleadoId}-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from('empleados').upload(path, fotoFile, {
+      upsert: true,
+      contentType: fotoFile.type,
+    });
+    if (error) {
+      showToast('No se pudo subir la foto', 'error');
+      return employeeForm.foto_url || null;
+    }
+    const { data } = supabase.storage.from('empleados').getPublicUrl(path);
+    return data.publicUrl;
+  };
+
   const ensurePlanillas = useCallback(async (periodoId: string, empleadosList: EmpleadoExtra[]) => {
     const existing = await fetchPlanillas(periodoId);
     const existingIds = new Set(existing.map((item) => item.empleado_id));
@@ -345,9 +383,10 @@ export default function EmpleadosPage() {
     };
 
     if (employeeForm.id) {
+      const fotoUrl = await uploadFoto(employeeForm.id);
       const { error } = await supabaseAny
         .from('empleados')
-        .update(payload)
+        .update({ ...payload, foto_url: fotoUrl })
         .eq('id', employeeForm.id);
       if (error) {
         showToast('No se pudo actualizar el empleado', 'error');
@@ -355,15 +394,25 @@ export default function EmpleadosPage() {
       }
       showToast('Empleado actualizado', 'success');
     } else {
-      const { error } = await supabaseAny.from('empleados').insert(payload);
-      if (error) {
+      const { data, error } = await supabaseAny
+        .from('empleados')
+        .insert(payload)
+        .select('id')
+        .single();
+      if (error || !data?.id) {
         showToast('No se pudo crear el empleado', 'error');
         return;
+      }
+      const fotoUrl = await uploadFoto(data.id);
+      if (fotoUrl) {
+        await supabaseAny.from('empleados').update({ foto_url: fotoUrl }).eq('id', data.id);
       }
       showToast('Empleado creado', 'success');
     }
 
     setEmployeeForm({ id: '', nombre: '', dni: '', legajo: '', lugar_trabajo: '', foto_url: '' });
+    setFotoFile(null);
+    setFotoPreview('');
     setEmployeeFormOpen(false);
     const empleadosData = await fetchEmpleados();
     setEmpleados(empleadosData);
@@ -530,6 +579,49 @@ export default function EmpleadosPage() {
     setPlanillaDiaForm({ fecha: new Date().toISOString().split('T')[0], tipo: 'llegada_tarde', observaciones: '' });
   };
 
+  const handleEditPlanillaDia = (item: PlanillaDia) => {
+    setPlanillaEditId(item.id);
+    setPlanillaEditForm({
+      fecha: item.fecha,
+      tipo: item.tipo,
+      observaciones: item.observaciones || '',
+    });
+  };
+
+  const handleUpdatePlanillaDia = async (id: string) => {
+    if (!selectedPeriodoId || !selectedEmpleadoId) return;
+    const { error } = await supabaseAny
+      .from('empleados_planilla_dias')
+      .update({
+        fecha: planillaEditForm.fecha,
+        tipo: planillaEditForm.tipo,
+        observaciones: planillaEditForm.observaciones || null,
+      })
+      .eq('id', id);
+    if (error) {
+      showToast('No se pudo actualizar el registro', 'error');
+      return;
+    }
+    const dias = await fetchPlanillaDias(selectedPeriodoId);
+    setPlanillaDias(dias);
+    await recalcPlanilla(selectedEmpleadoId, selectedPeriodoId, dias);
+    setPlanillaEditId(null);
+  };
+
+  const handleDeletePlanillaDia = async (id: string) => {
+    if (!selectedPeriodoId || !selectedEmpleadoId) return;
+    const confirmDelete = window.confirm('Eliminar este registro diario?');
+    if (!confirmDelete) return;
+    const { error } = await supabaseAny.from('empleados_planilla_dias').delete().eq('id', id);
+    if (error) {
+      showToast('No se pudo eliminar el registro', 'error');
+      return;
+    }
+    const dias = await fetchPlanillaDias(selectedPeriodoId);
+    setPlanillaDias(dias);
+    await recalcPlanilla(selectedEmpleadoId, selectedPeriodoId, dias);
+  };
+
   const handleQuickAdd = async (tipo: string) => {
     if (!selectedEmpleadoId || !selectedPeriodoId) return;
     const { error } = await supabaseAny.from('empleados_planilla_dias').insert([
@@ -665,6 +757,28 @@ export default function EmpleadosPage() {
       {employeeFormOpen && (
         <section className="card dark:border-dark-border dark:bg-dark-card">
           <form onSubmit={handleSaveEmployee} className="grid gap-4 md:grid-cols-2">
+            <div className="md:col-span-2 flex items-center gap-4">
+              <div className="h-16 w-16 overflow-hidden rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                {fotoPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={fotoPreview} alt="Preview" className="h-full w-full object-cover" />
+                ) : employeeForm.foto_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={employeeForm.foto_url} alt="Foto empleado" className="h-full w-full object-cover" />
+                ) : (
+                  <ImagePlus className="h-6 w-6" />
+                )}
+              </div>
+              <label className="flex flex-col gap-1 text-sm text-slate-500">
+                Foto de perfil
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFotoSelect}
+                  className="text-xs text-slate-500"
+                />
+              </label>
+            </div>
             <input
               className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
               placeholder="Nombre y apellido"
@@ -692,7 +806,7 @@ export default function EmpleadosPage() {
             />
             <input
               className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card md:col-span-2"
-              placeholder="URL de foto de perfil"
+              placeholder="URL de foto de perfil (opcional)"
               value={employeeForm.foto_url}
               onChange={(event) => setEmployeeForm((prev) => ({ ...prev, foto_url: event.target.value }))}
             />
@@ -872,13 +986,76 @@ export default function EmpleadosPage() {
               <p className="text-sm text-slate-500">Sin registros diarios.</p>
             ) : (
               planillaDiasEmpleado.map((item) => (
-                <div key={item.id} className="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-sm dark:border-dark-border">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                      {item.fecha} · {item.tipo.replace(/_/g, ' ')}
-                    </p>
-                    {item.observaciones && <p className="text-xs text-slate-500">{item.observaciones}</p>}
-                  </div>
+                <div key={item.id} className="rounded-xl border border-slate-100 px-3 py-2 text-sm dark:border-dark-border">
+                  {planillaEditId === item.id ? (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        type="date"
+                        value={planillaEditForm.fecha}
+                        onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, fecha: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      />
+                      <select
+                        value={planillaEditForm.tipo}
+                        onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, tipo: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      >
+                        {PLANILLA_TIPOS.map((tipo) => (
+                          <option key={tipo.value} value={tipo.value}>
+                            {tipo.label}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        value={planillaEditForm.observaciones}
+                        onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, observaciones: event.target.value }))}
+                        placeholder="Observaciones"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card sm:col-span-2"
+                      />
+                      <div className="flex items-center gap-2 sm:col-span-2">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdatePlanillaDia(item.id)}
+                          className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white"
+                        >
+                          Guardar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPlanillaEditId(null)}
+                          className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                          {item.fecha} · {item.tipo.replace(/_/g, ' ')}
+                        </p>
+                        {item.observaciones && <p className="text-xs text-slate-500">{item.observaciones}</p>}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleEditPlanillaDia(item)}
+                          className="rounded-full border border-slate-200 p-1 text-slate-500 hover:text-slate-700"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePlanillaDia(item.id)}
+                          className="rounded-full border border-slate-200 p-1 text-rose-500 hover:text-rose-700"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))
             )}
