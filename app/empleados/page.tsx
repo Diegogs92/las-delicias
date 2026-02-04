@@ -201,6 +201,25 @@ export default function EmpleadosPage() {
     message: string;
     onConfirm: () => void;
   }>({ open: false, title: '', message: '', onConfirm: () => {} });
+  const [quickAction, setQuickAction] = useState<{
+    open: boolean;
+    mode: 'planilla' | 'consumo';
+    empleadoId: string;
+    tipo: string;
+    fecha: string;
+    observaciones: string;
+    monto: string;
+    descripcion: string;
+  }>({
+    open: false,
+    mode: 'planilla',
+    empleadoId: '',
+    tipo: 'llegada_tarde',
+    fecha: new Date().toISOString().split('T')[0],
+    observaciones: '',
+    monto: '',
+    descripcion: '',
+  });
   const selectedEmpleado = useMemo(
     () => empleados.find((empleado) => empleado.id === selectedEmpleadoId) ?? null,
     [empleados, selectedEmpleadoId],
@@ -671,57 +690,88 @@ export default function EmpleadosPage() {
     setPlanillaDiaForm({ fecha: new Date().toISOString().split('T')[0], tipo: 'llegada_tarde', observaciones: '' });
   };
 
-  const handleQuickAddForEmpleado = async (empleadoId: string, tipo: string) => {
-    if (!selectedPeriodoId) {
-      showToast('Seleccioná un período activo.', 'error');
-      return;
-    }
-    const { error } = await supabaseAny.from('empleados_planilla_dias').insert([
-      {
-        empleado_id: empleadoId,
-        periodo_id: selectedPeriodoId,
-        fecha: new Date().toISOString().split('T')[0],
-        tipo,
-        observaciones: null,
-      },
-    ]);
-    if (error) {
-      showToast('No se pudo registrar la acción', 'error');
-      return;
-    }
-    const dias = await fetchPlanillaDias(selectedPeriodoId);
-    setPlanillaDias(dias);
-    await recalcPlanilla(empleadoId, selectedPeriodoId, dias);
+  const handleQuickAddForEmpleado = (empleadoId: string, tipo: string) => {
+    setQuickAction({
+      open: true,
+      mode: 'planilla',
+      empleadoId,
+      tipo,
+      fecha: new Date().toISOString().split('T')[0],
+      observaciones: '',
+      monto: '',
+      descripcion: '',
+    });
   };
 
-  const handleQuickConsumo = async (empleadoId: string) => {
+  const handleQuickConsumo = (empleadoId: string) => {
+    setQuickAction({
+      open: true,
+      mode: 'consumo',
+      empleadoId,
+      tipo: 'consumo',
+      fecha: new Date().toISOString().split('T')[0],
+      observaciones: '',
+      monto: '',
+      descripcion: '',
+    });
+  };
+
+  const handleQuickActionSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (!selectedPeriodoId) {
       showToast('Seleccioná un período activo.', 'error');
       return;
     }
-    const montoStr = window.prompt('Monto del consumo');
-    if (!montoStr) return;
-    const monto = Number(montoStr);
-    if (Number.isNaN(monto) || monto <= 0) {
-      showToast('Monto inválido.', 'error');
-      return;
+    if (!quickAction.empleadoId) return;
+
+    if (quickAction.mode === 'planilla') {
+      const { error } = await supabaseAny.from('empleados_planilla_dias').insert([
+        {
+          empleado_id: quickAction.empleadoId,
+          periodo_id: selectedPeriodoId,
+          fecha: quickAction.fecha,
+          tipo: quickAction.tipo,
+          observaciones: quickAction.observaciones || null,
+        },
+      ]);
+      if (error) {
+        showToast('No se pudo registrar la acción', 'error');
+        return;
+      }
+      const dias = await fetchPlanillaDias(selectedPeriodoId);
+      setPlanillaDias(dias);
+      await recalcPlanilla(quickAction.empleadoId, selectedPeriodoId, dias);
+    } else {
+      const monto = Number(quickAction.monto);
+      if (Number.isNaN(monto) || monto <= 0) {
+        showToast('Monto inválido.', 'error');
+        return;
+      }
+      const { error } = await supabaseAny.from('empleados_consumos').insert([
+        {
+          empleado_id: quickAction.empleadoId,
+          periodo_id: selectedPeriodoId,
+          fecha: quickAction.fecha,
+          monto,
+          descripcion: quickAction.descripcion || null,
+        },
+      ]);
+      if (error) {
+        showToast('No se pudo registrar el consumo', 'error');
+        return;
+      }
+      const movimientos = await fetchMovimientos(selectedPeriodoId);
+      setConsumos(movimientos.consumos);
     }
-    const descripcion = window.prompt('Descripción (opcional)') || null;
-    const { error } = await supabaseAny.from('empleados_consumos').insert([
-      {
-        empleado_id: empleadoId,
-        periodo_id: selectedPeriodoId,
-        fecha: new Date().toISOString().split('T')[0],
-        monto,
-        descripcion,
-      },
-    ]);
-    if (error) {
-      showToast('No se pudo registrar el consumo', 'error');
-      return;
-    }
-    const movimientos = await fetchMovimientos(selectedPeriodoId);
-    setConsumos(movimientos.consumos);
+
+    setQuickAction((prev) => ({
+      ...prev,
+      open: false,
+      empleadoId: '',
+      observaciones: '',
+      monto: '',
+      descripcion: '',
+    }));
   };
 
   const openConfirm = (title: string, message: string, onConfirm: () => void) => {
@@ -1486,6 +1536,118 @@ export default function EmpleadosPage() {
                 Confirmar
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {quickAction.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-10">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-dark-border dark:bg-dark-card">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                <Users className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                  {quickAction.mode === 'consumo' ? 'Registrar consumo' : 'Registrar acción'}
+                </h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  {quickAction.mode === 'consumo'
+                    ? 'Cargá el consumo del día.'
+                    : 'Definí la fecha y detalles de la acción.'}
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleQuickActionSubmit} className="mt-4 grid gap-3 text-sm">
+              {quickAction.mode === 'planilla' && (
+                <div className="grid gap-3">
+                  <div>
+                    <label className="text-xs text-slate-500">Tipo</label>
+                    <select
+                      value={quickAction.tipo}
+                      onChange={(event) => setQuickAction((prev) => ({ ...prev, tipo: event.target.value }))}
+                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                    >
+                      {PLANILLA_TIPOS.map((tipo) => (
+                        <option key={tipo.value} value={tipo.value}>
+                          {tipo.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-500">Fecha</label>
+                    <input
+                      type="date"
+                      value={quickAction.fecha}
+                      onChange={(event) => setQuickAction((prev) => ({ ...prev, fecha: event.target.value }))}
+                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-500">Observaciones</label>
+                    <input
+                      type="text"
+                      value={quickAction.observaciones}
+                      onChange={(event) => setQuickAction((prev) => ({ ...prev, observaciones: event.target.value }))}
+                      placeholder="Opcional"
+                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {quickAction.mode === 'consumo' && (
+                <div className="grid gap-3">
+                  <div>
+                    <label className="text-xs text-slate-500">Fecha</label>
+                    <input
+                      type="date"
+                      value={quickAction.fecha}
+                      onChange={(event) => setQuickAction((prev) => ({ ...prev, fecha: event.target.value }))}
+                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-500">Monto</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={quickAction.monto}
+                      onChange={(event) => setQuickAction((prev) => ({ ...prev, monto: event.target.value }))}
+                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-500">Descripción</label>
+                    <input
+                      type="text"
+                      value={quickAction.descripcion}
+                      onChange={(event) => setQuickAction((prev) => ({ ...prev, descripcion: event.target.value }))}
+                      placeholder="Opcional"
+                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-2 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setQuickAction((prev) => ({ ...prev, open: false }))}
+                  className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white"
+                >
+                  Guardar
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
