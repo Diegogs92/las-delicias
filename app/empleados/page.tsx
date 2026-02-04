@@ -61,7 +61,10 @@ interface PlanillaDia {
   empleado_id: string;
   periodo_id: string;
   fecha: string;
+  fecha_hasta?: string | null;
   tipo: string;
+  trabajado?: boolean | null;
+  certificado_url?: string | null;
   observaciones?: string | null;
 }
 
@@ -112,6 +115,15 @@ const splitNombreApellido = (fullName: string) => {
 
 const formatNombreCompleto = (empleado: EmpleadoExtra) =>
   empleado.apellido ? `${empleado.apellido} ${empleado.nombre}`.trim() : empleado.nombre;
+
+const getDaySpan = (start: string, end?: string | null) => {
+  if (!end) return 1;
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) return 1;
+  const diff = Math.round((endDate.getTime() - startDate.getTime()) / 86400000);
+  return diff >= 0 ? diff + 1 : 1;
+};
 
 const formatDateDisplay = (dateValue?: string | null) => {
   if (!dateValue) return '-';
@@ -177,11 +189,26 @@ export default function EmpleadosPage() {
     descripcion: '',
   });
 
+  const [adelantoForm, setAdelantoForm] = useState({
+    fecha: new Date().toISOString().split('T')[0],
+    monto: '',
+    descripcion: '',
+  });
+
   const [valeForm, setValeForm] = useState({
     fecha: new Date().toISOString().split('T')[0],
     monto: '',
     descripcion: '',
     tipo: 'Anticipo',
+  });
+
+  const [sueldoForm, setSueldoForm] = useState({
+    periodo_inicio: '',
+    periodo_fin: '',
+    sueldo_base: '',
+    horas_extra: '',
+    bonificaciones: '',
+    descuentos: '',
   });
 
   const [planillaDiaForm, setPlanillaDiaForm] = useState({
@@ -192,8 +219,10 @@ export default function EmpleadosPage() {
   const [planillaEditId, setPlanillaEditId] = useState<string | null>(null);
   const [planillaEditForm, setPlanillaEditForm] = useState({
     fecha: '',
+    fecha_hasta: '',
     tipo: 'llegada_tarde',
     observaciones: '',
+    trabajado: false,
   });
   const [confirmState, setConfirmState] = useState<{
     open: boolean;
@@ -207,7 +236,10 @@ export default function EmpleadosPage() {
     empleadoId: string;
     tipo: string;
     fecha: string;
+    fecha_hasta: string;
     observaciones: string;
+    trabajado: boolean;
+    certificadoFile: File | null;
     monto: string;
     descripcion: string;
   }>({
@@ -216,7 +248,10 @@ export default function EmpleadosPage() {
     empleadoId: '',
     tipo: 'llegada_tarde',
     fecha: new Date().toISOString().split('T')[0],
+    fecha_hasta: '',
     observaciones: '',
+    trabajado: false,
+    certificadoFile: null,
     monto: '',
     descripcion: '',
   });
@@ -229,6 +264,15 @@ export default function EmpleadosPage() {
     () => periodos.find((periodo) => periodo.id === selectedPeriodoId) ?? null,
     [periodos, selectedPeriodoId],
   );
+
+  useEffect(() => {
+    if (!selectedPeriodo) return;
+    setSueldoForm((prev) => ({
+      ...prev,
+      periodo_inicio: selectedPeriodo.fecha_inicio,
+      periodo_fin: selectedPeriodo.fecha_fin,
+    }));
+  }, [selectedPeriodo]);
 
   const planillaTiposByValue = useMemo(
     () => new Map(PLANILLA_TIPOS.map((tipo) => [tipo.value, tipo])),
@@ -349,7 +393,7 @@ export default function EmpleadosPage() {
   const fetchPlanillaDias = useCallback(async (periodoId: string) => {
     const { data, error } = await supabase
       .from('empleados_planilla_dias')
-      .select('id, empleado_id, periodo_id, fecha, tipo, observaciones')
+      .select('id, empleado_id, periodo_id, fecha, fecha_hasta, tipo, trabajado, certificado_url, observaciones')
       .eq('periodo_id', periodoId)
       .order('fecha', { ascending: false });
 
@@ -382,6 +426,22 @@ export default function EmpleadosPage() {
     if (error) {
       showToast('No se pudo subir la foto', 'error');
       return employeeForm.foto_url || null;
+    }
+    const { data } = supabase.storage.from('empleados').getPublicUrl(path);
+    return data.publicUrl;
+  };
+
+  const uploadCertificado = async (empleadoId: string, file: File | null) => {
+    if (!file) return null;
+    const ext = file.name.split('.').pop() || 'pdf';
+    const path = `certificados/${empleadoId}-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from('empleados').upload(path, file, {
+      upsert: true,
+      contentType: file.type,
+    });
+    if (error) {
+      showToast('No se pudo subir el certificado', 'error');
+      return null;
     }
     const { data } = supabase.storage.from('empleados').getPublicUrl(path);
     return data.publicUrl;
@@ -627,10 +687,80 @@ export default function EmpleadosPage() {
     setValeForm({ fecha: new Date().toISOString().split('T')[0], monto: '', descripcion: '', tipo: 'Anticipo' });
   };
 
+  const handleAddAdelanto = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedEmpleadoId || !selectedPeriodoId) return;
+    const monto = Number(adelantoForm.monto);
+    if (Number.isNaN(monto) || monto <= 0) {
+      showToast('Monto inválido.', 'error');
+      return;
+    }
+    const { error } = await supabaseAny.from('empleados_vales').insert([
+      {
+        empleado_id: selectedEmpleadoId,
+        periodo_id: selectedPeriodoId,
+        fecha: adelantoForm.fecha,
+        monto,
+        descripcion: adelantoForm.descripcion || null,
+        tipo: 'Adelanto',
+      },
+    ]);
+    if (error) {
+      showToast('No se pudo guardar el adelanto', 'error');
+      return;
+    }
+    const movimientos = await fetchMovimientos(selectedPeriodoId);
+    setVales(movimientos.vales);
+    setAdelantoForm({ fecha: new Date().toISOString().split('T')[0], monto: '', descripcion: '' });
+  };
+
+  const handleAddSueldo = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedEmpleadoId || !selectedPeriodoId) return;
+    const sueldoBase = Number(sueldoForm.sueldo_base || 0);
+    const horasExtra = Number(sueldoForm.horas_extra || 0);
+    const bonificaciones = Number(sueldoForm.bonificaciones || 0);
+    const descuentos = Number(sueldoForm.descuentos || 0);
+    const total =
+      sueldoBase +
+      horasExtra +
+      bonificaciones -
+      descuentos -
+      Number(totalesPeriodo.adelantos || 0) -
+      Number(totalesPeriodo.consumos || 0);
+
+    const { error } = await supabaseAny.from('empleados_sueldos').insert([
+      {
+        empleado_id: selectedEmpleadoId,
+        periodo_inicio: sueldoForm.periodo_inicio,
+        periodo_fin: sueldoForm.periodo_fin,
+        sueldo_base: sueldoBase,
+        horas_extra: horasExtra,
+        bonificaciones,
+        descuentos,
+        total,
+        pagado_at: new Date().toISOString(),
+      },
+    ]);
+    if (error) {
+      showToast('No se pudo registrar el sueldo', 'error');
+      return;
+    }
+    showToast('Sueldo registrado', 'success');
+    setSueldoForm((prev) => ({
+      ...prev,
+      sueldo_base: '',
+      horas_extra: '',
+      bonificaciones: '',
+      descuentos: '',
+    }));
+  };
+
   const recalcPlanilla = async (empleadoId: string, periodoId: string, dias: PlanillaDia[]) => {
     const diasEmpleado = dias.filter((item) => item.empleado_id === empleadoId && item.periodo_id === periodoId);
     const counts = diasEmpleado.reduce(
       (acc, item) => {
+        const span = item.tipo === 'vacaciones' ? getDaySpan(item.fecha, item.fecha_hasta) : 1;
         switch (item.tipo) {
           case 'llegada_tarde':
             acc.llegadas_tarde += 1;
@@ -642,7 +772,7 @@ export default function EmpleadosPage() {
             acc.faltas_sin_cert += 1;
             break;
           case 'vacaciones':
-            acc.vacaciones += 1;
+            acc.vacaciones += span;
             break;
           case 'feriado':
             acc.feriados += 1;
@@ -697,7 +827,10 @@ export default function EmpleadosPage() {
       empleadoId,
       tipo,
       fecha: new Date().toISOString().split('T')[0],
+      fecha_hasta: '',
       observaciones: '',
+      trabajado: false,
+      certificadoFile: null,
       monto: '',
       descripcion: '',
     });
@@ -710,7 +843,10 @@ export default function EmpleadosPage() {
       empleadoId,
       tipo: 'consumo',
       fecha: new Date().toISOString().split('T')[0],
+      fecha_hasta: '',
       observaciones: '',
+      trabajado: false,
+      certificadoFile: null,
       monto: '',
       descripcion: '',
     });
@@ -725,12 +861,27 @@ export default function EmpleadosPage() {
     if (!quickAction.empleadoId) return;
 
     if (quickAction.mode === 'planilla') {
+      if (quickAction.tipo === 'vacaciones' && !quickAction.fecha_hasta) {
+        showToast('Indicá la fecha hasta para vacaciones.', 'error');
+        return;
+      }
+      if (quickAction.tipo === 'vacaciones' && quickAction.fecha_hasta < quickAction.fecha) {
+        showToast('La fecha hasta no puede ser anterior.', 'error');
+        return;
+      }
+      const certificadoUrl =
+        quickAction.tipo === 'falta_con_cert'
+          ? await uploadCertificado(quickAction.empleadoId, quickAction.certificadoFile)
+          : null;
       const { error } = await supabaseAny.from('empleados_planilla_dias').insert([
         {
           empleado_id: quickAction.empleadoId,
           periodo_id: selectedPeriodoId,
           fecha: quickAction.fecha,
+          fecha_hasta: quickAction.fecha_hasta || null,
           tipo: quickAction.tipo,
+          trabajado: quickAction.tipo === 'feriado' ? quickAction.trabajado : null,
+          certificado_url: certificadoUrl,
           observaciones: quickAction.observaciones || null,
         },
       ]);
@@ -798,8 +949,10 @@ export default function EmpleadosPage() {
     setPlanillaEditId(item.id);
     setPlanillaEditForm({
       fecha: item.fecha,
+      fecha_hasta: item.fecha_hasta ?? '',
       tipo: item.tipo,
       observaciones: item.observaciones || '',
+      trabajado: Boolean(item.trabajado),
     });
   };
 
@@ -809,7 +962,9 @@ export default function EmpleadosPage() {
       .from('empleados_planilla_dias')
       .update({
         fecha: planillaEditForm.fecha,
+        fecha_hasta: planillaEditForm.fecha_hasta || null,
         tipo: planillaEditForm.tipo,
+        trabajado: planillaEditForm.tipo === 'feriado' ? planillaEditForm.trabajado : null,
         observaciones: planillaEditForm.observaciones || null,
       })
       .eq('id', id);
@@ -864,6 +1019,19 @@ export default function EmpleadosPage() {
   const planillaDiasEmpleado = planillaDias.filter(
     (item) => item.empleado_id === selectedEmpleadoId && item.periodo_id === selectedPeriodoId,
   );
+
+  const totalesPeriodo = useMemo(() => {
+    if (!selectedEmpleadoId || !selectedPeriodoId) {
+      return { consumos: 0, adelantos: 0 };
+    }
+    const consumosTotal = consumos
+      .filter((item) => item.empleado_id === selectedEmpleadoId && item.periodo_id === selectedPeriodoId)
+      .reduce((acc, item) => acc + Number(item.monto ?? 0), 0);
+    const adelantosTotal = vales
+      .filter((item) => item.empleado_id === selectedEmpleadoId && item.periodo_id === selectedPeriodoId)
+      .reduce((acc, item) => acc + Number(item.monto ?? 0), 0);
+    return { consumos: consumosTotal, adelantos: adelantosTotal };
+  }, [consumos, vales, selectedEmpleadoId, selectedPeriodoId]);
   const resumenPeriodo = useMemo(() => {
     if (!planillaSeleccionada) return null;
     const totalEventos =
@@ -994,8 +1162,101 @@ export default function EmpleadosPage() {
           <p className="mt-2 text-sm text-slate-500">
             Basada en consumos + anticipos/vales del período activo.
           </p>
-        </div>
-      </section>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+                  <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Adelantos de sueldo</p>
+                  <form onSubmit={handleAddAdelanto} className="mt-3 grid gap-2 text-sm">
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        type="date"
+                        value={adelantoForm.fecha}
+                        onChange={(event) => setAdelantoForm((prev) => ({ ...prev, fecha: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      />
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="Monto"
+                        value={adelantoForm.monto}
+                        onChange={(event) => setAdelantoForm((prev) => ({ ...prev, monto: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Descripción"
+                      value={adelantoForm.descripcion}
+                      onChange={(event) => setAdelantoForm((prev) => ({ ...prev, descripcion: event.target.value }))}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                    />
+                    <button className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
+                      Registrar adelanto
+                    </button>
+                  </form>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+                  <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Sueldos</p>
+                  <form onSubmit={handleAddSueldo} className="mt-3 grid gap-2 text-sm">
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        type="date"
+                        value={sueldoForm.periodo_inicio}
+                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, periodo_inicio: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      />
+                      <input
+                        type="date"
+                        value={sueldoForm.periodo_fin}
+                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, periodo_fin: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      />
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="Sueldo base"
+                        value={sueldoForm.sueldo_base}
+                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, sueldo_base: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      />
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="Horas extra"
+                        value={sueldoForm.horas_extra}
+                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, horas_extra: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      />
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="Bonificaciones"
+                        value={sueldoForm.bonificaciones}
+                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, bonificaciones: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      />
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="Descuentos"
+                        value={sueldoForm.descuentos}
+                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, descuentos: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      />
+                    </div>
+                    <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:border-dark-border dark:bg-dark-card">
+                      Se descuentan automáticamente adelantos ({formatCurrency(totalesPeriodo.adelantos)}) y consumos ({formatCurrency(totalesPeriodo.consumos)}).
+                    </div>
+                    <button className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
+                      Registrar pago
+                    </button>
+                  </form>
+                </div>
+              </section>
 
       {employeeFormOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-10">
@@ -1419,6 +1680,14 @@ export default function EmpleadosPage() {
                                 onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, fecha: event.target.value }))}
                                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
                               />
+                              {planillaEditForm.tipo === 'vacaciones' && (
+                                <input
+                                  type="date"
+                                  value={planillaEditForm.fecha_hasta}
+                                  onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, fecha_hasta: event.target.value }))}
+                                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                                />
+                              )}
                               <select
                                 value={planillaEditForm.tipo}
                                 onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, tipo: event.target.value }))}
@@ -1430,6 +1699,17 @@ export default function EmpleadosPage() {
                                   </option>
                                 ))}
                               </select>
+                              {planillaEditForm.tipo === 'feriado' && (
+                                <label className="inline-flex items-center gap-2 text-xs text-slate-600">
+                                  <input
+                                    type="checkbox"
+                                    checked={planillaEditForm.trabajado}
+                                    onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, trabajado: event.target.checked }))}
+                                    className="h-4 w-4 rounded border-slate-300 text-primary"
+                                  />
+                                  Día trabajado en feriado
+                                </label>
+                              )}
                               <input
                                 type="text"
                                 value={planillaEditForm.observaciones}
@@ -1459,6 +1739,7 @@ export default function EmpleadosPage() {
                               <div>
                                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
                                   {formatDateDisplay(item.fecha)}
+                                  {item.fecha_hasta && ` → ${formatDateDisplay(item.fecha_hasta)}`}
                                 </p>
                                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                                   <span
@@ -1466,6 +1747,21 @@ export default function EmpleadosPage() {
                                   >
                                     {planillaTiposByValue.get(item.tipo)?.label ?? item.tipo.replace(/_/g, ' ')}
                                   </span>
+                                  {item.tipo === 'feriado' && item.trabajado && (
+                                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">
+                                      Trabajado
+                                    </span>
+                                  )}
+                                  {item.certificado_url && (
+                                    <a
+                                      href={item.certificado_url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="text-primary underline"
+                                    >
+                                      Ver certificado
+                                    </a>
+                                  )}
                                   {item.observaciones && <span>{item.observaciones}</span>}
                                 </div>
                               </div>
@@ -1566,7 +1862,15 @@ export default function EmpleadosPage() {
                     <label className="text-xs text-slate-500">Tipo</label>
                     <select
                       value={quickAction.tipo}
-                      onChange={(event) => setQuickAction((prev) => ({ ...prev, tipo: event.target.value }))}
+                      onChange={(event) =>
+                        setQuickAction((prev) => ({
+                          ...prev,
+                          tipo: event.target.value,
+                          fecha_hasta: '',
+                          trabajado: false,
+                          certificadoFile: null,
+                        }))
+                      }
                       className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
                     >
                       {PLANILLA_TIPOS.map((tipo) => (
@@ -1585,6 +1889,41 @@ export default function EmpleadosPage() {
                       className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
                     />
                   </div>
+                  {quickAction.tipo === 'vacaciones' && (
+                    <div>
+                      <label className="text-xs text-slate-500">Hasta</label>
+                      <input
+                        type="date"
+                        value={quickAction.fecha_hasta}
+                        onChange={(event) => setQuickAction((prev) => ({ ...prev, fecha_hasta: event.target.value }))}
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      />
+                    </div>
+                  )}
+                  {quickAction.tipo === 'feriado' && (
+                    <label className="inline-flex items-center gap-2 text-xs text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={quickAction.trabajado}
+                        onChange={(event) => setQuickAction((prev) => ({ ...prev, trabajado: event.target.checked }))}
+                        className="h-4 w-4 rounded border-slate-300 text-primary"
+                      />
+                      Día trabajado en feriado
+                    </label>
+                  )}
+                  {quickAction.tipo === 'falta_con_cert' && (
+                    <div>
+                      <label className="text-xs text-slate-500">Certificado (PDF o imagen)</label>
+                      <input
+                        type="file"
+                        accept="application/pdf,image/*"
+                        onChange={(event) =>
+                          setQuickAction((prev) => ({ ...prev, certificadoFile: event.target.files?.[0] ?? null }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-dark-border dark:bg-dark-card"
+                      />
+                    </div>
+                  )}
                   <div>
                     <label className="text-xs text-slate-500">Observaciones</label>
                     <input
