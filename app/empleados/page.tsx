@@ -863,7 +863,10 @@ export default function EmpleadosPage() {
       </section>
 
       {employeeFormOpen && (
-        <section className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
+        <section
+          id="empleado-form"
+          className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card"
+        >
           <form onSubmit={handleSaveEmployee} className="grid gap-4 md:grid-cols-2">
             <div className="md:col-span-2 flex items-center gap-4">
               <div className="h-16 w-16 overflow-hidden rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
@@ -973,7 +976,7 @@ export default function EmpleadosPage() {
                         getInitials(formatNombreCompleto(empleado))
                       )}
                     </div>
-                    <div className="grid gap-1 text-xs text-slate-500 sm:grid-cols-2 lg:grid-cols-[120px_1fr_140px_1fr] lg:items-center">
+                    <div className="grid gap-1 text-xs text-slate-500 sm:grid-cols-2 lg:grid-cols-[120px_1fr_140px_1fr_140px_1fr] lg:items-center">
                       <div>
                         <p className="text-[10px] uppercase tracking-[0.2em]">Legajo</p>
                         <p className="text-sm font-semibold text-slate-900 dark:text-white">{empleado.legajo ?? '-'}</p>
@@ -987,10 +990,12 @@ export default function EmpleadosPage() {
                         <p className="text-sm font-semibold text-slate-900 dark:text-white">{nombre}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.2em]">DNI / Lugar</p>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                          {empleado.dni ?? '-'} · {empleado.lugar_trabajo ?? '-'}
-                        </p>
+                        <p className="text-[10px] uppercase tracking-[0.2em]">DNI</p>
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{empleado.dni ?? '-'}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-[0.2em]">Lugar</p>
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{empleado.lugar_trabajo ?? '-'}</p>
                       </div>
                     </div>
                   </button>
@@ -1006,7 +1011,11 @@ export default function EmpleadosPage() {
                           lugar_trabajo: empleado.lugar_trabajo ?? '',
                           foto_url: empleado.foto_url ?? '',
                         });
+                        setIsDetalleOpen(false);
                         setEmployeeFormOpen(true);
+                        setTimeout(() => {
+                          document.getElementById('empleado-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }, 0);
                       }}
                       className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
                     >
@@ -1070,7 +1079,7 @@ export default function EmpleadosPage() {
           <div className="w-full max-w-5xl rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-dark-border dark:bg-dark-card">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="h-16 w-16 overflow-hidden rounded-2xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center">
+                <div className="h-20 w-20 overflow-hidden rounded-2xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center">
                   {selectedEmpleado.foto_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={selectedEmpleado.foto_url} alt={formatNombreCompleto(selectedEmpleado)} className="h-full w-full object-cover" />
@@ -1081,7 +1090,7 @@ export default function EmpleadosPage() {
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{formatNombreCompleto(selectedEmpleado)}</h3>
                   <p className="text-xs text-slate-500">DNI {selectedEmpleado.dni ?? '-'} · Legajo {selectedEmpleado.legajo ?? '-'}</p>
-                  <p className="text-xs text-slate-500">{selectedEmpleado.lugar_trabajo ?? 'Sin lugar'}</p>
+                  <p className="text-xs text-slate-500">Lugar: {selectedEmpleado.lugar_trabajo ?? 'Sin lugar'}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -1096,7 +1105,11 @@ export default function EmpleadosPage() {
                       lugar_trabajo: selectedEmpleado.lugar_trabajo ?? '',
                       foto_url: selectedEmpleado.foto_url ?? '',
                     });
+                    setIsDetalleOpen(false);
                     setEmployeeFormOpen(true);
+                    setTimeout(() => {
+                      document.getElementById('empleado-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 0);
                   }}
                   className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
                 >
