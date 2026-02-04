@@ -98,6 +98,16 @@ const getInitials = (name: string) =>
     .map((part) => part[0]?.toUpperCase())
     .join('');
 
+const splitNombreApellido = (fullName: string) => {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) {
+    return { nombre: fullName, apellido: '-' };
+  }
+  const apellido = parts.slice(0, -1).join(' ');
+  const nombre = parts.slice(-1).join(' ');
+  return { nombre, apellido };
+};
+
 export default function EmpleadosPage() {
   const { isAdmin } = useAuth();
   const { showToast, ToastContainer } = useToast();
@@ -584,6 +594,75 @@ export default function EmpleadosPage() {
     setPlanillaDiaForm({ fecha: new Date().toISOString().split('T')[0], tipo: 'llegada_tarde', observaciones: '' });
   };
 
+  const handleQuickAddForEmpleado = async (empleadoId: string, tipo: string) => {
+    if (!selectedPeriodoId) {
+      showToast('Seleccioná un período activo.', 'error');
+      return;
+    }
+    const { error } = await supabaseAny.from('empleados_planilla_dias').insert([
+      {
+        empleado_id: empleadoId,
+        periodo_id: selectedPeriodoId,
+        fecha: new Date().toISOString().split('T')[0],
+        tipo,
+        observaciones: null,
+      },
+    ]);
+    if (error) {
+      showToast('No se pudo registrar la acción', 'error');
+      return;
+    }
+    const dias = await fetchPlanillaDias(selectedPeriodoId);
+    setPlanillaDias(dias);
+    await recalcPlanilla(empleadoId, selectedPeriodoId, dias);
+  };
+
+  const handleQuickConsumo = async (empleadoId: string) => {
+    if (!selectedPeriodoId) {
+      showToast('Seleccioná un período activo.', 'error');
+      return;
+    }
+    const montoStr = window.prompt('Monto del consumo');
+    if (!montoStr) return;
+    const monto = Number(montoStr);
+    if (Number.isNaN(monto) || monto <= 0) {
+      showToast('Monto inválido.', 'error');
+      return;
+    }
+    const descripcion = window.prompt('Descripción (opcional)') || null;
+    const { error } = await supabaseAny.from('empleados_consumos').insert([
+      {
+        empleado_id: empleadoId,
+        periodo_id: selectedPeriodoId,
+        fecha: new Date().toISOString().split('T')[0],
+        monto,
+        descripcion,
+      },
+    ]);
+    if (error) {
+      showToast('No se pudo registrar el consumo', 'error');
+      return;
+    }
+    const movimientos = await fetchMovimientos(selectedPeriodoId);
+    setConsumos(movimientos.consumos);
+  };
+
+  const handleDeleteEmpleado = async (empleadoId: string) => {
+    const ok = window.confirm('¿Eliminar este empleado? Esta acción no se puede deshacer.');
+    if (!ok) return;
+    const { error } = await supabaseAny.from('empleados').delete().eq('id', empleadoId);
+    if (error) {
+      showToast('No se pudo eliminar el empleado', 'error');
+      return;
+    }
+    if (selectedEmpleadoId === empleadoId) {
+      setSelectedEmpleadoId(null);
+    }
+    const empleadosData = await fetchEmpleados();
+    setEmpleados(empleadosData);
+    showToast('Empleado eliminado', 'success');
+  };
+
   const handleEditPlanillaDia = (item: PlanillaDia) => {
     setPlanillaEditId(item.id);
     setPlanillaEditForm({
@@ -671,7 +750,7 @@ export default function EmpleadosPage() {
   }, [planillaSeleccionada]);
   return (
     <div className="max-w-screen-2xl mx-auto space-y-8 px-4 pb-10">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-gradient-to-r from-white via-orange-50/60 to-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
         <div className="flex items-center gap-4">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <Users className="h-7 w-7" />
@@ -689,7 +768,7 @@ export default function EmpleadosPage() {
             setEmployeeForm({ id: '', nombre: '', dni: '', legajo: '', lugar_trabajo: '', foto_url: '' });
             setEmployeeFormOpen(true);
           }}
-          className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-primary/20"
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white"
         >
           <UserPlus className="h-4 w-4" />
           Nuevo empleado
@@ -697,20 +776,20 @@ export default function EmpleadosPage() {
       </header>
 
       <section className="grid gap-6 lg:grid-cols-[1.4fr_0.9fr]">
-        <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-orange-50/60 to-white p-7 shadow-lg shadow-orange-100/60 dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Período actual</p>
-              <p className="text-2xl font-semibold text-slate-900 dark:text-white">
+              <p className="text-lg font-semibold text-slate-900 dark:text-white">
                 {selectedPeriodo ? `${selectedPeriodo.fecha_inicio} → ${selectedPeriodo.fecha_fin}` : 'Sin período'}
               </p>
             </div>
             {selectedPeriodo?.abierto ? (
-              <span className="rounded-full bg-emerald-100 px-4 py-1 text-xs font-semibold text-emerald-700">
+              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
                 Abierto
               </span>
             ) : (
-              <span className="rounded-full bg-slate-100 px-4 py-1 text-xs font-semibold text-slate-600">
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
                 Cerrado
               </span>
             )}
@@ -719,7 +798,7 @@ export default function EmpleadosPage() {
             <select
               value={selectedPeriodoId ?? ''}
               onChange={(event) => setSelectedPeriodoId(event.target.value)}
-              className="rounded-full border border-slate-200 bg-white px-4 py-3 text-sm dark:border-dark-border dark:bg-dark-card"
+              className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm dark:border-dark-border dark:bg-dark-card"
             >
               <option value="">Seleccionar período</option>
               {periodos.map((periodo) => (
@@ -732,7 +811,7 @@ export default function EmpleadosPage() {
               <button
                 type="button"
                 onClick={handleCerrarPeriodo}
-                className="rounded-full border border-amber-300 px-4 py-3 text-sm font-semibold text-amber-700"
+                className="rounded-full border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-700"
               >
                 Cerrar período
               </button>
@@ -742,17 +821,17 @@ export default function EmpleadosPage() {
                   type="date"
                   value={periodoForm.fecha_inicio}
                   onChange={(event) => setPeriodoForm((prev) => ({ ...prev, fecha_inicio: event.target.value }))}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-3 text-sm dark:border-dark-border dark:bg-dark-card"
+                  className="rounded-full border border-slate-200 bg-white px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-card"
                   required
                 />
                 <input
                   type="date"
                   value={periodoForm.fecha_fin}
                   onChange={(event) => setPeriodoForm((prev) => ({ ...prev, fecha_fin: event.target.value }))}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-3 text-sm dark:border-dark-border dark:bg-dark-card"
+                  className="rounded-full border border-slate-200 bg-white px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-card"
                   required
                 />
-                <button className="rounded-full bg-primary px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-primary/20">
+                <button className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
                   Crear período
                 </button>
               </form>
@@ -760,14 +839,14 @@ export default function EmpleadosPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-emerald-50/60 to-white p-7 shadow-lg shadow-emerald-100/60 dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
           <div className="flex items-center gap-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
               <Wallet className="h-5 w-5" />
             </div>
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Deuda actual</p>
-              <p className="text-2xl font-semibold text-slate-900 dark:text-white">
+              <p className="text-lg font-semibold text-slate-900 dark:text-white">
                 {selectedEmpleado ? formatCurrency(deudaPorEmpleado.get(selectedEmpleado.id) ?? 0) : '$0'}
               </p>
             </div>
@@ -852,10 +931,10 @@ export default function EmpleadosPage() {
       )}
 
       <section className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <input
-              className="w-full max-w-md rounded-full border border-slate-200 bg-white px-4 py-3 text-sm dark:border-dark-border dark:bg-dark-card"
+              className="w-full max-w-md rounded-full border border-slate-200 bg-white px-4 py-2 text-sm dark:border-dark-border dark:bg-dark-card"
               placeholder="Buscar por nombre, DNI o legajo"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -863,33 +942,114 @@ export default function EmpleadosPage() {
             <span className="text-xs text-slate-500">Seleccioná un empleado</span>
           </div>
 
-          <div className="mt-5 grid gap-4">
-            {filteredEmpleados.map((empleado) => (
-              <button
-                key={empleado.id}
-                onClick={() => setSelectedEmpleadoId(empleado.id)}
-                className={`flex items-center gap-4 rounded-3xl border px-5 py-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${selectedEmpleadoId === empleado.id ? 'border-primary/40 bg-primary/5 shadow-sm' : 'border-slate-200 hover:border-primary/20 hover:bg-slate-50'} dark:border-dark-border dark:hover:bg-dark-hover`}
-              >
-                <div className="h-14 w-14 overflow-hidden rounded-2xl bg-slate-100 text-sm font-semibold text-slate-600 flex items-center justify-center">
-                  {empleado.foto_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={empleado.foto_url} alt={empleado.nombre} className="h-full w-full object-cover" />
-                  ) : (
-                    getInitials(empleado.nombre)
-                  )}
+          <div className="mt-4 space-y-3">
+            {filteredEmpleados.map((empleado) => {
+              const nombreSplit = splitNombreApellido(empleado.nombre);
+              return (
+                <div
+                  key={empleado.id}
+                  className={`rounded-2xl border px-4 py-3 transition ${selectedEmpleadoId === empleado.id ? 'border-primary/40 bg-primary/5' : 'border-slate-200 hover:border-primary/20 hover:bg-slate-50'} dark:border-dark-border dark:hover:bg-dark-hover`}
+                >
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmpleadoId(empleado.id)}
+                      className="flex flex-1 items-center gap-3 text-left"
+                    >
+                      <div className="h-12 w-12 overflow-hidden rounded-full bg-slate-100 text-sm font-semibold text-slate-600 flex items-center justify-center">
+                        {empleado.foto_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={empleado.foto_url} alt={empleado.nombre} className="h-full w-full object-cover" />
+                        ) : (
+                          getInitials(empleado.nombre)
+                        )}
+                      </div>
+                      <div className="grid gap-1 text-xs text-slate-500 sm:grid-cols-2 lg:grid-cols-[120px_1fr_140px_1fr] lg:items-center">
+                        <div>
+                          <p className="text-[10px] uppercase tracking-[0.2em]">Legajo</p>
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{empleado.legajo ?? '-'}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] uppercase tracking-[0.2em]">Apellido</p>
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{nombreSplit.apellido}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] uppercase tracking-[0.2em]">Nombre</p>
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{nombreSplit.nombre}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] uppercase tracking-[0.2em]">DNI / Lugar</p>
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                            {empleado.dni ?? '-'} · {empleado.lugar_trabajo ?? '-'}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmployeeForm({
+                            id: empleado.id,
+                            nombre: empleado.nombre,
+                            dni: empleado.dni ?? '',
+                            legajo: empleado.legajo ?? '',
+                            lugar_trabajo: empleado.lugar_trabajo ?? '',
+                            foto_url: empleado.foto_url ?? '',
+                          });
+                          setEmployeeFormOpen(true);
+                        }}
+                        className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteEmpleado(empleado.id)}
+                        className="rounded-full border border-rose-200 px-3 py-1 text-xs font-semibold text-rose-600"
+                      >
+                        Eliminar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'falta_con_cert')}
+                        className="rounded-full border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-600"
+                      >
+                        Falta c/ cert.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'falta_sin_cert')}
+                        className="rounded-full border border-rose-200 px-3 py-1 text-xs font-semibold text-rose-600"
+                      >
+                        Falta s/ cert.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'vacaciones')}
+                        className="rounded-full border border-sky-200 px-3 py-1 text-xs font-semibold text-sky-600"
+                      >
+                        Vacaciones
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'feriado')}
+                        className="rounded-full border border-purple-200 px-3 py-1 text-xs font-semibold text-purple-600"
+                      >
+                        Feriado
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickConsumo(empleado.id)}
+                        className="rounded-full border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-700"
+                      >
+                        Consumo
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <p className="text-base font-semibold text-slate-900 dark:text-white">{empleado.nombre}</p>
-                  <p className="text-xs text-slate-500">Legajo: {empleado.legajo ?? '-'} · {empleado.lugar_trabajo ?? '-'}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs text-slate-500">Deuda</p>
-                  <p className="text-base font-semibold text-slate-900 dark:text-white">
-                    {formatCurrency(deudaPorEmpleado.get(empleado.id) ?? 0)}
-                  </p>
-                </div>
-              </button>
-            ))}
+              );
+            })}
             {!loading && filteredEmpleados.length === 0 && (
               <p className="text-sm text-slate-500">No hay empleados registrados.</p>
             )}
@@ -898,10 +1058,10 @@ export default function EmpleadosPage() {
 
         <div className="space-y-6">
           {selectedEmpleado ? (
-            <section className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
+            <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
               <div className="flex flex-wrap items-center gap-4 justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="h-16 w-16 overflow-hidden rounded-3xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center">
+                  <div className="h-16 w-16 overflow-hidden rounded-2xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center">
                     {selectedEmpleado.foto_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={selectedEmpleado.foto_url} alt={selectedEmpleado.nombre} className="h-full w-full object-cover" />
@@ -910,7 +1070,7 @@ export default function EmpleadosPage() {
                     )}
                   </div>
                   <div>
-                    <h3 className="text-xl font-semibold text-slate-900 dark:text-white">{selectedEmpleado.nombre}</h3>
+                    <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{selectedEmpleado.nombre}</h3>
                     <p className="text-xs text-slate-500">DNI {selectedEmpleado.dni ?? '-'} · Legajo {selectedEmpleado.legajo ?? '-'}</p>
                     <p className="text-xs text-slate-500">{selectedEmpleado.lugar_trabajo ?? 'Sin lugar'}</p>
                   </div>
@@ -928,15 +1088,15 @@ export default function EmpleadosPage() {
                     });
                     setEmployeeFormOpen(true);
                   }}
-                  className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 dark:border-dark-border dark:text-slate-300"
+                  className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 dark:border-dark-border dark:text-slate-300"
                 >
                   Editar perfil
                 </button>
               </div>
 
-              <div className="mt-6 grid gap-4">
+              <div className="mt-5 grid gap-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Acciones rápidas</p>
+                  <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Acciones rápidas</p>
                   <span className="text-xs text-slate-400">Registrá eventos diarios en un click</span>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -944,14 +1104,14 @@ export default function EmpleadosPage() {
                     type="date"
                     value={planillaDiaForm.fecha}
                     onChange={(event) => setPlanillaDiaForm((prev) => ({ ...prev, fecha: event.target.value }))}
-                    className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
                   />
                   <input
                     type="text"
                     placeholder="Observaciones"
                     value={planillaDiaForm.observaciones}
                     onChange={(event) => setPlanillaDiaForm((prev) => ({ ...prev, observaciones: event.target.value }))}
-                    className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
                   />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -960,10 +1120,10 @@ export default function EmpleadosPage() {
                       key={item.value}
                       type="button"
                       onClick={() => handleQuickAdd(item.value)}
-                      className={`flex items-center gap-3 rounded-3xl px-5 py-4 text-sm font-semibold shadow-md transition hover:-translate-y-0.5 ${item.tone}`}
+                      className={`flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold shadow-sm transition hover:-translate-y-0.5 ${item.tone}`}
                       disabled={!selectedPeriodo?.abierto}
                     >
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/70">
                         <item.icon className="h-4 w-4" />
                       </span>
                       {item.label}
