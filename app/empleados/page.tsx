@@ -1038,102 +1038,196 @@ export default function EmpleadosPage() {
           </div>
 
           <div className="mt-4 space-y-3">
-            <div className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 md:grid md:grid-cols-[56px_120px_minmax(220px,1fr)_140px_160px_auto] dark:border-dark-border dark:bg-dark-card">
-              <div />
-              <span>Legajo</span>
-              <span>Apellido, Nombre</span>
-              <span>DNI</span>
-              <span>Lugar</span>
-              <span className="text-right">Acciones</span>
-            </div>
-          {filteredEmpleados.map((empleado) => {
-            const nombreSplit = splitNombreApellido(empleado.nombre);
-            const apellido = empleado.apellido ?? nombreSplit.apellido;
-            const nombre = empleado.nombre;
-            const apellidoNombre = `${apellido}, ${nombre}`;
-            return (
-              <div
-                key={empleado.id}
-                className={`rounded-2xl border px-4 py-3 transition ${selectedEmpleadoId === empleado.id ? 'border-primary/40 bg-primary/5' : 'border-slate-200 hover:border-primary/20 hover:bg-slate-50'} dark:border-dark-border dark:hover:bg-dark-hover`}
-              >
-                <div className="grid w-full grid-cols-1 items-center gap-3 text-sm md:grid-cols-[56px_120px_minmax(220px,1fr)_140px_160px_auto]">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id))}
-                    className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-sm font-semibold text-slate-600"
+            <div className="md:hidden space-y-3">
+              {filteredEmpleados.map((empleado) => {
+                const nombreSplit = splitNombreApellido(empleado.nombre);
+                const apellido = empleado.apellido ?? nombreSplit.apellido;
+                const nombre = empleado.nombre;
+                const apellidoNombre = `${apellido}, ${nombre}`;
+                return (
+                  <div
+                    key={empleado.id}
+                    className={`rounded-2xl border px-4 py-3 transition ${selectedEmpleadoId === empleado.id ? 'border-primary/40 bg-primary/5' : 'border-slate-200 hover:border-primary/20 hover:bg-slate-50'} dark:border-dark-border dark:hover:bg-dark-hover`}
                   >
-                    {empleado.foto_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={empleado.foto_url} alt={formatNombreCompleto(empleado)} className="h-full w-full object-cover" />
-                    ) : (
-                      getInitials(formatNombreCompleto(empleado))
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id))}
-                    className="text-left font-semibold text-slate-900 dark:text-white"
-                  >
-                    {empleado.legajo ?? '-'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id))}
-                    className="text-left font-semibold text-slate-900 dark:text-white"
-                  >
-                    {apellidoNombre}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id))}
-                    className="text-left text-slate-700 dark:text-slate-200"
-                  >
-                    {empleado.dni ?? '-'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id))}
-                    className="text-left text-slate-700 dark:text-slate-200"
-                  >
-                    {empleado.lugar_trabajo ?? '-'}
-                  </button>
-                  <div className="flex items-center gap-2 md:justify-end">
                     <button
                       type="button"
-                      onClick={() => {
-                        setEmployeeForm({
-                          id: empleado.id,
-                          nombre: empleado.nombre,
-                          apellido: empleado.apellido ?? '',
-                          dni: empleado.dni ?? '',
-                          legajo: empleado.legajo ?? '',
-                          lugar_trabajo: empleado.lugar_trabajo ?? '',
-                          foto_url: empleado.foto_url ?? '',
-                          usuario_id: empleado.usuario_id ?? '',
-                        });
-                        setEmployeeFormOpen(true);
-                      }}
-                      className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 inline-flex items-center gap-2"
+                      onClick={() => setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id))}
+                      className="flex w-full items-center gap-3 text-left"
                     >
-                      <Pencil className="h-4 w-4" />
-                      Editar
+                      <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-sm font-semibold text-slate-600">
+                        {empleado.foto_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={empleado.foto_url} alt={formatNombreCompleto(empleado)} className="h-full w-full object-cover" />
+                        ) : (
+                          getInitials(formatNombreCompleto(empleado))
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{apellidoNombre}</p>
+                        <p className="text-xs text-slate-500">Legajo {empleado.legajo ?? '-'} · DNI {empleado.dni ?? '-'}</p>
+                        <p className="text-xs text-slate-500">Lugar {empleado.lugar_trabajo ?? '-'}</p>
+                      </div>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteEmpleado(empleado.id)}
-                      className="rounded-full border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-600 inline-flex items-center gap-2"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Eliminar
-                    </button>
+                    <div className="mt-3 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmployeeForm({
+                            id: empleado.id,
+                            nombre: empleado.nombre,
+                            apellido: empleado.apellido ?? '',
+                            dni: empleado.dni ?? '',
+                            legajo: empleado.legajo ?? '',
+                            lugar_trabajo: empleado.lugar_trabajo ?? '',
+                            foto_url: empleado.foto_url ?? '',
+                            usuario_id: empleado.usuario_id ?? '',
+                          });
+                          setEmployeeFormOpen(true);
+                        }}
+                        className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 inline-flex items-center gap-2"
+                      >
+                        <Pencil className="h-4 w-4" />
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteEmpleado(empleado.id)}
+                        className="rounded-full border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-600 inline-flex items-center gap-2"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Eliminar
+                      </button>
+                    </div>
                   </div>
-                </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-dark-border">
+                <table className="w-full table-fixed text-sm">
+                  <colgroup>
+                    <col className="w-[56px]" />
+                    <col className="w-[120px]" />
+                    <col />
+                    <col className="w-[140px]" />
+                    <col className="w-[160px]" />
+                    <col className="w-[220px]" />
+                  </colgroup>
+                  <thead>
+                    <tr className="bg-slate-50 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:bg-dark-card">
+                      <th className="px-4 py-3" />
+                      <th className="px-4 py-3 text-left">Legajo</th>
+                      <th className="px-4 py-3 text-left">Apellido, Nombre</th>
+                      <th className="px-4 py-3 text-left">DNI</th>
+                      <th className="px-4 py-3 text-left">Lugar</th>
+                      <th className="px-4 py-3 text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredEmpleados.map((empleado) => {
+                      const nombreSplit = splitNombreApellido(empleado.nombre);
+                      const apellido = empleado.apellido ?? nombreSplit.apellido;
+                      const nombre = empleado.nombre;
+                      const apellidoNombre = `${apellido}, ${nombre}`;
+                      return (
+                        <tr
+                          key={empleado.id}
+                          className={`border-t ${selectedEmpleadoId === empleado.id ? 'bg-primary/5' : 'bg-white'} dark:border-dark-border dark:bg-dark-card`}
+                        >
+                          <td className="px-4 py-3">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id))}
+                              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-xs font-semibold text-slate-600"
+                            >
+                              {empleado.foto_url ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={empleado.foto_url} alt={formatNombreCompleto(empleado)} className="h-full w-full object-cover" />
+                              ) : (
+                                getInitials(formatNombreCompleto(empleado))
+                              )}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id))}
+                              className="text-left"
+                            >
+                              {empleado.legajo ?? '-'}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id))}
+                              className="text-left"
+                            >
+                              {apellidoNombre}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3 text-slate-700 dark:text-slate-200">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id))}
+                              className="text-left"
+                            >
+                              {empleado.dni ?? '-'}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3 text-slate-700 dark:text-slate-200">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id))}
+                              className="text-left"
+                            >
+                              {empleado.lugar_trabajo ?? '-'}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEmployeeForm({
+                                    id: empleado.id,
+                                    nombre: empleado.nombre,
+                                    apellido: empleado.apellido ?? '',
+                                    dni: empleado.dni ?? '',
+                                    legajo: empleado.legajo ?? '',
+                                    lugar_trabajo: empleado.lugar_trabajo ?? '',
+                                    foto_url: empleado.foto_url ?? '',
+                                    usuario_id: empleado.usuario_id ?? '',
+                                  });
+                                  setEmployeeFormOpen(true);
+                                }}
+                                className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 inline-flex items-center gap-2"
+                              >
+                                <Pencil className="h-4 w-4" />
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteEmpleado(empleado.id)}
+                                className="rounded-full border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-600 inline-flex items-center gap-2"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                Eliminar
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-            );
-          })}
-          {!loading && filteredEmpleados.length === 0 && (
-            <p className="text-sm text-slate-500">No hay empleados registrados.</p>
-          )}
+            </div>
+
+            {!loading && filteredEmpleados.length === 0 && (
+              <p className="text-sm text-slate-500">No hay empleados registrados.</p>
+            )}
           </div>
         </div>
 
