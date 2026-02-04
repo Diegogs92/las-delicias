@@ -132,7 +132,6 @@ export default function EmpleadosPage() {
   const [usuarios, setUsuarios] = useState<EmpleadoExtra[]>([]);
   const [search, setSearch] = useState('');
   const [selectedEmpleadoId, setSelectedEmpleadoId] = useState<string | null>(null);
-  const [isDetalleOpen, setIsDetalleOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [periodos, setPeriodos] = useState<PeriodoLiquidacion[]>([]);
@@ -1018,8 +1017,9 @@ export default function EmpleadosPage() {
         </div>
       )}
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <div className="flex flex-wrap items-center justify-between gap-3">
           <input
             className="w-full max-w-md rounded-full border border-slate-200 bg-white px-4 py-2 text-sm dark:border-dark-border dark:bg-dark-card"
             placeholder="Buscar por nombre, DNI o legajo"
@@ -1027,53 +1027,51 @@ export default function EmpleadosPage() {
             onChange={(event) => setSearch(event.target.value)}
           />
           <span className="text-xs text-slate-500">Seleccioná un empleado</span>
-        </div>
-
-        <div className="mt-4 space-y-3">
-          <div className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 md:grid md:grid-cols-[56px_120px_1fr_1fr_120px_140px_auto] dark:border-dark-border dark:bg-dark-card">
-            <div />
-            <span>Legajo</span>
-            <span>Apellido</span>
-            <span>Nombre</span>
-            <span>DNI</span>
-            <span>Lugar</span>
-            <span className="text-right">Acciones</span>
           </div>
+
+          <div className="mt-4 space-y-3">
+            <div className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 md:grid md:grid-cols-[56px_120px_1fr_120px_140px_auto] dark:border-dark-border dark:bg-dark-card">
+              <div />
+              <span>Legajo</span>
+              <span>Apellido, Nombre</span>
+              <span>DNI</span>
+              <span>Lugar</span>
+              <span className="text-right">Acciones</span>
+            </div>
           {filteredEmpleados.map((empleado) => {
             const nombreSplit = splitNombreApellido(empleado.nombre);
             const apellido = empleado.apellido ?? nombreSplit.apellido;
             const nombre = empleado.nombre;
+            const apellidoNombre = `${apellido}, ${nombre}`;
             return (
               <div
                 key={empleado.id}
                 className={`rounded-2xl border px-4 py-3 transition ${selectedEmpleadoId === empleado.id ? 'border-primary/40 bg-primary/5' : 'border-slate-200 hover:border-primary/20 hover:bg-slate-50'} dark:border-dark-border dark:hover:bg-dark-hover`}
               >
-                  <div className="grid w-full grid-cols-1 items-center gap-3 md:grid-cols-[56px_120px_1fr_1fr_120px_140px_auto]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedEmpleadoId(empleado.id);
-                        setIsDetalleOpen(true);
-                      }}
-                      className="flex items-center gap-3 text-left md:col-span-6"
-                    >
-                      <div className="h-12 w-12 overflow-hidden rounded-full bg-slate-100 text-sm font-semibold text-slate-600 flex items-center justify-center">
-                        {empleado.foto_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={empleado.foto_url} alt={formatNombreCompleto(empleado)} className="h-full w-full object-cover" />
-                        ) : (
-                          getInitials(formatNombreCompleto(empleado))
-                        )}
-                      </div>
-                      <div className="grid w-full grid-cols-1 gap-2 text-sm text-slate-700 md:grid-cols-[120px_1fr_1fr_120px_140px] dark:text-slate-200">
-                        <span className="font-semibold text-slate-900 dark:text-white">{empleado.legajo ?? '-'}</span>
-                        <span className="font-semibold text-slate-900 dark:text-white">{apellido}</span>
-                        <span className="font-semibold text-slate-900 dark:text-white">{nombre}</span>
-                        <span>{empleado.dni ?? '-'}</span>
-                        <span>{empleado.lugar_trabajo ?? '-'}</span>
-                      </div>
-                    </button>
-                    <div className="flex items-center gap-2 md:justify-end">
+                <div className="grid w-full grid-cols-1 items-center gap-3 md:grid-cols-[56px_120px_1fr_120px_140px_auto]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEmpleadoId((prev) => (prev === empleado.id ? null : empleado.id));
+                    }}
+                    className="flex items-center gap-3 text-left md:col-span-5"
+                  >
+                    <div className="h-12 w-12 overflow-hidden rounded-full bg-slate-100 text-sm font-semibold text-slate-600 flex items-center justify-center">
+                      {empleado.foto_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={empleado.foto_url} alt={formatNombreCompleto(empleado)} className="h-full w-full object-cover" />
+                      ) : (
+                        getInitials(formatNombreCompleto(empleado))
+                      )}
+                    </div>
+                    <div className="grid w-full grid-cols-1 gap-2 text-sm text-slate-700 md:grid-cols-[120px_1fr_120px_140px] dark:text-slate-200">
+                      <span className="font-semibold text-slate-900 dark:text-white">{empleado.legajo ?? '-'}</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">{apellidoNombre}</span>
+                      <span>{empleado.dni ?? '-'}</span>
+                      <span>{empleado.lugar_trabajo ?? '-'}</span>
+                    </div>
+                  </button>
+                  <div className="flex items-center gap-2 md:justify-end">
                       <button
                         type="button"
                         onClick={() => {
@@ -1087,7 +1085,6 @@ export default function EmpleadosPage() {
                           foto_url: empleado.foto_url ?? '',
                           usuario_id: empleado.usuario_id ?? '',
                         });
-                        setIsDetalleOpen(false);
                         setEmployeeFormOpen(true);
                       }}
                         className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 inline-flex items-center gap-2"
@@ -1111,60 +1108,58 @@ export default function EmpleadosPage() {
           {!loading && filteredEmpleados.length === 0 && (
             <p className="text-sm text-slate-500">No hay empleados registrados.</p>
           )}
+          </div>
         </div>
-      </section>
 
-      {isDetalleOpen && selectedEmpleado && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-10">
-          <div className="w-full max-w-5xl rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-dark-border dark:bg-dark-card">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="h-20 w-20 overflow-hidden rounded-2xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center">
-                  {selectedEmpleado.foto_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={selectedEmpleado.foto_url} alt={formatNombreCompleto(selectedEmpleado)} className="h-full w-full object-cover" />
-                  ) : (
-                    getInitials(formatNombreCompleto(selectedEmpleado))
-                  )}
+        <aside className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          {selectedEmpleado ? (
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="h-20 w-20 overflow-hidden rounded-2xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center">
+                    {selectedEmpleado.foto_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={selectedEmpleado.foto_url} alt={formatNombreCompleto(selectedEmpleado)} className="h-full w-full object-cover" />
+                    ) : (
+                      getInitials(formatNombreCompleto(selectedEmpleado))
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{formatNombreCompleto(selectedEmpleado)}</h3>
+                    <p className="text-xs text-slate-500">DNI {selectedEmpleado.dni ?? '-'} · Legajo {selectedEmpleado.legajo ?? '-'}</p>
+                    <p className="text-xs text-slate-500">Lugar: {selectedEmpleado.lugar_trabajo ?? 'Sin lugar'}</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{formatNombreCompleto(selectedEmpleado)}</h3>
-                  <p className="text-xs text-slate-500">DNI {selectedEmpleado.dni ?? '-'} · Legajo {selectedEmpleado.legajo ?? '-'}</p>
-                  <p className="text-xs text-slate-500">Lugar: {selectedEmpleado.lugar_trabajo ?? 'Sin lugar'}</p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmployeeForm({
+                        id: selectedEmpleado.id,
+                        nombre: selectedEmpleado.nombre,
+                        apellido: selectedEmpleado.apellido ?? '',
+                        dni: selectedEmpleado.dni ?? '',
+                        legajo: selectedEmpleado.legajo ?? '',
+                        lugar_trabajo: selectedEmpleado.lugar_trabajo ?? '',
+                        foto_url: selectedEmpleado.foto_url ?? '',
+                        usuario_id: selectedEmpleado.usuario_id ?? '',
+                      });
+                      setEmployeeFormOpen(true);
+                    }}
+                    className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
+                  >
+                    Editar perfil
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEmpleadoId(null)}
+                    className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
+                  >
+                    Cerrar
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmployeeForm({
-                      id: selectedEmpleado.id,
-                      nombre: selectedEmpleado.nombre,
-                      apellido: selectedEmpleado.apellido ?? '',
-                      dni: selectedEmpleado.dni ?? '',
-                      legajo: selectedEmpleado.legajo ?? '',
-                      lugar_trabajo: selectedEmpleado.lugar_trabajo ?? '',
-                      foto_url: selectedEmpleado.foto_url ?? '',
-                      usuario_id: selectedEmpleado.usuario_id ?? '',
-                    });
-                    setIsDetalleOpen(false);
-                    setEmployeeFormOpen(true);
-                  }}
-                  className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
-                >
-                  Editar perfil
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsDetalleOpen(false)}
-                  className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
-                >
-                  Cerrar
-                </button>
-              </div>
-            </div>
 
-            <div className="mt-5 grid gap-4">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -1226,7 +1221,7 @@ export default function EmpleadosPage() {
                 </section>
               )}
 
-              <section className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+              <section className="space-y-4">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
                   <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Planilla diaria</p>
                   <div className="mt-3 space-y-3">
@@ -1389,9 +1384,14 @@ export default function EmpleadosPage() {
                 </div>
               </section>
             </div>
-          </div>
-        </div>
-      )}
+          ) : (
+            <div className="flex h-full min-h-[360px] items-center justify-center text-sm text-slate-500">
+              Seleccioná un empleado para ver el detalle.
+            </div>
+          )}
+        </aside>
+      </section>
+
 
       {confirmState.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-10">
