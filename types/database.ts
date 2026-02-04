@@ -39,6 +39,7 @@ export interface Sandwich {
 export interface Empleado {
   id: string;
   nombre: string;
+  apellido?: string | null;
   usuario: string;
   password_hash: string;
   rol: 'admin' | 'user' | 'developer';

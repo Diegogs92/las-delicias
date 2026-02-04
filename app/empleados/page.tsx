@@ -70,6 +70,7 @@ interface EmpleadoExtra extends Empleado {
   legajo?: string | null;
   lugar_trabajo?: string | null;
   foto_url?: string | null;
+  apellido?: string | null;
 }
 
 const defaultPlanilla = {
@@ -108,6 +109,9 @@ const splitNombreApellido = (fullName: string) => {
   return { nombre, apellido };
 };
 
+const formatNombreCompleto = (empleado: EmpleadoExtra) =>
+  empleado.apellido ? `${empleado.apellido} ${empleado.nombre}`.trim() : empleado.nombre;
+
 export default function EmpleadosPage() {
   const { isAdmin } = useAuth();
   const { showToast, ToastContainer } = useToast();
@@ -116,6 +120,7 @@ export default function EmpleadosPage() {
   const [empleados, setEmpleados] = useState<EmpleadoExtra[]>([]);
   const [search, setSearch] = useState('');
   const [selectedEmpleadoId, setSelectedEmpleadoId] = useState<string | null>(null);
+  const [isDetalleOpen, setIsDetalleOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [periodos, setPeriodos] = useState<PeriodoLiquidacion[]>([]);
@@ -201,7 +206,7 @@ export default function EmpleadosPage() {
     const term = search.trim().toLowerCase();
     if (!term) return empleados;
     return empleados.filter((empleado) =>
-      [empleado.nombre, empleado.dni, empleado.legajo, empleado.lugar_trabajo]
+      [empleado.nombre, empleado.apellido, empleado.dni, empleado.legajo, empleado.lugar_trabajo]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term)),
     );
@@ -210,7 +215,7 @@ export default function EmpleadosPage() {
   const fetchEmpleados = useCallback(async () => {
     const { data, error } = await supabase
       .from('empleados')
-      .select('id, nombre, usuario, rol, dni, legajo, lugar_trabajo, foto_url');
+      .select('id, nombre, apellido, usuario, rol, dni, legajo, lugar_trabajo, foto_url');
 
     if (error) {
       showToast('No se pudieron cargar los empleados', 'error');
@@ -930,8 +935,7 @@ export default function EmpleadosPage() {
         </section>
       )}
 
-      <section className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
+      <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <input
               className="w-full max-w-md rounded-full border border-slate-200 bg-white px-4 py-2 text-sm dark:border-dark-border dark:bg-dark-card"
@@ -945,6 +949,8 @@ export default function EmpleadosPage() {
           <div className="mt-4 space-y-3">
             {filteredEmpleados.map((empleado) => {
               const nombreSplit = splitNombreApellido(empleado.nombre);
+              const apellido = empleado.apellido ?? nombreSplit.apellido;
+              const nombre = empleado.nombre;
               return (
                 <div
                   key={empleado.id}
@@ -953,15 +959,18 @@ export default function EmpleadosPage() {
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
-                      onClick={() => setSelectedEmpleadoId(empleado.id)}
+                      onClick={() => {
+                        setSelectedEmpleadoId(empleado.id);
+                        setIsDetalleOpen(true);
+                      }}
                       className="flex flex-1 items-center gap-3 text-left"
                     >
                       <div className="h-12 w-12 overflow-hidden rounded-full bg-slate-100 text-sm font-semibold text-slate-600 flex items-center justify-center">
                         {empleado.foto_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={empleado.foto_url} alt={empleado.nombre} className="h-full w-full object-cover" />
+                          <img src={empleado.foto_url} alt={formatNombreCompleto(empleado)} className="h-full w-full object-cover" />
                         ) : (
-                          getInitials(empleado.nombre)
+                          getInitials(formatNombreCompleto(empleado))
                         )}
                       </div>
                       <div className="grid gap-1 text-xs text-slate-500 sm:grid-cols-2 lg:grid-cols-[120px_1fr_140px_1fr] lg:items-center">
@@ -971,11 +980,11 @@ export default function EmpleadosPage() {
                         </div>
                         <div>
                           <p className="text-[10px] uppercase tracking-[0.2em]">Apellido</p>
-                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{nombreSplit.apellido}</p>
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{apellido}</p>
                         </div>
                         <div>
                           <p className="text-[10px] uppercase tracking-[0.2em]">Nombre</p>
-                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{nombreSplit.nombre}</p>
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{nombre}</p>
                         </div>
                         <div>
                           <p className="text-[10px] uppercase tracking-[0.2em]">DNI / Lugar</p>
@@ -1056,25 +1065,28 @@ export default function EmpleadosPage() {
           </div>
         </div>
 
-        <div className="space-y-6">
-          {selectedEmpleado ? (
-            <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
-              <div className="flex flex-wrap items-center gap-4 justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="h-16 w-16 overflow-hidden rounded-2xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center">
-                    {selectedEmpleado.foto_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={selectedEmpleado.foto_url} alt={selectedEmpleado.nombre} className="h-full w-full object-cover" />
-                    ) : (
-                      getInitials(selectedEmpleado.nombre)
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{selectedEmpleado.nombre}</h3>
-                    <p className="text-xs text-slate-500">DNI {selectedEmpleado.dni ?? '-'} · Legajo {selectedEmpleado.legajo ?? '-'}</p>
-                    <p className="text-xs text-slate-500">{selectedEmpleado.lugar_trabajo ?? 'Sin lugar'}</p>
-                  </div>
+      </section>
+
+      {isDetalleOpen && selectedEmpleado && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-10">
+          <div className="w-full max-w-5xl rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-dark-border dark:bg-dark-card">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="h-16 w-16 overflow-hidden rounded-2xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center">
+                  {selectedEmpleado.foto_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={selectedEmpleado.foto_url} alt={formatNombreCompleto(selectedEmpleado)} className="h-full w-full object-cover" />
+                  ) : (
+                    getInitials(formatNombreCompleto(selectedEmpleado))
+                  )}
                 </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{formatNombreCompleto(selectedEmpleado)}</h3>
+                  <p className="text-xs text-slate-500">DNI {selectedEmpleado.dni ?? '-'} · Legajo {selectedEmpleado.legajo ?? '-'}</p>
+                  <p className="text-xs text-slate-500">{selectedEmpleado.lugar_trabajo ?? 'Sin lugar'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -1088,263 +1100,243 @@ export default function EmpleadosPage() {
                     });
                     setEmployeeFormOpen(true);
                   }}
-                  className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 dark:border-dark-border dark:text-slate-300"
+                  className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
                 >
                   Editar perfil
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setIsDetalleOpen(false)}
+                  className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-5 grid gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleQuickAddForEmpleado(selectedEmpleado.id, 'falta_con_cert')}
+                  className="rounded-full border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-600"
+                >
+                  Falta c/ cert.
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickAddForEmpleado(selectedEmpleado.id, 'falta_sin_cert')}
+                  className="rounded-full border border-rose-200 px-3 py-1 text-xs font-semibold text-rose-600"
+                >
+                  Falta s/ cert.
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickAddForEmpleado(selectedEmpleado.id, 'vacaciones')}
+                  className="rounded-full border border-sky-200 px-3 py-1 text-xs font-semibold text-sky-600"
+                >
+                  Vacaciones
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickAddForEmpleado(selectedEmpleado.id, 'feriado')}
+                  className="rounded-full border border-purple-200 px-3 py-1 text-xs font-semibold text-purple-600"
+                >
+                  Feriado
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickConsumo(selectedEmpleado.id)}
+                  className="rounded-full border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-700"
+                >
+                  Consumo
+                </button>
               </div>
 
-              <div className="mt-5 grid gap-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Acciones rápidas</p>
-                  <span className="text-xs text-slate-400">Registrá eventos diarios en un click</span>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <input
-                    type="date"
-                    value={planillaDiaForm.fecha}
-                    onChange={(event) => setPlanillaDiaForm((prev) => ({ ...prev, fecha: event.target.value }))}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Observaciones"
-                    value={planillaDiaForm.observaciones}
-                    onChange={(event) => setPlanillaDiaForm((prev) => ({ ...prev, observaciones: event.target.value }))}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                  />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {PLANILLA_TIPOS.map((item) => (
-                    <button
-                      key={item.value}
-                      type="button"
-                      onClick={() => handleQuickAdd(item.value)}
-                      className={`flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold shadow-sm transition hover:-translate-y-0.5 ${item.tone}`}
-                      disabled={!selectedPeriodo?.abierto}
-                    >
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/70">
-                        <item.icon className="h-4 w-4" />
-                      </span>
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                {!selectedPeriodo?.abierto && (
-                  <p className="text-xs text-amber-600">Periodo cerrado - no se pueden cargar días.</p>
-                )}
-              </div>
-            </section>
-          ) : (
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500 dark:border-dark-border dark:bg-dark-card">
-              Seleccioná un empleado para ver su detalle.
-            </section>
-          )}
-
-          {selectedEmpleado && planillaSeleccionada && (
-            <section className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Resumen del período</p>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {([
-                  ['Llegadas tarde', planillaSeleccionada.llegadas_tarde],
-                  ['Faltas con certificado', planillaSeleccionada.faltas_con_cert],
-                  ['Faltas sin certificado', planillaSeleccionada.faltas_sin_cert],
-                  ['Vacaciones', planillaSeleccionada.vacaciones],
-                  ['Feriados', planillaSeleccionada.feriados],
-                  ['Anticipos / Vales', planillaSeleccionada.anticipos_vales],
-                ] as const).map(([label, value]) => (
-                  <div key={label} className="rounded-3xl border border-slate-200 bg-slate-50/60 px-5 py-4 dark:border-dark-border dark:bg-dark-card">
-                    <p className="text-xs text-slate-500">{label}</p>
-                    <p className="text-2xl font-semibold text-slate-900 dark:text-white">{value}</p>
+              {selectedEmpleado && planillaSeleccionada && (
+                <section className="rounded-2xl border border-slate-200 bg-slate-50/40 p-4 dark:border-dark-border dark:bg-dark-card">
+                  <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Resumen del período</p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                    {([
+                      ['Llegadas tarde', planillaSeleccionada.llegadas_tarde],
+                      ['Faltas con certificado', planillaSeleccionada.faltas_con_cert],
+                      ['Faltas sin certificado', planillaSeleccionada.faltas_sin_cert],
+                    ] as const).map(([label, value]) => (
+                      <div key={label} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card">
+                        <p className="text-xs text-slate-500">{label}</p>
+                        <p className="text-lg font-semibold text-slate-900 dark:text-white">{value}</p>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              {resumenPeriodo && (
-                <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-3xl bg-emerald-50 px-5 py-4 text-emerald-700">
-                    <p className="text-xs uppercase tracking-[0.2em]">Eventos</p>
-                    <p className="text-2xl font-semibold">{resumenPeriodo.totalEventos}</p>
-                  </div>
-                  <div className="rounded-3xl bg-amber-50 px-5 py-4 text-amber-700">
-                    <p className="text-xs uppercase tracking-[0.2em]">Llegadas tarde</p>
-                    <p className="text-2xl font-semibold">{resumenPeriodo.llegadas}</p>
-                  </div>
-                  <div className="rounded-3xl bg-rose-50 px-5 py-4 text-rose-700">
-                    <p className="text-xs uppercase tracking-[0.2em]">Faltas</p>
-                    <p className="text-2xl font-semibold">{resumenPeriodo.faltas}</p>
-                  </div>
-                </div>
+                </section>
               )}
-              {planillaSeleccionada.bloqueado && (
-                <p className="mt-2 text-xs text-amber-600">Período cerrado - solo lectura.</p>
-              )}
-            </section>
-          )}
-        </div>
-      </section>
 
-      <section className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
-          <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Planilla diaria</p>
-          <div className="mt-4 space-y-4">
-            {planillaDiasEmpleado.length === 0 ? (
-              <p className="text-sm text-slate-500">Sin registros diarios.</p>
-            ) : (
-              planillaDiasEmpleado.map((item) => (
-                <div key={item.id} className="rounded-2xl border border-slate-100 bg-white px-4 py-3 text-sm shadow-sm dark:border-dark-border dark:bg-dark-card">
-                  {planillaEditId === item.id ? (
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <input
-                        type="date"
-                        value={planillaEditForm.fecha}
-                        onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, fecha: event.target.value }))}
-                        className="rounded-2xl border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                      />
-                      <select
-                        value={planillaEditForm.tipo}
-                        onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, tipo: event.target.value }))}
-                        className="rounded-2xl border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                      >
-                        {PLANILLA_TIPOS.map((tipo) => (
-                          <option key={tipo.value} value={tipo.value}>
-                            {tipo.label}
-                          </option>
-                        ))}
-                      </select>
+              <section className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+                  <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Planilla diaria</p>
+                  <div className="mt-3 space-y-3">
+                    {planillaDiasEmpleado.length === 0 ? (
+                      <p className="text-sm text-slate-500">Sin registros diarios.</p>
+                    ) : (
+                      planillaDiasEmpleado.map((item) => (
+                        <div key={item.id} className="rounded-xl border border-slate-100 bg-white px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-card">
+                          {planillaEditId === item.id ? (
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              <input
+                                type="date"
+                                value={planillaEditForm.fecha}
+                                onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, fecha: event.target.value }))}
+                                className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                              />
+                              <select
+                                value={planillaEditForm.tipo}
+                                onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, tipo: event.target.value }))}
+                                className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                              >
+                                {PLANILLA_TIPOS.map((tipo) => (
+                                  <option key={tipo.value} value={tipo.value}>
+                                    {tipo.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <input
+                                type="text"
+                                value={planillaEditForm.observaciones}
+                                onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, observaciones: event.target.value }))}
+                                placeholder="Observaciones"
+                                className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card sm:col-span-2"
+                              />
+                              <div className="flex items-center gap-2 sm:col-span-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdatePlanillaDia(item.id)}
+                                  className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white"
+                                >
+                                  Guardar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPlanillaEditId(null)}
+                                  className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
+                                >
+                                  Cancelar
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.fecha}</p>
+                                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${planillaTiposByValue.get(item.tipo)?.tone ?? 'bg-slate-100 text-slate-600'}`}
+                                  >
+                                    {planillaTiposByValue.get(item.tipo)?.label ?? item.tipo.replace(/_/g, ' ')}
+                                  </span>
+                                  {item.observaciones && <span>{item.observaciones}</span>}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditPlanillaDia(item)}
+                                  className="rounded-full border border-slate-200 p-2 text-slate-500 hover:text-slate-700"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletePlanillaDia(item.id)}
+                                  className="rounded-full border border-slate-200 p-2 text-rose-500 hover:text-rose-700"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+                  <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Consumos y vales</p>
+                  <div className="mt-3 grid gap-4">
+                    <form onSubmit={handleAddConsumo} className="grid gap-2 text-sm">
+                      <p className="text-xs text-slate-500">Consumos del mes</p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <input
+                          type="date"
+                          value={consumoForm.fecha}
+                          onChange={(event) => setConsumoForm((prev) => ({ ...prev, fecha: event.target.value }))}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                        />
+                        <input
+                          type="number"
+                          step="0.01"
+                          placeholder="Monto"
+                          value={consumoForm.monto}
+                          onChange={(event) => setConsumoForm((prev) => ({ ...prev, monto: event.target.value }))}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                        />
+                      </div>
                       <input
                         type="text"
-                        value={planillaEditForm.observaciones}
-                        onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, observaciones: event.target.value }))}
-                        placeholder="Observaciones"
-                        className="rounded-2xl border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card sm:col-span-2"
+                        placeholder="Descripción"
+                        value={consumoForm.descripcion}
+                        onChange={(event) => setConsumoForm((prev) => ({ ...prev, descripcion: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
                       />
-                      <div className="flex items-center gap-2 sm:col-span-2">
-                        <button
-                          type="button"
-                          onClick={() => handleUpdatePlanillaDia(item.id)}
-                          className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white"
-                        >
-                          Guardar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPlanillaEditId(null)}
-                          className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
-                        >
-                          Cancelar
-                        </button>
+                      <button className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
+                        Agregar consumo
+                      </button>
+                    </form>
+
+                    <form onSubmit={handleAddVale} className="grid gap-2 text-sm">
+                      <p className="text-xs text-slate-500">Anticipos / Vales</p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <input
+                          type="date"
+                          value={valeForm.fecha}
+                          onChange={(event) => setValeForm((prev) => ({ ...prev, fecha: event.target.value }))}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                        />
+                        <input
+                          type="number"
+                          step="0.01"
+                          placeholder="Monto"
+                          value={valeForm.monto}
+                          onChange={(event) => setValeForm((prev) => ({ ...prev, monto: event.target.value }))}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                        />
                       </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.fecha}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${planillaTiposByValue.get(item.tipo)?.tone ?? 'bg-slate-100 text-slate-600'}`}
-                          >
-                            {planillaTiposByValue.get(item.tipo)?.label ?? item.tipo.replace(/_/g, ' ')}
-                          </span>
-                          {item.observaciones && <span>{item.observaciones}</span>}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleEditPlanillaDia(item)}
-                          className="rounded-full border border-slate-200 p-2 text-slate-500 hover:text-slate-700"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeletePlanillaDia(item.id)}
-                          className="rounded-full border border-slate-200 p-2 text-rose-500 hover:text-rose-700"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                      <input
+                        type="text"
+                        placeholder="Descripción"
+                        value={valeForm.descripcion}
+                        onChange={(event) => setValeForm((prev) => ({ ...prev, descripcion: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      />
+                      <select
+                        value={valeForm.tipo}
+                        onChange={(event) => setValeForm((prev) => ({ ...prev, tipo: event.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      >
+                        <option>Anticipo</option>
+                        <option>Vale</option>
+                      </select>
+                      <button className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
+                        Agregar vale
+                      </button>
+                    </form>
+                  </div>
                 </div>
-              ))
-            )}
+              </section>
+            </div>
           </div>
         </div>
-
-        <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
-          <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Consumos y vales</p>
-          <div className="mt-4 grid gap-5">
-            <form onSubmit={handleAddConsumo} className="grid gap-2 text-sm">
-              <p className="text-xs text-slate-500">Consumos del mes</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <input
-                  type="date"
-                  value={consumoForm.fecha}
-                  onChange={(event) => setConsumoForm((prev) => ({ ...prev, fecha: event.target.value }))}
-                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="Monto"
-                  value={consumoForm.monto}
-                  onChange={(event) => setConsumoForm((prev) => ({ ...prev, monto: event.target.value }))}
-                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
-                />
-              </div>
-              <input
-                type="text"
-                placeholder="Descripción"
-                value={consumoForm.descripcion}
-                onChange={(event) => setConsumoForm((prev) => ({ ...prev, descripcion: event.target.value }))}
-                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
-              />
-              <button className="rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-primary/20">
-                Agregar consumo
-              </button>
-            </form>
-
-            <form onSubmit={handleAddVale} className="grid gap-2 text-sm">
-              <p className="text-xs text-slate-500">Anticipos / Vales</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <input
-                  type="date"
-                  value={valeForm.fecha}
-                  onChange={(event) => setValeForm((prev) => ({ ...prev, fecha: event.target.value }))}
-                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="Monto"
-                  value={valeForm.monto}
-                  onChange={(event) => setValeForm((prev) => ({ ...prev, monto: event.target.value }))}
-                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
-                />
-              </div>
-              <input
-                type="text"
-                placeholder="Descripción"
-                value={valeForm.descripcion}
-                onChange={(event) => setValeForm((prev) => ({ ...prev, descripcion: event.target.value }))}
-                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
-              />
-              <select
-                value={valeForm.tipo}
-                onChange={(event) => setValeForm((prev) => ({ ...prev, tipo: event.target.value }))}
-                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
-              >
-                <option>Anticipo</option>
-                <option>Vale</option>
-              </select>
-              <button className="rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-primary/20">
-                Agregar vale
-              </button>
-            </form>
-          </div>
-        </div>
-      </section>
+      )}
 
       <ToastContainer />
     </div>

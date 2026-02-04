@@ -19,6 +19,7 @@ const ROLE_LABELS: Record<EmployeeRole, string> = {
 
 interface EmpleadoFormState {
   nombre: string;
+  apellido: string;
   usuario: string;
   password: string;
   rol: EmployeeRole;
@@ -26,12 +27,13 @@ interface EmpleadoFormState {
 
 const EMPLOYEE_ROLE_OPTIONS: Array<{ value: EmployeeRole; label: string; description: string }> = [
   { value: 'user', label: 'Empleado', description: 'Puede gestionar pedidos y clientes.' },
-  { value: 'admin', label: 'Administrador', description: 'Acceso completo, incluye gesti?n de usuarios.' },
+  { value: 'admin', label: 'Administrador', description: 'Acceso completo, incluye gestión de usuarios.' },
   { value: 'developer', label: 'Desarrollador', description: 'Acceso total para mantenimiento y soporte.' },
 ];
 
 const EMPTY_EMPLOYEE: EmpleadoFormState = {
   nombre: '',
+  apellido: '',
   usuario: '',
   password: '',
   rol: 'user',
@@ -89,13 +91,14 @@ export default function UsuariosPage() {
 
   const handleCreateEmpleado = async (event: React.FormEvent) => {
     event.preventDefault();
-    const trimmedName = newEmpleado.nombre.trim();
+    const trimmedNombre = newEmpleado.nombre.trim();
+    const trimmedApellido = newEmpleado.apellido.trim();
     const trimmedUser = newEmpleado.usuario.trim().toLowerCase();
     const trimmedPassword = newEmpleado.password.trim();
     const selectedRole: EmployeeRole =
       newEmpleado.rol === 'admin' || newEmpleado.rol === 'developer' ? newEmpleado.rol : 'user';
 
-    if (!trimmedName || !trimmedUser || !trimmedPassword) {
+    if (!trimmedNombre || !trimmedApellido || !trimmedUser || !trimmedPassword) {
       showToast('Completa todos los campos para crear un usuario', 'error');
       return;
     }
@@ -103,7 +106,8 @@ export default function UsuariosPage() {
     try {
       const passwordHash = await hash(trimmedPassword, 10);
       const nuevoEmpleado: EmpleadoInsert = {
-        nombre: toTitleCase(trimmedName),
+        nombre: toTitleCase(trimmedNombre),
+        apellido: toTitleCase(trimmedApellido),
         usuario: trimmedUser,
         password_hash: passwordHash,
         rol: selectedRole,
@@ -118,18 +122,28 @@ export default function UsuariosPage() {
       await fetchEmpleados();
     } catch (error) {
       console.error('Error creating empleado:', error);
-      showToast('No se pudo crear el usuario. Verific? que el nombre de usuario no exista.', 'error');
+      showToast('No se pudo crear el usuario. Verificá que el nombre de usuario no exista.', 'error');
     }
   };
 
   const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
     if (isProtectedDev) {
-      showToast('No pod?s editar un usuario Desarrollador.', 'info');
+      showToast('No podés editar un usuario Desarrollador.', 'info');
       return;
     }
+    const nombreFallback = empleado.nombre?.trim() || '';
+    const apellidoFallback = empleado.apellido?.trim() || '';
+    const nombreParts = apellidoFallback
+      ? { nombre: nombreFallback, apellido: apellidoFallback }
+      : (() => {
+          const parts = nombreFallback.split(/\s+/).filter(Boolean);
+          if (parts.length <= 1) return { nombre: nombreFallback, apellido: '' };
+          return { nombre: parts[0], apellido: parts.slice(1).join(' ') };
+        })();
     setEditingId(empleado.id);
     setEditForm({
-      nombre: empleado.nombre,
+      nombre: nombreParts.nombre,
+      apellido: nombreParts.apellido,
       usuario: empleado.usuario,
       password: '',
       rol: (empleado.rol as EmployeeRole) ?? 'user',
@@ -140,11 +154,12 @@ export default function UsuariosPage() {
     event.preventDefault();
     if (!editingId) return;
 
-    const trimmedName = editForm.nombre.trim();
+    const trimmedNombre = editForm.nombre.trim();
+    const trimmedApellido = editForm.apellido.trim();
     const trimmedUser = editForm.usuario.trim().toLowerCase();
 
-    if (!trimmedName || !trimmedUser) {
-      showToast('El nombre y usuario son obligatorios', 'error');
+    if (!trimmedNombre || !trimmedApellido || !trimmedUser) {
+      showToast('El nombre, apellido y usuario son obligatorios', 'error');
       return;
     }
 
@@ -152,7 +167,8 @@ export default function UsuariosPage() {
       editForm.rol === 'admin' || editForm.rol === 'developer' ? editForm.rol : 'user';
 
     const updatePayload: EmpleadoUpdate = {
-      nombre: toTitleCase(trimmedName),
+      nombre: toTitleCase(trimmedNombre),
+      apellido: toTitleCase(trimmedApellido),
       usuario: trimmedUser,
       rol: selectedRole,
     };
@@ -173,16 +189,17 @@ export default function UsuariosPage() {
       await fetchEmpleados();
     } catch (error) {
       console.error('Error updating empleado:', error);
-      showToast('No se pudo actualizar el usuario. Prob? con otro nombre de usuario.', 'error');
+      showToast('No se pudo actualizar el usuario. Probá con otro nombre de usuario.', 'error');
     }
   };
 
   const handleDeleteEmpleado = async (empleado: Empleado, isProtectedDev: boolean) => {
     if (isProtectedDev) {
-      showToast('No pod?s eliminar un usuario Desarrollador.', 'info');
+      showToast('No podés eliminar un usuario Desarrollador.', 'info');
       return;
     }
-    const confirmDelete = window.confirm(`Eliminar a "${empleado.nombre}"? Esta accion no se puede deshacer.`);
+    const nombreCompleto = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
+    const confirmDelete = window.confirm(`¿Eliminar a "${nombreCompleto}"? Esta acción no se puede deshacer.`);
     if (!confirmDelete) {
       return;
     }
@@ -208,10 +225,10 @@ export default function UsuariosPage() {
         <div className="card text-center animate-fade-in">
           <UserCheck className="w-12 h-12 mx-auto text-primary mb-4" />
           <h1 className="text-3xl font-bold text-slate-900 dark:text-dark-text mb-2">
-            Secci?n exclusiva para administradores
+            Sección exclusiva para administradores
           </h1>
           <p className="text-slate-900 dark:text-dark-text-secondary">
-            No ten?s permisos para acceder a la informaci?n de usuarios.
+            No tenés permisos para acceder a la información de usuarios.
           </p>
         </div>
       </div>
@@ -226,7 +243,7 @@ export default function UsuariosPage() {
           <div>
             <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text">Usuarios</h1>
             <p className="text-slate-900 dark:text-dark-text-secondary">
-              Gestion? credenciales y roles del equipo.
+              Gestioná credenciales y roles del equipo.
             </p>
           </div>
         </div>
@@ -236,9 +253,9 @@ export default function UsuariosPage() {
         <div className="flex items-center gap-3 mb-6">
           <UserCheck className="w-6 h-6 text-primary dark:text-dark-accent" />
           <div>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-dark-text">Gesti?n de credenciales</h2>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-dark-text">Gestión de credenciales</h2>
             <p className="text-sm text-slate-900 dark:text-dark-text-secondary">
-              Cre? usuarios para tu equipo. Cada usuario tendr? acceso con permisos asignados.
+              Creá usuarios para tu equipo. Cada usuario tendrá acceso con permisos asignados.
             </p>
           </div>
         </div>
@@ -254,13 +271,24 @@ export default function UsuariosPage() {
             </h3>
 
             <div>
-              <label className="label-field">Nombre y Apellido</label>
+              <label className="label-field">Nombre</label>
               <input
                 type="text"
                 value={newEmpleado.nombre}
                 onChange={(e) => setNewEmpleado((prev) => ({ ...prev, nombre: e.target.value }))}
                 className="input-field"
-                placeholder="Ej: Ana Garc?a"
+                placeholder="Ej: Ana"
+                required
+              />
+            </div>
+            <div>
+              <label className="label-field">Apellido</label>
+              <input
+                type="text"
+                value={newEmpleado.apellido}
+                onChange={(e) => setNewEmpleado((prev) => ({ ...prev, apellido: e.target.value }))}
+                className="input-field"
+                placeholder="Ej: García"
                 required
               />
             </div>
@@ -276,13 +304,13 @@ export default function UsuariosPage() {
               />
             </div>
             <div>
-              <label className="label-field">Contrase?a</label>
+              <label className="label-field">Contraseña</label>
               <input
                 type="password"
                 value={newEmpleado.password}
                 onChange={(e) => setNewEmpleado((prev) => ({ ...prev, password: e.target.value }))}
                 className="input-field"
-                placeholder="M?nimo 6 caracteres"
+                placeholder="Mínimo 6 caracteres"
                 minLength={6}
                 required
               />
@@ -317,12 +345,13 @@ export default function UsuariosPage() {
               </div>
             ) : empleados.length === 0 ? (
               <div className="rounded-xl border border-dashed border-primary/40 p-6 text-center text-slate-900 dark:text-dark-text-secondary">
-                Todav?a no hay usuarios registrados.
+                Todavía no hay usuarios registrados.
               </div>
             ) : (
               <div className="space-y-4">
                 {empleados.map((empleado) => {
                   const isEditing = editingId === empleado.id;
+                  const nombreCompleto = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
                   return (
                     <div
                       key={empleado.id}
@@ -332,12 +361,24 @@ export default function UsuariosPage() {
                         <form className="space-y-4" onSubmit={handleUpdateEmpleado}>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                              <label className="label-field">Nombre y Apellido</label>
+                              <label className="label-field">Nombre</label>
                               <input
                                 type="text"
                                 value={editForm.nombre}
                                 onChange={(e) =>
                                   setEditForm((prev) => ({ ...prev, nombre: e.target.value }))
+                                }
+                                className="input-field"
+                                required
+                              />
+                            </div>
+                            <div>
+                              <label className="label-field">Apellido</label>
+                              <input
+                                type="text"
+                                value={editForm.apellido}
+                                onChange={(e) =>
+                                  setEditForm((prev) => ({ ...prev, apellido: e.target.value }))
                                 }
                                 className="input-field"
                                 required
@@ -376,7 +417,7 @@ export default function UsuariosPage() {
                             </div>
                           </div>
                           <div>
-                            <label className="label-field">Nueva contrase?a (opcional)</label>
+                            <label className="label-field">Nueva contraseña (opcional)</label>
                             <input
                               type="password"
                               value={editForm.password}
@@ -384,7 +425,7 @@ export default function UsuariosPage() {
                                 setEditForm((prev) => ({ ...prev, password: e.target.value }))
                               }
                               className="input-field"
-                              placeholder="Completar s?lo si quer?s cambiarla"
+                              placeholder="Completar sólo si querés cambiarla"
                               minLength={6}
                             />
                           </div>
@@ -407,7 +448,7 @@ export default function UsuariosPage() {
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                           <div>
                             <h3 className="text-xl font-semibold text-slate-900 dark:text-dark-text">
-                              {empleado.nombre}
+                              {nombreCompleto}
                             </h3>
                             <p className="text-sm text-slate-700 dark:text-dark-text-secondary">
                               Usuario: <span className="font-mono">{empleado.usuario}</span>
