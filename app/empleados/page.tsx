@@ -223,12 +223,20 @@ export default function EmpleadosPage() {
 
   const filteredEmpleados = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return empleados;
-    return empleados.filter((empleado) =>
+    const filtered = term
+      ? empleados.filter((empleado) =>
       [empleado.nombre, empleado.apellido, empleado.dni, empleado.legajo, empleado.lugar_trabajo]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term)),
-    );
+      )
+      : empleados;
+
+    return [...filtered].sort((a, b) => {
+      const apellidoA = (a.apellido ?? '').toLowerCase();
+      const apellidoB = (b.apellido ?? '').toLowerCase();
+      if (apellidoA !== apellidoB) return apellidoA.localeCompare(apellidoB);
+      return (a.nombre ?? '').toLowerCase().localeCompare((b.nombre ?? '').toLowerCase());
+    });
   }, [empleados, search]);
 
   const fetchEmpleados = useCallback(async () => {
