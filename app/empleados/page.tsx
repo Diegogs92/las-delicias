@@ -920,11 +920,9 @@ export default function EmpleadosPage() {
       </section>
 
       {employeeFormOpen && (
-        <section
-          id="empleado-form"
-          className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card"
-        >
-          <form onSubmit={handleSaveEmployee} className="grid gap-4 md:grid-cols-2">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-10">
+          <section className="w-full max-w-3xl rounded-3xl border border-slate-200 bg-white p-7 shadow-xl dark:border-dark-border dark:bg-dark-card">
+            <form onSubmit={handleSaveEmployee} className="grid gap-4 md:grid-cols-2">
             <div className="md:col-span-2 flex items-center gap-4">
               <div className="h-16 w-16 overflow-hidden rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
                 {fotoPreview ? (
@@ -1005,8 +1003,9 @@ export default function EmpleadosPage() {
                 Cancelar
               </button>
             </div>
-          </form>
-        </section>
+            </form>
+          </section>
+        </div>
       )}
 
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
@@ -1086,9 +1085,6 @@ export default function EmpleadosPage() {
                         });
                         setIsDetalleOpen(false);
                         setEmployeeFormOpen(true);
-                        setTimeout(() => {
-                          document.getElementById('empleado-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        }, 0);
                       }}
                       className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
                     >
@@ -1182,9 +1178,6 @@ export default function EmpleadosPage() {
                     });
                     setIsDetalleOpen(false);
                     setEmployeeFormOpen(true);
-                    setTimeout(() => {
-                      document.getElementById('empleado-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }, 0);
                   }}
                   className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
                 >
