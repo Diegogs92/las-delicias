@@ -113,6 +113,17 @@ const splitNombreApellido = (fullName: string) => {
 const formatNombreCompleto = (empleado: EmpleadoExtra) =>
   empleado.apellido ? `${empleado.apellido} ${empleado.nombre}`.trim() : empleado.nombre;
 
+const formatDateDisplay = (dateValue?: string | null) => {
+  if (!dateValue) return '-';
+  const parts = dateValue.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  const parsed = new Date(dateValue);
+  if (Number.isNaN(parsed.getTime())) return dateValue;
+  return parsed.toLocaleDateString('es-AR');
+};
+
 const buildLegajo = (existing: Set<string>) => {
   let attempt = 0;
   while (attempt < 20) {
@@ -1396,7 +1407,9 @@ export default function EmpleadosPage() {
                           ) : (
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.fecha}</p>
+                                <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                                  {formatDateDisplay(item.fecha)}
+                                </p>
                                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                                   <span
                                     className={`rounded-full px-2 py-0.5 text-xs font-semibold ${planillaTiposByValue.get(item.tipo)?.tone ?? 'bg-slate-100 text-slate-600'}`}
