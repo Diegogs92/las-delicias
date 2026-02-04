@@ -1030,6 +1030,15 @@ export default function EmpleadosPage() {
         </div>
 
         <div className="mt-4 space-y-3">
+          <div className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 md:grid md:grid-cols-[56px_120px_1fr_1fr_120px_140px_auto] dark:border-dark-border dark:bg-dark-card">
+            <div />
+            <span>Legajo</span>
+            <span>Apellido</span>
+            <span>Nombre</span>
+            <span>DNI</span>
+            <span>Lugar</span>
+            <span className="text-right">Acciones</span>
+          </div>
           {filteredEmpleados.map((empleado) => {
             const nombreSplit = splitNombreApellido(empleado.nombre);
             const apellido = empleado.apellido ?? nombreSplit.apellido;
@@ -1039,47 +1048,32 @@ export default function EmpleadosPage() {
                 key={empleado.id}
                 className={`rounded-2xl border px-4 py-3 transition ${selectedEmpleadoId === empleado.id ? 'border-primary/40 bg-primary/5' : 'border-slate-200 hover:border-primary/20 hover:bg-slate-50'} dark:border-dark-border dark:hover:bg-dark-hover`}
               >
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedEmpleadoId(empleado.id);
-                      setIsDetalleOpen(true);
-                    }}
-                    className="flex flex-1 items-center gap-3 text-left"
-                  >
-                    <div className="h-12 w-12 overflow-hidden rounded-full bg-slate-100 text-sm font-semibold text-slate-600 flex items-center justify-center">
-                      {empleado.foto_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={empleado.foto_url} alt={formatNombreCompleto(empleado)} className="h-full w-full object-cover" />
-                      ) : (
-                        getInitials(formatNombreCompleto(empleado))
-                      )}
-                    </div>
-                    <div className="grid gap-1 text-xs text-slate-500 sm:grid-cols-2 lg:grid-cols-[120px_1fr_140px_1fr_140px_1fr] lg:items-center">
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.2em]">Legajo</p>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{empleado.legajo ?? '-'}</p>
+                  <div className="grid w-full grid-cols-1 items-center gap-3 md:grid-cols-[56px_120px_1fr_1fr_120px_140px_auto]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedEmpleadoId(empleado.id);
+                        setIsDetalleOpen(true);
+                      }}
+                      className="flex items-center gap-3 text-left md:col-span-6"
+                    >
+                      <div className="h-12 w-12 overflow-hidden rounded-full bg-slate-100 text-sm font-semibold text-slate-600 flex items-center justify-center">
+                        {empleado.foto_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={empleado.foto_url} alt={formatNombreCompleto(empleado)} className="h-full w-full object-cover" />
+                        ) : (
+                          getInitials(formatNombreCompleto(empleado))
+                        )}
                       </div>
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.2em]">Apellido</p>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{apellido}</p>
+                      <div className="grid w-full grid-cols-1 gap-2 text-sm text-slate-700 md:grid-cols-[120px_1fr_1fr_120px_140px] dark:text-slate-200">
+                        <span className="font-semibold text-slate-900 dark:text-white">{empleado.legajo ?? '-'}</span>
+                        <span className="font-semibold text-slate-900 dark:text-white">{apellido}</span>
+                        <span className="font-semibold text-slate-900 dark:text-white">{nombre}</span>
+                        <span>{empleado.dni ?? '-'}</span>
+                        <span>{empleado.lugar_trabajo ?? '-'}</span>
                       </div>
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.2em]">Nombre</p>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{nombre}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.2em]">DNI</p>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{empleado.dni ?? '-'}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.2em]">Lugar</p>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{empleado.lugar_trabajo ?? '-'}</p>
-                      </div>
-                    </div>
-                  </button>
-                    <div className="flex flex-wrap items-center gap-2">
+                    </button>
+                    <div className="flex items-center gap-2 md:justify-end">
                       <button
                         type="button"
                         onClick={() => {
