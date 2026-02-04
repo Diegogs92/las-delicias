@@ -1109,50 +1109,10 @@ export default function EmpleadosPage() {
                         <Trash2 className="h-4 w-4" />
                         Eliminar
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'falta_con_cert')}
-                        className="rounded-full border border-emerald-200 px-4 py-2 text-xs font-semibold text-emerald-600 inline-flex items-center gap-2"
-                      >
-                        <BadgeCheck className="h-4 w-4" />
-                        Falta c/ cert.
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'falta_sin_cert')}
-                        className="rounded-full border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-600 inline-flex items-center gap-2"
-                      >
-                        <AlertTriangle className="h-4 w-4" />
-                        Falta s/ cert.
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'vacaciones')}
-                        className="rounded-full border border-sky-200 px-4 py-2 text-xs font-semibold text-sky-600 inline-flex items-center gap-2"
-                      >
-                        <Sun className="h-4 w-4" />
-                        Vacaciones
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'feriado')}
-                        className="rounded-full border border-purple-200 px-4 py-2 text-xs font-semibold text-purple-600 inline-flex items-center gap-2"
-                      >
-                        <PartyPopper className="h-4 w-4" />
-                        Feriado
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickConsumo(empleado.id)}
-                        className="rounded-full border border-amber-200 px-4 py-2 text-xs font-semibold text-amber-700 inline-flex items-center gap-2"
-                      >
-                        <Wallet className="h-4 w-4" />
-                        Consumo
-                      </button>
                     </div>
+                  </div>
                 </div>
-              </div>
-            );
+              );
           })}
           {!loading && filteredEmpleados.length === 0 && (
             <p className="text-sm text-slate-500">No hay empleados registrados.</p>
