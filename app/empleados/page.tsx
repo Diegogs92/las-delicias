@@ -83,11 +83,11 @@ const defaultPlanilla = {
 };
 
 const PLANILLA_TIPOS: Array<{ value: string; label: string; icon: LucideIcon; tone: string }> = [
-  { value: 'llegada_tarde', label: 'Llegada tarde', icon: AlertTriangle, tone: 'bg-amber-100 text-amber-700' },
-  { value: 'falta_con_cert', label: 'Falta con certificado', icon: BadgeCheck, tone: 'bg-emerald-100 text-emerald-700' },
-  { value: 'falta_sin_cert', label: 'Falta sin certificado', icon: AlertTriangle, tone: 'bg-rose-100 text-rose-700' },
-  { value: 'vacaciones', label: 'Vacaciones', icon: Sun, tone: 'bg-sky-100 text-sky-700' },
-  { value: 'feriado', label: 'Feriado', icon: PartyPopper, tone: 'bg-purple-100 text-purple-700' },
+  { value: 'llegada_tarde', label: 'Llegada tarde', icon: AlertTriangle, tone: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-200' },
+  { value: 'falta_con_cert', label: 'Falta con certificado', icon: BadgeCheck, tone: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200' },
+  { value: 'falta_sin_cert', label: 'Falta sin certificado', icon: AlertTriangle, tone: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200' },
+  { value: 'vacaciones', label: 'Vacaciones', icon: Sun, tone: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-200' },
+  { value: 'feriado', label: 'Feriado', icon: PartyPopper, tone: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-200' },
 ];
 
 const getInitials = (name: string) =>
@@ -164,6 +164,11 @@ export default function EmpleadosPage() {
   const selectedPeriodo = useMemo(
     () => periodos.find((periodo) => periodo.id === selectedPeriodoId) ?? null,
     [periodos, selectedPeriodoId],
+  );
+
+  const planillaTiposByValue = useMemo(
+    () => new Map(PLANILLA_TIPOS.map((tipo) => [tipo.value, tipo])),
+    [],
   );
 
   const openPeriodo = useMemo(
@@ -649,11 +654,28 @@ export default function EmpleadosPage() {
   const planillaDiasEmpleado = planillaDias.filter(
     (item) => item.empleado_id === selectedEmpleadoId && item.periodo_id === selectedPeriodoId,
   );
+  const resumenPeriodo = useMemo(() => {
+    if (!planillaSeleccionada) return null;
+    const totalEventos =
+      planillaSeleccionada.llegadas_tarde +
+      planillaSeleccionada.faltas_con_cert +
+      planillaSeleccionada.faltas_sin_cert +
+      planillaSeleccionada.vacaciones +
+      planillaSeleccionada.feriados;
+    const faltas = planillaSeleccionada.faltas_con_cert + planillaSeleccionada.faltas_sin_cert;
+    return {
+      totalEventos,
+      faltas,
+      llegadas: planillaSeleccionada.llegadas_tarde,
+    };
+  }, [planillaSeleccionada]);
   return (
-    <div className="max-w-screen-2xl mx-auto space-y-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Users className="w-10 h-10 text-primary dark:text-dark-accent" />
+    <div className="max-w-screen-2xl mx-auto space-y-8 px-4 pb-10">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-gradient-to-r from-white via-orange-50/60 to-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <Users className="h-7 w-7" />
+          </div>
           <div>
             <h1 className="text-4xl font-bold text-slate-900 dark:text-white">Empleados</h1>
             <p className="text-slate-500 dark:text-slate-300">
@@ -667,28 +689,28 @@ export default function EmpleadosPage() {
             setEmployeeForm({ id: '', nombre: '', dni: '', legajo: '', lugar_trabajo: '', foto_url: '' });
             setEmployeeFormOpen(true);
           }}
-          className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white"
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-primary/20"
         >
           <UserPlus className="h-4 w-4" />
           Nuevo empleado
         </button>
       </header>
 
-      <section className="grid gap-4 lg:grid-cols-[1.4fr_0.9fr]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+      <section className="grid gap-6 lg:grid-cols-[1.4fr_0.9fr]">
+        <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-orange-50/60 to-white p-7 shadow-lg shadow-orange-100/60 dark:border-dark-border dark:bg-dark-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Período actual</p>
-              <p className="text-lg font-semibold text-slate-900 dark:text-white">
+              <p className="text-2xl font-semibold text-slate-900 dark:text-white">
                 {selectedPeriodo ? `${selectedPeriodo.fecha_inicio} → ${selectedPeriodo.fecha_fin}` : 'Sin período'}
               </p>
             </div>
             {selectedPeriodo?.abierto ? (
-              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+              <span className="rounded-full bg-emerald-100 px-4 py-1 text-xs font-semibold text-emerald-700">
                 Abierto
               </span>
             ) : (
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+              <span className="rounded-full bg-slate-100 px-4 py-1 text-xs font-semibold text-slate-600">
                 Cerrado
               </span>
             )}
@@ -697,7 +719,7 @@ export default function EmpleadosPage() {
             <select
               value={selectedPeriodoId ?? ''}
               onChange={(event) => setSelectedPeriodoId(event.target.value)}
-              className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm dark:border-dark-border dark:bg-dark-card"
+              className="rounded-full border border-slate-200 bg-white px-4 py-3 text-sm dark:border-dark-border dark:bg-dark-card"
             >
               <option value="">Seleccionar período</option>
               {periodos.map((periodo) => (
@@ -710,7 +732,7 @@ export default function EmpleadosPage() {
               <button
                 type="button"
                 onClick={handleCerrarPeriodo}
-                className="rounded-full border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-700"
+                className="rounded-full border border-amber-300 px-4 py-3 text-sm font-semibold text-amber-700"
               >
                 Cerrar período
               </button>
@@ -720,17 +742,17 @@ export default function EmpleadosPage() {
                   type="date"
                   value={periodoForm.fecha_inicio}
                   onChange={(event) => setPeriodoForm((prev) => ({ ...prev, fecha_inicio: event.target.value }))}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-card"
+                  className="rounded-full border border-slate-200 bg-white px-3 py-3 text-sm dark:border-dark-border dark:bg-dark-card"
                   required
                 />
                 <input
                   type="date"
                   value={periodoForm.fecha_fin}
                   onChange={(event) => setPeriodoForm((prev) => ({ ...prev, fecha_fin: event.target.value }))}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-card"
+                  className="rounded-full border border-slate-200 bg-white px-3 py-3 text-sm dark:border-dark-border dark:bg-dark-card"
                   required
                 />
-                <button className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
+                <button className="rounded-full bg-primary px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-primary/20">
                   Crear período
                 </button>
               </form>
@@ -738,12 +760,14 @@ export default function EmpleadosPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-emerald-50/60 to-white p-7 shadow-lg shadow-emerald-100/60 dark:border-dark-border dark:bg-dark-card">
           <div className="flex items-center gap-2">
-            <Wallet className="h-5 w-5 text-primary" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+              <Wallet className="h-5 w-5" />
+            </div>
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Deuda actual</p>
-              <p className="text-lg font-semibold text-slate-900 dark:text-white">
+              <p className="text-2xl font-semibold text-slate-900 dark:text-white">
                 {selectedEmpleado ? formatCurrency(deudaPorEmpleado.get(selectedEmpleado.id) ?? 0) : '$0'}
               </p>
             </div>
@@ -755,7 +779,7 @@ export default function EmpleadosPage() {
       </section>
 
       {employeeFormOpen && (
-        <section className="card dark:border-dark-border dark:bg-dark-card">
+        <section className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
           <form onSubmit={handleSaveEmployee} className="grid gap-4 md:grid-cols-2">
             <div className="md:col-span-2 flex items-center gap-4">
               <div className="h-16 w-16 overflow-hidden rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
@@ -828,10 +852,10 @@ export default function EmpleadosPage() {
       )}
 
       <section className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <input
-              className="w-full max-w-md rounded-full border border-slate-200 bg-white px-4 py-2 text-sm dark:border-dark-border dark:bg-dark-card"
+              className="w-full max-w-md rounded-full border border-slate-200 bg-white px-4 py-3 text-sm dark:border-dark-border dark:bg-dark-card"
               placeholder="Buscar por nombre, DNI o legajo"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -839,14 +863,14 @@ export default function EmpleadosPage() {
             <span className="text-xs text-slate-500">Seleccioná un empleado</span>
           </div>
 
-          <div className="mt-4 grid gap-3">
+          <div className="mt-5 grid gap-4">
             {filteredEmpleados.map((empleado) => (
               <button
                 key={empleado.id}
                 onClick={() => setSelectedEmpleadoId(empleado.id)}
-                className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition ${selectedEmpleadoId === empleado.id ? 'border-primary/40 bg-primary/5' : 'border-slate-200 hover:border-primary/20 hover:bg-slate-50'} dark:border-dark-border dark:hover:bg-dark-hover`}
+                className={`flex items-center gap-4 rounded-3xl border px-5 py-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${selectedEmpleadoId === empleado.id ? 'border-primary/40 bg-primary/5 shadow-sm' : 'border-slate-200 hover:border-primary/20 hover:bg-slate-50'} dark:border-dark-border dark:hover:bg-dark-hover`}
               >
-                <div className="h-12 w-12 overflow-hidden rounded-full bg-slate-100 text-sm font-semibold text-slate-600 flex items-center justify-center">
+                <div className="h-14 w-14 overflow-hidden rounded-2xl bg-slate-100 text-sm font-semibold text-slate-600 flex items-center justify-center">
                   {empleado.foto_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={empleado.foto_url} alt={empleado.nombre} className="h-full w-full object-cover" />
@@ -855,12 +879,12 @@ export default function EmpleadosPage() {
                   )}
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{empleado.nombre}</p>
+                  <p className="text-base font-semibold text-slate-900 dark:text-white">{empleado.nombre}</p>
                   <p className="text-xs text-slate-500">Legajo: {empleado.legajo ?? '-'} · {empleado.lugar_trabajo ?? '-'}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-slate-500">Deuda</p>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <p className="text-base font-semibold text-slate-900 dark:text-white">
                     {formatCurrency(deudaPorEmpleado.get(empleado.id) ?? 0)}
                   </p>
                 </div>
@@ -872,12 +896,12 @@ export default function EmpleadosPage() {
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-6">
           {selectedEmpleado ? (
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
-              <div className="flex flex-wrap items-center gap-3 justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="h-14 w-14 overflow-hidden rounded-2xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center">
+            <section className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
+              <div className="flex flex-wrap items-center gap-4 justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="h-16 w-16 overflow-hidden rounded-3xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center">
                     {selectedEmpleado.foto_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={selectedEmpleado.foto_url} alt={selectedEmpleado.nombre} className="h-full w-full object-cover" />
@@ -886,7 +910,7 @@ export default function EmpleadosPage() {
                     )}
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{selectedEmpleado.nombre}</h3>
+                    <h3 className="text-xl font-semibold text-slate-900 dark:text-white">{selectedEmpleado.nombre}</h3>
                     <p className="text-xs text-slate-500">DNI {selectedEmpleado.dni ?? '-'} · Legajo {selectedEmpleado.legajo ?? '-'}</p>
                     <p className="text-xs text-slate-500">{selectedEmpleado.lugar_trabajo ?? 'Sin lugar'}</p>
                   </div>
@@ -904,39 +928,44 @@ export default function EmpleadosPage() {
                     });
                     setEmployeeFormOpen(true);
                   }}
-                  className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 dark:border-dark-border dark:text-slate-300"
+                  className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 dark:border-dark-border dark:text-slate-300"
                 >
                   Editar perfil
                 </button>
               </div>
 
-              <div className="mt-4 grid gap-2">
-                <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Acciones rápidas</p>
-                <div className="grid gap-2 sm:grid-cols-2">
+              <div className="mt-6 grid gap-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Acciones rápidas</p>
+                  <span className="text-xs text-slate-400">Registrá eventos diarios en un click</span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
                   <input
                     type="date"
                     value={planillaDiaForm.fecha}
                     onChange={(event) => setPlanillaDiaForm((prev) => ({ ...prev, fecha: event.target.value }))}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                    className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
                   />
                   <input
                     type="text"
                     placeholder="Observaciones"
                     value={planillaDiaForm.observaciones}
                     onChange={(event) => setPlanillaDiaForm((prev) => ({ ...prev, observaciones: event.target.value }))}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                    className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
                   />
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid gap-3 sm:grid-cols-2">
                   {PLANILLA_TIPOS.map((item) => (
                     <button
                       key={item.value}
                       type="button"
                       onClick={() => handleQuickAdd(item.value)}
-                      className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${item.tone}`}
+                      className={`flex items-center gap-3 rounded-3xl px-5 py-4 text-sm font-semibold shadow-md transition hover:-translate-y-0.5 ${item.tone}`}
                       disabled={!selectedPeriodo?.abierto}
                     >
-                      <item.icon className="h-4 w-4" />
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70">
+                        <item.icon className="h-4 w-4" />
+                      </span>
                       {item.label}
                     </button>
                   ))}
@@ -953,9 +982,9 @@ export default function EmpleadosPage() {
           )}
 
           {selectedEmpleado && planillaSeleccionada && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Resumen del período</p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <section className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Resumen del período</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {([
                   ['Llegadas tarde', planillaSeleccionada.llegadas_tarde],
                   ['Faltas con certificado', planillaSeleccionada.faltas_con_cert],
@@ -964,12 +993,28 @@ export default function EmpleadosPage() {
                   ['Feriados', planillaSeleccionada.feriados],
                   ['Anticipos / Vales', planillaSeleccionada.anticipos_vales],
                 ] as const).map(([label, value]) => (
-                  <div key={label} className="rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card">
+                  <div key={label} className="rounded-3xl border border-slate-200 bg-slate-50/60 px-5 py-4 dark:border-dark-border dark:bg-dark-card">
                     <p className="text-xs text-slate-500">{label}</p>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{value}</p>
+                    <p className="text-2xl font-semibold text-slate-900 dark:text-white">{value}</p>
                   </div>
                 ))}
               </div>
+              {resumenPeriodo && (
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-3xl bg-emerald-50 px-5 py-4 text-emerald-700">
+                    <p className="text-xs uppercase tracking-[0.2em]">Eventos</p>
+                    <p className="text-2xl font-semibold">{resumenPeriodo.totalEventos}</p>
+                  </div>
+                  <div className="rounded-3xl bg-amber-50 px-5 py-4 text-amber-700">
+                    <p className="text-xs uppercase tracking-[0.2em]">Llegadas tarde</p>
+                    <p className="text-2xl font-semibold">{resumenPeriodo.llegadas}</p>
+                  </div>
+                  <div className="rounded-3xl bg-rose-50 px-5 py-4 text-rose-700">
+                    <p className="text-xs uppercase tracking-[0.2em]">Faltas</p>
+                    <p className="text-2xl font-semibold">{resumenPeriodo.faltas}</p>
+                  </div>
+                </div>
+              )}
               {planillaSeleccionada.bloqueado && (
                 <p className="mt-2 text-xs text-amber-600">Período cerrado - solo lectura.</p>
               )}
@@ -979,26 +1024,26 @@ export default function EmpleadosPage() {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
-          <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Planilla diaria</p>
-          <div className="mt-3 space-y-2">
+        <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Planilla diaria</p>
+          <div className="mt-4 space-y-4">
             {planillaDiasEmpleado.length === 0 ? (
               <p className="text-sm text-slate-500">Sin registros diarios.</p>
             ) : (
               planillaDiasEmpleado.map((item) => (
-                <div key={item.id} className="rounded-xl border border-slate-100 px-3 py-2 text-sm dark:border-dark-border">
+                <div key={item.id} className="rounded-2xl border border-slate-100 bg-white px-4 py-3 text-sm shadow-sm dark:border-dark-border dark:bg-dark-card">
                   {planillaEditId === item.id ? (
                     <div className="grid gap-2 sm:grid-cols-2">
                       <input
                         type="date"
                         value={planillaEditForm.fecha}
                         onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, fecha: event.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                        className="rounded-2xl border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
                       />
                       <select
                         value={planillaEditForm.tipo}
                         onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, tipo: event.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                        className="rounded-2xl border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
                       >
                         {PLANILLA_TIPOS.map((tipo) => (
                           <option key={tipo.value} value={tipo.value}>
@@ -1011,7 +1056,7 @@ export default function EmpleadosPage() {
                         value={planillaEditForm.observaciones}
                         onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, observaciones: event.target.value }))}
                         placeholder="Observaciones"
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card sm:col-span-2"
+                        className="rounded-2xl border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card sm:col-span-2"
                       />
                       <div className="flex items-center gap-2 sm:col-span-2">
                         <button
@@ -1033,23 +1078,28 @@ export default function EmpleadosPage() {
                   ) : (
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                          {item.fecha} · {item.tipo.replace(/_/g, ' ')}
-                        </p>
-                        {item.observaciones && <p className="text-xs text-slate-500">{item.observaciones}</p>}
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.fecha}</p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${planillaTiposByValue.get(item.tipo)?.tone ?? 'bg-slate-100 text-slate-600'}`}
+                          >
+                            {planillaTiposByValue.get(item.tipo)?.label ?? item.tipo.replace(/_/g, ' ')}
+                          </span>
+                          {item.observaciones && <span>{item.observaciones}</span>}
+                        </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => handleEditPlanillaDia(item)}
-                          className="rounded-full border border-slate-200 p-1 text-slate-500 hover:text-slate-700"
+                          className="rounded-full border border-slate-200 p-2 text-slate-500 hover:text-slate-700"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeletePlanillaDia(item.id)}
-                          className="rounded-full border border-slate-200 p-1 text-rose-500 hover:text-rose-700"
+                          className="rounded-full border border-slate-200 p-2 text-rose-500 hover:text-rose-700"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1062,9 +1112,9 @@ export default function EmpleadosPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
-          <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Consumos y vales</p>
-          <div className="mt-3 grid gap-4">
+        <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100/80 dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Consumos y vales</p>
+          <div className="mt-4 grid gap-5">
             <form onSubmit={handleAddConsumo} className="grid gap-2 text-sm">
               <p className="text-xs text-slate-500">Consumos del mes</p>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -1072,7 +1122,7 @@ export default function EmpleadosPage() {
                   type="date"
                   value={consumoForm.fecha}
                   onChange={(event) => setConsumoForm((prev) => ({ ...prev, fecha: event.target.value }))}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
                 />
                 <input
                   type="number"
@@ -1080,7 +1130,7 @@ export default function EmpleadosPage() {
                   placeholder="Monto"
                   value={consumoForm.monto}
                   onChange={(event) => setConsumoForm((prev) => ({ ...prev, monto: event.target.value }))}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
                 />
               </div>
               <input
@@ -1088,9 +1138,9 @@ export default function EmpleadosPage() {
                 placeholder="Descripción"
                 value={consumoForm.descripcion}
                 onChange={(event) => setConsumoForm((prev) => ({ ...prev, descripcion: event.target.value }))}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
               />
-              <button className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
+              <button className="rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-primary/20">
                 Agregar consumo
               </button>
             </form>
@@ -1102,7 +1152,7 @@ export default function EmpleadosPage() {
                   type="date"
                   value={valeForm.fecha}
                   onChange={(event) => setValeForm((prev) => ({ ...prev, fecha: event.target.value }))}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
                 />
                 <input
                   type="number"
@@ -1110,7 +1160,7 @@ export default function EmpleadosPage() {
                   placeholder="Monto"
                   value={valeForm.monto}
                   onChange={(event) => setValeForm((prev) => ({ ...prev, monto: event.target.value }))}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
                 />
               </div>
               <input
@@ -1118,17 +1168,17 @@ export default function EmpleadosPage() {
                 placeholder="Descripción"
                 value={valeForm.descripcion}
                 onChange={(event) => setValeForm((prev) => ({ ...prev, descripcion: event.target.value }))}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
               />
               <select
                 value={valeForm.tipo}
                 onChange={(event) => setValeForm((prev) => ({ ...prev, tipo: event.target.value }))}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
               >
                 <option>Anticipo</option>
                 <option>Vale</option>
               </select>
-              <button className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
+              <button className="rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-primary/20">
                 Agregar vale
               </button>
             </form>
