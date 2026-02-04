@@ -71,6 +71,7 @@ interface EmpleadoExtra extends Empleado {
   lugar_trabajo?: string | null;
   foto_url?: string | null;
   apellido?: string | null;
+  usuario_id?: string | null;
 }
 
 const defaultPlanilla = {
@@ -134,10 +135,12 @@ export default function EmpleadosPage() {
   const [employeeForm, setEmployeeForm] = useState({
     id: '',
     nombre: '',
+    apellido: '',
     dni: '',
     legajo: '',
     lugar_trabajo: '',
     foto_url: '',
+    usuario_id: '',
   });
   const [fotoFile, setFotoFile] = useState<File | null>(null);
   const [fotoPreview, setFotoPreview] = useState<string>('');
@@ -215,7 +218,7 @@ export default function EmpleadosPage() {
   const fetchEmpleados = useCallback(async () => {
     const { data, error } = await supabase
       .from('empleados')
-      .select('id, nombre, apellido, usuario, rol, dni, legajo, lugar_trabajo, foto_url');
+      .select('id, nombre, apellido, usuario, usuario_id, rol, dni, legajo, lugar_trabajo, foto_url');
 
     if (error) {
       showToast('No se pudieron cargar los empleados', 'error');
@@ -396,10 +399,12 @@ export default function EmpleadosPage() {
     event.preventDefault();
     const payload = {
       nombre: employeeForm.nombre,
+      apellido: employeeForm.apellido || null,
       dni: employeeForm.dni || null,
       legajo: employeeForm.legajo || null,
       lugar_trabajo: employeeForm.lugar_trabajo || null,
       foto_url: employeeForm.foto_url || null,
+      usuario_id: employeeForm.usuario_id || null,
     };
 
     if (employeeForm.id) {
@@ -430,7 +435,16 @@ export default function EmpleadosPage() {
       showToast('Empleado creado', 'success');
     }
 
-    setEmployeeForm({ id: '', nombre: '', dni: '', legajo: '', lugar_trabajo: '', foto_url: '' });
+    setEmployeeForm({
+      id: '',
+      nombre: '',
+      apellido: '',
+      dni: '',
+      legajo: '',
+      lugar_trabajo: '',
+      foto_url: '',
+      usuario_id: '',
+    });
     setFotoFile(null);
     setFotoPreview('');
     setEmployeeFormOpen(false);
@@ -770,7 +784,16 @@ export default function EmpleadosPage() {
         <button
           type="button"
           onClick={() => {
-            setEmployeeForm({ id: '', nombre: '', dni: '', legajo: '', lugar_trabajo: '', foto_url: '' });
+            setEmployeeForm({
+              id: '',
+              nombre: '',
+              apellido: '',
+              dni: '',
+              legajo: '',
+              lugar_trabajo: '',
+              foto_url: '',
+              usuario_id: '',
+            });
             setEmployeeFormOpen(true);
           }}
           className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white"
@@ -892,9 +915,16 @@ export default function EmpleadosPage() {
             </div>
             <input
               className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
-              placeholder="Nombre y apellido"
+              placeholder="Nombre"
               value={employeeForm.nombre}
               onChange={(event) => setEmployeeForm((prev) => ({ ...prev, nombre: event.target.value }))}
+              required
+            />
+            <input
+              className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
+              placeholder="Apellido"
+              value={employeeForm.apellido}
+              onChange={(event) => setEmployeeForm((prev) => ({ ...prev, apellido: event.target.value }))}
               required
             />
             <input
@@ -914,6 +944,12 @@ export default function EmpleadosPage() {
               placeholder="Lugar de trabajo"
               value={employeeForm.lugar_trabajo}
               onChange={(event) => setEmployeeForm((prev) => ({ ...prev, lugar_trabajo: event.target.value }))}
+            />
+            <input
+              className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
+              placeholder="ID de usuario asociado (opcional)"
+              value={employeeForm.usuario_id}
+              onChange={(event) => setEmployeeForm((prev) => ({ ...prev, usuario_id: event.target.value }))}
             />
             <input
               className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card md:col-span-2"
@@ -1006,10 +1042,12 @@ export default function EmpleadosPage() {
                         setEmployeeForm({
                           id: empleado.id,
                           nombre: empleado.nombre,
+                          apellido: empleado.apellido ?? '',
                           dni: empleado.dni ?? '',
                           legajo: empleado.legajo ?? '',
                           lugar_trabajo: empleado.lugar_trabajo ?? '',
                           foto_url: empleado.foto_url ?? '',
+                          usuario_id: empleado.usuario_id ?? '',
                         });
                         setIsDetalleOpen(false);
                         setEmployeeFormOpen(true);
@@ -1100,10 +1138,12 @@ export default function EmpleadosPage() {
                     setEmployeeForm({
                       id: selectedEmpleado.id,
                       nombre: selectedEmpleado.nombre,
+                      apellido: selectedEmpleado.apellido ?? '',
                       dni: selectedEmpleado.dni ?? '',
                       legajo: selectedEmpleado.legajo ?? '',
                       lugar_trabajo: selectedEmpleado.lugar_trabajo ?? '',
                       foto_url: selectedEmpleado.foto_url ?? '',
+                      usuario_id: selectedEmpleado.usuario_id ?? '',
                     });
                     setIsDetalleOpen(false);
                     setEmployeeFormOpen(true);
