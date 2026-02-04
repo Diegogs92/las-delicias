@@ -185,6 +185,12 @@ export default function EmpleadosPage() {
     tipo: 'llegada_tarde',
     observaciones: '',
   });
+  const [confirmState, setConfirmState] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({ open: false, title: '', message: '', onConfirm: () => {} });
   const selectedEmpleado = useMemo(
     () => empleados.find((empleado) => empleado.id === selectedEmpleadoId) ?? null,
     [empleados, selectedEmpleadoId],
@@ -700,20 +706,24 @@ export default function EmpleadosPage() {
     setConsumos(movimientos.consumos);
   };
 
+  const openConfirm = (title: string, message: string, onConfirm: () => void) => {
+    setConfirmState({ open: true, title, message, onConfirm });
+  };
+
   const handleDeleteEmpleado = async (empleadoId: string) => {
-    const ok = window.confirm('¿Eliminar este empleado? Esta acción no se puede deshacer.');
-    if (!ok) return;
-    const { error } = await supabaseAny.from('empleados').delete().eq('id', empleadoId);
-    if (error) {
-      showToast('No se pudo eliminar el empleado', 'error');
-      return;
-    }
-    if (selectedEmpleadoId === empleadoId) {
-      setSelectedEmpleadoId(null);
-    }
-    const empleadosData = await fetchEmpleados();
-    setEmpleados(empleadosData);
-    showToast('Empleado eliminado', 'success');
+    openConfirm('Eliminar empleado', '¿Eliminar este empleado? Esta acción no se puede deshacer.', async () => {
+      const { error } = await supabaseAny.from('empleados').delete().eq('id', empleadoId);
+      if (error) {
+        showToast('No se pudo eliminar el empleado', 'error');
+        return;
+      }
+      if (selectedEmpleadoId === empleadoId) {
+        setSelectedEmpleadoId(null);
+      }
+      const empleadosData = await fetchEmpleados();
+      setEmpleados(empleadosData);
+      showToast('Empleado eliminado', 'success');
+    });
   };
 
   const handleEditPlanillaDia = (item: PlanillaDia) => {
@@ -747,16 +757,16 @@ export default function EmpleadosPage() {
 
   const handleDeletePlanillaDia = async (id: string) => {
     if (!selectedPeriodoId || !selectedEmpleadoId) return;
-    const confirmDelete = window.confirm('Eliminar este registro diario?');
-    if (!confirmDelete) return;
-    const { error } = await supabaseAny.from('empleados_planilla_dias').delete().eq('id', id);
-    if (error) {
-      showToast('No se pudo eliminar el registro', 'error');
-      return;
-    }
-    const dias = await fetchPlanillaDias(selectedPeriodoId);
-    setPlanillaDias(dias);
-    await recalcPlanilla(selectedEmpleadoId, selectedPeriodoId, dias);
+    openConfirm('Eliminar registro', '¿Eliminar este registro diario?', async () => {
+      const { error } = await supabaseAny.from('empleados_planilla_dias').delete().eq('id', id);
+      if (error) {
+        showToast('No se pudo eliminar el registro', 'error');
+        return;
+      }
+      const dias = await fetchPlanillaDias(selectedPeriodoId);
+      setPlanillaDias(dias);
+      await recalcPlanilla(selectedEmpleadoId, selectedPeriodoId, dias);
+    });
   };
 
   const handleQuickAdd = async (tipo: string) => {
@@ -1069,10 +1079,10 @@ export default function EmpleadosPage() {
                       </div>
                     </div>
                   </button>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
                         setEmployeeForm({
                           id: empleado.id,
                           nombre: empleado.nombre,
@@ -1086,53 +1096,60 @@ export default function EmpleadosPage() {
                         setIsDetalleOpen(false);
                         setEmployeeFormOpen(true);
                       }}
-                      className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteEmpleado(empleado.id)}
-                      className="rounded-full border border-rose-200 px-3 py-1 text-xs font-semibold text-rose-600"
-                    >
-                      Eliminar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleQuickAddForEmpleado(empleado.id, 'falta_con_cert')}
-                      className="rounded-full border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-600"
-                    >
-                      Falta c/ cert.
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleQuickAddForEmpleado(empleado.id, 'falta_sin_cert')}
-                      className="rounded-full border border-rose-200 px-3 py-1 text-xs font-semibold text-rose-600"
-                    >
-                      Falta s/ cert.
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleQuickAddForEmpleado(empleado.id, 'vacaciones')}
-                      className="rounded-full border border-sky-200 px-3 py-1 text-xs font-semibold text-sky-600"
-                    >
-                      Vacaciones
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleQuickAddForEmpleado(empleado.id, 'feriado')}
-                      className="rounded-full border border-purple-200 px-3 py-1 text-xs font-semibold text-purple-600"
-                    >
-                      Feriado
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleQuickConsumo(empleado.id)}
-                      className="rounded-full border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-700"
-                    >
-                      Consumo
-                    </button>
-                  </div>
+                        className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 inline-flex items-center gap-2"
+                      >
+                        <Pencil className="h-4 w-4" />
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteEmpleado(empleado.id)}
+                        className="rounded-full border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-600 inline-flex items-center gap-2"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Eliminar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'falta_con_cert')}
+                        className="rounded-full border border-emerald-200 px-4 py-2 text-xs font-semibold text-emerald-600 inline-flex items-center gap-2"
+                      >
+                        <BadgeCheck className="h-4 w-4" />
+                        Falta c/ cert.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'falta_sin_cert')}
+                        className="rounded-full border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-600 inline-flex items-center gap-2"
+                      >
+                        <AlertTriangle className="h-4 w-4" />
+                        Falta s/ cert.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'vacaciones')}
+                        className="rounded-full border border-sky-200 px-4 py-2 text-xs font-semibold text-sky-600 inline-flex items-center gap-2"
+                      >
+                        <Sun className="h-4 w-4" />
+                        Vacaciones
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAddForEmpleado(empleado.id, 'feriado')}
+                        className="rounded-full border border-purple-200 px-4 py-2 text-xs font-semibold text-purple-600 inline-flex items-center gap-2"
+                      >
+                        <PartyPopper className="h-4 w-4" />
+                        Feriado
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickConsumo(empleado.id)}
+                        className="rounded-full border border-amber-200 px-4 py-2 text-xs font-semibold text-amber-700 inline-flex items-center gap-2"
+                      >
+                        <Wallet className="h-4 w-4" />
+                        Consumo
+                      </button>
+                    </div>
                 </div>
               </div>
             );
@@ -1198,36 +1215,41 @@ export default function EmpleadosPage() {
                 <button
                   type="button"
                   onClick={() => handleQuickAddForEmpleado(selectedEmpleado.id, 'falta_con_cert')}
-                  className="rounded-full border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-600"
+                  className="rounded-full border border-emerald-200 px-4 py-2 text-xs font-semibold text-emerald-600 inline-flex items-center gap-2"
                 >
+                  <BadgeCheck className="h-4 w-4" />
                   Falta c/ cert.
                 </button>
                 <button
                   type="button"
                   onClick={() => handleQuickAddForEmpleado(selectedEmpleado.id, 'falta_sin_cert')}
-                  className="rounded-full border border-rose-200 px-3 py-1 text-xs font-semibold text-rose-600"
+                  className="rounded-full border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-600 inline-flex items-center gap-2"
                 >
+                  <AlertTriangle className="h-4 w-4" />
                   Falta s/ cert.
                 </button>
                 <button
                   type="button"
                   onClick={() => handleQuickAddForEmpleado(selectedEmpleado.id, 'vacaciones')}
-                  className="rounded-full border border-sky-200 px-3 py-1 text-xs font-semibold text-sky-600"
+                  className="rounded-full border border-sky-200 px-4 py-2 text-xs font-semibold text-sky-600 inline-flex items-center gap-2"
                 >
+                  <Sun className="h-4 w-4" />
                   Vacaciones
                 </button>
                 <button
                   type="button"
                   onClick={() => handleQuickAddForEmpleado(selectedEmpleado.id, 'feriado')}
-                  className="rounded-full border border-purple-200 px-3 py-1 text-xs font-semibold text-purple-600"
+                  className="rounded-full border border-purple-200 px-4 py-2 text-xs font-semibold text-purple-600 inline-flex items-center gap-2"
                 >
+                  <PartyPopper className="h-4 w-4" />
                   Feriado
                 </button>
                 <button
                   type="button"
                   onClick={() => handleQuickConsumo(selectedEmpleado.id)}
-                  className="rounded-full border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-700"
+                  className="rounded-full border border-amber-200 px-4 py-2 text-xs font-semibold text-amber-700 inline-flex items-center gap-2"
                 >
+                  <Wallet className="h-4 w-4" />
                   Consumo
                 </button>
               </div>
@@ -1412,6 +1434,42 @@ export default function EmpleadosPage() {
                   </div>
                 </div>
               </section>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmState.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-10">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-dark-border dark:bg-dark-card">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{confirmState.title}</h3>
+                <p className="mt-1 text-sm text-slate-500">{confirmState.message}</p>
+              </div>
+            </div>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmState((prev) => ({ ...prev, open: false }))}
+                className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const action = confirmState.onConfirm;
+                  setConfirmState((prev) => ({ ...prev, open: false }));
+                  await action();
+                }}
+                className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white"
+              >
+                Confirmar
+              </button>
             </div>
           </div>
         </div>
