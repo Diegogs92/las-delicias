@@ -113,12 +113,23 @@ const splitNombreApellido = (fullName: string) => {
 const formatNombreCompleto = (empleado: EmpleadoExtra) =>
   empleado.apellido ? `${empleado.apellido} ${empleado.nombre}`.trim() : empleado.nombre;
 
+const buildLegajo = (existing: Set<string>) => {
+  let attempt = 0;
+  while (attempt < 20) {
+    const code = `L${Math.floor(1000 + Math.random() * 9000)}`;
+    if (!existing.has(code)) return code;
+    attempt += 1;
+  }
+  return `L${Math.floor(1000 + Math.random() * 9000)}`;
+};
+
 export default function EmpleadosPage() {
   const { isAdmin } = useAuth();
   const { showToast, ToastContainer } = useToast();
   const supabaseAny = supabase as any;
 
   const [empleados, setEmpleados] = useState<EmpleadoExtra[]>([]);
+  const [usuarios, setUsuarios] = useState<EmpleadoExtra[]>([]);
   const [search, setSearch] = useState('');
   const [selectedEmpleadoId, setSelectedEmpleadoId] = useState<string | null>(null);
   const [isDetalleOpen, setIsDetalleOpen] = useState(false);
@@ -222,6 +233,20 @@ export default function EmpleadosPage() {
 
     if (error) {
       showToast('No se pudieron cargar los empleados', 'error');
+      return [] as EmpleadoExtra[];
+    }
+    return (data as EmpleadoExtra[]) ?? [];
+  }, [showToast]);
+
+  const fetchUsuarios = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('empleados')
+      .select('id, nombre, apellido, usuario')
+      .not('usuario', 'is', null)
+      .order('nombre', { ascending: true });
+
+    if (error) {
+      showToast('No se pudieron cargar los usuarios', 'error');
       return [] as EmpleadoExtra[];
     }
     return (data as EmpleadoExtra[]) ?? [];
@@ -344,8 +369,13 @@ export default function EmpleadosPage() {
 
     const load = async () => {
       setLoading(true);
-      const [empleadosData, periodosData] = await Promise.all([fetchEmpleados(), fetchPeriodos()]);
+      const [empleadosData, periodosData, usuariosData] = await Promise.all([
+        fetchEmpleados(),
+        fetchPeriodos(),
+        fetchUsuarios(),
+      ]);
       setEmpleados(empleadosData);
+      setUsuarios(usuariosData);
       setPeriodos(periodosData);
 
       const open = periodosData.find((periodo) => periodo.abierto) ?? periodosData[0] ?? null;
@@ -397,11 +427,14 @@ export default function EmpleadosPage() {
 
   const handleSaveEmployee = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const legajoActual = employeeForm.legajo?.trim();
+    const legajoSet = new Set(empleados.map((item) => item.legajo).filter(Boolean) as string[]);
+    const legajo = legajoActual || buildLegajo(legajoSet);
     const payload = {
       nombre: employeeForm.nombre,
       apellido: employeeForm.apellido || null,
       dni: employeeForm.dni || null,
-      legajo: employeeForm.legajo || null,
+      legajo,
       lugar_trabajo: employeeForm.lugar_trabajo || null,
       foto_url: employeeForm.foto_url || null,
       usuario_id: employeeForm.usuario_id || null,
@@ -448,8 +481,9 @@ export default function EmpleadosPage() {
     setFotoFile(null);
     setFotoPreview('');
     setEmployeeFormOpen(false);
-    const empleadosData = await fetchEmpleados();
+    const [empleadosData, usuariosData] = await Promise.all([fetchEmpleados(), fetchUsuarios()]);
     setEmpleados(empleadosData);
+    setUsuarios(usuariosData);
   };
 
   const handleCreatePeriodo = async (event: FormEvent<HTMLFormElement>) => {
@@ -938,6 +972,7 @@ export default function EmpleadosPage() {
               placeholder="Legajo"
               value={employeeForm.legajo}
               onChange={(event) => setEmployeeForm((prev) => ({ ...prev, legajo: event.target.value }))}
+              readOnly
             />
             <input
               className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
@@ -945,12 +980,18 @@ export default function EmpleadosPage() {
               value={employeeForm.lugar_trabajo}
               onChange={(event) => setEmployeeForm((prev) => ({ ...prev, lugar_trabajo: event.target.value }))}
             />
-            <input
+            <select
               className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
-              placeholder="ID de usuario asociado (opcional)"
               value={employeeForm.usuario_id}
               onChange={(event) => setEmployeeForm((prev) => ({ ...prev, usuario_id: event.target.value }))}
-            />
+            >
+              <option value="">Usuario asociado (opcional)</option>
+              {usuarios.map((usuario) => (
+                <option key={usuario.id} value={usuario.id}>
+                  {(usuario.apellido ? `${usuario.apellido} ${usuario.nombre}` : usuario.nombre) + (usuario.usuario ? ` (${usuario.usuario})` : '')}
+                </option>
+              ))}
+            </select>
             <input
               className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card md:col-span-2"
               placeholder="URL de foto de perfil (opcional)"
