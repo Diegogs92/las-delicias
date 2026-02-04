@@ -992,12 +992,6 @@ export default function EmpleadosPage() {
                 </option>
               ))}
             </select>
-            <input
-              className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card md:col-span-2"
-              placeholder="URL de foto de perfil (opcional)"
-              value={employeeForm.foto_url}
-              onChange={(event) => setEmployeeForm((prev) => ({ ...prev, foto_url: event.target.value }))}
-            />
             <div className="flex gap-2 md:col-span-2">
               <button className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
                 <Save className="h-4 w-4" />
