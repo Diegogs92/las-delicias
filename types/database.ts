@@ -153,6 +153,14 @@ export interface EmpleadoAguinaldo {
   created_at: string;
 }
 
+export interface EmpleadoTurno {
+  id: string;
+  empleado_id: string;
+  fecha: string; // date
+  turno: string;
+  created_at: string;
+}
+
 // Tabla reventa_clientes (solo nombre)
 export interface ReventaCliente {
   id: string;
@@ -371,6 +379,11 @@ export interface Database {
         Row: EmpleadoAguinaldo;
         Insert: Omit<EmpleadoAguinaldo, 'id' | 'created_at'>;
         Update: Partial<Omit<EmpleadoAguinaldo, 'id' | 'created_at'>>;
+      };
+      empleados_turnos: {
+        Row: EmpleadoTurno;
+        Insert: Omit<EmpleadoTurno, 'id' | 'created_at'>;
+        Update: Partial<Omit<EmpleadoTurno, 'id' | 'created_at'>>;
       };
       reventa_clientes: {
         Row: ReventaCliente;

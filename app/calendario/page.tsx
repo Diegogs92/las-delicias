@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, CalendarDays, AlertTriangle, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, AlertTriangle, X, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
@@ -20,6 +20,25 @@ type CumpleEmpleado = {
   fecha_nacimiento: string;
 };
 
+type EmpleadoBase = {
+  id: string;
+  nombre: string;
+  apellido?: string | null;
+};
+
+type TurnoEmpleado = {
+  id: string;
+  fecha: string;
+  turno: string;
+  empleado_id: string;
+  empleado?: EmpleadoBase | null;
+};
+
+type TurnosPorDia = {
+  manana: EmpleadoBase[];
+  tarde: EmpleadoBase[];
+};
+
 const buildMonthRange = (base: Date) => {
   const start = new Date(base.getFullYear(), base.getMonth(), 1);
   const end = new Date(base.getFullYear(), base.getMonth() + 1, 0);
@@ -35,7 +54,15 @@ export default function CalendarioPage() {
   const [currentMonth, setCurrentMonth] = useState(() => new Date());
   const [dias, setDias] = useState<Record<string, CalendarioDia>>({});
   const [cumplesMes, setCumplesMes] = useState<Record<string, string[]>>({});
+  const [empleados, setEmpleados] = useState<EmpleadoBase[]>([]);
+  const [turnosMes, setTurnosMes] = useState<Record<string, TurnosPorDia>>({});
   const [loading, setLoading] = useState(true);
+  const [turnoModal, setTurnoModal] = useState<{
+    open: boolean;
+    fecha: string;
+    manana: string[];
+    tarde: string[];
+  }>({ open: false, fecha: '', manana: [], tarde: [] });
 
   const { start, end } = useMemo(() => buildMonthRange(currentMonth), [currentMonth]);
   const monthLabel = currentMonth.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
@@ -88,6 +115,46 @@ export default function CalendarioPage() {
     setCumplesMes(map);
   }, [currentMonth, showToast]);
 
+  const fetchEmpleados = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('empleados')
+      .select('id, nombre, apellido')
+      .order('apellido', { ascending: true })
+      .order('nombre', { ascending: true });
+
+    if (error) {
+      showToast('No se pudieron cargar los empleados', 'error');
+      return;
+    }
+    setEmpleados((data as EmpleadoBase[]) ?? []);
+  }, [showToast]);
+
+  const fetchTurnos = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('empleados_turnos')
+      .select('id, fecha, turno, empleado_id, empleado:empleados(id, nombre, apellido)')
+      .gte('fecha', toDateKey(start))
+      .lte('fecha', toDateKey(end));
+
+    if (error) {
+      showToast('No se pudieron cargar los turnos', 'error');
+      return;
+    }
+
+    const map: Record<string, TurnosPorDia> = {};
+    (data as TurnoEmpleado[] | null)?.forEach((item) => {
+      const fecha = item.fecha;
+      const turno = item.turno === 'tarde' ? 'tarde' : 'manana';
+      const empleado = item.empleado ?? null;
+      if (!empleado) return;
+      if (!map[fecha]) {
+        map[fecha] = { manana: [], tarde: [] };
+      }
+      map[fecha][turno] = [...map[fecha][turno], empleado];
+    });
+    setTurnosMes(map);
+  }, [start, end, showToast]);
+
   useEffect(() => {
     if (!isAdmin) {
       setLoading(false);
@@ -95,7 +162,13 @@ export default function CalendarioPage() {
     }
     void fetchDias();
     void fetchCumples();
-  }, [isAdmin, fetchDias, fetchCumples]);
+    void fetchTurnos();
+  }, [isAdmin, fetchDias, fetchCumples, fetchTurnos]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    void fetchEmpleados();
+  }, [isAdmin, fetchEmpleados]);
 
   if (!isAdmin) {
     return (
@@ -152,6 +225,62 @@ export default function CalendarioPage() {
     setDias((prev) => ({ ...prev, [fecha]: next }));
   };
 
+  const openTurnoModal = (fecha: string) => {
+    const turnos = turnosMes[fecha] ?? { manana: [], tarde: [] };
+    setTurnoModal({
+      open: true,
+      fecha,
+      manana: turnos.manana.map((item) => item.id),
+      tarde: turnos.tarde.map((item) => item.id),
+    });
+  };
+
+  const toggleTurnoEmpleado = (turno: 'manana' | 'tarde', empleadoId: string) => {
+    setTurnoModal((prev) => {
+      const current = turno === 'manana' ? prev.manana : prev.tarde;
+      const exists = current.includes(empleadoId);
+      const nextList = exists ? current.filter((id) => id !== empleadoId) : [...current, empleadoId];
+      return {
+        ...prev,
+        [turno]: nextList,
+      };
+    });
+  };
+
+  const saveTurnos = async () => {
+    if (!turnoModal.fecha) return;
+    const fecha = turnoModal.fecha;
+
+    const { error: deleteError } = await supabaseAny.from('empleados_turnos').delete().eq('fecha', fecha);
+    if (deleteError) {
+      showToast('No se pudieron actualizar los turnos', 'error');
+      return;
+    }
+
+    const inserts = [
+      ...turnoModal.manana.map((empleadoId) => ({ fecha, turno: 'manana', empleado_id: empleadoId })),
+      ...turnoModal.tarde.map((empleadoId) => ({ fecha, turno: 'tarde', empleado_id: empleadoId })),
+    ];
+    if (inserts.length > 0) {
+      const { error: insertError } = await supabaseAny.from('empleados_turnos').insert(inserts);
+      if (insertError) {
+        showToast('No se pudieron actualizar los turnos', 'error');
+        return;
+      }
+    }
+
+    await fetchTurnos();
+    setTurnoModal({ open: false, fecha: '', manana: [], tarde: [] });
+  };
+
+  const formatTurnoBadge = (items: EmpleadoBase[], prefix: string) => {
+    if (!items.length) return null;
+    const names = items.map((item) => (item.apellido ? `${item.apellido} ${item.nombre}` : item.nombre));
+    const display = names.slice(0, 2).join(', ');
+    const extra = names.length > 2 ? ` +${names.length - 2}` : '';
+    return `${prefix}: ${display}${extra}`;
+  };
+
   return (
     <div className="max-w-screen-2xl mx-auto space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -196,6 +325,12 @@ export default function CalendarioPage() {
           <span className="inline-flex items-center gap-2">
             <span className="h-3 w-3 rounded-full bg-slate-200" /> Fin de semana
           </span>
+          <span className="inline-flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full bg-emerald-200" /> Turno mañana
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full bg-indigo-200" /> Turno tarde
+          </span>
         </div>
 
         <div className="mt-6 grid grid-cols-7 gap-2 text-xs font-semibold text-slate-500">
@@ -217,6 +352,9 @@ export default function CalendarioPage() {
             const inhabil = data?.es_inhabil ?? false;
             const feriado = data?.es_feriado ?? false;
             const cumpleanos = cumplesMes[key] ?? [];
+            const turnos = turnosMes[key] ?? { manana: [], tarde: [] };
+            const badgeManana = formatTurnoBadge(turnos.manana, 'M');
+            const badgeTarde = formatTurnoBadge(turnos.tarde, 'T');
 
             return (
               <div
@@ -254,10 +392,28 @@ export default function CalendarioPage() {
                     <X className="h-3 w-3" />
                     Feriado
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => openTurnoModal(key)}
+                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2 py-0.5 text-slate-500 transition hover:border-slate-300"
+                  >
+                    <Users className="h-3 w-3" />
+                    Turnos
+                  </button>
                   {cumpleanos.length > 0 && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
                       🎂 {cumpleanos.slice(0, 2).join(', ')}
                       {cumpleanos.length > 2 ? ` +${cumpleanos.length - 2}` : ''}
+                    </span>
+                  )}
+                  {badgeManana && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                      {badgeManana}
+                    </span>
+                  )}
+                  {badgeTarde && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                      {badgeTarde}
                     </span>
                   )}
                 </div>
@@ -270,6 +426,88 @@ export default function CalendarioPage() {
       </section>
 
       <ToastContainer />
+
+      {turnoModal.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-10">
+          <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-dark-border dark:bg-dark-card">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.35em] text-slate-500">Turnos</p>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                  Asignar turnos para {turnoModal.fecha}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTurnoModal({ open: false, fecha: '', manana: [], tarde: [] })}
+                className="rounded-full border border-slate-200 p-2 text-slate-500"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <div>
+                <h4 className="text-sm font-semibold text-slate-700">Mañana</h4>
+                <div className="mt-2 space-y-2 text-sm">
+                  {empleados.map((empleado) => {
+                    const label = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
+                    const checked = turnoModal.manana.includes(empleado.id);
+                    return (
+                      <label key={`manana-${empleado.id}`} className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleTurnoEmpleado('manana', empleado.id)}
+                          className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                        />
+                        <span>{label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              <div>
+                <h4 className="text-sm font-semibold text-slate-700">Tarde</h4>
+                <div className="mt-2 space-y-2 text-sm">
+                  {empleados.map((empleado) => {
+                    const label = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
+                    const checked = turnoModal.tarde.includes(empleado.id);
+                    return (
+                      <label key={`tarde-${empleado.id}`} className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleTurnoEmpleado('tarde', empleado.id)}
+                          className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                        />
+                        <span>{label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setTurnoModal({ open: false, fecha: '', manana: [], tarde: [] })}
+                className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={saveTurnos}
+                className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white"
+              >
+                Guardar turnos
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
