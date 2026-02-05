@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, CalendarDays, AlertTriangle, CheckCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, AlertTriangle, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
@@ -21,7 +21,7 @@ const buildMonthRange = (base: Date) => {
 
 const toDateKey = (value: Date) => value.toISOString().split('T')[0];
 
-export default function ConfiguracionPage() {
+export default function CalendarioPage() {
   const { isAdmin } = useAuth();
   const { showToast, ToastContainer } = useToast();
   const supabaseAny = supabase as any;
@@ -41,7 +41,7 @@ export default function ConfiguracionPage() {
       .lte('fecha', toDateKey(end));
 
     if (error) {
-      showToast('No se pudieron cargar los días', 'error');
+      showToast('No se pudieron cargar los dias', 'error');
       setLoading(false);
       return;
     }
@@ -67,10 +67,10 @@ export default function ConfiguracionPage() {
         <div className="card text-center animate-fade-in">
           <CalendarDays className="w-12 h-12 mx-auto text-primary mb-4" />
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
-            Sección exclusiva para administradores
+            Seccion exclusiva para administradores
           </h1>
           <p className="text-slate-900 dark:text-slate-300">
-            No tenés permisos para acceder a la configuración del calendario.
+            No tenes permisos para acceder al calendario.
           </p>
         </div>
       </div>
@@ -97,7 +97,7 @@ export default function ConfiguracionPage() {
     if (!next.es_inhabil && !next.es_feriado) {
       const { error } = await supabaseAny.from('calendario_dias').delete().eq('fecha', fecha);
       if (error) {
-        showToast('No se pudo actualizar el día', 'error');
+        showToast('No se pudo actualizar el dia', 'error');
         return;
       }
       setDias((prev) => {
@@ -110,7 +110,7 @@ export default function ConfiguracionPage() {
 
     const { error } = await supabaseAny.from('calendario_dias').upsert([next], { onConflict: 'fecha' });
     if (error) {
-      showToast('No se pudo actualizar el día', 'error');
+      showToast('No se pudo actualizar el dia', 'error');
       return;
     }
     setDias((prev) => ({ ...prev, [fecha]: next }));
@@ -120,9 +120,11 @@ export default function ConfiguracionPage() {
     <div className="max-w-screen-2xl mx-auto space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.35em] text-slate-500">Configuración</p>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Calendario</h1>
-          <p className="text-sm text-slate-500">Definí feriados e inhábiles. Los fines de semana se marcan automáticamente.</p>
+          <p className="text-xs uppercase tracking-[0.35em] text-slate-500">Calendario</p>
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Dias inhabiles y feriados</h1>
+          <p className="text-sm text-slate-500">
+            Defini feriados e inhabiles. Los fines de semana se marcan automaticamente.
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -150,10 +152,10 @@ export default function ConfiguracionPage() {
       <section className="card">
         <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
           <span className="inline-flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-rose-200" /> Inhábil
+            <span className="h-3 w-3 rounded-full bg-amber-200" /> Inhabil
           </span>
           <span className="inline-flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-amber-200" /> Feriado
+            <span className="h-3 w-3 rounded-full bg-rose-200" /> Feriado
           </span>
           <span className="inline-flex items-center gap-2">
             <span className="h-3 w-3 rounded-full bg-slate-200" /> Fin de semana
@@ -161,7 +163,7 @@ export default function ConfiguracionPage() {
         </div>
 
         <div className="mt-6 grid grid-cols-7 gap-2 text-xs font-semibold text-slate-500">
-          {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((day) => (
+          {['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'].map((day) => (
             <div key={day} className="text-center uppercase tracking-[0.25em]">{day}</div>
           ))}
         </div>
@@ -181,7 +183,7 @@ export default function ConfiguracionPage() {
               <div
                 key={key}
                 className={`flex h-24 flex-col rounded-xl border p-2 text-left shadow-sm ${
-                  inhabil ? 'border-rose-200 bg-rose-50' : feriado ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-white'
+                  inhabil ? 'border-amber-200 bg-amber-50' : feriado ? 'border-rose-200 bg-rose-50' : 'border-slate-200 bg-white'
                 } dark:border-dark-border dark:bg-dark-card`}
               >
                 <div className="flex items-center justify-between text-sm font-semibold text-slate-900 dark:text-white">
@@ -197,20 +199,20 @@ export default function ConfiguracionPage() {
                     type="button"
                     onClick={() => toggleDia(key, 'es_inhabil')}
                     className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition ${
-                      inhabil ? 'border-rose-300 bg-rose-100 text-rose-700' : 'border-slate-200 text-slate-500'
+                      inhabil ? 'border-amber-300 bg-amber-100 text-amber-700' : 'border-slate-200 text-slate-500'
                     }`}
                   >
                     <AlertTriangle className="h-3 w-3" />
-                    Inhábil
+                    Inhabil
                   </button>
                   <button
                     type="button"
                     onClick={() => toggleDia(key, 'es_feriado')}
                     className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition ${
-                      feriado ? 'border-amber-300 bg-amber-100 text-amber-700' : 'border-slate-200 text-slate-500'
+                      feriado ? 'border-rose-300 bg-rose-100 text-rose-700' : 'border-slate-200 text-slate-500'
                     }`}
                   >
-                    <CheckCircle className="h-3 w-3" />
+                    <X className="h-3 w-3" />
                     Feriado
                   </button>
                 </div>

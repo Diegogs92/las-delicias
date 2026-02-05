@@ -21,6 +21,7 @@ import {
   BookOpen,
   ChevronDown,
   BarChart3,
+  CalendarDays,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
@@ -77,9 +78,9 @@ export default function Navigation() {
     { href: '/cocina', label: 'Cocina', icon: ChefHat },
     ...((isAdmin || isDeveloper) ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
     ...(isAdmin ? [{ href: '/estadisticas', label: 'Estadísticas', icon: BarChart3 }] : []),
+    ...(isAdmin ? [{ href: '/calendario', label: 'Calendario', icon: CalendarDays }] : []),
   ];
   const configLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
-    ...(isAdmin ? [{ href: '/configuracion', label: 'Calendario', icon: Settings }] : []),
     ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),
     ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
     ...(isAdmin ? [{ href: '/empleados', label: 'Empleados', icon: Users }] : []),

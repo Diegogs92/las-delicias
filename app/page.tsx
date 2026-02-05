@@ -11,7 +11,7 @@ import {
   Clock,
   Package,
   Plus,
-  Settings,
+  CalendarDays,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
@@ -380,11 +380,11 @@ export default function Home() {
             <Bell className="h-5 w-5" />
           </button>
           <Link
-            href="/configuracion"
+            href="/calendario"
             className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
-            aria-label="Configuracion"
+            aria-label="Calendario"
           >
-            <Settings className="h-5 w-5" />
+            <CalendarDays className="h-5 w-5" />
           </Link>
           <Link
             href="/nuevos-pedidos"
