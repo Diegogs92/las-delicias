@@ -1218,6 +1218,7 @@ export default function EmpleadosPage() {
               lugar_trabajo: '',
               foto_url: '',
               usuario_id: '',
+              fecha_nacimiento: '',
             });
             setEmployeeFormOpen(true);
           }}
