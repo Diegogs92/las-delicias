@@ -1082,6 +1082,7 @@ export default function EmpleadosPage() {
     const planillaItems = planillaDiasEmpleado.map((item) => ({
       id: item.id,
       kind: 'planilla' as const,
+      raw: item,
       fecha: item.fecha,
       fecha_hasta: item.fecha_hasta ?? null,
       tipo: item.tipo,
@@ -1875,7 +1876,7 @@ export default function EmpleadosPage() {
                                 <div className="flex items-center gap-2">
                                   <button
                                     type="button"
-                                    onClick={() => handleEditPlanillaDia(item as PlanillaDia)}
+                                    onClick={() => handleEditPlanillaDia(item.raw)}
                                     className="rounded-full border border-slate-200 p-2 text-slate-500 hover:text-slate-700"
                                   >
                                     <Pencil className="h-4 w-4" />
