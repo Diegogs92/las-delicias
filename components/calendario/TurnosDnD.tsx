@@ -134,6 +134,16 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
         });
     }, [empleados, filter]);
 
+    // Helper to parse "origin-empId"
+    const parseId = (id: string) => {
+        const index = id.indexOf('-');
+        if (index === -1) return { origin: '', empId: '' };
+        return {
+            origin: id.substring(0, index),
+            empId: id.substring(index + 1)
+        };
+    };
+
     // Handler: Drag End
     const handleDragEnd = (event: DragEndEvent) => {
         const { active, over } = event;
@@ -145,13 +155,11 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
         const activeStringId = String(active.id);
         const overStringId = String(over.id);
 
-        // Parse IDs: "origin-empId"
-        const [sourceOrigin, sourceEmpId] = activeStringId.split('-');
+        // Parse IDs correctly handling UUIDs
+        const { origin: sourceOrigin, empId: sourceEmpId } = parseId(activeStringId);
 
         // Determine target container
-        // over.id could be a container ID ("manana-container", "tarde-container") or an item ID ("manana-empId")
         let targetOrigin = '';
-
         if (overStringId === 'manana-container' || overStringId.startsWith('manana-')) targetOrigin = 'manana';
         else if (overStringId === 'tarde-container' || overStringId.startsWith('tarde-')) targetOrigin = 'tarde';
         else if (overStringId === 'pool-container' || overStringId.startsWith('pool-')) targetOrigin = 'pool';
@@ -181,9 +189,10 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
             } else if (targetOrigin === 'manana') {
                 // Reorder
                 const oldIndex = mananaIds.indexOf(sourceEmpId);
-                const newIndex = overStringId === 'manana-container' ? mananaIds.length : mananaIds.indexOf(overStringId.split('-')[1]);
-                // Simple array move logic needed or dnd-kit's arrayMove
-                if (oldIndex !== newIndex && newIndex !== -1) {
+                const overEmpId = parseId(overStringId).empId;
+                const newIndex = overStringId === 'manana-container' ? mananaIds.length : mananaIds.indexOf(overEmpId);
+
+                if (oldIndex !== newIndex && oldIndex !== -1 && newIndex !== -1) {
                     setMananaIds((items) => arrayMove(items, oldIndex, newIndex));
                 }
             }
@@ -198,8 +207,10 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
             } else if (targetOrigin === 'tarde') {
                 // Reorder
                 const oldIndex = tardeIds.indexOf(sourceEmpId);
-                const newIndex = overStringId === 'tarde-container' ? tardeIds.length : tardeIds.indexOf(overStringId.split('-')[1]);
-                if (oldIndex !== newIndex && newIndex !== -1) {
+                const overEmpId = parseId(overStringId).empId;
+                const newIndex = overStringId === 'tarde-container' ? tardeIds.length : tardeIds.indexOf(overEmpId);
+
+                if (oldIndex !== newIndex && oldIndex !== -1 && newIndex !== -1) {
                     setTardeIds((items) => arrayMove(items, oldIndex, newIndex));
                 }
             }
@@ -207,7 +218,7 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
     };
 
     const handleDragStart = (event: DragStartEvent) => {
-        const [origin, empId] = String(event.active.id).split('-');
+        const { origin, empId } = parseId(String(event.active.id));
         const emp = empleados.find(e => e.id === empId);
         if (emp) setActiveItem({ empleado: emp, origin });
         setActiveId(String(event.active.id));
