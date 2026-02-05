@@ -24,6 +24,7 @@ const toDateKey = (value: Date) => value.toISOString().split('T')[0];
 export default function ConfiguracionPage() {
   const { isAdmin } = useAuth();
   const { showToast, ToastContainer } = useToast();
+  const supabaseAny = supabase as any;
   const [currentMonth, setCurrentMonth] = useState(() => new Date());
   const [dias, setDias] = useState<Record<string, CalendarioDia>>({});
   const [loading, setLoading] = useState(true);
@@ -94,7 +95,7 @@ export default function ConfiguracionPage() {
     };
 
     if (!next.es_inhabil && !next.es_feriado) {
-      const { error } = await supabase.from('calendario_dias').delete().eq('fecha', fecha);
+      const { error } = await supabaseAny.from('calendario_dias').delete().eq('fecha', fecha);
       if (error) {
         showToast('No se pudo actualizar el día', 'error');
         return;
@@ -107,7 +108,7 @@ export default function ConfiguracionPage() {
       return;
     }
 
-    const { error } = await supabase.from('calendario_dias').upsert([next], { onConflict: 'fecha' });
+    const { error } = await supabaseAny.from('calendario_dias').upsert([next], { onConflict: 'fecha' });
     if (error) {
       showToast('No se pudo actualizar el día', 'error');
       return;
