@@ -255,6 +255,10 @@ export default function EmpleadosPage() {
     monto: '',
     descripcion: '',
   });
+  const [payrollModal, setPayrollModal] = useState<{
+    open: boolean;
+    mode: 'adelanto' | 'sueldo';
+  }>({ open: false, mode: 'adelanto' });
   const selectedEmpleado = useMemo(
     () => empleados.find((empleado) => empleado.id === selectedEmpleadoId) ?? null,
     [empleados, selectedEmpleadoId],
@@ -712,6 +716,7 @@ export default function EmpleadosPage() {
     const movimientos = await fetchMovimientos(selectedPeriodoId);
     setVales(movimientos.vales);
     setAdelantoForm({ fecha: new Date().toISOString().split('T')[0], monto: '', descripcion: '' });
+    setPayrollModal((prev) => ({ ...prev, open: false }));
   };
 
   const handleAddSueldo = async (event: FormEvent<HTMLFormElement>) => {
@@ -754,6 +759,7 @@ export default function EmpleadosPage() {
       bonificaciones: '',
       descuentos: '',
     }));
+    setPayrollModal((prev) => ({ ...prev, open: false }));
   };
 
   const recalcPlanilla = async (empleadoId: string, periodoId: string, dias: PlanillaDia[]) => {
@@ -850,6 +856,24 @@ export default function EmpleadosPage() {
       monto: '',
       descripcion: '',
     });
+  };
+
+  const openAdelantoModal = () => {
+    if (!selectedEmpleadoId) return;
+    setAdelantoForm({ fecha: new Date().toISOString().split('T')[0], monto: '', descripcion: '' });
+    setPayrollModal({ open: true, mode: 'adelanto' });
+  };
+
+  const openSueldoModal = () => {
+    if (!selectedEmpleadoId) return;
+    setSueldoForm((prev) => ({
+      ...prev,
+      sueldo_base: '',
+      horas_extra: '',
+      bonificaciones: '',
+      descuentos: '',
+    }));
+    setPayrollModal({ open: true, mode: 'sueldo' });
   };
 
   const handleQuickActionSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -1162,99 +1186,6 @@ export default function EmpleadosPage() {
           <p className="mt-2 text-sm text-slate-500">
             Basada en consumos + anticipos/vales del período activo.
           </p>
-                </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
-                  <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Adelantos de sueldo</p>
-                  <form onSubmit={handleAddAdelanto} className="mt-3 grid gap-2 text-sm">
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <input
-                        type="date"
-                        value={adelantoForm.fecha}
-                        onChange={(event) => setAdelantoForm((prev) => ({ ...prev, fecha: event.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                      />
-                      <input
-                        type="number"
-                        step="0.01"
-                        placeholder="Monto"
-                        value={adelantoForm.monto}
-                        onChange={(event) => setAdelantoForm((prev) => ({ ...prev, monto: event.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      placeholder="Descripción"
-                      value={adelantoForm.descripcion}
-                      onChange={(event) => setAdelantoForm((prev) => ({ ...prev, descripcion: event.target.value }))}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                    />
-                    <button className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
-                      Registrar adelanto
-                    </button>
-                  </form>
-                </div>
-
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
-                  <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Sueldos</p>
-                  <form onSubmit={handleAddSueldo} className="mt-3 grid gap-2 text-sm">
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <input
-                        type="date"
-                        value={sueldoForm.periodo_inicio}
-                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, periodo_inicio: event.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                      />
-                      <input
-                        type="date"
-                        value={sueldoForm.periodo_fin}
-                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, periodo_fin: event.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                      />
-                    </div>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <input
-                        type="number"
-                        step="0.01"
-                        placeholder="Sueldo base"
-                        value={sueldoForm.sueldo_base}
-                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, sueldo_base: event.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                      />
-                      <input
-                        type="number"
-                        step="0.01"
-                        placeholder="Horas extra"
-                        value={sueldoForm.horas_extra}
-                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, horas_extra: event.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                      />
-                    </div>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <input
-                        type="number"
-                        step="0.01"
-                        placeholder="Bonificaciones"
-                        value={sueldoForm.bonificaciones}
-                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, bonificaciones: event.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                      />
-                      <input
-                        type="number"
-                        step="0.01"
-                        placeholder="Descuentos"
-                        value={sueldoForm.descuentos}
-                        onChange={(event) => setSueldoForm((prev) => ({ ...prev, descuentos: event.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
-                      />
-                    </div>
-                    <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:border-dark-border dark:bg-dark-card">
-                      Se descuentan automáticamente adelantos ({formatCurrency(totalesPeriodo.adelantos)}) y consumos ({formatCurrency(totalesPeriodo.consumos)}).
-                    </div>
-                    <button className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
-                      Registrar pago
-                    </button>
-                  </form>
                 </div>
               </section>
 
@@ -1643,6 +1574,22 @@ export default function EmpleadosPage() {
                   <Wallet className="h-4 w-4" />
                   Consumo
                 </button>
+                <button
+                  type="button"
+                  onClick={openAdelantoModal}
+                  className="rounded-full border border-amber-200 px-4 py-2 text-xs font-semibold text-amber-700 inline-flex items-center gap-2"
+                >
+                  <Wallet className="h-4 w-4" />
+                  Adelanto
+                </button>
+                <button
+                  type="button"
+                  onClick={openSueldoModal}
+                  className="rounded-full border border-emerald-200 px-4 py-2 text-xs font-semibold text-emerald-700 inline-flex items-center gap-2"
+                >
+                  <Wallet className="h-4 w-4" />
+                  Sueldo
+                </button>
               </div>
 
               {selectedEmpleado && planillaSeleccionada && (
@@ -1987,6 +1934,142 @@ export default function EmpleadosPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {payrollModal.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-10">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-dark-border dark:bg-dark-card">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                <Wallet className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                  {payrollModal.mode === 'adelanto' ? 'Registrar adelanto' : 'Registrar sueldo'}
+                </h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  {payrollModal.mode === 'adelanto'
+                    ? 'Cargá el adelanto del empleado.'
+                    : 'Se descuentan adelantos y consumos del período.'}
+                </p>
+              </div>
+            </div>
+
+            {payrollModal.mode === 'adelanto' ? (
+              <form onSubmit={handleAddAdelanto} className="mt-4 grid gap-3 text-sm">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    type="date"
+                    value={adelantoForm.fecha}
+                    onChange={(event) => setAdelantoForm((prev) => ({ ...prev, fecha: event.target.value }))}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="Monto"
+                    value={adelantoForm.monto}
+                    onChange={(event) => setAdelantoForm((prev) => ({ ...prev, monto: event.target.value }))}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Descripción"
+                  value={adelantoForm.descripcion}
+                  onChange={(event) => setAdelantoForm((prev) => ({ ...prev, descripcion: event.target.value }))}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                />
+                <div className="mt-2 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPayrollModal((prev) => ({ ...prev, open: false }))}
+                    className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white"
+                  >
+                    Guardar
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleAddSueldo} className="mt-4 grid gap-3 text-sm">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    type="date"
+                    value={sueldoForm.periodo_inicio}
+                    onChange={(event) => setSueldoForm((prev) => ({ ...prev, periodo_inicio: event.target.value }))}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  />
+                  <input
+                    type="date"
+                    value={sueldoForm.periodo_fin}
+                    onChange={(event) => setSueldoForm((prev) => ({ ...prev, periodo_fin: event.target.value }))}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="Sueldo base"
+                    value={sueldoForm.sueldo_base}
+                    onChange={(event) => setSueldoForm((prev) => ({ ...prev, sueldo_base: event.target.value }))}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="Horas extra"
+                    value={sueldoForm.horas_extra}
+                    onChange={(event) => setSueldoForm((prev) => ({ ...prev, horas_extra: event.target.value }))}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="Bonificaciones"
+                    value={sueldoForm.bonificaciones}
+                    onChange={(event) => setSueldoForm((prev) => ({ ...prev, bonificaciones: event.target.value }))}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="Descuentos"
+                    value={sueldoForm.descuentos}
+                    onChange={(event) => setSueldoForm((prev) => ({ ...prev, descuentos: event.target.value }))}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                  />
+                </div>
+                <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:border-dark-border dark:bg-dark-card">
+                  Se descuentan automáticamente adelantos ({formatCurrency(totalesPeriodo.adelantos)}) y consumos ({formatCurrency(totalesPeriodo.consumos)}).
+                </div>
+                <div className="mt-2 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPayrollModal((prev) => ({ ...prev, open: false }))}
+                    className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white"
+                  >
+                    Guardar pago
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
