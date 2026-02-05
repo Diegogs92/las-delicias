@@ -176,6 +176,8 @@ export default function CalendarioPage() {
             const key = toDateKey(date);
             const data = dias[key];
             const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+            const todayKey = toDateKey(new Date());
+            const isToday = key === todayKey;
             const inhabil = data?.es_inhabil ?? false;
             const feriado = data?.es_feriado ?? false;
 
@@ -184,7 +186,7 @@ export default function CalendarioPage() {
                 key={key}
                 className={`flex h-24 flex-col rounded-xl border p-2 text-left shadow-sm ${
                   inhabil ? 'border-amber-200 bg-amber-50' : feriado ? 'border-rose-200 bg-rose-50' : 'border-slate-200 bg-white'
-                } dark:border-dark-border dark:bg-dark-card`}
+                } ${isToday ? 'ring-2 ring-primary/40 shadow-md' : ''} dark:border-dark-border dark:bg-dark-card`}
               >
                 <div className="flex items-center justify-between text-sm font-semibold text-slate-900 dark:text-white">
                   <span>{date.getDate()}</span>
