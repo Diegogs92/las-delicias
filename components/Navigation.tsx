@@ -79,6 +79,7 @@ export default function Navigation() {
     ...(isAdmin ? [{ href: '/estadisticas', label: 'Estadísticas', icon: BarChart3 }] : []),
   ];
   const configLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
+    ...(isAdmin ? [{ href: '/configuracion', label: 'Calendario', icon: Settings }] : []),
     ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),
     ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
     ...(isAdmin ? [{ href: '/empleados', label: 'Empleados', icon: Users }] : []),

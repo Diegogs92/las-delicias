@@ -1,0 +1,227 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, CalendarDays, AlertTriangle, CheckCircle } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/useToast';
+
+type CalendarioDia = {
+  fecha: string;
+  es_inhabil: boolean;
+  es_feriado: boolean;
+  descripcion?: string | null;
+};
+
+const buildMonthRange = (base: Date) => {
+  const start = new Date(base.getFullYear(), base.getMonth(), 1);
+  const end = new Date(base.getFullYear(), base.getMonth() + 1, 0);
+  return { start, end };
+};
+
+const toDateKey = (value: Date) => value.toISOString().split('T')[0];
+
+export default function ConfiguracionPage() {
+  const { isAdmin } = useAuth();
+  const { showToast, ToastContainer } = useToast();
+  const [currentMonth, setCurrentMonth] = useState(() => new Date());
+  const [dias, setDias] = useState<Record<string, CalendarioDia>>({});
+  const [loading, setLoading] = useState(true);
+
+  const { start, end } = useMemo(() => buildMonthRange(currentMonth), [currentMonth]);
+  const monthLabel = currentMonth.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+
+  const fetchDias = useCallback(async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('calendario_dias')
+      .select('fecha, es_inhabil, es_feriado, descripcion')
+      .gte('fecha', toDateKey(start))
+      .lte('fecha', toDateKey(end));
+
+    if (error) {
+      showToast('No se pudieron cargar los días', 'error');
+      setLoading(false);
+      return;
+    }
+    const mapped: Record<string, CalendarioDia> = {};
+    (data as CalendarioDia[] | null)?.forEach((item) => {
+      mapped[item.fecha] = item;
+    });
+    setDias(mapped);
+    setLoading(false);
+  }, [start, end, showToast]);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setLoading(false);
+      return;
+    }
+    void fetchDias();
+  }, [isAdmin, fetchDias]);
+
+  if (!isAdmin) {
+    return (
+      <div className="max-w-3xl mx-auto py-12">
+        <div className="card text-center animate-fade-in">
+          <CalendarDays className="w-12 h-12 mx-auto text-primary mb-4" />
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
+            Sección exclusiva para administradores
+          </h1>
+          <p className="text-slate-900 dark:text-slate-300">
+            No tenés permisos para acceder a la configuración del calendario.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const daysInMonth = end.getDate();
+  const startWeekday = (start.getDay() + 6) % 7; // Monday = 0
+  const cells = Array.from({ length: startWeekday + daysInMonth }, (_, idx) => {
+    if (idx < startWeekday) return null;
+    const day = idx - startWeekday + 1;
+    return new Date(start.getFullYear(), start.getMonth(), day);
+  });
+
+  const toggleDia = async (fecha: string, field: 'es_inhabil' | 'es_feriado') => {
+    const existing = dias[fecha];
+    const next = {
+      fecha,
+      es_inhabil: field === 'es_inhabil' ? !existing?.es_inhabil : existing?.es_inhabil ?? false,
+      es_feriado: field === 'es_feriado' ? !existing?.es_feriado : existing?.es_feriado ?? false,
+      descripcion: existing?.descripcion ?? null,
+    };
+
+    if (!next.es_inhabil && !next.es_feriado) {
+      const { error } = await supabase.from('calendario_dias').delete().eq('fecha', fecha);
+      if (error) {
+        showToast('No se pudo actualizar el día', 'error');
+        return;
+      }
+      setDias((prev) => {
+        const copy = { ...prev };
+        delete copy[fecha];
+        return copy;
+      });
+      return;
+    }
+
+    const { error } = await supabase.from('calendario_dias').upsert([next], { onConflict: 'fecha' });
+    if (error) {
+      showToast('No se pudo actualizar el día', 'error');
+      return;
+    }
+    setDias((prev) => ({ ...prev, [fecha]: next }));
+  };
+
+  return (
+    <div className="max-w-screen-2xl mx-auto space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-[0.35em] text-slate-500">Configuración</p>
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Calendario</h1>
+          <p className="text-sm text-slate-500">Definí feriados e inhábiles. Los fines de semana se marcan automáticamente.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+            aria-label="Mes anterior"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white">
+            {monthLabel}
+          </div>
+          <button
+            type="button"
+            onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+            aria-label="Mes siguiente"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
+
+      <section className="card">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full bg-rose-200" /> Inhábil
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full bg-amber-200" /> Feriado
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full bg-slate-200" /> Fin de semana
+          </span>
+        </div>
+
+        <div className="mt-6 grid grid-cols-7 gap-2 text-xs font-semibold text-slate-500">
+          {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((day) => (
+            <div key={day} className="text-center uppercase tracking-[0.25em]">{day}</div>
+          ))}
+        </div>
+
+        <div className="mt-2 grid grid-cols-7 gap-2">
+          {cells.map((date, idx) => {
+            if (!date) {
+              return <div key={`empty-${idx}`} className="h-24 rounded-xl border border-dashed border-slate-100" />;
+            }
+            const key = toDateKey(date);
+            const data = dias[key];
+            const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+            const inhabil = data?.es_inhabil ?? false;
+            const feriado = data?.es_feriado ?? false;
+
+            return (
+              <div
+                key={key}
+                className={`flex h-24 flex-col rounded-xl border p-2 text-left shadow-sm ${
+                  inhabil ? 'border-rose-200 bg-rose-50' : feriado ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-white'
+                } dark:border-dark-border dark:bg-dark-card`}
+              >
+                <div className="flex items-center justify-between text-sm font-semibold text-slate-900 dark:text-white">
+                  <span>{date.getDate()}</span>
+                  {isWeekend && (
+                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                      Fin de semana
+                    </span>
+                  )}
+                </div>
+                <div className="mt-auto flex flex-wrap items-center gap-1 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => toggleDia(key, 'es_inhabil')}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition ${
+                      inhabil ? 'border-rose-300 bg-rose-100 text-rose-700' : 'border-slate-200 text-slate-500'
+                    }`}
+                  >
+                    <AlertTriangle className="h-3 w-3" />
+                    Inhábil
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleDia(key, 'es_feriado')}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition ${
+                      feriado ? 'border-amber-300 bg-amber-100 text-amber-700' : 'border-slate-200 text-slate-500'
+                    }`}
+                  >
+                    <CheckCircle className="h-3 w-3" />
+                    Feriado
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {loading && <p className="mt-4 text-sm text-slate-500">Cargando calendario...</p>}
+      </section>
+
+      <ToastContainer />
+    </div>
+  );
+}
