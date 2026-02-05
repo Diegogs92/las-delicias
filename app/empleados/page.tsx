@@ -14,6 +14,7 @@ import {
   Pencil,
   Trash2,
   ImagePlus,
+  X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -102,7 +103,8 @@ const PLANILLA_TIPOS: Array<{ value: string; label: string; icon: LucideIcon; to
   { value: 'falta_con_cert', label: 'Falta con certificado', icon: BadgeCheck, tone: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200' },
   { value: 'falta_sin_cert', label: 'Falta sin certificado', icon: AlertTriangle, tone: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200' },
   { value: 'vacaciones', label: 'Vacaciones', icon: Sun, tone: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-200' },
-  { value: 'feriado', label: 'Feriado', icon: PartyPopper, tone: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-200' },
+  { value: 'feriado', label: 'Feriado trabajado', icon: PartyPopper, tone: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-200' },
+  { value: 'inhabil', label: 'Día inhábil trabajado', icon: X, tone: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-200' },
 ];
 
 const getInitials = (name: string) =>
@@ -480,6 +482,26 @@ export default function EmpleadosPage() {
     return data.publicUrl;
   };
 
+  const markCalendarioDia = async (fecha: string, tipo: string) => {
+    if (!['feriado', 'inhabil'].includes(tipo)) return;
+    const { data } = await supabaseAny
+      .from('calendario_dias')
+      .select('es_inhabil, es_feriado, descripcion')
+      .eq('fecha', fecha)
+      .maybeSingle();
+    const payload = {
+      fecha,
+      es_inhabil: Boolean(data?.es_inhabil) || tipo === 'inhabil',
+      es_feriado: Boolean(data?.es_feriado) || tipo === 'feriado',
+      descripcion: data?.descripcion ?? null,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await supabaseAny.from('calendario_dias').upsert(payload, { onConflict: 'fecha' });
+    if (error) {
+      showToast('No se pudo actualizar el calendario', 'error');
+    }
+  };
+
   const ensurePlanillas = useCallback(async (periodoId: string, empleadosList: EmpleadoExtra[]) => {
     const existing = await fetchPlanillas(periodoId);
     const existingIds = new Set(existing.map((item) => item.empleado_id));
@@ -818,6 +840,7 @@ export default function EmpleadosPage() {
             acc.vacaciones += span;
             break;
           case 'feriado':
+          case 'inhabil':
             acc.feriados += 1;
             break;
           default:
@@ -941,7 +964,7 @@ export default function EmpleadosPage() {
           fecha: quickAction.fecha,
           fecha_hasta: quickAction.fecha_hasta || null,
           tipo: quickAction.tipo,
-          trabajado: quickAction.tipo === 'feriado' ? quickAction.trabajado : null,
+          trabajado: ['feriado', 'inhabil'].includes(quickAction.tipo) ? quickAction.trabajado : null,
           certificado_url: certificadoUrl,
           observaciones: quickAction.observaciones || null,
         },
@@ -950,6 +973,7 @@ export default function EmpleadosPage() {
         showToast('No se pudo registrar la acción', 'error');
         return;
       }
+      await markCalendarioDia(quickAction.fecha, quickAction.tipo);
       const dias = await fetchPlanillaDias(selectedPeriodoId);
       setPlanillaDias(dias);
       await recalcPlanilla(quickAction.empleadoId, selectedPeriodoId, dias);
@@ -1025,7 +1049,7 @@ export default function EmpleadosPage() {
         fecha: planillaEditForm.fecha,
         fecha_hasta: planillaEditForm.fecha_hasta || null,
         tipo: planillaEditForm.tipo,
-        trabajado: planillaEditForm.tipo === 'feriado' ? planillaEditForm.trabajado : null,
+        trabajado: ['feriado', 'inhabil'].includes(planillaEditForm.tipo) ? planillaEditForm.trabajado : null,
         observaciones: planillaEditForm.observaciones || null,
       })
       .eq('id', id);
@@ -1033,6 +1057,7 @@ export default function EmpleadosPage() {
       showToast('No se pudo actualizar el registro', 'error');
       return;
     }
+    await markCalendarioDia(planillaEditForm.fecha, planillaEditForm.tipo);
     const dias = await fetchPlanillaDias(selectedPeriodoId);
     setPlanillaDias(dias);
     await recalcPlanilla(selectedEmpleadoId, selectedPeriodoId, dias);
@@ -1068,6 +1093,7 @@ export default function EmpleadosPage() {
       showToast('No se pudo registrar el día', 'error');
       return;
     }
+    await markCalendarioDia(planillaDiaForm.fecha, tipo);
     const dias = await fetchPlanillaDias(selectedPeriodoId);
     setPlanillaDias(dias);
     await recalcPlanilla(selectedEmpleadoId, selectedPeriodoId, dias);
@@ -1135,7 +1161,7 @@ export default function EmpleadosPage() {
       if (planillaFilterType === 'falta') {
         return item.kind === 'planilla' && (item.tipo === 'falta_con_cert' || item.tipo === 'falta_sin_cert');
       }
-      if (['llegada_tarde', 'vacaciones', 'feriado'].includes(planillaFilterType)) {
+      if (['llegada_tarde', 'vacaciones', 'feriado', 'inhabil'].includes(planillaFilterType)) {
         return item.kind === 'planilla' && item.tipo === planillaFilterType;
       }
       if (planillaFilterType === 'consumo') return item.kind === 'consumo';
@@ -1695,11 +1721,11 @@ export default function EmpleadosPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleQuickAddForEmpleado(selectedEmpleado.id, 'feriado')}
+                  onClick={() => handleQuickAddForEmpleado(selectedEmpleado.id, 'inhabil')}
                   className="rounded-full border border-purple-200 px-4 py-2 text-xs font-semibold text-purple-600 inline-flex items-center gap-2"
                 >
                   <PartyPopper className="h-4 w-4" />
-                  Feriado
+                  Inhábil / feriado
                 </button>
                 <button
                   type="button"
@@ -1766,7 +1792,8 @@ export default function EmpleadosPage() {
                       <option value="llegada_tarde">Llegada tarde</option>
                       <option value="falta">Falta</option>
                       <option value="vacaciones">Vacaciones</option>
-                      <option value="feriado">Feriado</option>
+                      <option value="feriado">Feriado trabajado</option>
+                      <option value="inhabil">Día inhábil trabajado</option>
                       <option value="consumo">Consumo</option>
                       <option value="adelanto">Adelanto</option>
                       <option value="sueldo">Sueldo</option>
@@ -1820,7 +1847,7 @@ export default function EmpleadosPage() {
                                   </option>
                                 ))}
                               </select>
-                              {planillaEditForm.tipo === 'feriado' && (
+                              {['feriado', 'inhabil'].includes(planillaEditForm.tipo) && (
                                 <label className="inline-flex items-center gap-2 text-xs text-slate-600">
                                   <input
                                     type="checkbox"
@@ -1828,7 +1855,7 @@ export default function EmpleadosPage() {
                                     onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, trabajado: event.target.checked }))}
                                     className="h-4 w-4 rounded border-slate-300 text-primary"
                                   />
-                                  Día trabajado en feriado
+                                  Día trabajado en {planillaEditForm.tipo === 'inhabil' ? 'inhábil' : 'feriado'}
                                 </label>
                               )}
                               <input
@@ -2027,7 +2054,7 @@ export default function EmpleadosPage() {
                       />
                     </div>
                   )}
-                  {quickAction.tipo === 'feriado' && (
+                  {['feriado', 'inhabil'].includes(quickAction.tipo) && (
                     <label className="inline-flex items-center gap-2 text-xs text-slate-600">
                       <input
                         type="checkbox"
@@ -2035,7 +2062,7 @@ export default function EmpleadosPage() {
                         onChange={(event) => setQuickAction((prev) => ({ ...prev, trabajado: event.target.checked }))}
                         className="h-4 w-4 rounded border-slate-300 text-primary"
                       />
-                      Día trabajado en feriado
+                      Día trabajado en {quickAction.tipo === 'inhabil' ? 'inhábil' : 'feriado'}
                     </label>
                   )}
                   {quickAction.tipo === 'falta_con_cert' && (
