@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, CalendarDays, AlertTriangle, X, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, AlertTriangle, X, Users, Check, PartyPopper } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
@@ -57,6 +57,9 @@ export default function CalendarioPage() {
   const [empleados, setEmpleados] = useState<EmpleadoBase[]>([]);
   const [turnosMes, setTurnosMes] = useState<Record<string, TurnosPorDia>>({});
   const [loading, setLoading] = useState(true);
+
+  // Interaction state
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [turnoModal, setTurnoModal] = useState<{
     open: boolean;
     fecha: string;
@@ -65,7 +68,11 @@ export default function CalendarioPage() {
   }>({ open: false, fecha: '', manana: [], tarde: [] });
 
   const { start, end } = useMemo(() => buildMonthRange(currentMonth), [currentMonth]);
-  const monthLabel = currentMonth.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+  // Capitalize first letter of month
+  const monthLabel = useMemo(() => {
+    const label = currentMonth.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }, [currentMonth]);
 
   const fetchDias = useCallback(async () => {
     setLoading(true);
@@ -107,7 +114,10 @@ export default function CalendarioPage() {
       if (!fecha) return;
       const [y, m, d] = fecha.split('-').map(Number);
       if (Number.isNaN(m) || Number.isNaN(d)) return;
+      // Check if birthday is in current month (ignoring year)
       if (m - 1 !== month) return;
+
+      // Use current year for the key to map efficiently to the calendar grid
       const dateKey = toDateKey(new Date(year, month, d));
       const nombre = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
       map[dateKey] = map[dateKey] ? [...map[dateKey], nombre] : [nombre];
@@ -172,15 +182,11 @@ export default function CalendarioPage() {
 
   if (!isAdmin) {
     return (
-      <div className="max-w-3xl mx-auto py-12">
-        <div className="card text-center animate-fade-in">
-          <CalendarDays className="w-12 h-12 mx-auto text-primary mb-4" />
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
-            Sección exclusiva para administradores
-          </h1>
-          <p className="text-slate-900 dark:text-slate-300">
-            No tenés permisos para acceder al calendario.
-          </p>
+      <div className="flex min-h-[500px] flex-col items-center justify-center p-6 text-center">
+        <div className="rounded-3xl bg-slate-50 p-12 dark:bg-dark-card">
+          <CalendarDays className="mx-auto mb-4 h-16 w-16 text-slate-300 dark:text-slate-600" />
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Acceso Restringido</h1>
+          <p className="mt-2 text-slate-500">Esta sección es exclusiva para administradores.</p>
         </div>
       </div>
     );
@@ -203,6 +209,7 @@ export default function CalendarioPage() {
       descripcion: existing?.descripcion ?? null,
     };
 
+    // If both false, delete
     if (!next.es_inhabil && !next.es_feriado) {
       const { error } = await supabaseAny.from('calendario_dias').delete().eq('fecha', fecha);
       if (error) {
@@ -271,6 +278,8 @@ export default function CalendarioPage() {
 
     await fetchTurnos();
     setTurnoModal({ open: false, fecha: '', manana: [], tarde: [] });
+    // Also close the details popover if open
+    setSelectedDate(null);
   };
 
   const formatTurnoBadge = (items: EmpleadoBase[], prefix: string) => {
@@ -278,35 +287,46 @@ export default function CalendarioPage() {
     const names = items.map((item) => (item.apellido ? `${item.apellido} ${item.nombre}` : item.nombre));
     const display = names.slice(0, 2).join(', ');
     const extra = names.length > 2 ? ` +${names.length - 2}` : '';
-    return `${prefix}: ${display}${extra}`;
+    // return `${prefix}: ${display}${extra}`;
+    // simplified badge
+    return items.length;
   };
 
   return (
-    <div className="max-w-screen-2xl mx-auto space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-[1400px] space-y-8 p-6">
+      {/* Header */}
+      <header className="flex flex-wrap items-end justify-between gap-6 border-b border-slate-100 pb-6 dark:border-dark-border">
         <div>
-          <p className="text-xs uppercase tracking-[0.35em] text-slate-500">Calendario</p>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Dias inhabiles y feriados</h1>
-          <p className="text-sm text-slate-500">
-            Defini feriados e inhabiles. Los fines de semana se marcan automaticamente.
+          <div className="flex items-center gap-2 text-primary">
+            <CalendarDays className="h-6 w-6" />
+            <p className="font-bold uppercase tracking-widest text-primary/80 text-xs">Gestión de Tiempos</p>
+          </div>
+          <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">Calendario y Turnos</h1>
+          <p className="mt-1 text-slate-500 dark:text-slate-400">
+            Administrá días feriados, inhábiles y asignación de turnos del personal.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+
+        <div className="flex items-center bg-white p-1 rounded-2xl shadow-sm border border-slate-200 dark:bg-dark-card dark:border-dark-border">
           <button
             type="button"
             onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-50 hover:text-primary transition-colors dark:text-slate-400 dark:hover:bg-white/5"
             aria-label="Mes anterior"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white">
-            {monthLabel}
+
+          <div className="px-6 text-center min-w-[160px]">
+            <span className="block text-sm font-semibold text-slate-900 dark:text-white capitalize">
+              {monthLabel}
+            </span>
           </div>
+
           <button
             type="button"
             onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-50 hover:text-primary transition-colors dark:text-slate-400 dark:hover:bg-white/5"
             aria-label="Mes siguiente"
           >
             <ChevronRight className="h-5 w-5" />
@@ -314,174 +334,247 @@ export default function CalendarioPage() {
         </div>
       </header>
 
-      <section className="card">
-        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-amber-200" /> Inhabil
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-rose-200" /> Feriado
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-slate-200" /> Fin de semana
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-emerald-200" /> Turno mañana
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-indigo-200" /> Turno tarde
-          </span>
+      {/* Legend */}
+      <div className="flex flex-wrap gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
+        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
+          <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-sm shadow-amber-200" /> Inhábil
         </div>
+        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
+          <span className="h-2.5 w-2.5 rounded-full bg-rose-400 shadow-sm shadow-rose-200" /> Feriado
+        </div>
+        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-200" /> Turnos Asignados
+        </div>
+        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
+          <span className="h-2.5 w-2.5 rounded-full bg-sky-400 shadow-sm shadow-sky-200" /> Cumpleaños
+        </div>
+      </div>
 
-        <div className="mt-6 grid grid-cols-7 gap-2 text-xs font-semibold text-slate-500">
-          {['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'].map((day) => (
-            <div key={day} className="text-center uppercase tracking-[0.25em]">{day}</div>
+      {/* Grid */}
+      <section className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden dark:border-dark-border dark:bg-dark-card">
+        {/* Days Header */}
+        <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/50 dark:border-dark-border dark:bg-white/5">
+          {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((day) => (
+            <div key={day} className="py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {day}
+            </div>
           ))}
         </div>
 
-        <div className="mt-2 grid grid-cols-7 gap-2">
-          {cells.map((date, idx) => {
-            if (!date) {
-              return <div key={`empty-${idx}`} className="h-24 rounded-xl border border-dashed border-slate-100" />;
-            }
-            const key = toDateKey(date);
-            const data = dias[key];
-            const isWeekend = date.getDay() === 0 || date.getDay() === 6;
-            const todayKey = toDateKey(new Date());
-            const isToday = key === todayKey;
-            const inhabil = data?.es_inhabil ?? false;
-            const feriado = data?.es_feriado ?? false;
-            const cumpleanos = cumplesMes[key] ?? [];
-            const turnos = turnosMes[key] ?? { manana: [], tarde: [] };
-            const badgeManana = formatTurnoBadge(turnos.manana, 'M');
-            const badgeTarde = formatTurnoBadge(turnos.tarde, 'T');
+        {loading ? (
+          <div className="flex h-96 items-center justify-center">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-7 auto-rows-[140px] divide-x divide-y divide-slate-100 dark:divide-dark-border bg-slate-100 dark:bg-dark-border gap-[1px]">
+            {cells.map((date, idx) => {
+              if (!date) {
+                return <div key={`empty-${idx}`} className="bg-white dark:bg-dark-card bg-diagonal-stripes opacity-[0.2]" />;
+              }
+              const key = toDateKey(date);
+              const data = dias[key];
+              const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+              const todayKey = toDateKey(new Date());
+              const isToday = key === todayKey;
+              const inhabil = data?.es_inhabil ?? false;
+              const feriado = data?.es_feriado ?? false;
+              const cumpleanos = cumplesMes[key] ?? [];
+              const turnos = turnosMes[key] ?? { manana: [], tarde: [] };
+              const countManana = turnos.manana.length;
+              const countTarde = turnos.tarde.length;
+              const hasTurnos = countManana > 0 || countTarde > 0;
 
-            return (
-              <div
-                key={key}
-                className={`flex h-24 flex-col rounded-xl border p-2 text-left shadow-sm ${
-                  inhabil ? 'border-amber-200 bg-amber-50' : feriado ? 'border-rose-200 bg-rose-50' : 'border-slate-200 bg-white'
-                } ${isToday ? 'ring-2 ring-primary/40 shadow-md' : ''} dark:border-dark-border dark:bg-dark-card`}
-              >
-                <div className="flex items-center justify-between text-sm font-semibold text-slate-900 dark:text-white">
-                  <span>{date.getDate()}</span>
-                  {isWeekend && (
-                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                      Fin de semana
-                    </span>
-                  )}
-                </div>
-                <div className="mt-auto flex flex-wrap items-center gap-1 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => toggleDia(key, 'es_inhabil')}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition ${
-                      inhabil ? 'border-amber-300 bg-amber-100 text-amber-700' : 'border-slate-200 text-slate-500'
-                    }`}
-                  >
-                    <AlertTriangle className="h-3 w-3" />
-                    Inhabil
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleDia(key, 'es_feriado')}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition ${
-                      feriado ? 'border-rose-300 bg-rose-100 text-rose-700' : 'border-slate-200 text-slate-500'
-                    }`}
-                  >
-                    <X className="h-3 w-3" />
-                    Feriado
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openTurnoModal(key)}
-                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2 py-0.5 text-slate-500 transition hover:border-slate-300"
-                  >
-                    <Users className="h-3 w-3" />
-                    Turnos
-                  </button>
-                  {cumpleanos.length > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
-                      🎂 {cumpleanos.slice(0, 2).join(', ')}
-                      {cumpleanos.length > 2 ? ` +${cumpleanos.length - 2}` : ''}
-                    </span>
-                  )}
-                  {badgeManana && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      {badgeManana}
-                    </span>
-                  )}
-                  {badgeTarde && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
-                      {badgeTarde}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              const isSelected = selectedDate === key;
 
-        {loading && <p className="mt-4 text-sm text-slate-500">Cargando calendario...</p>}
+              return (
+                <div
+                  key={key}
+                  onClick={() => setSelectedDate(key)}
+                  className={`relative group bg-white dark:bg-dark-card p-3 transition-all hover:z-10 cursor-pointer
+                    ${inhabil ? 'bg-amber-50/60 dark:bg-amber-500/10' : ''} 
+                    ${feriado ? 'bg-rose-50/60 dark:bg-rose-500/10' : ''}
+                    ${isToday ? 'ring-2 ring-inset ring-primary z-10' : 'hover:shadow-md'}
+                    ${isSelected ? 'ring-2 ring-inset ring-slate-400 z-20 shadow-lg scale-[1.02]' : ''}
+                  `}
+                >
+                  <div className="flex justify-between items-start">
+                    <span className={`text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full
+                      ${isToday ? 'bg-primary text-white' :
+                        isWeekend ? 'text-slate-400 bg-slate-100 dark:bg-white/10' : 'text-slate-700 dark:text-slate-200'}
+                    `}>
+                      {date.getDate()}
+                    </span>
+
+                    <div className="flex gap-1">
+                      {inhabil && <AlertTriangle className="w-4 h-4 text-amber-500" />}
+                      {feriado && <PartyPopper className="w-4 h-4 text-rose-500" />}
+                    </div>
+                  </div>
+
+                  {/* Quick Indicators */}
+                  <div className="mt-3 space-y-1.5">
+                    {cumpleanos.length > 0 && (
+                      <div className="flex items-center gap-1.5 text-[10px] font-medium text-sky-600 bg-sky-50 px-2 py-1 rounded-md dark:bg-sky-500/10 dark:text-sky-300">
+                        <span className="text-xs">🎂</span>
+                        <span className="truncate">{cumpleanos.join(', ')}</span>
+                      </div>
+                    )}
+
+                    {hasTurnos && (
+                      <div className="flex gap-1 flex-wrap">
+                        {countManana > 0 && (
+                          <div className="flex items-center gap-1 text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20">
+                            TM: <span className="font-bold">{countManana}</span>
+                          </div>
+                        )}
+                        {countTarde > 0 && (
+                          <div className="flex items-center gap-1 text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:border-indigo-500/20">
+                            TT: <span className="font-bold">{countTarde}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Context Menu / Popover (Only visible when selected) */}
+                  {isSelected && (
+                    <div className="absolute top-full left-0 mt-2 w-64 z-50 p-4 bg-white rounded-2xl shadow-xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200 dark:bg-dark-card dark:border-dark-border">
+                      <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-bold text-slate-800 dark:text-white">Opciones</h4>
+                        <button onClick={(e) => { e.stopPropagation(); setSelectedDate(null); }} className="text-slate-400 hover:text-slate-600">
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); toggleDia(key, 'es_inhabil'); }}
+                          className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors border ${inhabil
+                              ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                            }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <AlertTriangle className="w-3.5 h-3.5" /> Día Inhábil
+                          </span>
+                          {inhabil && <Check className="w-3.5 h-3.5" />}
+                        </button>
+
+                        <button
+                          onClick={(e) => { e.stopPropagation(); toggleDia(key, 'es_feriado'); }}
+                          className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors border ${feriado
+                              ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                            }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <PartyPopper className="w-3.5 h-3.5" /> Feriado
+                          </span>
+                          {feriado && <Check className="w-3.5 h-3.5" />}
+                        </button>
+
+                        <hr className="border-slate-100 dark:border-dark-border" />
+
+                        <button
+                          onClick={(e) => { e.stopPropagation(); openTurnoModal(key); }}
+                          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-white bg-primary rounded-lg shadow-sm hover:brightness-110 active:scale-95 transition-all"
+                        >
+                          <Users className="w-3.5 h-3.5" /> Gestionar Turnos
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <ToastContainer />
 
+      {/* Turno Modal */}
       {turnoModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-10">
-          <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-dark-border dark:bg-dark-card">
-            <div className="flex items-start justify-between gap-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-2xl bg-white rounded-[32px] shadow-2xl overflow-hidden dark:bg-dark-card border border-slate-200 dark:border-dark-border">
+            <div className="p-8 border-b border-slate-100 dark:border-dark-border bg-slate-50/50 dark:bg-white/5 flex items-start justify-between">
               <div>
-                <p className="text-xs uppercase tracking-[0.35em] text-slate-500">Turnos</p>
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
-                  Asignar turnos para {turnoModal.fecha}
+                <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">Gestión de Personal</p>
+                <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
+                  Turnos del {turnoModal.fecha.split('-').reverse().join('/')}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setTurnoModal({ open: false, fecha: '', manana: [], tarde: [] })}
-                className="rounded-full border border-slate-200 p-2 text-slate-500"
+                className="rounded-full bg-slate-100 p-2 text-slate-500 hover:bg-slate-200 transition-colors dark:bg-white/10 dark:text-slate-400"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              <div>
-                <h4 className="text-sm font-semibold text-slate-700">Mañana</h4>
-                <div className="mt-2 space-y-2 text-sm">
+            <div className="p-8 grid gap-8 md:grid-cols-2">
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-sm">TM</div>
+                  <h4 className="text-lg font-bold text-slate-800 dark:text-white">Turno Mañana</h4>
+                </div>
+                <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
                   {empleados.map((empleado) => {
                     const label = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
                     const checked = turnoModal.manana.includes(empleado.id);
                     return (
-                      <label key={`manana-${empleado.id}`} className="flex items-center gap-2">
+                      <label key={`manana-${empleado.id}`} className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer ${checked
+                          ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/30'
+                          : 'bg-white border-slate-100 hover:border-slate-300 dark:bg-dark-card dark:border-dark-border'
+                        }`}>
+                        <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${checked ? 'bg-emerald-500 border-emerald-500' : 'border-slate-300 bg-white'
+                          }`}>
+                          {checked && <Check className="w-3.5 h-3.5 text-white" />}
+                        </div>
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleTurnoEmpleado('manana', empleado.id)}
-                          className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                          className="hidden"
                         />
-                        <span>{label}</span>
+                        <span className={`text-sm font-medium ${checked ? 'text-emerald-900 dark:text-emerald-100' : 'text-slate-600 dark:text-slate-300'}`}>
+                          {label}
+                        </span>
                       </label>
                     );
                   })}
                 </div>
               </div>
-              <div>
-                <h4 className="text-sm font-semibold text-slate-700">Tarde</h4>
-                <div className="mt-2 space-y-2 text-sm">
+
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-sm">TT</div>
+                  <h4 className="text-lg font-bold text-slate-800 dark:text-white">Turno Tarde</h4>
+                </div>
+                <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
                   {empleados.map((empleado) => {
                     const label = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
                     const checked = turnoModal.tarde.includes(empleado.id);
                     return (
-                      <label key={`tarde-${empleado.id}`} className="flex items-center gap-2">
+                      <label key={`tarde-${empleado.id}`} className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer ${checked
+                          ? 'bg-indigo-50 border-indigo-200 dark:bg-indigo-500/10 dark:border-indigo-500/30'
+                          : 'bg-white border-slate-100 hover:border-slate-300 dark:bg-dark-card dark:border-dark-border'
+                        }`}>
+                        <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${checked ? 'bg-indigo-500 border-indigo-500' : 'border-slate-300 bg-white'
+                          }`}>
+                          {checked && <Check className="w-3.5 h-3.5 text-white" />}
+                        </div>
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleTurnoEmpleado('tarde', empleado.id)}
-                          className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                          className="hidden"
                         />
-                        <span>{label}</span>
+                        <span className={`text-sm font-medium ${checked ? 'text-indigo-900 dark:text-indigo-100' : 'text-slate-600 dark:text-slate-300'}`}>
+                          {label}
+                        </span>
                       </label>
                     );
                   })}
@@ -489,20 +582,20 @@ export default function CalendarioPage() {
               </div>
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="p-6 bg-slate-50 border-t border-slate-100 dark:bg-white/5 dark:border-dark-border flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setTurnoModal({ open: false, fecha: '', manana: [], tarde: [] })}
-                className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600"
+                className="rounded-xl px-6 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200 transition-colors"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={saveTurnos}
-                className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white"
+                className="rounded-xl bg-primary px-8 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary/30 hover:brightness-110 active:scale-95 transition-all"
               >
-                Guardar turnos
+                Guardar Cambios
               </button>
             </div>
           </div>
