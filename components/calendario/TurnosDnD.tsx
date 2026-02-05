@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import {
+    useDroppable,
     DndContext,
     DragOverlay,
     closestCorners,
@@ -11,7 +12,8 @@ import {
     DragOverEvent,
     DragEndEvent,
     defaultDropAnimationSideEffects,
-    DropAnimation
+    DropAnimation,
+    UniqueIdentifier
 } from '@dnd-kit/core';
 import {
     arrayMove,
@@ -101,6 +103,25 @@ function DraggableCard({ empleado, origin, onRemove }: DraggableCardProps) {
                 </button>
             )}
         </div>
+    );
+}
+
+// Droppable Column Wrapper
+interface DroppableColumnProps {
+    id: string;
+    items: UniqueIdentifier[];
+    children: React.ReactNode;
+    className?: string;
+}
+
+function DroppableColumn({ id, items, children, className }: DroppableColumnProps) {
+    const { setNodeRef } = useDroppable({ id });
+    return (
+        <SortableContext id={id} items={items} strategy={verticalListSortingStrategy}>
+            <div ref={setNodeRef} className={className}>
+                {children}
+            </div>
+        </SortableContext>
     );
 }
 
@@ -267,23 +288,25 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
                             </div>
                         </div>
                         <div className="flex-1 p-4 overflow-y-auto custom-scrollbar">
-                            <SortableContext id="manana-container" items={mananaIds.map(id => `manana-${id}`)} strategy={verticalListSortingStrategy}>
-                                <div className="space-y-3 min-h-[100px]" >
-                                    {mananaEmployees.map(emp => (
-                                        <DraggableCard
-                                            key={`manana-${emp.id}`}
-                                            empleado={emp}
-                                            origin="manana"
-                                            onRemove={() => setMananaIds(prev => prev.filter(id => id !== emp.id))}
-                                        />
-                                    ))}
-                                    {mananaEmployees.length === 0 && (
-                                        <div className="h-32 border-2 border-dashed border-emerald-200/50 rounded-xl flex items-center justify-center text-emerald-600/50 text-sm font-medium">
-                                            Arrastrá empleados aquí
-                                        </div>
-                                    )}
-                                </div>
-                            </SortableContext>
+                            <DroppableColumn
+                                id="manana-container"
+                                items={mananaIds.map(id => `manana-${id}`)}
+                                className="space-y-3 min-h-[100px]"
+                            >
+                                {mananaEmployees.map(emp => (
+                                    <DraggableCard
+                                        key={`manana-${emp.id}`}
+                                        empleado={emp}
+                                        origin="manana"
+                                        onRemove={() => setMananaIds(prev => prev.filter(id => id !== emp.id))}
+                                    />
+                                ))}
+                                {mananaEmployees.length === 0 && (
+                                    <div className="h-32 border-2 border-dashed border-emerald-200/50 rounded-xl flex items-center justify-center text-emerald-600/50 text-sm font-medium">
+                                        Arrastrá empleados aquí
+                                    </div>
+                                )}
+                            </DroppableColumn>
                         </div>
                     </div>
 
@@ -306,24 +329,26 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
                             </div>
                         </div>
                         <div className="flex-1 p-4 overflow-y-auto custom-scrollbar bg-slate-50/50 dark:bg-black/20">
-                            <SortableContext id="pool-container" items={poolEmployees.map(id => `pool-${id.id}`)} strategy={verticalListSortingStrategy}>
-                                <div className="space-y-3 pb-20">
-                                    {poolEmployees.map(emp => {
-                                        const inManana = mananaIds.includes(emp.id);
-                                        const inTarde = tardeIds.includes(emp.id);
-                                        return (
-                                            <div key={`pool-${emp.id}`} className="relative">
-                                                <DraggableCard empleado={emp} origin="pool" />
-                                                {/* Indicators */}
-                                                <div className="absolute top-2 right-2 flex gap-1 pointer-events-none">
-                                                    {inManana && <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" />}
-                                                    {inTarde && <div className="w-2 h-2 rounded-full bg-indigo-500 shadow-sm" />}
-                                                </div>
+                            <DroppableColumn
+                                id="pool-container"
+                                items={poolEmployees.map(id => `pool-${id.id}`)}
+                                className="space-y-3 pb-20"
+                            >
+                                {poolEmployees.map(emp => {
+                                    const inManana = mananaIds.includes(emp.id);
+                                    const inTarde = tardeIds.includes(emp.id);
+                                    return (
+                                        <div key={`pool-${emp.id}`} className="relative">
+                                            <DraggableCard empleado={emp} origin="pool" />
+                                            {/* Indicators */}
+                                            <div className="absolute top-2 right-2 flex gap-1 pointer-events-none">
+                                                {inManana && <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" />}
+                                                {inTarde && <div className="w-2 h-2 rounded-full bg-indigo-500 shadow-sm" />}
                                             </div>
-                                        );
-                                    })}
-                                </div>
-                            </SortableContext>
+                                        </div>
+                                    );
+                                })}
+                            </DroppableColumn>
                         </div>
                     </div>
 
@@ -336,23 +361,25 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
                             </div>
                         </div>
                         <div className="flex-1 p-4 overflow-y-auto custom-scrollbar">
-                            <SortableContext id="tarde-container" items={tardeIds.map(id => `tarde-${id}`)} strategy={verticalListSortingStrategy}>
-                                <div className="space-y-3 min-h-[100px]" >
-                                    {tardeEmployees.map(emp => (
-                                        <DraggableCard
-                                            key={`tarde-${emp.id}`}
-                                            empleado={emp}
-                                            origin="tarde"
-                                            onRemove={() => setTardeIds(prev => prev.filter(id => id !== emp.id))}
-                                        />
-                                    ))}
-                                    {tardeEmployees.length === 0 && (
-                                        <div className="h-32 border-2 border-dashed border-indigo-200/50 rounded-xl flex items-center justify-center text-indigo-600/50 text-sm font-medium">
-                                            Arrastrá empleados aquí
-                                        </div>
-                                    )}
-                                </div>
-                            </SortableContext>
+                            <DroppableColumn
+                                id="tarde-container"
+                                items={tardeIds.map(id => `tarde-${id}`)}
+                                className="space-y-3 min-h-[100px]"
+                            >
+                                {tardeEmployees.map(emp => (
+                                    <DraggableCard
+                                        key={`tarde-${emp.id}`}
+                                        empleado={emp}
+                                        origin="tarde"
+                                        onRemove={() => setTardeIds(prev => prev.filter(id => id !== emp.id))}
+                                    />
+                                ))}
+                                {tardeEmployees.length === 0 && (
+                                    <div className="h-32 border-2 border-dashed border-indigo-200/50 rounded-xl flex items-center justify-center text-indigo-600/50 text-sm font-medium">
+                                        Arrastrá empleados aquí
+                                    </div>
+                                )}
+                            </DroppableColumn>
                         </div>
                     </div>
 
