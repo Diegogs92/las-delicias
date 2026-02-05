@@ -78,6 +78,13 @@ interface PlanillaDia {
   observaciones?: string | null;
 }
 
+interface CalendarioDia {
+  fecha: string;
+  es_inhabil: boolean;
+  es_feriado: boolean;
+  descripcion?: string | null;
+}
+
 interface EmpleadoExtra extends Empleado {
   dni?: string | null;
   legajo?: string | null;
@@ -176,6 +183,7 @@ export default function EmpleadosPage() {
   const [consumos, setConsumos] = useState<MovimientoEmpleado[]>([]);
   const [vales, setVales] = useState<MovimientoEmpleado[]>([]);
   const [sueldos, setSueldos] = useState<SueldoEmpleado[]>([]);
+  const [calendarioDias, setCalendarioDias] = useState<CalendarioDia[]>([]);
 
   const [employeeFormOpen, setEmployeeFormOpen] = useState(false);
   const [employeeForm, setEmployeeForm] = useState({
@@ -299,6 +307,20 @@ export default function EmpleadosPage() {
     () => new Map(PLANILLA_TIPOS.map((tipo) => [tipo.value, tipo])),
     [],
   );
+
+  const calendarioOpciones = useMemo(() => {
+    const inhabil = calendarioDias.filter((item) => item.es_inhabil);
+    const feriado = calendarioDias.filter((item) => item.es_feriado);
+    return { inhabil, feriado };
+  }, [calendarioDias]);
+
+  const getSuggestedCalendarDate = useCallback((tipo: string) => {
+    const list = tipo === 'inhabil' ? calendarioOpciones.inhabil : tipo === 'feriado' ? calendarioOpciones.feriado : [];
+    if (!list.length) return '';
+    const todayKey = new Date().toISOString().split('T')[0];
+    const upcoming = list.find((item) => item.fecha >= todayKey);
+    return (upcoming ?? list[0]).fecha;
+  }, [calendarioOpciones]);
 
   const openPeriodo = useMemo(
     () => periodos.find((periodo) => periodo.abierto) ?? null,
@@ -482,25 +504,26 @@ export default function EmpleadosPage() {
     return data.publicUrl;
   };
 
-  const markCalendarioDia = async (fecha: string, tipo: string) => {
-    if (!['feriado', 'inhabil'].includes(tipo)) return;
-    const { data } = await supabaseAny
+  const fetchCalendarioDias = useCallback(async () => {
+    const today = new Date();
+    const start = new Date(today);
+    start.setDate(today.getDate() - 60);
+    const end = new Date(today);
+    end.setDate(today.getDate() + 180);
+    const startKey = start.toISOString().split('T')[0];
+    const endKey = end.toISOString().split('T')[0];
+    const { data, error } = await supabase
       .from('calendario_dias')
-      .select('es_inhabil, es_feriado, descripcion')
-      .eq('fecha', fecha)
-      .maybeSingle();
-    const payload = {
-      fecha,
-      es_inhabil: Boolean(data?.es_inhabil) || tipo === 'inhabil',
-      es_feriado: Boolean(data?.es_feriado) || tipo === 'feriado',
-      descripcion: data?.descripcion ?? null,
-      updated_at: new Date().toISOString(),
-    };
-    const { error } = await supabaseAny.from('calendario_dias').upsert(payload, { onConflict: 'fecha' });
+      .select('fecha, es_inhabil, es_feriado, descripcion')
+      .gte('fecha', startKey)
+      .lte('fecha', endKey)
+      .order('fecha', { ascending: true });
     if (error) {
-      showToast('No se pudo actualizar el calendario', 'error');
+      showToast('No se pudieron cargar los días del calendario', 'error');
+      return [] as CalendarioDia[];
     }
-  };
+    return (data as CalendarioDia[]) ?? [];
+  }, [showToast]);
 
   const ensurePlanillas = useCallback(async (periodoId: string, empleadosList: EmpleadoExtra[]) => {
     const existing = await fetchPlanillas(periodoId);
@@ -532,9 +555,11 @@ export default function EmpleadosPage() {
         fetchPeriodos(),
         fetchUsuarios(),
       ]);
+      const calendarioData = await fetchCalendarioDias();
       setEmpleados(empleadosData);
       setUsuarios(usuariosData);
       setPeriodos(periodosData);
+      setCalendarioDias(calendarioData);
 
       const open = periodosData.find((periodo) => periodo.abierto) ?? periodosData[0] ?? null;
       setSelectedPeriodoId(open?.id ?? null);
@@ -553,7 +578,7 @@ export default function EmpleadosPage() {
     };
 
     void load();
-  }, [isAdmin, fetchEmpleados, fetchPeriodos, ensurePlanillas, fetchMovimientos, fetchPlanillaDias]);
+  }, [isAdmin, fetchEmpleados, fetchPeriodos, fetchUsuarios, fetchCalendarioDias, ensurePlanillas, fetchMovimientos, fetchPlanillaDias]);
 
   useEffect(() => {
     const loadPeriodo = async () => {
@@ -887,12 +912,13 @@ export default function EmpleadosPage() {
   };
 
   const handleQuickAddForEmpleado = (empleadoId: string, tipo: string) => {
+    const suggestedDate = ['feriado', 'inhabil'].includes(tipo) ? getSuggestedCalendarDate(tipo) : new Date().toISOString().split('T')[0];
     setQuickAction({
       open: true,
       mode: 'planilla',
       empleadoId,
       tipo,
-      fecha: new Date().toISOString().split('T')[0],
+      fecha: suggestedDate,
       fecha_hasta: '',
       observaciones: '',
       trabajado: false,
@@ -973,7 +999,6 @@ export default function EmpleadosPage() {
         showToast('No se pudo registrar la acción', 'error');
         return;
       }
-      await markCalendarioDia(quickAction.fecha, quickAction.tipo);
       const dias = await fetchPlanillaDias(selectedPeriodoId);
       setPlanillaDias(dias);
       await recalcPlanilla(quickAction.empleadoId, selectedPeriodoId, dias);
@@ -1057,7 +1082,6 @@ export default function EmpleadosPage() {
       showToast('No se pudo actualizar el registro', 'error');
       return;
     }
-    await markCalendarioDia(planillaEditForm.fecha, planillaEditForm.tipo);
     const dias = await fetchPlanillaDias(selectedPeriodoId);
     setPlanillaDias(dias);
     await recalcPlanilla(selectedEmpleadoId, selectedPeriodoId, dias);
@@ -1093,7 +1117,6 @@ export default function EmpleadosPage() {
       showToast('No se pudo registrar el día', 'error');
       return;
     }
-    await markCalendarioDia(planillaDiaForm.fecha, tipo);
     const dias = await fetchPlanillaDias(selectedPeriodoId);
     setPlanillaDias(dias);
     await recalcPlanilla(selectedEmpleadoId, selectedPeriodoId, dias);
@@ -1838,7 +1861,17 @@ export default function EmpleadosPage() {
                               )}
                               <select
                                 value={planillaEditForm.tipo}
-                                onChange={(event) => setPlanillaEditForm((prev) => ({ ...prev, tipo: event.target.value }))}
+                                onChange={(event) => {
+                                  const nextTipo = event.target.value;
+                                  const suggested = ['feriado', 'inhabil'].includes(nextTipo)
+                                    ? getSuggestedCalendarDate(nextTipo)
+                                    : planillaEditForm.fecha;
+                                  setPlanillaEditForm((prev) => ({
+                                    ...prev,
+                                    tipo: nextTipo,
+                                    fecha: suggested,
+                                  }));
+                                }}
                                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
                               >
                                 {PLANILLA_TIPOS.map((tipo) => (
@@ -1847,6 +1880,32 @@ export default function EmpleadosPage() {
                                   </option>
                                 ))}
                               </select>
+                              {['feriado', 'inhabil'].includes(planillaEditForm.tipo) && (
+                                <select
+                                  value={planillaEditForm.fecha}
+                                  onChange={(event) =>
+                                    setPlanillaEditForm((prev) => ({ ...prev, fecha: event.target.value }))
+                                  }
+                                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                                >
+                                  {(planillaEditForm.tipo === 'inhabil'
+                                    ? calendarioOpciones.inhabil
+                                    : calendarioOpciones.feriado
+                                  ).length === 0 ? (
+                                    <option value="">No hay días cargados en el calendario</option>
+                                  ) : (
+                                    (planillaEditForm.tipo === 'inhabil'
+                                      ? calendarioOpciones.inhabil
+                                      : calendarioOpciones.feriado
+                                    ).map((dia) => (
+                                      <option key={dia.fecha} value={dia.fecha}>
+                                        {formatDateDisplay(dia.fecha)}
+                                        {dia.descripcion ? ` · ${dia.descripcion}` : ''}
+                                      </option>
+                                    ))
+                                  )}
+                                </select>
+                              )}
                               {['feriado', 'inhabil'].includes(planillaEditForm.tipo) && (
                                 <label className="inline-flex items-center gap-2 text-xs text-slate-600">
                                   <input
@@ -2016,15 +2075,20 @@ export default function EmpleadosPage() {
                     <label className="text-xs text-slate-500">Tipo</label>
                     <select
                       value={quickAction.tipo}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        const nextTipo = event.target.value;
+                        const suggested = ['feriado', 'inhabil'].includes(nextTipo)
+                          ? getSuggestedCalendarDate(nextTipo)
+                          : new Date().toISOString().split('T')[0];
                         setQuickAction((prev) => ({
                           ...prev,
-                          tipo: event.target.value,
+                          tipo: nextTipo,
+                          fecha: suggested,
                           fecha_hasta: '',
                           trabajado: false,
                           certificadoFile: null,
-                        }))
-                      }
+                        }));
+                      }}
                       className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
                     >
                       {PLANILLA_TIPOS.map((tipo) => (
@@ -2043,6 +2107,37 @@ export default function EmpleadosPage() {
                       className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
                     />
                   </div>
+                  {['feriado', 'inhabil'].includes(quickAction.tipo) && (
+                    <div>
+                      <label className="text-xs text-slate-500">Días marcados en el calendario</label>
+                      <select
+                        value={quickAction.fecha}
+                        onChange={(event) => setQuickAction((prev) => ({ ...prev, fecha: event.target.value }))}
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card"
+                      >
+                        {(
+                          quickAction.tipo === 'inhabil'
+                            ? calendarioOpciones.inhabil
+                            : calendarioOpciones.feriado
+                        ).length === 0 ? (
+                          <option value="">No hay días cargados en el calendario</option>
+                        ) : (
+                          (quickAction.tipo === 'inhabil'
+                            ? calendarioOpciones.inhabil
+                            : calendarioOpciones.feriado
+                          ).map((dia) => (
+                            <option key={dia.fecha} value={dia.fecha}>
+                              {formatDateDisplay(dia.fecha)}
+                              {dia.descripcion ? ` · ${dia.descripcion}` : ''}
+                            </option>
+                          ))
+                        )}
+                      </select>
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        Sugerido: {formatDateDisplay(getSuggestedCalendarDate(quickAction.tipo))}
+                      </p>
+                    </div>
+                  )}
                   {quickAction.tipo === 'vacaciones' && (
                     <div>
                       <label className="text-xs text-slate-500">Hasta</label>
