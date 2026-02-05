@@ -156,7 +156,7 @@ export default function Navigation() {
                   className="flex items-center gap-3 rounded-lg px-2 py-1 transition hover:bg-primary/10 dark:hover:bg-dark-hover"
                 >
                   <div className="leading-tight text-left">
-                    <p className="text-[10px] uppercase tracking-[0.35em] text-slate-500 dark:text-white/50">Sesion</p>
+                    <p className="text-[10px] uppercase tracking-[0.35em] text-slate-500 dark:text-white/50">Sesión</p>
                     <p className="text-sm font-semibold">{displayName || roleLabel}</p>
                   </div>
                   <ChevronDown className="h-4 w-4 text-primary-dark/60 dark:text-white/60" />
@@ -191,8 +191,8 @@ export default function Navigation() {
                   type="button"
                   onClick={() => setIsConfigOpen((prev) => !prev)}
                   className={`rounded-full border border-primary-darker/70 bg-white p-2 text-primary-dark shadow-sm transition hover:bg-primary/10 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white dark:hover:bg-dark-hover ${isConfigRoute ? 'ring-2 ring-primary/30' : ''}`}
-                  title="Configuraci?n"
-                  aria-label="Configuraci?n"
+                  title="Configuración"
+                  aria-label="Configuración"
                 >
                   <Settings className="h-4 w-4" />
                 </button>

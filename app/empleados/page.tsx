@@ -1573,16 +1573,17 @@ export default function EmpleadosPage() {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setEmployeeForm({
-                                    id: empleado.id,
-                                    nombre: empleado.nombre,
-                                    apellido: empleado.apellido ?? '',
-                                    dni: empleado.dni ?? '',
-                                    legajo: empleado.legajo ?? '',
-                                    lugar_trabajo: empleado.lugar_trabajo ?? '',
-                                    foto_url: empleado.foto_url ?? '',
-                                    usuario_id: empleado.usuario_id ?? '',
-                                  });
+                        setEmployeeForm({
+                          id: empleado.id,
+                          nombre: empleado.nombre,
+                          apellido: empleado.apellido ?? '',
+                          dni: empleado.dni ?? '',
+                          legajo: empleado.legajo ?? '',
+                          lugar_trabajo: empleado.lugar_trabajo ?? '',
+                          foto_url: empleado.foto_url ?? '',
+                          usuario_id: empleado.usuario_id ?? '',
+                          fecha_nacimiento: empleado.fecha_nacimiento ?? '',
+                        });
                                   setEmployeeFormOpen(true);
                                 }}
                                 className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 inline-flex items-center gap-2"

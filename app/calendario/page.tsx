@@ -49,7 +49,7 @@ export default function CalendarioPage() {
       .lte('fecha', toDateKey(end));
 
     if (error) {
-      showToast('No se pudieron cargar los dias', 'error');
+      showToast('No se pudieron cargar los días', 'error');
       setLoading(false);
       return;
     }
@@ -103,10 +103,10 @@ export default function CalendarioPage() {
         <div className="card text-center animate-fade-in">
           <CalendarDays className="w-12 h-12 mx-auto text-primary mb-4" />
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
-            Seccion exclusiva para administradores
+            Sección exclusiva para administradores
           </h1>
           <p className="text-slate-900 dark:text-slate-300">
-            No tenes permisos para acceder al calendario.
+            No tenés permisos para acceder al calendario.
           </p>
         </div>
       </div>
@@ -133,7 +133,7 @@ export default function CalendarioPage() {
     if (!next.es_inhabil && !next.es_feriado) {
       const { error } = await supabaseAny.from('calendario_dias').delete().eq('fecha', fecha);
       if (error) {
-        showToast('No se pudo actualizar el dia', 'error');
+        showToast('No se pudo actualizar el día', 'error');
         return;
       }
       setDias((prev) => {
@@ -146,7 +146,7 @@ export default function CalendarioPage() {
 
     const { error } = await supabaseAny.from('calendario_dias').upsert([next], { onConflict: 'fecha' });
     if (error) {
-      showToast('No se pudo actualizar el dia', 'error');
+      showToast('No se pudo actualizar el día', 'error');
       return;
     }
     setDias((prev) => ({ ...prev, [fecha]: next }));

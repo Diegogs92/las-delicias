@@ -396,7 +396,7 @@ export default function Home() {
             Panel Principal
           </p>
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">
-            Buenos dias, {userName || 'Usuario'}
+            Buenos días, {userName || 'Usuario'}
           </h1>
           <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
             {new Date().toLocaleDateString('es-AR', {
@@ -440,7 +440,7 @@ export default function Home() {
             <Sparkles className="h-4 w-4" />
             <span className="font-semibold">Cumpleaños de hoy:</span>
             <div className="whitespace-nowrap">
-              {cumplesHoy.join(' • ')}
+              {cumplesHoy.join(' - ')}
             </div>
           </div>
           <button
