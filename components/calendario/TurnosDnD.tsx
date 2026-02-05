@@ -22,7 +22,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { EmpleadoBase } from '@/app/calendario/page';
-import { X, Search, Sun, Moon, GripVertical } from 'lucide-react';
+import { X, Search, Sun, Moon, GripVertical, Users } from 'lucide-react';
 
 // Types
 export type TurnoType = 'manana' | 'tarde';
