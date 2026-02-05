@@ -1137,7 +1137,7 @@ export default function EmpleadosPage() {
       {/* ----------------- MODALS ----------------- */}
       {/* Employee Form Modal */}
       {employeeFormOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-dark-card">
             <div className="flex justify-between items-center mb-6">
               <h3 className="text-xl font-bold">{employeeForm.id ? 'Editar Empleado' : 'Nuevo Empleado'}</h3>
@@ -1195,7 +1195,7 @@ export default function EmpleadosPage() {
 
       {/* Quick Action / Novedades Modal */}
       {quickAction.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-dark-card border border-slate-200 dark:border-dark-border">
             <div className="flex justify-between items-center mb-6">
               <div>
@@ -1311,7 +1311,7 @@ export default function EmpleadosPage() {
 
       {/* Confirm Dialog */}
       {confirmState.open && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl dark:bg-dark-card">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-500 dark:bg-rose-500/10 dark:text-rose-400">
               <AlertTriangle className="h-8 w-8" />

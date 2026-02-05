@@ -487,7 +487,7 @@ export default function CalendarioPage() {
 
       {/* Turno Modal (Drag and Drop) */}
       {turnoModal.open && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
           <TurnosDnD
             empleados={empleados}
             initialManana={turnoModal.manana}

@@ -290,7 +290,7 @@ export default function RecordatoriosFloating() {
       </div>
       {confirmarId && (
         <div
-          className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4"
+          className="fixed inset-0 z-[10000] flex min-h-screen items-center justify-center bg-black/60 px-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setConfirmarId(null);

@@ -1403,42 +1403,42 @@ export default function PedidosPage() {
               ))}
             </div>
           ) : (
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-            <div className="text-center">
-              <p className="text-3xl font-bold text-slate-900">{formatNumber(filteredPedidos.length)}</p>
-              <p className="text-slate-500 text-sm mt-1">Pedidos</p>
+            <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+              <div className="text-center">
+                <p className="text-3xl font-bold text-slate-900">{formatNumber(filteredPedidos.length)}</p>
+                <p className="text-slate-500 text-sm mt-1">Pedidos</p>
+              </div>
+              <div className="text-center">
+                <p className="text-3xl font-bold text-slate-900">{totales.totalSandwiches}</p>
+                <p className="text-slate-500 text-sm mt-1">Sandwiches</p>
+              </div>
+              <div className="text-center" title="Suma de precio_total de todos los pedidos">
+                <p className="text-3xl font-bold text-slate-900">{formatCurrency(totales.valorTotalPedidos)}</p>
+                <p className="text-slate-500 text-sm mt-1">Valor total de pedidos</p>
+              </div>
+              <div className="text-center" title="Señas + saldos pagados">
+                <p className="text-3xl font-bold text-emerald-600">
+                  {formatCurrency(totales.cobradoTotal)}
+                </p>
+                <p className="text-slate-500 text-sm mt-1">Cobrado total</p>
+              </div>
+              <div className="text-center" title="Total de señas recibidas">
+                <p className="text-3xl font-bold text-slate-900">{formatCurrency(totales.senas)}</p>
+                <p className="text-slate-500 text-sm mt-1">Señas</p>
+              </div>
+              <div className="text-center" title="Saldo cobrado (total - seña) en pedidos con saldo pagado">
+                <p className="text-3xl font-bold text-green-600">
+                  {formatCurrency(totales.saldosPagados)}
+                </p>
+                <p className="text-slate-500 text-sm mt-1">Saldos pagados</p>
+              </div>
+              <div className="text-center" title="Saldo pendiente (total - seña) en pedidos sin saldo pagado">
+                <p className="text-3xl font-bold text-red-600">
+                  {formatCurrency(totales.saldosPendientes)}
+                </p>
+                <p className="text-slate-500 text-sm mt-1">Saldos pendientes</p>
+              </div>
             </div>
-            <div className="text-center">
-              <p className="text-3xl font-bold text-slate-900">{totales.totalSandwiches}</p>
-              <p className="text-slate-500 text-sm mt-1">Sandwiches</p>
-            </div>
-            <div className="text-center" title="Suma de precio_total de todos los pedidos">
-              <p className="text-3xl font-bold text-slate-900">{formatCurrency(totales.valorTotalPedidos)}</p>
-              <p className="text-slate-500 text-sm mt-1">Valor total de pedidos</p>
-            </div>
-            <div className="text-center" title="Señas + saldos pagados">
-              <p className="text-3xl font-bold text-emerald-600">
-                {formatCurrency(totales.cobradoTotal)}
-              </p>
-              <p className="text-slate-500 text-sm mt-1">Cobrado total</p>
-            </div>
-            <div className="text-center" title="Total de señas recibidas">
-              <p className="text-3xl font-bold text-slate-900">{formatCurrency(totales.senas)}</p>
-              <p className="text-slate-500 text-sm mt-1">Señas</p>
-            </div>
-            <div className="text-center" title="Saldo cobrado (total - seña) en pedidos con saldo pagado">
-              <p className="text-3xl font-bold text-green-600">
-                {formatCurrency(totales.saldosPagados)}
-              </p>
-              <p className="text-slate-500 text-sm mt-1">Saldos pagados</p>
-            </div>
-            <div className="text-center" title="Saldo pendiente (total - seña) en pedidos sin saldo pagado">
-              <p className="text-3xl font-bold text-red-600">
-                {formatCurrency(totales.saldosPendientes)}
-              </p>
-              <p className="text-slate-500 text-sm mt-1">Saldos pendientes</p>
-            </div>
-          </div>
           )}
         </div>
 
@@ -1988,7 +1988,7 @@ export default function PedidosPage() {
         {
           showFilters && (
             <div
-              className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-sm"
+              className="fixed inset-0 z-[10000] flex justify-end bg-black/30 backdrop-blur-sm"
               onClick={() => setShowFilters(false)}
             >
               <div

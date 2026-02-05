@@ -226,220 +226,209 @@ export default function ListosFloatingCard() {
 
   return (
     <>
-      <div className="pointer-events-none fixed left-6 top-1/2 z-40 -translate-y-1/2">
-      {expanded ? (
-        <div
-          className={`pointer-events-auto w-72 rounded-3xl border px-4 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 ${
-            isSenado
-              ? 'border-amber-200 bg-amber-50/95 dark:border-amber-900/40 dark:bg-amber-900/30'
-              : isSalon
-                ? 'border-sky-200 bg-sky-50/95 dark:border-sky-900/40 dark:bg-sky-900/30'
-                : 'border-emerald-200 bg-emerald-50/95 dark:border-emerald-900/40 dark:bg-emerald-900/30'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <p
-              className={`text-[10px] font-semibold uppercase tracking-[0.35em] ${
-                isSenado
-                  ? 'text-amber-700 dark:text-amber-300'
-                  : isSalon
-                    ? 'text-sky-700 dark:text-sky-300'
-                    : 'text-emerald-700 dark:text-emerald-300'
+      <div className="pointer-events-none fixed left-6 top-1/2 z-[10000] -translate-y-1/2">
+        {expanded ? (
+          <div
+            className={`pointer-events-auto w-72 rounded-3xl border px-4 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 ${isSenado
+                ? 'border-amber-200 bg-amber-50/95 dark:border-amber-900/40 dark:bg-amber-900/30'
+                : isSalon
+                  ? 'border-sky-200 bg-sky-50/95 dark:border-sky-900/40 dark:bg-sky-900/30'
+                  : 'border-emerald-200 bg-emerald-50/95 dark:border-emerald-900/40 dark:bg-emerald-900/30'
               }`}
-            >
-              {isSalon ? 'En salón' : `Listos - ${isSenado ? 'Señados' : 'Pagados'}`}
-            </p>
+          >
+            <div className="flex items-center justify-between">
+              <p
+                className={`text-[10px] font-semibold uppercase tracking-[0.35em] ${isSenado
+                    ? 'text-amber-700 dark:text-amber-300'
+                    : isSalon
+                      ? 'text-sky-700 dark:text-sky-300'
+                      : 'text-emerald-700 dark:text-emerald-300'
+                  }`}
+              >
+                {isSalon ? 'En salón' : `Listos - ${isSenado ? 'Señados' : 'Pagados'}`}
+              </p>
+              <button
+                type="button"
+                onClick={() => setExpanded(null)}
+                aria-label="Cerrar"
+                className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.3em] transition ${isSenado
+                    ? 'bg-amber-600/10 text-amber-700 hover:bg-amber-600/20 dark:bg-amber-500/20 dark:text-amber-300 dark:hover:bg-amber-500/30'
+                    : isSalon
+                      ? 'bg-sky-600/10 text-sky-700 hover:bg-sky-600/20 dark:bg-sky-500/20 dark:text-sky-300 dark:hover:bg-sky-500/30'
+                      : 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30'
+                  }`}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="mt-2 flex items-start gap-3">
+              <p
+                className={`text-3xl font-black ${isSenado
+                    ? 'text-amber-700 dark:text-amber-300'
+                    : isSalon
+                      ? 'text-sky-700 dark:text-sky-300'
+                      : 'text-emerald-700 dark:text-emerald-300'
+                  }`}
+              >
+                {formatNumber(currentList.length)}
+              </p>
+              <div
+                className={`flex flex-col justify-start text-xs ${isSenado
+                    ? 'text-amber-700/80 dark:text-amber-300/80'
+                    : isSalon
+                      ? 'text-sky-700/80 dark:text-sky-300/80'
+                      : 'text-emerald-700/80 dark:text-emerald-300/80'
+                  }`}
+              >
+                <span className="font-bold uppercase">
+                  {currentList.length === 1 ? 'PEDIDO' : 'PEDIDOS'}
+                </span>
+                <span className="font-semibold">{formatNumber(currentTotal)} unidades</span>
+              </div>
+            </div>
+            <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
+              {currentList.map((pedido) => {
+                const cantidadTotal = (pedido.sandwiches ?? []).reduce(
+                  (sum, item) => sum + (Number(item.cantidad) || 0),
+                  0
+                );
+                const isRemoving = removingSalonId === pedido.id;
+                const isDelivering = deliveringId === pedido.id;
+                const disableActions = isRemoving || isDelivering;
+
+                return (
+                  <div
+                    key={pedido.id}
+                    className={`flex flex-col gap-1 rounded-xl border bg-white/60 px-3 py-2 ${isSenado
+                        ? 'border-amber-200 dark:border-amber-800/40 dark:bg-amber-900/20'
+                        : isSalon
+                          ? 'border-sky-200 dark:border-sky-800/40 dark:bg-sky-900/20'
+                          : 'border-emerald-200 dark:border-emerald-800/40 dark:bg-emerald-900/20'
+                      }`}
+                  >
+                    <p
+                      className={`text-[10px] font-semibold uppercase tracking-[0.3em] ${isSenado
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : isSalon
+                            ? 'text-sky-600 dark:text-sky-400'
+                            : 'text-emerald-600 dark:text-emerald-400'
+                        }`}
+                    >
+                      Pedido {formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4))}
+                    </p>
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`text-sm font-bold ${isSenado
+                            ? 'text-amber-900 dark:text-amber-200'
+                            : isSalon
+                              ? 'text-sky-900 dark:text-sky-200'
+                              : 'text-emerald-900 dark:text-emerald-200'
+                          }`}
+                      >
+                        {pedido.cliente?.apellido_nombre ?? 'Cliente'}
+                      </span>
+                      <span
+                        className={`text-xs font-semibold ${isSenado
+                            ? 'text-amber-700 dark:text-amber-300'
+                            : isSalon
+                              ? 'text-sky-700 dark:text-sky-300'
+                              : 'text-emerald-700 dark:text-emerald-300'
+                          }`}
+                      >
+                        {formatNumber(cantidadTotal)} unid.
+                      </span>
+                    </div>
+                    {isSalon && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleQuitarDeSalon(pedido)}
+                          disabled={disableActions}
+                          className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] transition ${disableActions
+                              ? 'cursor-not-allowed bg-sky-200/60 text-sky-900/60'
+                              : 'bg-sky-100 text-sky-800 hover:bg-sky-200'
+                            }`}
+                        >
+                          {isRemoving ? 'Quitando...' : 'Quitar de sal\xF3n'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingPedido(pedido)}
+                          disabled={disableActions}
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] transition ${disableActions
+                              ? 'cursor-not-allowed bg-emerald-200/60 text-emerald-900/60'
+                              : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                            }`}
+                        >
+                          <CheckCircle className="h-3 w-3" />
+                          {isDelivering ? 'Entregando...' : 'Entregar pedido'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="pointer-events-auto flex flex-col gap-3">
             <button
               type="button"
-              onClick={() => setExpanded(null)}
+              onClick={() => setHidden(true)}
               aria-label="Cerrar"
-              className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.3em] transition ${
-                isSenado
-                  ? 'bg-amber-600/10 text-amber-700 hover:bg-amber-600/20 dark:bg-amber-500/20 dark:text-amber-300 dark:hover:bg-amber-500/30'
-                  : isSalon
-                    ? 'bg-sky-600/10 text-sky-700 hover:bg-sky-600/20 dark:bg-sky-500/20 dark:text-sky-300 dark:hover:bg-sky-500/30'
-                    : 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30'
-              }`}
+              className="self-end rounded-full border border-primary/20 bg-white/90 p-1.5 text-primary-dark shadow-md transition hover:bg-primary/10 dark:border-white/20 dark:bg-dark-card/80 dark:text-white dark:hover:bg-white/10"
             >
               <X className="h-3.5 w-3.5" />
             </button>
-          </div>
-          <div className="mt-2 flex items-start gap-3">
-            <p
-              className={`text-3xl font-black ${
-                isSenado
-                  ? 'text-amber-700 dark:text-amber-300'
-                  : isSalon
-                    ? 'text-sky-700 dark:text-sky-300'
-                    : 'text-emerald-700 dark:text-emerald-300'
-              }`}
-            >
-              {formatNumber(currentList.length)}
-            </p>
-            <div
-              className={`flex flex-col justify-start text-xs ${
-                isSenado
-                  ? 'text-amber-700/80 dark:text-amber-300/80'
-                  : isSalon
-                    ? 'text-sky-700/80 dark:text-sky-300/80'
-                    : 'text-emerald-700/80 dark:text-emerald-300/80'
-              }`}
-            >
-              <span className="font-bold uppercase">
-                {currentList.length === 1 ? 'PEDIDO' : 'PEDIDOS'}
-              </span>
-              <span className="font-semibold">{formatNumber(currentTotal)} unidades</span>
-            </div>
-          </div>
-          <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
-            {currentList.map((pedido) => {
-              const cantidadTotal = (pedido.sandwiches ?? []).reduce(
-                (sum, item) => sum + (Number(item.cantidad) || 0),
-                0
-              );
-              const isRemoving = removingSalonId === pedido.id;
-              const isDelivering = deliveringId === pedido.id;
-              const disableActions = isRemoving || isDelivering;
-
-              return (
-                <div
-                  key={pedido.id}
-                  className={`flex flex-col gap-1 rounded-xl border bg-white/60 px-3 py-2 ${
-                    isSenado
-                      ? 'border-amber-200 dark:border-amber-800/40 dark:bg-amber-900/20'
-                      : isSalon
-                        ? 'border-sky-200 dark:border-sky-800/40 dark:bg-sky-900/20'
-                        : 'border-emerald-200 dark:border-emerald-800/40 dark:bg-emerald-900/20'
-                  }`}
-                >
-                  <p
-                    className={`text-[10px] font-semibold uppercase tracking-[0.3em] ${
-                      isSenado
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : isSalon
-                          ? 'text-sky-600 dark:text-sky-400'
-                          : 'text-emerald-600 dark:text-emerald-400'
-                    }`}
-                  >
-                    Pedido {formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4))}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`text-sm font-bold ${
-                        isSenado
-                          ? 'text-amber-900 dark:text-amber-200'
-                          : isSalon
-                            ? 'text-sky-900 dark:text-sky-200'
-                            : 'text-emerald-900 dark:text-emerald-200'
-                      }`}
-                    >
-                      {pedido.cliente?.apellido_nombre ?? 'Cliente'}
-                    </span>
-                    <span
-                      className={`text-xs font-semibold ${
-                        isSenado
-                          ? 'text-amber-700 dark:text-amber-300'
-                          : isSalon
-                            ? 'text-sky-700 dark:text-sky-300'
-                            : 'text-emerald-700 dark:text-emerald-300'
-                      }`}
-                    >
-                      {formatNumber(cantidadTotal)} unid.
-                    </span>
-                  </div>
-                  {isSalon && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleQuitarDeSalon(pedido)}
-                        disabled={disableActions}
-                        className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] transition ${
-                          disableActions
-                            ? 'cursor-not-allowed bg-sky-200/60 text-sky-900/60'
-                            : 'bg-sky-100 text-sky-800 hover:bg-sky-200'
-                        }`}
-                      >
-                        {isRemoving ? 'Quitando...' : 'Quitar de sal\xF3n'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmingPedido(pedido)}
-                        disabled={disableActions}
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] transition ${
-                          disableActions
-                            ? 'cursor-not-allowed bg-emerald-200/60 text-emerald-900/60'
-                            : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                        }`}
-                      >
-                        <CheckCircle className="h-3 w-3" />
-                        {isDelivering ? 'Entregando...' : 'Entregar pedido'}
-                      </button>
-                    </div>
-                  )}
+            {listosEnSalon.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setExpanded('salon')}
+                className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-sky-300 bg-sky-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-sky-600 dark:bg-sky-600"
+              >
+                <div className="flex flex-col items-center justify-center">
+                  <span className="text-2xl font-black leading-none text-white">
+                    {formatNumber(listosEnSalon.length)}
+                  </span>
+                  <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">En salón</span>
                 </div>
-              );
-            })}
+              </button>
+            )}
+            {listosSenados.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setExpanded('senado')}
+                className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-amber-600 dark:bg-amber-600"
+              >
+                <div className="flex flex-col items-center justify-center">
+                  <span className="text-2xl font-black leading-none text-white">
+                    {formatNumber(listosSenados.length)}
+                  </span>
+                  <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y señados</span>
+                </div>
+              </button>
+            )}
+            {listosPagados.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setExpanded('pagado')}
+                className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-300 bg-emerald-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-emerald-600 dark:bg-emerald-600"
+              >
+                <div className="flex flex-col items-center justify-center">
+                  <span className="text-2xl font-black leading-none text-white">
+                    {formatNumber(listosPagados.length)}
+                  </span>
+                  <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y pagados</span>
+                </div>
+              </button>
+            )}
           </div>
-        </div>
-      ) : (
-        <div className="pointer-events-auto flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={() => setHidden(true)}
-            aria-label="Cerrar"
-            className="self-end rounded-full border border-primary/20 bg-white/90 p-1.5 text-primary-dark shadow-md transition hover:bg-primary/10 dark:border-white/20 dark:bg-dark-card/80 dark:text-white dark:hover:bg-white/10"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-          {listosEnSalon.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setExpanded('salon')}
-              className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-sky-300 bg-sky-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-sky-600 dark:bg-sky-600"
-            >
-              <div className="flex flex-col items-center justify-center">
-                <span className="text-2xl font-black leading-none text-white">
-                  {formatNumber(listosEnSalon.length)}
-                </span>
-                <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">En salón</span>
-              </div>
-            </button>
-          )}
-          {listosSenados.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setExpanded('senado')}
-              className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-amber-600 dark:bg-amber-600"
-            >
-              <div className="flex flex-col items-center justify-center">
-                <span className="text-2xl font-black leading-none text-white">
-                  {formatNumber(listosSenados.length)}
-                </span>
-                <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y señados</span>
-              </div>
-            </button>
-          )}
-          {listosPagados.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setExpanded('pagado')}
-              className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-300 bg-emerald-500 shadow-xl transition-all duration-300 hover:scale-110 hover:shadow-2xl dark:border-emerald-600 dark:bg-emerald-600"
-            >
-              <div className="flex flex-col items-center justify-center">
-                <span className="text-2xl font-black leading-none text-white">
-                  {formatNumber(listosPagados.length)}
-                </span>
-                <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y pagados</span>
-              </div>
-            </button>
-          )}
-        </div>
-      )}
+        )}
       </div>
 
       {confirmingPedido && (
         <div
-          className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4"
+          className="fixed inset-0 z-[10000] flex min-h-screen items-center justify-center bg-black/60 px-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setConfirmingPedido(null);

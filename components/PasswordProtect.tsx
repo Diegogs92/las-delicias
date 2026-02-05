@@ -44,7 +44,7 @@ export default function PasswordProtect({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="fixed inset-0 bg-gray-100 flex min-h-screen items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-gray-100 flex min-h-screen items-center justify-center z-[10000] p-4">
       <div className="bg-white p-8 rounded-lg shadow-md text-center w-full max-w-sm max-h-[85vh] overflow-y-auto">
         <h2 className="text-2xl font-bold mb-2 text-gray-800">Acceso Restringido</h2>
         <p className="mb-6 text-gray-600">Por favor, ingrese la contraseña para continuar.</p>
