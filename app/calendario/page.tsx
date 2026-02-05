@@ -1,5 +1,7 @@
 'use client';
 
+import TurnosDnD from '@/components/calendario/TurnosDnD';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, CalendarDays, AlertTriangle, X, Users, Check, PartyPopper } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -20,7 +22,7 @@ type CumpleEmpleado = {
   fecha_nacimiento: string;
 };
 
-type EmpleadoBase = {
+export type EmpleadoBase = {
   id: string;
   nombre: string;
   apellido?: string | null;
@@ -242,19 +244,12 @@ export default function CalendarioPage() {
     });
   };
 
-  const toggleTurnoEmpleado = (turno: 'manana' | 'tarde', empleadoId: string) => {
-    setTurnoModal((prev) => {
-      const current = turno === 'manana' ? prev.manana : prev.tarde;
-      const exists = current.includes(empleadoId);
-      const nextList = exists ? current.filter((id) => id !== empleadoId) : [...current, empleadoId];
-      return {
-        ...prev,
-        [turno]: nextList,
-      };
-    });
-  };
 
-  const saveTurnos = async () => {
+
+
+  // ... (existing imports)
+
+  const saveTurnos = async (updatedManana: string[], updatedTarde: string[]) => {
     if (!turnoModal.fecha) return;
     const fecha = turnoModal.fecha;
 
@@ -265,8 +260,8 @@ export default function CalendarioPage() {
     }
 
     const inserts = [
-      ...turnoModal.manana.map((empleadoId) => ({ fecha, turno: 'manana', empleado_id: empleadoId })),
-      ...turnoModal.tarde.map((empleadoId) => ({ fecha, turno: 'tarde', empleado_id: empleadoId })),
+      ...updatedManana.map((empleadoId) => ({ fecha, turno: 'manana', empleado_id: empleadoId })),
+      ...updatedTarde.map((empleadoId) => ({ fecha, turno: 'tarde', empleado_id: empleadoId })),
     ];
     if (inserts.length > 0) {
       const { error: insertError } = await supabaseAny.from('empleados_turnos').insert(inserts);
@@ -278,24 +273,20 @@ export default function CalendarioPage() {
 
     await fetchTurnos();
     setTurnoModal({ open: false, fecha: '', manana: [], tarde: [] });
-    // Also close the details popover if open
     setSelectedDate(null);
   };
 
   const formatTurnoBadge = (items: EmpleadoBase[], prefix: string) => {
+    // ... same as before
     if (!items.length) return null;
-    const names = items.map((item) => (item.apellido ? `${item.apellido} ${item.nombre}` : item.nombre));
-    const display = names.slice(0, 2).join(', ');
-    const extra = names.length > 2 ? ` +${names.length - 2}` : '';
-    // return `${prefix}: ${display}${extra}`;
-    // simplified badge
     return items.length;
   };
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-8 p-6">
-      {/* Header */}
+      {/* ... (Header and Grid - unchanged) ... */}
       <header className="flex flex-wrap items-end justify-between gap-6 border-b border-slate-100 pb-6 dark:border-dark-border">
+        {/* ... Header content ...*/}
         <div>
           <div className="flex items-center gap-2 text-primary">
             <CalendarDays className="h-6 w-6" />
@@ -306,7 +297,7 @@ export default function CalendarioPage() {
             Administrá días feriados, inhábiles y asignación de turnos del personal.
           </p>
         </div>
-
+        {/* ... rest of header ... */}
         <div className="flex items-center bg-white p-1 rounded-2xl shadow-sm border border-slate-200 dark:bg-dark-card dark:border-dark-border">
           <button
             type="button"
@@ -334,7 +325,7 @@ export default function CalendarioPage() {
         </div>
       </header>
 
-      {/* Legend */}
+      {/* Legend - unchanged */}
       <div className="flex flex-wrap gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
         <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-sm shadow-amber-200" /> Inhábil
@@ -350,9 +341,9 @@ export default function CalendarioPage() {
         </div>
       </div>
 
-      {/* Grid */}
+      {/* Grid - unchanged logic but keeping here for context replacement if needed, but I will modify range to only target bottom part */}
       <section className="rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-dark-border dark:bg-dark-card">
-        {/* Days Header */}
+        {/* ... Grid Content ... (Keeping existing grid code) */}
         <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/50 dark:border-dark-border dark:bg-white/5">
           {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((day) => (
             <div key={day} className="py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -391,17 +382,17 @@ export default function CalendarioPage() {
                   key={key}
                   onClick={() => setSelectedDate(key)}
                   className={`relative group bg-white dark:bg-dark-card p-3 transition-all hover:z-10 cursor-pointer
-                    ${inhabil ? 'bg-amber-50/60 dark:bg-amber-500/10' : ''} 
-                    ${feriado ? 'bg-rose-50/60 dark:bg-rose-500/10' : ''}
-                    ${isToday ? 'ring-2 ring-inset ring-primary z-10' : 'hover:shadow-md'}
-                    ${isSelected ? 'ring-2 ring-inset ring-slate-400 z-20 shadow-lg scale-[1.02]' : ''}
-                  `}
+                     ${inhabil ? 'bg-amber-50/60 dark:bg-amber-500/10' : ''} 
+                     ${feriado ? 'bg-rose-50/60 dark:bg-rose-500/10' : ''}
+                     ${isToday ? 'ring-2 ring-inset ring-primary z-10' : 'hover:shadow-md'}
+                     ${isSelected ? 'ring-2 ring-inset ring-slate-400 z-20 shadow-lg scale-[1.02]' : ''}
+                   `}
                 >
                   <div className="flex justify-between items-start">
                     <span className={`text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full
-                      ${isToday ? 'bg-primary text-white' :
+                       ${isToday ? 'bg-primary text-white' :
                         isWeekend ? 'text-slate-400 bg-slate-100 dark:bg-white/10' : 'text-slate-700 dark:text-slate-200'}
-                    `}>
+                     `}>
                       {date.getDate()}
                     </span>
 
@@ -494,111 +485,17 @@ export default function CalendarioPage() {
 
       <ToastContainer />
 
-      {/* Turno Modal */}
+      {/* Turno Modal (Drag and Drop) */}
       {turnoModal.open && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-2xl bg-white rounded-[32px] shadow-2xl overflow-hidden dark:bg-dark-card border border-slate-200 dark:border-dark-border">
-            <div className="p-8 border-b border-slate-100 dark:border-dark-border bg-slate-50/50 dark:bg-white/5 flex items-start justify-between">
-              <div>
-                <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">Gestión de Personal</p>
-                <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-                  Turnos del {turnoModal.fecha.split('-').reverse().join('/')}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTurnoModal({ open: false, fecha: '', manana: [], tarde: [] })}
-                className="rounded-full bg-slate-100 p-2 text-slate-500 hover:bg-slate-200 transition-colors dark:bg-white/10 dark:text-slate-400"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="p-8 grid gap-8 md:grid-cols-2">
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-sm">TM</div>
-                  <h4 className="text-lg font-bold text-slate-800 dark:text-white">Turno Mañana</h4>
-                </div>
-                <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                  {empleados.map((empleado) => {
-                    const label = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
-                    const checked = turnoModal.manana.includes(empleado.id);
-                    return (
-                      <label key={`manana-${empleado.id}`} className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer ${checked
-                        ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/30'
-                        : 'bg-white border-slate-100 hover:border-slate-300 dark:bg-dark-card dark:border-dark-border'
-                        }`}>
-                        <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${checked ? 'bg-emerald-500 border-emerald-500' : 'border-slate-300 bg-white'
-                          }`}>
-                          {checked && <Check className="w-3.5 h-3.5 text-white" />}
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleTurnoEmpleado('manana', empleado.id)}
-                          className="hidden"
-                        />
-                        <span className={`text-sm font-medium ${checked ? 'text-emerald-900 dark:text-emerald-100' : 'text-slate-600 dark:text-slate-300'}`}>
-                          {label}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-sm">TT</div>
-                  <h4 className="text-lg font-bold text-slate-800 dark:text-white">Turno Tarde</h4>
-                </div>
-                <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                  {empleados.map((empleado) => {
-                    const label = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
-                    const checked = turnoModal.tarde.includes(empleado.id);
-                    return (
-                      <label key={`tarde-${empleado.id}`} className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer ${checked
-                        ? 'bg-indigo-50 border-indigo-200 dark:bg-indigo-500/10 dark:border-indigo-500/30'
-                        : 'bg-white border-slate-100 hover:border-slate-300 dark:bg-dark-card dark:border-dark-border'
-                        }`}>
-                        <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${checked ? 'bg-indigo-500 border-indigo-500' : 'border-slate-300 bg-white'
-                          }`}>
-                          {checked && <Check className="w-3.5 h-3.5 text-white" />}
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleTurnoEmpleado('tarde', empleado.id)}
-                          className="hidden"
-                        />
-                        <span className={`text-sm font-medium ${checked ? 'text-indigo-900 dark:text-indigo-100' : 'text-slate-600 dark:text-slate-300'}`}>
-                          {label}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="p-6 bg-slate-50 border-t border-slate-100 dark:bg-white/5 dark:border-dark-border flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setTurnoModal({ open: false, fecha: '', manana: [], tarde: [] })}
-                className="rounded-xl px-6 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={saveTurnos}
-                className="rounded-xl bg-primary px-8 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary/30 hover:brightness-110 active:scale-95 transition-all"
-              >
-                Guardar Cambios
-              </button>
-            </div>
-          </div>
+          <TurnosDnD
+            empleados={empleados}
+            initialManana={turnoModal.manana}
+            initialTarde={turnoModal.tarde}
+            fecha={turnoModal.fecha}
+            onSave={saveTurnos}
+            onCancel={() => setTurnoModal({ open: false, fecha: '', manana: [], tarde: [] })}
+          />
         </div>
       )}
     </div>
