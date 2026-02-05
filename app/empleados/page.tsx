@@ -56,6 +56,15 @@ interface MovimientoEmpleado {
   tipo?: string | null;
 }
 
+interface SueldoEmpleado {
+  id: string;
+  empleado_id: string;
+  periodo_inicio: string;
+  periodo_fin: string;
+  total: number | null;
+  pagado_at?: string | null;
+}
+
 interface PlanillaDia {
   id: string;
   empleado_id: string;
@@ -163,6 +172,7 @@ export default function EmpleadosPage() {
   const [planillaDias, setPlanillaDias] = useState<PlanillaDia[]>([]);
   const [consumos, setConsumos] = useState<MovimientoEmpleado[]>([]);
   const [vales, setVales] = useState<MovimientoEmpleado[]>([]);
+  const [sueldos, setSueldos] = useState<SueldoEmpleado[]>([]);
 
   const [employeeFormOpen, setEmployeeFormOpen] = useState(false);
   const [employeeForm, setEmployeeForm] = useState({
@@ -224,6 +234,9 @@ export default function EmpleadosPage() {
     observaciones: '',
     trabajado: false,
   });
+  const [planillaSort, setPlanillaSort] = useState<'desc' | 'asc'>('desc');
+  const [planillaFilterType, setPlanillaFilterType] = useState('todos');
+  const [planillaFilterDate, setPlanillaFilterDate] = useState('');
   const [confirmState, setConfirmState] = useState<{
     open: boolean;
     title: string;
@@ -408,6 +421,20 @@ export default function EmpleadosPage() {
     return (data as PlanillaDia[]) ?? [];
   }, [showToast]);
 
+  const fetchSueldos = useCallback(async (periodo: PeriodoLiquidacion) => {
+    const { data, error } = await supabase
+      .from('empleados_sueldos')
+      .select('id, empleado_id, periodo_inicio, periodo_fin, total, pagado_at')
+      .gte('periodo_fin', periodo.fecha_inicio)
+      .lte('periodo_inicio', periodo.fecha_fin)
+      .order('pagado_at', { ascending: false });
+
+    if (error) {
+      showToast('No se pudieron cargar los sueldos', 'error');
+      return [] as SueldoEmpleado[];
+    }
+    return (data as SueldoEmpleado[]) ?? [];
+  }, [showToast]);
   const handleFotoSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) {
@@ -493,6 +520,8 @@ export default function EmpleadosPage() {
         const movimientos = await fetchMovimientos(open.id);
         setConsumos(movimientos.consumos);
         setVales(movimientos.vales);
+        const sueldosData = await fetchSueldos(open);
+        setSueldos(sueldosData);
         const dias = await fetchPlanillaDias(open.id);
         setPlanillaDias(dias);
       }
@@ -505,16 +534,20 @@ export default function EmpleadosPage() {
   useEffect(() => {
     const loadPeriodo = async () => {
       if (!selectedPeriodoId) return;
-      const planillasData = await ensurePlanillas(selectedPeriodoId, empleados);
-      setPlanillas(planillasData);
-      const movimientos = await fetchMovimientos(selectedPeriodoId);
-      setConsumos(movimientos.consumos);
-      setVales(movimientos.vales);
-      const dias = await fetchPlanillaDias(selectedPeriodoId);
-      setPlanillaDias(dias);
-    };
+    const planillasData = await ensurePlanillas(selectedPeriodoId, empleados);
+    setPlanillas(planillasData);
+    const movimientos = await fetchMovimientos(selectedPeriodoId);
+    setConsumos(movimientos.consumos);
+    setVales(movimientos.vales);
+    if (selectedPeriodo) {
+      const sueldosData = await fetchSueldos(selectedPeriodo);
+      setSueldos(sueldosData);
+    }
+    const dias = await fetchPlanillaDias(selectedPeriodoId);
+    setPlanillaDias(dias);
+  };
     void loadPeriodo();
-  }, [selectedPeriodoId, empleados, ensurePlanillas, fetchMovimientos, fetchPlanillaDias]);
+  }, [selectedPeriodoId, selectedPeriodo, empleados, ensurePlanillas, fetchMovimientos, fetchPlanillaDias, fetchSueldos]);
 
   if (!isAdmin) {
     return (
@@ -1044,6 +1077,89 @@ export default function EmpleadosPage() {
     (item) => item.empleado_id === selectedEmpleadoId && item.periodo_id === selectedPeriodoId,
   );
 
+  const planillaEntries = useMemo(() => {
+    if (!selectedEmpleadoId || !selectedPeriodoId) return [];
+    const planillaItems = planillaDiasEmpleado.map((item) => ({
+      id: item.id,
+      kind: 'planilla' as const,
+      fecha: item.fecha,
+      fecha_hasta: item.fecha_hasta ?? null,
+      tipo: item.tipo,
+      label: planillaTiposByValue.get(item.tipo)?.label ?? item.tipo.replace(/_/g, ' '),
+      trabajado: item.trabajado ?? null,
+      certificado_url: item.certificado_url ?? null,
+      observaciones: item.observaciones ?? null,
+    }));
+
+    const consumosItems = consumos
+      .filter((item) => item.empleado_id === selectedEmpleadoId && item.periodo_id === selectedPeriodoId)
+      .map((item) => ({
+        id: item.id,
+        kind: 'consumo' as const,
+        fecha: item.fecha,
+        label: 'Consumo',
+        monto: item.monto,
+        descripcion: item.descripcion ?? null,
+      }));
+
+    const adelantosItems = vales
+      .filter((item) => item.empleado_id === selectedEmpleadoId && item.periodo_id === selectedPeriodoId)
+      .map((item) => ({
+        id: item.id,
+        kind: 'adelanto' as const,
+        fecha: item.fecha,
+        label: item.tipo ?? 'Adelanto',
+        monto: item.monto,
+        descripcion: item.descripcion ?? null,
+      }));
+
+    const sueldosItems = sueldos
+      .filter((item) => item.empleado_id === selectedEmpleadoId)
+      .map((item) => ({
+        id: item.id,
+        kind: 'sueldo' as const,
+        fecha: item.pagado_at?.split('T')[0] ?? item.periodo_fin,
+        label: 'Sueldo',
+        monto: item.total ?? 0,
+        descripcion: `${formatDateDisplay(item.periodo_inicio)} → ${formatDateDisplay(item.periodo_fin)}`,
+      }));
+
+    const merged = [...planillaItems, ...consumosItems, ...adelantosItems, ...sueldosItems];
+    const filtered = merged.filter((item) => {
+      if (planillaFilterType === 'todos') return true;
+      if (planillaFilterType === 'falta') {
+        return item.kind === 'planilla' && (item.tipo === 'falta_con_cert' || item.tipo === 'falta_sin_cert');
+      }
+      if (['llegada_tarde', 'vacaciones', 'feriado'].includes(planillaFilterType)) {
+        return item.kind === 'planilla' && item.tipo === planillaFilterType;
+      }
+      if (planillaFilterType === 'consumo') return item.kind === 'consumo';
+      if (planillaFilterType === 'adelanto') return item.kind === 'adelanto';
+      if (planillaFilterType === 'sueldo') return item.kind === 'sueldo';
+      return true;
+    });
+
+    const dateFiltered = planillaFilterDate
+      ? filtered.filter((item) => item.fecha === planillaFilterDate)
+      : filtered;
+
+    return [...dateFiltered].sort((a, b) => {
+      if (planillaSort === 'asc') return a.fecha.localeCompare(b.fecha);
+      return b.fecha.localeCompare(a.fecha);
+    });
+  }, [
+    selectedEmpleadoId,
+    selectedPeriodoId,
+    planillaDiasEmpleado,
+    consumos,
+    vales,
+    sueldos,
+    planillaFilterType,
+    planillaFilterDate,
+    planillaSort,
+    planillaTiposByValue,
+  ]);
+
   const totalesPeriodo = useMemo(() => {
     if (!selectedEmpleadoId || !selectedPeriodoId) {
       return { consumos: 0, adelantos: 0 };
@@ -1489,7 +1605,7 @@ export default function EmpleadosPage() {
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="h-20 w-20 overflow-hidden rounded-2xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center">
+                  <div className="h-[104px] w-[104px] overflow-hidden rounded-2xl bg-slate-100 text-lg font-semibold text-slate-600 flex items-center justify-center transition-transform duration-200 hover:scale-[1.4] hover:brightness-110">
                     {selectedEmpleado.foto_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={selectedEmpleado.foto_url} alt={formatNombreCompleto(selectedEmpleado)} className="h-full w-full object-cover" />
@@ -1613,13 +1729,52 @@ export default function EmpleadosPage() {
               <section className="space-y-4">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
                   <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Planilla diaria</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                    <select
+                      value={planillaSort}
+                      onChange={(event) => setPlanillaSort(event.target.value as 'asc' | 'desc')}
+                      className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-dark-border dark:bg-dark-card"
+                    >
+                      <option value="desc">Fecha: reciente primero</option>
+                      <option value="asc">Fecha: antigua primero</option>
+                    </select>
+                    <select
+                      value={planillaFilterType}
+                      onChange={(event) => setPlanillaFilterType(event.target.value)}
+                      className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-dark-border dark:bg-dark-card"
+                    >
+                      <option value="todos">Todos</option>
+                      <option value="llegada_tarde">Llegada tarde</option>
+                      <option value="falta">Falta</option>
+                      <option value="vacaciones">Vacaciones</option>
+                      <option value="feriado">Feriado</option>
+                      <option value="consumo">Consumo</option>
+                      <option value="adelanto">Adelanto</option>
+                      <option value="sueldo">Sueldo</option>
+                    </select>
+                    <input
+                      type="date"
+                      value={planillaFilterDate}
+                      onChange={(event) => setPlanillaFilterDate(event.target.value)}
+                      className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-dark-border dark:bg-dark-card"
+                    />
+                    {planillaFilterDate && (
+                      <button
+                        type="button"
+                        onClick={() => setPlanillaFilterDate('')}
+                        className="rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-600"
+                      >
+                        Limpiar fecha
+                      </button>
+                    )}
+                  </div>
                   <div className="mt-3 space-y-3">
-                    {planillaDiasEmpleado.length === 0 ? (
-                      <p className="text-sm text-slate-500">Sin registros diarios.</p>
+                    {planillaEntries.length === 0 ? (
+                      <p className="text-sm text-slate-500">Sin registros.</p>
                     ) : (
-                      planillaDiasEmpleado.map((item) => (
+                      planillaEntries.map((item) => (
                         <div key={item.id} className="rounded-xl border border-slate-100 bg-white px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-card">
-                          {planillaEditId === item.id ? (
+                          {item.kind === 'planilla' && planillaEditId === item.id ? (
                             <div className="grid gap-2 sm:grid-cols-2">
                               <input
                                 type="date"
@@ -1686,20 +1841,18 @@ export default function EmpleadosPage() {
                               <div>
                                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
                                   {formatDateDisplay(item.fecha)}
-                                  {item.fecha_hasta && ` → ${formatDateDisplay(item.fecha_hasta)}`}
+                                  {'fecha_hasta' in item && item.fecha_hasta && ` → ${formatDateDisplay(item.fecha_hasta)}`}
                                 </p>
                                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                                  <span
-                                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${planillaTiposByValue.get(item.tipo)?.tone ?? 'bg-slate-100 text-slate-600'}`}
-                                  >
-                                    {planillaTiposByValue.get(item.tipo)?.label ?? item.tipo.replace(/_/g, ' ')}
+                                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                                    {item.label}
                                   </span>
-                                  {item.tipo === 'feriado' && item.trabajado && (
+                                  {'trabajado' in item && item.trabajado && (
                                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">
                                       Trabajado
                                     </span>
                                   )}
-                                  {item.certificado_url && (
+                                  {'certificado_url' in item && item.certificado_url && (
                                     <a
                                       href={item.certificado_url}
                                       target="_blank"
@@ -1709,25 +1862,33 @@ export default function EmpleadosPage() {
                                       Ver certificado
                                     </a>
                                   )}
-                                  {item.observaciones && <span>{item.observaciones}</span>}
+                                  {'descripcion' in item && item.descripcion && <span>{item.descripcion}</span>}
+                                  {'observaciones' in item && item.observaciones && <span>{item.observaciones}</span>}
+                                  {'monto' in item && (
+                                    <span className="font-semibold text-slate-700">
+                                      {formatCurrency(item.monto as number)}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handleEditPlanillaDia(item)}
-                                  className="rounded-full border border-slate-200 p-2 text-slate-500 hover:text-slate-700"
-                                >
-                                  <Pencil className="h-4 w-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeletePlanillaDia(item.id)}
-                                  className="rounded-full border border-slate-200 p-2 text-rose-500 hover:text-rose-700"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
-                              </div>
+                              {item.kind === 'planilla' && (
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleEditPlanillaDia(item as PlanillaDia)}
+                                    className="rounded-full border border-slate-200 p-2 text-slate-500 hover:text-slate-700"
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeletePlanillaDia(item.id)}
+                                    className="rounded-full border border-slate-200 p-2 text-rose-500 hover:text-rose-700"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
