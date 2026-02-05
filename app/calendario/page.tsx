@@ -351,7 +351,7 @@ export default function CalendarioPage() {
       </div>
 
       {/* Grid */}
-      <section className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden dark:border-dark-border dark:bg-dark-card">
+      <section className="rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-dark-border dark:bg-dark-card">
         {/* Days Header */}
         <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/50 dark:border-dark-border dark:bg-white/5">
           {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((day) => (
@@ -438,7 +438,7 @@ export default function CalendarioPage() {
 
                   {/* Context Menu / Popover (Only visible when selected) */}
                   {isSelected && (
-                    <div className="absolute top-full left-0 mt-2 w-64 z-50 p-4 bg-white rounded-2xl shadow-xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200 dark:bg-dark-card dark:border-dark-border">
+                    <div className={`absolute ${idx >= cells.length - 7 ? 'bottom-full mb-2' : 'top-full mt-2'} ${(idx % 7) >= 5 ? 'right-0' : 'left-0'} w-64 z-50 p-4 bg-white rounded-2xl shadow-xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200 dark:bg-dark-card dark:border-dark-border`}>
                       <div className="flex justify-between items-center mb-3">
                         <h4 className="font-bold text-slate-800 dark:text-white">Opciones</h4>
                         <button onClick={(e) => { e.stopPropagation(); setSelectedDate(null); }} className="text-slate-400 hover:text-slate-600">
@@ -450,8 +450,8 @@ export default function CalendarioPage() {
                         <button
                           onClick={(e) => { e.stopPropagation(); toggleDia(key, 'es_inhabil'); }}
                           className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors border ${inhabil
-                              ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
-                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                            ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
                             }`}
                         >
                           <span className="flex items-center gap-2">
@@ -463,8 +463,8 @@ export default function CalendarioPage() {
                         <button
                           onClick={(e) => { e.stopPropagation(); toggleDia(key, 'es_feriado'); }}
                           className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors border ${feriado
-                              ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
                             }`}
                         >
                           <span className="flex items-center gap-2">
@@ -526,8 +526,8 @@ export default function CalendarioPage() {
                     const checked = turnoModal.manana.includes(empleado.id);
                     return (
                       <label key={`manana-${empleado.id}`} className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer ${checked
-                          ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/30'
-                          : 'bg-white border-slate-100 hover:border-slate-300 dark:bg-dark-card dark:border-dark-border'
+                        ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/30'
+                        : 'bg-white border-slate-100 hover:border-slate-300 dark:bg-dark-card dark:border-dark-border'
                         }`}>
                         <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${checked ? 'bg-emerald-500 border-emerald-500' : 'border-slate-300 bg-white'
                           }`}>
@@ -559,8 +559,8 @@ export default function CalendarioPage() {
                     const checked = turnoModal.tarde.includes(empleado.id);
                     return (
                       <label key={`tarde-${empleado.id}`} className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer ${checked
-                          ? 'bg-indigo-50 border-indigo-200 dark:bg-indigo-500/10 dark:border-indigo-500/30'
-                          : 'bg-white border-slate-100 hover:border-slate-300 dark:bg-dark-card dark:border-dark-border'
+                        ? 'bg-indigo-50 border-indigo-200 dark:bg-indigo-500/10 dark:border-indigo-500/30'
+                        : 'bg-white border-slate-100 hover:border-slate-300 dark:bg-dark-card dark:border-dark-border'
                         }`}>
                         <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${checked ? 'bg-indigo-500 border-indigo-500' : 'border-slate-300 bg-white'
                           }`}>
