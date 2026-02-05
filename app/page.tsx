@@ -197,7 +197,7 @@ const buildActividad = (pedido: any): ActividadDashboard => {
 };
 
 export default function Home() {
-  const { isAdmin, userName } = useAuth();
+  const { isAdmin, isDeveloper, userName } = useAuth();
   const [resumenDia, setResumenDia] = useState<ResumenPedidos>(resumenInicial);
   const [resumenHistorico, setResumenHistorico] = useState<ResumenPedidos>(resumenInicial);
   const [resumenReventa, setResumenReventa] = useState<ResumenReventa>(resumenReventaInicial);
@@ -379,13 +379,15 @@ export default function Home() {
           >
             <Bell className="h-5 w-5" />
           </button>
-          <Link
-            href="/calendario"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
-            aria-label="Calendario"
-          >
-            <CalendarDays className="h-5 w-5" />
-          </Link>
+          {isDeveloper && (
+            <Link
+              href="/calendario"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+              aria-label="Calendario"
+            >
+              <CalendarDays className="h-5 w-5" />
+            </Link>
+          )}
           <Link
             href="/nuevos-pedidos"
             className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-primary-dark"
