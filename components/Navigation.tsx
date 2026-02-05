@@ -138,40 +138,7 @@ export default function Navigation() {
                 {label}
               </Link>
             ))}
-            {(isAdmin || isDeveloper) && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsConfigOpen((prev) => !prev)}
-                  className={`flex items-center gap-1.5 rounded-xl px-2 py-1 transition-all whitespace-nowrap hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm ${isConfigRoute
-                    ? 'border-b-2 border-primary bg-primary/10 text-primary-dark shadow-sm ring-1 ring-primary/15 dark:bg-primary/20 dark:text-white dark:ring-primary/30'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
-                    }`}
-                >
-                  <Settings className="h-3.5 w-3.5 flex-shrink-0" />
-                  {renderLabel('Configuración', 'desktop')}
-                </button>
-                {isConfigOpen && (
-                  <div className="absolute left-0 top-full z-50 mt-2 w-48 rounded-xl border border-primary-darker/70 bg-white p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
-                    {configLinks.map(({ href, label, icon: Icon }) => (
-                      <Link
-                        key={href}
-                        href={href}
-                        onClick={() => setIsConfigOpen(false)}
-                        className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive(href)
-                          ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
-                          : 'text-slate-600 hover:bg-primary/10 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
-                          }`}
-                      >
-                        <Icon className="h-4 w-4" />
-                        {label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+                      </div>
 
           <div className="flex items-center gap-3">
             <Link
@@ -218,6 +185,37 @@ export default function Navigation() {
                 </div>
               )}
             </div>
+            {configLinks.length > 0 && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsConfigOpen((prev) => !prev)}
+                  className={`rounded-full border border-primary-darker/70 bg-white p-2 text-primary-dark shadow-sm transition hover:bg-primary/10 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white dark:hover:bg-dark-hover ${isConfigRoute ? 'ring-2 ring-primary/30' : ''}`}
+                  title="Configuraci?n"
+                  aria-label="Configuraci?n"
+                >
+                  <Settings className="h-4 w-4" />
+                </button>
+                {isConfigOpen && (
+                  <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-primary-darker/70 bg-white p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
+                    {configLinks.map(({ href, label, icon: Icon }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setIsConfigOpen(false)}
+                        className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive(href)
+                          ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
+                          : 'text-slate-600 hover:bg-primary/10 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
+                          }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <button
               onClick={toggleTheme}
               className="rounded-full border border-primary-darker/70 bg-white p-2 text-primary-dark shadow-sm transition hover:bg-primary/10 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white dark:hover:bg-dark-hover"

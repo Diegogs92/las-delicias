@@ -14,6 +14,7 @@ import {
   CalendarDays,
   Sparkles,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber } from '@/lib/format';
@@ -59,6 +60,13 @@ interface ActividadDashboard {
   subtitulo: string;
   icon: typeof CheckCircle;
   iconBg: string;
+}
+
+interface CumpleEmpleado {
+  id: string;
+  nombre: string;
+  apellido?: string | null;
+  fecha_nacimiento: string;
 }
 
 const resumenInicial: ResumenPedidos = {
@@ -205,6 +213,8 @@ export default function Home() {
   const [loadingHistorico, setLoadingHistorico] = useState(true);
   const [entregasHoy, setEntregasHoy] = useState<EntregaDashboard[]>([]);
   const [actividadReciente, setActividadReciente] = useState<ActividadDashboard[]>([]);
+  const [cumplesHoy, setCumplesHoy] = useState<string[]>([]);
+  const [showCumples, setShowCumples] = useState(true);
   const [, setCapacidadEspecial] = useState<Record<string, number>>(() => ({
     ...CAPACIDAD_BASE,
   }));
@@ -212,6 +222,32 @@ export default function Home() {
   useEffect(() => {
     void fetchResumenes();
   }, []);
+
+  useEffect(() => {
+    const fetchCumples = async () => {
+      if (!isAdmin && !isDeveloper) return;
+      const { data, error } = await supabase
+        .from('empleados')
+        .select('id, nombre, apellido, fecha_nacimiento')
+        .not('fecha_nacimiento', 'is', null);
+
+      if (error || !data) {
+        setCumplesHoy([]);
+        return;
+      }
+      const today = new Date();
+      const month = today.getMonth() + 1;
+      const day = today.getDate();
+      const list = (data as CumpleEmpleado[]).filter((empleado) => {
+        if (!empleado.fecha_nacimiento) return false;
+        const [, m, d] = empleado.fecha_nacimiento.split('-').map(Number);
+        return m === month && d === day;
+      }).map((empleado) => (empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre));
+      setCumplesHoy(list);
+      setShowCumples(true);
+    };
+    void fetchCumples();
+  }, [isAdmin, isDeveloper]);
 
   const fetchResumenes = async () => {
     const hoy = new Date();
@@ -397,6 +433,26 @@ export default function Home() {
           </Link>
         </div>
       </header>
+
+      {showCumples && cumplesHoy.length > 0 && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-sm">
+          <div className="flex items-center gap-2 overflow-hidden">
+            <Sparkles className="h-4 w-4" />
+            <span className="font-semibold">Cumpleaños de hoy:</span>
+            <div className="whitespace-nowrap">
+              {cumplesHoy.join(' • ')}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCumples(false)}
+            className="rounded-full border border-amber-300 p-1 text-amber-700 hover:bg-amber-100"
+            aria-label="Cerrar"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {loadingDia ? (

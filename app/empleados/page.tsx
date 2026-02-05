@@ -84,6 +84,7 @@ interface EmpleadoExtra extends Empleado {
   foto_url?: string | null;
   apellido?: string | null;
   usuario_id?: string | null;
+  fecha_nacimiento?: string | null;
 }
 
 const defaultPlanilla = {
@@ -184,6 +185,7 @@ export default function EmpleadosPage() {
     lugar_trabajo: '',
     foto_url: '',
     usuario_id: '',
+    fecha_nacimiento: '',
   });
   const [fotoFile, setFotoFile] = useState<File | null>(null);
   const [fotoPreview, setFotoPreview] = useState<string>('');
@@ -333,7 +335,7 @@ export default function EmpleadosPage() {
   const fetchEmpleados = useCallback(async () => {
     const { data, error } = await supabase
       .from('empleados')
-      .select('id, nombre, apellido, usuario, usuario_id, rol, dni, legajo, lugar_trabajo, foto_url');
+      .select('id, nombre, apellido, usuario, usuario_id, rol, dni, legajo, lugar_trabajo, foto_url, fecha_nacimiento');
 
     if (error) {
       showToast('No se pudieron cargar los empleados', 'error');
@@ -578,6 +580,7 @@ export default function EmpleadosPage() {
       lugar_trabajo: employeeForm.lugar_trabajo || null,
       foto_url: employeeForm.foto_url || null,
       usuario_id: employeeForm.usuario_id || null,
+      fecha_nacimiento: employeeForm.fecha_nacimiento || null,
     };
 
     if (employeeForm.id) {
@@ -617,6 +620,7 @@ export default function EmpleadosPage() {
       lugar_trabajo: '',
       foto_url: '',
       usuario_id: '',
+      fecha_nacimiento: '',
     });
     setFotoFile(null);
     setFotoPreview('');
@@ -1353,6 +1357,13 @@ export default function EmpleadosPage() {
               onChange={(event) => setEmployeeForm((prev) => ({ ...prev, dni: event.target.value }))}
             />
             <input
+              type="date"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
+              placeholder="Fecha de nacimiento"
+              value={employeeForm.fecha_nacimiento}
+              onChange={(event) => setEmployeeForm((prev) => ({ ...prev, fecha_nacimiento: event.target.value }))}
+            />
+            <input
               className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-card"
               placeholder="Legajo"
               value={employeeForm.legajo}
@@ -1442,18 +1453,19 @@ export default function EmpleadosPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setEmployeeForm({
-                            id: empleado.id,
-                            nombre: empleado.nombre,
-                            apellido: empleado.apellido ?? '',
-                            dni: empleado.dni ?? '',
-                            legajo: empleado.legajo ?? '',
-                            lugar_trabajo: empleado.lugar_trabajo ?? '',
-                            foto_url: empleado.foto_url ?? '',
-                            usuario_id: empleado.usuario_id ?? '',
-                          });
-                          setEmployeeFormOpen(true);
-                        }}
+                        setEmployeeForm({
+                          id: empleado.id,
+                          nombre: empleado.nombre,
+                          apellido: empleado.apellido ?? '',
+                          dni: empleado.dni ?? '',
+                          legajo: empleado.legajo ?? '',
+                          lugar_trabajo: empleado.lugar_trabajo ?? '',
+                          foto_url: empleado.foto_url ?? '',
+                          usuario_id: empleado.usuario_id ?? '',
+                          fecha_nacimiento: empleado.fecha_nacimiento ?? '',
+                        });
+                        setEmployeeFormOpen(true);
+                      }}
                         className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 inline-flex items-center gap-2"
                       >
                         <Pencil className="h-4 w-4" />
@@ -1618,24 +1630,28 @@ export default function EmpleadosPage() {
                     <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{formatNombreCompleto(selectedEmpleado)}</h3>
                     <p className="text-xs text-slate-500">DNI {selectedEmpleado.dni ?? '-'} · Legajo {selectedEmpleado.legajo ?? '-'}</p>
                     <p className="text-xs text-slate-500">Lugar: {selectedEmpleado.lugar_trabajo ?? 'Sin lugar'}</p>
+                    <p className="text-xs text-slate-500">
+                      Nacimiento: {formatDateDisplay(selectedEmpleado.fecha_nacimiento)}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
-                      setEmployeeForm({
-                        id: selectedEmpleado.id,
-                        nombre: selectedEmpleado.nombre,
-                        apellido: selectedEmpleado.apellido ?? '',
-                        dni: selectedEmpleado.dni ?? '',
-                        legajo: selectedEmpleado.legajo ?? '',
-                        lugar_trabajo: selectedEmpleado.lugar_trabajo ?? '',
-                        foto_url: selectedEmpleado.foto_url ?? '',
-                        usuario_id: selectedEmpleado.usuario_id ?? '',
-                      });
-                      setEmployeeFormOpen(true);
-                    }}
+                    setEmployeeForm({
+                      id: selectedEmpleado.id,
+                      nombre: selectedEmpleado.nombre,
+                      apellido: selectedEmpleado.apellido ?? '',
+                      dni: selectedEmpleado.dni ?? '',
+                      legajo: selectedEmpleado.legajo ?? '',
+                      lugar_trabajo: selectedEmpleado.lugar_trabajo ?? '',
+                      foto_url: selectedEmpleado.foto_url ?? '',
+                      usuario_id: selectedEmpleado.usuario_id ?? '',
+                      fecha_nacimiento: selectedEmpleado.fecha_nacimiento ?? '',
+                    });
+                    setEmployeeFormOpen(true);
+                  }}
                     className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"
                   >
                     Editar perfil

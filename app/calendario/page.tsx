@@ -13,6 +13,13 @@ type CalendarioDia = {
   descripcion?: string | null;
 };
 
+type CumpleEmpleado = {
+  id: string;
+  nombre: string;
+  apellido?: string | null;
+  fecha_nacimiento: string;
+};
+
 const buildMonthRange = (base: Date) => {
   const start = new Date(base.getFullYear(), base.getMonth(), 1);
   const end = new Date(base.getFullYear(), base.getMonth() + 1, 0);
@@ -27,6 +34,7 @@ export default function CalendarioPage() {
   const supabaseAny = supabase as any;
   const [currentMonth, setCurrentMonth] = useState(() => new Date());
   const [dias, setDias] = useState<Record<string, CalendarioDia>>({});
+  const [cumplesMes, setCumplesMes] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
 
   const { start, end } = useMemo(() => buildMonthRange(currentMonth), [currentMonth]);
@@ -53,13 +61,41 @@ export default function CalendarioPage() {
     setLoading(false);
   }, [start, end, showToast]);
 
+  const fetchCumples = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('empleados')
+      .select('id, nombre, apellido, fecha_nacimiento')
+      .not('fecha_nacimiento', 'is', null);
+
+    if (error) {
+      showToast('No se pudieron cargar los cumpleaños', 'error');
+      return;
+    }
+
+    const month = currentMonth.getMonth();
+    const year = currentMonth.getFullYear();
+    const map: Record<string, string[]> = {};
+    (data as CumpleEmpleado[] | null)?.forEach((empleado) => {
+      const fecha = empleado.fecha_nacimiento;
+      if (!fecha) return;
+      const [y, m, d] = fecha.split('-').map(Number);
+      if (Number.isNaN(m) || Number.isNaN(d)) return;
+      if (m - 1 !== month) return;
+      const dateKey = toDateKey(new Date(year, month, d));
+      const nombre = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
+      map[dateKey] = map[dateKey] ? [...map[dateKey], nombre] : [nombre];
+    });
+    setCumplesMes(map);
+  }, [currentMonth, showToast]);
+
   useEffect(() => {
     if (!isAdmin) {
       setLoading(false);
       return;
     }
     void fetchDias();
-  }, [isAdmin, fetchDias]);
+    void fetchCumples();
+  }, [isAdmin, fetchDias, fetchCumples]);
 
   if (!isAdmin) {
     return (
@@ -180,6 +216,7 @@ export default function CalendarioPage() {
             const isToday = key === todayKey;
             const inhabil = data?.es_inhabil ?? false;
             const feriado = data?.es_feriado ?? false;
+            const cumpleanos = cumplesMes[key] ?? [];
 
             return (
               <div
@@ -217,6 +254,12 @@ export default function CalendarioPage() {
                     <X className="h-3 w-3" />
                     Feriado
                   </button>
+                  {cumpleanos.length > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                      🎂 {cumpleanos.slice(0, 2).join(', ')}
+                      {cumpleanos.length > 2 ? ` +${cumpleanos.length - 2}` : ''}
+                    </span>
+                  )}
                 </div>
               </div>
             );
