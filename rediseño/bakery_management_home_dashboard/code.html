@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Panel Principal - Las Delicias</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700;900&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#ec7f13",
+                        "background-light": "#f8f7f6",
+                        "background-dark": "#221910",
+                        "stone": {
+                            50: '#fafaf9',
+                            100: '#f5f5f4',
+                            200: '#e7e5e4',
+                            300: '#d6d3d1',
+                            400: '#a8a29e',
+                            500: '#78716c',
+                            600: '#57534e',
+                            700: '#44403c',
+                            800: '#292524',
+                            900: '#1c1917',
+                        }
+                    },
+                    fontFamily: {
+                        "display": ["Work Sans", "sans-serif"]
+                    },
+                    borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+                },
+            },
+        }
+    </script>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-stone-900 dark:text-stone-100 overflow-x-hidden antialiased">
+<div class="flex h-screen w-full overflow-hidden">
+<aside class="hidden w-72 flex-col justify-between border-r border-stone-200 bg-white p-6 dark:border-stone-800 dark:bg-stone-900 lg:flex">
+<div class="flex flex-col gap-8">
+<div class="flex items-center gap-3">
+<div class="h-12 w-12 rounded-full bg-cover bg-center shadow-sm" data-alt="Bakery logo featuring a stylized wheat sheaf" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDkCDVs7nVLDCK7-17v0XjmPdVrNHOymU_z4CfYVuqTD_AyzbRIUqab81YL9s5mJjXYvpnGG5nlY1FjN4263_AvDFd5ajWPg-0ikMPxZHOB8LPCzh-jcR7tr2Xjjf4JCo8IrGGQhS1siVesWhiLZP33LZR9juCSMDPBVuIzVoPTDYsbardBJ-83euhGVhKyGrM_paxIHILyJuQ-3z0nsUx0GvMbZmsYT_8zH7bQsaWrLjNrl8uqL1eXFICE7Kdt1xtHEOiCahsuqyaR');"></div>
+<div class="flex flex-col">
+<h1 class="text-lg font-bold text-stone-900 dark:text-white">Las Delicias</h1>
+<p class="text-sm text-stone-500 dark:text-stone-400">Sistema de Gestión</p>
+</div>
+</div>
+<nav class="flex flex-col gap-2">
+<a class="flex items-center gap-3 rounded-xl bg-stone-100 px-4 py-3 text-sm font-semibold text-stone-900 dark:bg-stone-800 dark:text-white" href="#">
+<span class="material-symbols-outlined text-primary">dashboard</span>
+                        Panel Principal
+                    </a>
+<a class="group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-white" href="#">
+<span class="material-symbols-outlined group-hover:text-primary">shopping_bag</span>
+                        Pedidos
+                    </a>
+<a class="group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-white" href="#">
+<span class="material-symbols-outlined group-hover:text-primary">groups</span>
+                        Clientes Reventa
+                    </a>
+<a class="group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-white" href="#">
+<span class="material-symbols-outlined group-hover:text-primary">inventory_2</span>
+                        Logística
+                    </a>
+<a class="group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-white" href="#">
+<span class="material-symbols-outlined group-hover:text-primary">restaurant_menu</span>
+                        Precios
+                    </a>
+<a class="group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-white" href="#">
+<span class="material-symbols-outlined group-hover:text-primary">payments</span>
+                        Finanzas
+                    </a>
+</nav>
+</div>
+<button class="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-white shadow-lg shadow-orange-900/10 transition-transform hover:scale-[1.02] active:scale-95">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Nuevo Pedido</span>
+</button>
+</aside>
+<main class="flex-1 overflow-y-auto bg-background-light dark:bg-background-dark p-4 md:p-8">
+<div class="mx-auto flex max-w-6xl flex-col gap-8">
+<div class="flex items-center justify-between lg:hidden">
+<div class="flex items-center gap-3">
+<div class="h-10 w-10 rounded-full bg-cover bg-center" data-alt="Bakery logo featuring a stylized wheat sheaf" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDaarCUquYszN2mrSeIxpFlk61jKPGOIQxJ_pLGAaKTK_RYJyGLE_IcRmR-M7njOSACT0zrCmeUD1iu4xZzUn5Kr2MlUfH8vQlh9qSpcRoD2sxUMxc35fpEpgZ8CP9UH4QTgv31t-fJXcrvyvJx6Dq919nqswmTOHIRJJu3pndz1Us5Nr-CSxAf6Usqj49WvPRHdZtJSiiyTF1gWCVsP7Xt0y1TAml0XH9HPID72a8uGKp_8mfrvGUqcI4ja-GPc__zqOH6NYGH_fXJ');"></div>
+<span class="font-bold text-stone-900 dark:text-white">Las Delicias</span>
+</div>
+<button class="text-stone-500 dark:text-stone-400">
+<span class="material-symbols-outlined">menu</span>
+</button>
+</div>
+<div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+<div>
+<h2 class="text-3xl font-black tracking-tight text-stone-900 dark:text-white md:text-4xl">Buenos días, Las Delicias</h2>
+<p class="mt-2 text-base font-medium text-stone-500 dark:text-stone-400">Martes, 24 de Octubre, 2023</p>
+</div>
+<div class="flex gap-3">
+<button class="rounded-lg bg-white p-2 text-stone-500 shadow-sm transition-colors hover:bg-stone-50 hover:text-primary dark:bg-stone-800 dark:text-stone-400 dark:hover:bg-stone-700">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="rounded-lg bg-white p-2 text-stone-500 shadow-sm transition-colors hover:bg-stone-50 hover:text-primary dark:bg-stone-800 dark:text-stone-400 dark:hover:bg-stone-700">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</div>
+</div>
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+<div class="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+<div class="flex items-center justify-between">
+<p class="text-sm font-semibold text-stone-500 dark:text-stone-400">Pedidos para hoy</p>
+<span class="material-symbols-outlined text-primary">receipt_long</span>
+</div>
+<p class="text-3xl font-bold text-stone-900 dark:text-white">42</p>
+<div class="flex items-center gap-1 text-sm font-medium text-green-600 dark:text-green-400">
+<span class="material-symbols-outlined text-[16px]">trending_up</span>
+<span>+12% vs ayer</span>
+</div>
+</div>
+<div class="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+<div class="flex items-center justify-between">
+<p class="text-sm font-semibold text-stone-500 dark:text-stone-400">Pendientes en Cocina</p>
+<span class="material-symbols-outlined text-primary">soup_kitchen</span>
+</div>
+<p class="text-3xl font-bold text-stone-900 dark:text-white">18</p>
+<p class="text-sm font-medium text-stone-400">Items por hornear</p>
+</div>
+<div class="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+<div class="flex items-center justify-between">
+<p class="text-sm font-semibold text-stone-500 dark:text-stone-400">Ingresos de Hoy</p>
+<span class="material-symbols-outlined text-primary">attach_money</span>
+</div>
+<p class="text-3xl font-bold text-stone-900 dark:text-white">$1,240</p>
+<div class="flex items-center gap-1 text-sm font-medium text-green-600 dark:text-green-400">
+<span class="material-symbols-outlined text-[16px]">trending_up</span>
+<span>+8% vs semana pasada</span>
+</div>
+</div>
+<div class="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+<div class="flex items-center justify-between">
+<p class="text-sm font-semibold text-stone-500 dark:text-stone-400">Alertas de Stock</p>
+<span class="material-symbols-outlined text-red-500">warning</span>
+</div>
+<p class="text-3xl font-bold text-stone-900 dark:text-white">5 Items</p>
+<p class="text-sm font-medium text-red-500">Prioridad Alta</p>
+</div>
+</div>
+<div class="flex flex-col gap-6 xl:flex-row">
+<div class="flex flex-1 flex-col gap-4">
+<div class="flex items-center justify-between px-1">
+<h3 class="text-xl font-bold text-stone-900 dark:text-white">Programación de Entregas de Hoy</h3>
+<a class="text-sm font-medium text-primary hover:text-orange-600" href="#">Ver Todo</a>
+</div>
+<div class="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900">
+<div class="overflow-x-auto">
+<table class="w-full min-w-[600px] text-left">
+<thead>
+<tr class="border-b border-stone-100 bg-stone-50/50 dark:border-stone-800 dark:bg-stone-800/50">
+<th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Cliente</th>
+<th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">N° Pedido</th>
+<th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Items</th>
+<th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Hora</th>
+<th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Estado</th>
+<th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Acción</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-stone-100 dark:divide-stone-800">
+<tr class="hover:bg-stone-50 dark:hover:bg-stone-800/50">
+<td class="px-6 py-4 text-sm font-medium text-stone-900 dark:text-white">Alicia Jiménez</td>
+<td class="px-6 py-4 text-sm text-stone-500 dark:text-stone-400">#1024</td>
+<td class="px-6 py-4 text-sm text-stone-500 dark:text-stone-400">2x Pan de Masa Madre, 6x Bagels</td>
+<td class="px-6 py-4 text-sm font-medium text-stone-900 dark:text-white">10:00 AM</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300">
+                                                    Listo
+                                                </span>
+</td>
+<td class="px-6 py-4">
+<button class="text-stone-400 hover:text-primary dark:text-stone-500 dark:hover:text-primary">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-stone-50 dark:hover:bg-stone-800/50">
+<td class="px-6 py-4 text-sm font-medium text-stone-900 dark:text-white">Roberto Soto</td>
+<td class="px-6 py-4 text-sm text-stone-500 dark:text-stone-400">#1025</td>
+<td class="px-6 py-4 text-sm text-stone-500 dark:text-stone-400">1x Pastel de Cumpleaños</td>
+<td class="px-6 py-4 text-sm font-medium text-stone-900 dark:text-white">11:30 AM</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                                                    Decorando
+                                                </span>
+</td>
+<td class="px-6 py-4">
+<button class="text-stone-400 hover:text-primary dark:text-stone-500 dark:hover:text-primary">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-stone-50 dark:hover:bg-stone-800/50">
+<td class="px-6 py-4 text-sm font-medium text-stone-900 dark:text-white">Café Delicia</td>
+<td class="px-6 py-4 text-sm text-stone-500 dark:text-stone-400">#1026</td>
+<td class="px-6 py-4 text-sm text-stone-500 dark:text-stone-400">50x Medialunas</td>
+<td class="px-6 py-4 text-sm font-medium text-stone-900 dark:text-white">12:00 PM</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-medium text-orange-800 dark:bg-orange-900/30 dark:text-orange-300">
+                                                    Horneando
+                                                </span>
+</td>
+<td class="px-6 py-4">
+<button class="text-stone-400 hover:text-primary dark:text-stone-500 dark:hover:text-primary">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-stone-50 dark:hover:bg-stone-800/50">
+<td class="px-6 py-4 text-sm font-medium text-stone-900 dark:text-white">Sara Lee</td>
+<td class="px-6 py-4 text-sm text-stone-500 dark:text-stone-400">#1027</td>
+<td class="px-6 py-4 text-sm text-stone-500 dark:text-stone-400">12x Cupcakes</td>
+<td class="px-6 py-4 text-sm font-medium text-stone-900 dark:text-white">02:00 PM</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-800 dark:bg-stone-700 dark:text-stone-300">
+                                                    Pendiente
+                                                </span>
+</td>
+<td class="px-6 py-4">
+<button class="text-stone-400 hover:text-primary dark:text-stone-500 dark:hover:text-primary">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-stone-50 dark:hover:bg-stone-800/50">
+<td class="px-6 py-4 text-sm font-medium text-stone-900 dark:text-white">Centro de Eventos</td>
+<td class="px-6 py-4 text-sm text-stone-500 dark:text-stone-400">#1028</td>
+<td class="px-6 py-4 text-sm text-stone-500 dark:text-stone-400">Bandeja de Catering</td>
+<td class="px-6 py-4 text-sm font-medium text-stone-900 dark:text-white">04:00 PM</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-800 dark:bg-stone-700 dark:text-stone-300">
+                                                    Pendiente
+                                                </span>
+</td>
+<td class="px-6 py-4">
+<button class="text-stone-400 hover:text-primary dark:text-stone-500 dark:hover:text-primary">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="flex w-full flex-col gap-4 xl:w-80">
+<div class="flex items-center justify-between px-1">
+<h3 class="text-xl font-bold text-stone-900 dark:text-white">Actividad Reciente</h3>
+</div>
+<div class="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+<div class="flex gap-3">
+<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+<span class="material-symbols-outlined text-lg">local_shipping</span>
+</div>
+<div class="flex flex-col">
+<p class="text-sm font-medium text-stone-900 dark:text-white">Entrega de Harina Recibida</p>
+<p class="text-xs text-stone-500 dark:text-stone-400">hace 2 min</p>
+</div>
+</div>
+<div class="h-px w-full bg-stone-100 dark:bg-stone-800"></div>
+<div class="flex gap-3">
+<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-600 dark:bg-green-900/20">
+<span class="material-symbols-outlined text-lg">check_circle</span>
+</div>
+<div class="flex flex-col">
+<p class="text-sm font-medium text-stone-900 dark:text-white">Pedido #1023 Completado</p>
+<p class="text-xs text-stone-500 dark:text-stone-400">hace 15 min</p>
+</div>
+</div>
+<div class="h-px w-full bg-stone-100 dark:bg-stone-800"></div>
+<div class="flex gap-3">
+<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500 dark:bg-stone-800">
+<span class="material-symbols-outlined text-lg">edit</span>
+</div>
+<div class="flex flex-col">
+<p class="text-sm font-medium text-stone-900 dark:text-white">Menú Actualizado</p>
+<p class="text-xs text-stone-500 dark:text-stone-400">hace 1 hora</p>
+</div>
+</div>
+<div class="h-px w-full bg-stone-100 dark:bg-stone-800"></div>
+<div class="flex gap-3">
+<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+<span class="material-symbols-outlined text-lg">person_add</span>
+</div>
+<div class="flex flex-col">
+<p class="text-sm font-medium text-stone-900 dark:text-white">Nuevo Cliente: Sara</p>
+<p class="text-xs text-stone-500 dark:text-stone-400">hace 2 horas</p>
+</div>
+</div>
+<button class="mt-2 w-full rounded-lg bg-stone-50 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700">
+                                Ver toda la actividad
+                            </button>
+</div>
+<div class="relative overflow-hidden rounded-xl bg-stone-800 p-6 text-white shadow-md dark:bg-stone-800">
+<div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-primary/30 blur-2xl"></div>
+<div class="relative z-10 flex flex-col gap-3">
+<span class="material-symbols-outlined text-3xl text-primary">tips_and_updates</span>
+<h4 class="font-bold">Especiales de Temporada</h4>
+<p class="text-sm text-stone-300">¿Hora de planear para las fiestas? Actualiza tus ítems de temporada ahora.</p>
+<button class="mt-2 w-fit rounded-lg bg-primary px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-orange-600">
+                                    Actualizar Menú
+                                </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

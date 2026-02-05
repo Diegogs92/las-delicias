@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Productos y Precios - Las Delicias</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#ec7f13",
+                        "primary-hover": "#d66e0d",
+                        "background-light": "#f8f7f6",
+                        "background-dark": "#221910",
+                        "surface-light": "#ffffff",
+                        "surface-dark": "#2c241b",
+                        "text-main": "#181411",
+                        "text-muted": "#897561",
+                    },
+                    fontFamily: {
+                        "display": ["Work Sans", "sans-serif"],
+                        "body": ["Work Sans", "sans-serif"],
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Work Sans', sans-serif;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-text-main dark:text-white h-screen flex overflow-hidden selection:bg-primary/20">
+<aside class="w-64 h-full bg-surface-light dark:bg-surface-dark border-r border-[#e6e1db] dark:border-[#3d3228] flex flex-col shrink-0 transition-colors duration-200">
+<div class="p-6 pb-4 border-b border-[#e6e1db] dark:border-[#3d3228]">
+<div class="flex items-center gap-3">
+<div class="bg-center bg-no-repeat bg-cover rounded-full h-12 w-12 border-2 border-primary/20" data-alt="Profile picture of bakery manager smiling in kitchen" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuAQGDPwXNdF5kVhiO-oz1YA8LZdu2glXCYBBLxRpCE_aL_eWSuBsjCpen1AuyDpZ9keEVMgcTnfYLXZ4Ci3A_KnV5_5vB2mJFdaNDmYNbP_SMIGaiPL_9kKNElTIB8nwSPGKGz12C053rc0ezW2U120mBYc6pWDSzflLoreoVumyDMvT2ytQcUJGa6qZWcLx0A7-J_ATfXZEwNELjZGPERBkaEj5gSysrol0anb_9pPfo-K8auvt1Ddqz-ZcMuRgqrBkrQaE0nmtHlf");'></div>
+<div class="flex flex-col">
+<h1 class="text-text-main dark:text-white text-base font-bold leading-tight">Las Delicias</h1>
+<p class="text-text-muted text-xs font-medium">Administración</p>
+</div>
+</div>
+</div>
+<nav class="flex-1 overflow-y-auto py-4 px-3 flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-main dark:text-gray-200 hover:bg-background-light dark:hover:bg-[#3d3228] transition-colors group" href="#">
+<span class="material-symbols-outlined text-text-muted group-hover:text-primary transition-colors">dashboard</span>
+<span class="text-sm font-medium">Panel Principal</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-main dark:text-gray-200 hover:bg-background-light dark:hover:bg-[#3d3228] transition-colors group" href="#">
+<span class="material-symbols-outlined text-text-muted group-hover:text-primary transition-colors">shopping_bag</span>
+<span class="text-sm font-medium">Pedidos</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-3 rounded-lg bg-primary/10 dark:bg-primary/20 text-primary font-semibold transition-colors" href="#">
+<span class="material-symbols-outlined fill-1">sell</span>
+<span class="text-sm">Productos y Precios</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-main dark:text-gray-200 hover:bg-background-light dark:hover:bg-[#3d3228] transition-colors group" href="#">
+<span class="material-symbols-outlined text-text-muted group-hover:text-primary transition-colors">group</span>
+<span class="text-sm font-medium">Clientes</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-main dark:text-gray-200 hover:bg-background-light dark:hover:bg-[#3d3228] transition-colors group" href="#">
+<span class="material-symbols-outlined text-text-muted group-hover:text-primary transition-colors">bar_chart</span>
+<span class="text-sm font-medium">Reportes</span>
+</a>
+</nav>
+<div class="p-4 border-t border-[#e6e1db] dark:border-[#3d3228]">
+<a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-main dark:text-gray-200 hover:bg-background-light dark:hover:bg-[#3d3228] transition-colors group" href="#">
+<span class="material-symbols-outlined text-text-muted group-hover:text-primary transition-colors">settings</span>
+<span class="text-sm font-medium">Configuración</span>
+</a>
+</div>
+</aside>
+<main class="flex-1 flex flex-col h-full overflow-hidden relative">
+<header class="h-20 bg-surface-light dark:bg-surface-dark border-b border-[#e6e1db] dark:border-[#3d3228] flex items-center justify-between px-8 shrink-0 z-10">
+<div>
+<h2 class="text-2xl font-black tracking-tight text-text-main dark:text-white">Productos y Precios</h2>
+<p class="text-sm text-text-muted mt-0.5">Gestione inventario, promociones y estrategias de precios.</p>
+</div>
+<div class="flex gap-3">
+<button class="flex items-center gap-2 h-10 px-5 bg-background-light dark:bg-[#3d3228] hover:bg-[#e6e1db] dark:hover:bg-[#4a3f35] text-text-main dark:text-white rounded-lg transition-colors font-medium border border-[#e6e1db] dark:border-transparent">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Nueva promoción</span>
+</button>
+<button class="flex items-center gap-2 h-10 px-5 bg-primary hover:bg-primary-hover text-white rounded-lg transition-colors font-bold shadow-sm">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<span>Nuevo producto</span>
+</button>
+</div>
+</header>
+<div class="flex-1 overflow-y-auto p-8">
+<div class="max-w-[1400px] mx-auto flex flex-col lg:flex-row gap-8">
+<div class="flex-1 flex flex-col gap-6">
+<div class="flex flex-col sm:flex-row gap-4 justify-between items-center bg-surface-light dark:bg-surface-dark p-2 rounded-xl shadow-sm border border-[#e6e1db] dark:border-[#3d3228]">
+<div class="relative w-full sm:max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">search</span>
+<input class="w-full pl-10 pr-4 py-2.5 bg-background-light dark:bg-[#221910] border-none rounded-lg text-sm text-text-main dark:text-white placeholder-text-muted focus:ring-2 focus:ring-primary/50" placeholder="Buscar por nombre, SKU o etiqueta..." type="text"/>
+</div>
+<div class="flex items-center gap-1 pr-2">
+<button class="p-2 rounded-lg bg-background-light dark:bg-[#221910] text-primary hover:bg-primary/10 transition-colors">
+<span class="material-symbols-outlined text-[20px]">grid_view</span>
+</button>
+<button class="p-2 rounded-lg text-text-muted hover:bg-background-light dark:hover:bg-[#221910] hover:text-text-main transition-colors">
+<span class="material-symbols-outlined text-[20px]">view_list</span>
+</button>
+</div>
+</div>
+<div class="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+<button class="px-4 py-2 rounded-full bg-text-main text-white text-sm font-medium whitespace-nowrap shadow-md">Todos</button>
+<button class="px-4 py-2 rounded-full bg-surface-light dark:bg-surface-dark border border-[#e6e1db] dark:border-[#3d3228] text-text-main dark:text-white hover:border-primary hover:text-primary text-sm font-medium whitespace-nowrap transition-colors">Panes</button>
+<button class="px-4 py-2 rounded-full bg-surface-light dark:bg-surface-dark border border-[#e6e1db] dark:border-[#3d3228] text-text-main dark:text-white hover:border-primary hover:text-primary text-sm font-medium whitespace-nowrap transition-colors">Pastelería</button>
+<button class="px-4 py-2 rounded-full bg-surface-light dark:bg-surface-dark border border-[#e6e1db] dark:border-[#3d3228] text-text-main dark:text-white hover:border-primary hover:text-primary text-sm font-medium whitespace-nowrap transition-colors">Tortas</button>
+<button class="px-4 py-2 rounded-full bg-surface-light dark:bg-surface-dark border border-[#e6e1db] dark:border-[#3d3228] text-text-main dark:text-white hover:border-primary hover:text-primary text-sm font-medium whitespace-nowrap transition-colors">Temporada</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+<div class="group bg-surface-light dark:bg-surface-dark rounded-xl border border-[#e6e1db] dark:border-[#3d3228] overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all duration-200">
+<div class="relative h-48 overflow-hidden">
+<img alt="Artisan sourdough bread loaf on wooden table" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Golden brown sourdough bread loaf" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDIwIzva8h_0QL72MEpjygiuOnVRqqWfrvcTiVCgvlT44fJzCSRH0Oek15GODQJIVEGla903QH_n3x5UWFadQjFHxYcPN1LqFUIjDHwyxrBSB2RtOdCdczzPFhL1EKcLQzY7LhXv0BMDWnzs4zS0psQ0ed8_x151y07z4yIMBNlcf5tjNbmLwUdv9Lvnqk27MmXNriksbQhSQRx5fy1zKzjMbecHNQ31EU83SthMipu_MzMseygKUpEFsGq89udBvA53y31VTyLe7Cl"/>
+<span class="absolute top-3 left-3 bg-white/90 dark:bg-black/80 backdrop-blur-sm px-2 py-1 rounded text-xs font-bold text-text-main dark:text-white uppercase tracking-wider">Pan</span>
+<button class="absolute top-3 right-3 p-1.5 bg-white/90 dark:bg-black/80 backdrop-blur-sm rounded-full text-text-main hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</div>
+<div class="p-5 flex flex-col gap-2">
+<div class="flex justify-between items-start">
+<h3 class="font-bold text-lg text-text-main dark:text-white">Pan de Masa Madre</h3>
+<p class="font-display font-bold text-lg text-primary">$6.50</p>
+</div>
+<div class="flex justify-between items-center text-sm text-text-muted">
+<span class="font-mono">SKU: BRD-001</span>
+<div class="flex items-center gap-1.5 text-green-600 dark:text-green-400 font-medium bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded-md">
+<div class="w-1.5 h-1.5 rounded-full bg-green-500"></div>
+                                    En Stock (45)
+                                </div>
+</div>
+</div>
+</div>
+<div class="group bg-surface-light dark:bg-surface-dark rounded-xl border border-[#e6e1db] dark:border-[#3d3228] overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all duration-200">
+<div class="relative h-48 overflow-hidden">
+<img alt="Batch of freshly baked croissants" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Golden flaky croissants" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAREO88mh1hNSg9wrntQRzQVFa1ez44ZOZh8ki3TEkD6Egcqu1VCymkg3P3CeMXGNVZs3et1scpeTQ7OA064iWn_ahfZbaEV2eEnFktCO5O8YaLEPdBd6ugLcVoacgWzLuOTTlS-xMv2d70ZqHYnW2bswo37gbblOKIw6i3TeFTXlZxREw_BQxADLDMGame_eRuK9iy22yozyG5exCkmbDZn3FmGuxg8QzuV0gRAB3oyXF6AziznG8Itd0EBQ9QB3Y-cVZUgHUHgDm8"/>
+<span class="absolute top-3 left-3 bg-white/90 dark:bg-black/80 backdrop-blur-sm px-2 py-1 rounded text-xs font-bold text-text-main dark:text-white uppercase tracking-wider">Pastelería</span>
+<button class="absolute top-3 right-3 p-1.5 bg-white/90 dark:bg-black/80 backdrop-blur-sm rounded-full text-text-main hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</div>
+<div class="p-5 flex flex-col gap-2">
+<div class="flex justify-between items-start">
+<h3 class="font-bold text-lg text-text-main dark:text-white">Croissant de Mantequilla</h3>
+<p class="font-display font-bold text-lg text-primary">$3.25</p>
+</div>
+<div class="flex justify-between items-center text-sm text-text-muted">
+<span class="font-mono">SKU: PST-012</span>
+<div class="flex items-center gap-1.5 text-green-600 dark:text-green-400 font-medium bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded-md">
+<div class="w-1.5 h-1.5 rounded-full bg-green-500"></div>
+                                    En Stock (120)
+                                </div>
+</div>
+</div>
+</div>
+<div class="group bg-surface-light dark:bg-surface-dark rounded-xl border border-[#e6e1db] dark:border-[#3d3228] overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all duration-200">
+<div class="relative h-48 overflow-hidden">
+<img alt="Chocolate cake slice with frosting" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Rich dark chocolate cake slice" src="https://lh3.googleusercontent.com/aida-public/AB6AXuASPwNMUiwbu6hCAYUeOkEl2PD7d8FOK7iAozzmfy8wCGTDXnMyemGqbB-DHS_0CcxF-0CTcS2Ujvp8NA2J0cnjFsRuGRQ7VB5q1kUUL1Dwe_xofiKwfZ2XI4NPmddTvM47PVihOdSh1z9_PjTc44MEuFD-lE9nnXUucFIJjxMlmQqT6ZiQQzNoXrLfSKTSYCqCeOFmRIV_HXyqM5Copmlz81GvLQnNb5iiy_DVHj5_HZToER-j-cZREEZuS-Cl0kjo0W9bez3I2O6W"/>
+<span class="absolute top-3 left-3 bg-white/90 dark:bg-black/80 backdrop-blur-sm px-2 py-1 rounded text-xs font-bold text-text-main dark:text-white uppercase tracking-wider">Torta</span>
+<button class="absolute top-3 right-3 p-1.5 bg-white/90 dark:bg-black/80 backdrop-blur-sm rounded-full text-text-main hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</div>
+<div class="p-5 flex flex-col gap-2">
+<div class="flex justify-between items-start">
+<h3 class="font-bold text-lg text-text-main dark:text-white">Rebanada de Chocolate</h3>
+<p class="font-display font-bold text-lg text-primary">$5.00</p>
+</div>
+<div class="flex justify-between items-center text-sm text-text-muted">
+<span class="font-mono">SKU: CKE-005</span>
+<div class="flex items-center gap-1.5 text-orange-600 dark:text-orange-400 font-medium bg-orange-100 dark:bg-orange-900/30 px-2 py-0.5 rounded-md">
+<div class="w-1.5 h-1.5 rounded-full bg-orange-500"></div>
+                                    Poco Stock (8)
+                                </div>
+</div>
+</div>
+</div>
+<div class="group bg-surface-light dark:bg-surface-dark rounded-xl border border-[#e6e1db] dark:border-[#3d3228] overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all duration-200">
+<div class="relative h-48 overflow-hidden">
+<img alt="Mixed berry fruit tart" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Fruit tart with berries" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDcDq2U6LMIpQAQjb9kSQtfUvgxWSBI1laqGu6fbOqJPCUaptY-h7lQnPKeCnlmIQ3wonnd9QFSlF7eto9kZQBm6a8B86fJNz1pQAFlhX1Uer7wh1bhpCTxRjWjO_kLFx1GEql5IWxrHXpkh8HKVXpO498w6uOMjz6xgltwtcaIspTDepZhEVHb2Xq1rrLWxRr8EQpO5CsetsCZdF9jIamXUwhBzQu-klJ-yqge5RWRpxMvnnoUrCRMYmM-AKxLy0u-yIEdrU4oaSS_"/>
+<span class="absolute top-3 left-3 bg-white/90 dark:bg-black/80 backdrop-blur-sm px-2 py-1 rounded text-xs font-bold text-text-main dark:text-white uppercase tracking-wider">Pastelería</span>
+<button class="absolute top-3 right-3 p-1.5 bg-white/90 dark:bg-black/80 backdrop-blur-sm rounded-full text-text-main hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</div>
+<div class="p-5 flex flex-col gap-2">
+<div class="flex justify-between items-start">
+<h3 class="font-bold text-lg text-text-main dark:text-white">Tarta de Frutas</h3>
+<p class="font-display font-bold text-lg text-primary">$4.75</p>
+</div>
+<div class="flex justify-between items-center text-sm text-text-muted">
+<span class="font-mono">SKU: PST-022</span>
+<div class="flex items-center gap-1.5 text-green-600 dark:text-green-400 font-medium bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded-md">
+<div class="w-1.5 h-1.5 rounded-full bg-green-500"></div>
+                                    En Stock (24)
+                                </div>
+</div>
+</div>
+</div>
+<div class="group bg-surface-light dark:bg-surface-dark rounded-xl border border-[#e6e1db] dark:border-[#3d3228] overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all duration-200">
+<div class="relative h-48 overflow-hidden">
+<img alt="Rustic baguette on dark background" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Crusty french baguette" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA8hexmpdUnxuTAQlZ_9o01qqlQ3B0l6gksm5EpU_lSvNABPTfArwm0tUcnYPM23cLtQhHltRWKOXZJTnb7X_rVden4MforI9yRAFYKcJ2kdbfp8WEUHgJvNTV6RSXsxHgtmoXQZtyc_FS4PUfEW6rwvz5AFoSRRIijFQYtv4r8PhGVHOLjxsWVOIy3KQZ605jroNJX3BBiTyxKlMd7zyQjtFkWujkJskmQ2ELNwqMxmptYiiX65LN1sxP7-o-0yj6AVXOL7BFb1EWd"/>
+<span class="absolute top-3 left-3 bg-white/90 dark:bg-black/80 backdrop-blur-sm px-2 py-1 rounded text-xs font-bold text-text-main dark:text-white uppercase tracking-wider">Pan</span>
+<button class="absolute top-3 right-3 p-1.5 bg-white/90 dark:bg-black/80 backdrop-blur-sm rounded-full text-text-main hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</div>
+<div class="p-5 flex flex-col gap-2">
+<div class="flex justify-between items-start">
+<h3 class="font-bold text-lg text-text-main dark:text-white">Baguette Francesa</h3>
+<p class="font-display font-bold text-lg text-primary">$2.50</p>
+</div>
+<div class="flex justify-between items-center text-sm text-text-muted">
+<span class="font-mono">SKU: BRD-004</span>
+<div class="flex items-center gap-1.5 text-red-600 dark:text-red-400 font-medium bg-red-100 dark:bg-red-900/30 px-2 py-0.5 rounded-md">
+<div class="w-1.5 h-1.5 rounded-full bg-red-500"></div>
+                                    Agotado
+                                </div>
+</div>
+</div>
+</div>
+<div class="group bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20 rounded-xl border border-primary/20 overflow-hidden hover:shadow-lg hover:border-primary/50 transition-all duration-200 flex flex-col justify-center items-center text-center p-6 border-dashed">
+<div class="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center mb-4 text-primary group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-[32px]">campaign</span>
+</div>
+<h3 class="font-bold text-lg text-text-main dark:text-white mb-2">Crear Promoción</h3>
+<p class="text-sm text-text-muted mb-4">Combine productos para ofertas de temporada.</p>
+<button class="text-primary font-bold text-sm hover:underline">Iniciar campaña →</button>
+</div>
+</div>
+</div>
+<div class="w-full lg:w-80 flex flex-col gap-6 shrink-0">
+<div class="bg-surface-light dark:bg-surface-dark rounded-xl border border-[#e6e1db] dark:border-[#3d3228] shadow-sm sticky top-0">
+<div class="p-5 border-b border-[#e6e1db] dark:border-[#3d3228] bg-background-light dark:bg-[#2c241b] rounded-t-xl">
+<div class="flex items-center gap-2 mb-1">
+<span class="material-symbols-outlined text-primary">price_change</span>
+<h3 class="font-bold text-lg text-text-main dark:text-white">Ajustes de precios</h3>
+</div>
+<p class="text-xs text-text-muted">Actualización masiva de precios por categoría.</p>
+</div>
+<div class="p-5 flex flex-col gap-5">
+<div class="flex flex-col gap-1.5">
+<label class="text-xs font-bold uppercase tracking-wider text-text-muted">Categoría Objetivo</label>
+<div class="relative">
+<select class="w-full appearance-none bg-background-light dark:bg-[#221910] border border-[#e6e1db] dark:border-[#3d3228] text-text-main dark:text-white rounded-lg px-3 py-2.5 text-sm focus:border-primary focus:ring-1 focus:ring-primary cursor-pointer">
+<option>Seleccionar categoría...</option>
+<option>Todos los productos</option>
+<option>Solo Panes</option>
+<option>Solo Pastelería</option>
+<option>Solo Tortas</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-2.5 pointer-events-none text-text-muted text-[20px]">expand_more</span>
+</div>
+</div>
+<div class="flex bg-background-light dark:bg-[#221910] p-1 rounded-lg border border-[#e6e1db] dark:border-[#3d3228]">
+<button class="flex-1 py-1.5 text-sm font-medium rounded text-center shadow-sm bg-white dark:bg-[#3d3228] text-text-main dark:text-white transition-all">Aumentar</button>
+<button class="flex-1 py-1.5 text-sm font-medium rounded text-center text-text-muted hover:text-text-main transition-all">Disminuir</button>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="text-xs font-bold uppercase tracking-wider text-text-muted">Porcentaje</label>
+<div class="relative">
+<input class="w-full bg-background-light dark:bg-[#221910] border border-[#e6e1db] dark:border-[#3d3228] text-text-main dark:text-white rounded-lg pl-3 pr-8 py-2.5 text-sm focus:border-primary focus:ring-1 focus:ring-primary font-mono" type="number" value="5"/>
+<span class="absolute right-3 top-2.5 text-text-muted text-sm font-bold">%</span>
+</div>
+</div>
+<div class="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg flex gap-3 items-start">
+<span class="material-symbols-outlined text-blue-600 dark:text-blue-400 text-[20px] mt-0.5">info</span>
+<p class="text-xs text-blue-800 dark:text-blue-200 leading-relaxed">
+                                Esto actualizará aproximadamente <span class="font-bold">24 artículos</span>. Los precios cambiarán de <span class="font-mono">$2.50</span> a <span class="font-mono">$2.63</span> en promedio.
+                            </p>
+</div>
+<button class="w-full py-3 bg-text-main dark:bg-white text-white dark:text-text-main rounded-lg font-bold text-sm hover:bg-black hover:shadow-md transition-all flex justify-center items-center gap-2">
+<span>Aplicar Ajustes</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<div class="bg-surface-light dark:bg-surface-dark rounded-xl border border-[#e6e1db] dark:border-[#3d3228] p-5 flex flex-col gap-4">
+<h4 class="font-bold text-text-main dark:text-white text-sm">Resumen de Inventario</h4>
+<div class="flex justify-between items-center border-b border-[#e6e1db] dark:border-[#3d3228] pb-3">
+<span class="text-sm text-text-muted">Total Productos</span>
+<span class="font-mono font-bold text-text-main dark:text-white">142</span>
+</div>
+<div class="flex justify-between items-center border-b border-[#e6e1db] dark:border-[#3d3228] pb-3">
+<span class="text-sm text-text-muted">Alertas Stock Bajo</span>
+<span class="font-mono font-bold text-orange-600">8</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-sm text-text-muted">Promociones Activas</span>
+<span class="font-mono font-bold text-green-600">2</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+
+</body></html>

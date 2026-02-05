@@ -2,9 +2,7 @@
 
 import { ComponentType, FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle, Plus, Trash2, X } from 'lucide-react';
-import DatePicker, { DatePickerProps, registerLocale } from 'react-datepicker';
-import { es } from 'date-fns/locale';
+import { X, CheckCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import {
@@ -30,22 +28,30 @@ import { formatFechaCortaEs, getCapacidadPorFecha } from '@/lib/capacidad';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { buildPedidosPdfHtml } from '@/lib/pedidos/pdf';
 import { isCodigoDuplicateError } from '@/lib/pedidos/form-utils';
+import {
+  MEDIOS_PAGO,
+  MIN_CANTIDAD,
+  MAX_CANTIDAD,
+  STEP_CANTIDAD,
+  OPCIONES_CANTIDAD,
+  SandwichInput,
+  FECHA_RETIRO_MINIMA_ABSOLUTA,
+} from '@/lib/pedidos/form-constants';
+import {
+  esFechaRetiroPermitida,
+  obtenerProximaFechaPermitida,
+  toDateFromInputValue,
+  formatDateToISO,
+  normalizarTelefono,
+  sumarDias,
+  crearSandwichVacio,
+} from '@/lib/pedidos/form-utils';
+import FormularioCliente from './pedidos/FormularioCliente';
+import FormularioPago from './pedidos/FormularioPago';
+import FormularioRetiro from './pedidos/FormularioRetiro';
+import SelectorSandwiches from './pedidos/SelectorSandwiches';
 
-registerLocale('es', es);
 
-type ComboTipo = 'Surtidos' | 'Surtidos sin verduras';
-
-type SingleDatePickerProps = Omit<
-  DatePickerProps,
-  'selectsRange' | 'selectsMultiple' | 'onChange'
-> & {
-  onChange?: (
-    date: Date | null,
-    event?: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>
-  ) => void;
-};
-
-const SingleDatePicker = DatePicker as ComponentType<SingleDatePickerProps>;
 
 interface PedidoFormProps {
   pedido?: Pedido | null;
@@ -54,88 +60,13 @@ interface PedidoFormProps {
   paymentOnly?: boolean; // Modo solo para registrar pago
 }
 
-interface SandwichInput {
-  id: string;
-  variedad: VariedadNombre | '';
-  tipo_pan: TipoPan | '';
-  cantidad: number;
-  precio_unitario: number;
-  esCombo?: boolean;
-}
+
 
 const TIPOS_PAN: TipoPan[] = ['Miga blanco', 'Miga negro'];
 const TIPOS_BOCADITOS: TipoPan[] = ['Arolladito', 'Tarteleta', 'Surtido'];
 const TIPO_PAN_SIN_PAN: TipoPan = 'Sin pan';
 const VARIEDADES_CANTIDAD_LIBRE_NOMBRE = new Set<VariedadNombre>(['Surtidos', 'Surtidos sin verduras']);
 const MAX_VARIEDADES = 12;
-const MEDIOS_PAGO: MedioPago[] = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
-const MIN_CANTIDAD = 8;
-const MAX_CANTIDAD = 96;
-const STEP_CANTIDAD = 8;
-const OPCIONES_CANTIDAD = Array.from(
-  { length: Math.floor((MAX_CANTIDAD - MIN_CANTIDAD) / STEP_CANTIDAD) + 1 },
-  (_, index) => MIN_CANTIDAD + index * STEP_CANTIDAD
-);
-
-const FECHAS_RETIRO_ESPECIALES_2025 = ['2025-12-23', '2025-12-24', '2025-12-30', '2025-12-31'] as const;
-const FECHA_RETIRO_LIBRE_DESDE = '2026-01-01';
-const FECHA_RETIRO_MINIMA_ABSOLUTA = FECHAS_RETIRO_ESPECIALES_2025[0];
-const FECHAS_RETIRO_ESPECIALES_SET = new Set<string>(FECHAS_RETIRO_ESPECIALES_2025);
-const MENSAJE_FECHA_NO_DISPONIBLE = 'La fecha seleccionada no está disponible para retiros.';
-
-
-const COMBO_OPTIONS: { value: ComboTipo; label: string }[] = [
-  { value: 'Surtidos', label: 'Sándwiches surtidos' },
-  { value: 'Surtidos sin verduras', label: 'Sándwiches sin verduras' },
-];
-
-const esFechaRetiroPermitida = (fecha?: string | null) => {
-  if (!fecha) return false;
-  return fecha >= FECHA_RETIRO_LIBRE_DESDE || FECHAS_RETIRO_ESPECIALES_SET.has(fecha);
-};
-
-const obtenerProximaFechaPermitida = (fechaReferencia?: string | null) => {
-  if (!fechaReferencia) {
-    return FECHA_RETIRO_MINIMA_ABSOLUTA;
-  }
-  if (fechaReferencia >= FECHA_RETIRO_LIBRE_DESDE) {
-    return fechaReferencia;
-  }
-  for (const fecha of FECHAS_RETIRO_ESPECIALES_2025) {
-    if (fecha >= fechaReferencia) {
-      return fecha;
-    }
-  }
-  return FECHA_RETIRO_LIBRE_DESDE;
-};
-
-const toDateFromInputValue = (value?: string | null) => {
-  if (!value) return null;
-  const [year, month, day] = value.split('-').map(Number);
-  if ([year, month, day].some((num) => Number.isNaN(num))) return null;
-  return new Date(year, month - 1, day);
-};
-
-const formatDateToISO = (date: Date) => {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const getLocalISODate = () => {
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
-};
-
-const crearSandwichVacio = (resolverPrecio?: (variedad?: VariedadNombre | '') => number): SandwichInput => ({
-  id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
-  variedad: '',
-  tipo_pan: '',
-  cantidad: 0,
-  precio_unitario: resolverPrecio ? resolverPrecio('') : PRECIO_VARIEDAD,
-});
 
 interface PedidoSuccessInfo {
   message: string;
@@ -146,19 +77,10 @@ interface PedidoSuccessInfo {
   total?: string;
 }
 
-const normalizarTelefono = (value: string) => value.replace(/\D/g, '');
+
+const getLocalISODate = () => formatDateToISO(new Date());
 
 const generarHorariosPermitidos = () => RETIRO_TURNOS;
-
-const sumarDias = (fecha: string, dias: number) => {
-  if (!fecha) return '';
-  const partes = fecha.split('-').map(Number);
-  if (partes.length !== 3 || partes.some((parte) => Number.isNaN(parte))) return '';
-  const [anio, mes, dia] = partes;
-  const base = new Date(Date.UTC(anio, mes - 1, dia));
-  base.setUTCDate(base.getUTCDate() + dias);
-  return base.toISOString().slice(0, 10);
-};
 
 const ConfirmationPortal = ({ children }: { children: ReactNode }) => {
   const [mounted, setMounted] = useState(false);
@@ -183,11 +105,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const { ejecutarConCodigoUnico } = useCodigoUnico();
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [selectedClienteId, setSelectedClienteId] = useState('');
-  const [showNewClienteForm, setShowNewClienteForm] = useState(false);
-  const [nuevoClienteNombre, setNuevoClienteNombre] = useState('');
-  const [nuevoClienteTelefono, setNuevoClienteTelefono] = useState('');
-  const [sandwiches, setSandwiches] = useState<SandwichInput[]>([crearSandwichVacio(getPrecioVariedadActual)]);
-  const [lastAddedSandwichId, setLastAddedSandwichId] = useState<string | null>(null);
+  const [sandwiches, setSandwiches] = useState<SandwichInput[]>([crearSandwichVacio()]);
   const [fechaPagoSena, setFechaPagoSena] = useState(() => getLocalISODate());
   const [medioPagoSena, setMedioPagoSena] = useState<MedioPago>('Transferencia');
   const [montoSena, setMontoSena] = useState(0);
@@ -202,8 +120,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
   const [totalSandwichesExistentes, setTotalSandwichesExistentes] = useState(0);
   const [verificandoLimite, setVerificandoLimite] = useState(true);
-  const [comboSeleccionado, setComboSeleccionado] = useState<ComboTipo | ''>('');
-  const heartbeatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [successInfo, setSuccessInfo] = useState<PedidoSuccessInfo | null>(null);
   const [pendingSuccessFlag, setPendingSuccessFlag] = useState<boolean | null>(null);
   const codigoPedidoDisplay = pedido
@@ -297,60 +213,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     );
   }, [sandwiches]);
 
-  const totalSandwichesSinCombos = useMemo(() => {
-    return sandwiches
-      .filter((sandwich) => !sandwich.esCombo && cuentaParaLimite(sandwich.variedad))
-      .reduce((sum, s) => sum + Number(s.cantidad ?? 0), 0);
-  }, [sandwiches]);
 
-  const comboSugerido = useMemo(() => {
-    if (totalSandwichesSinCombos === 48) {
-      return { count: 2, target: 50 };
-    }
-    if (totalSandwichesSinCombos === 96) {
-      return { count: 4, target: 100 };
-    }
-    return null;
-  }, [totalSandwichesSinCombos]);
-
-  useEffect(() => {
-    if (!comboSugerido) {
-      setComboSeleccionado('');
-      setSandwiches((prev) => prev.filter((sandwich) => !sandwich.esCombo));
-    }
-  }, [comboSugerido]);
-
-  useEffect(() => {
-    if (comboSeleccionado && !sandwiches.some((sandwich) => sandwich.esCombo)) {
-      setComboSeleccionado('');
-    }
-  }, [comboSeleccionado, sandwiches]);
-
-  useEffect(() => {
-    setSandwiches((prev) =>
-      prev.map((sandwich) => ({
-        ...sandwich,
-        precio_unitario: getPrecioVariedadActual(sandwich.variedad),
-      }))
-    );
-  }, [getPrecioVariedadActual]);
-
-  const handleComboSelection = (variedad: ComboTipo) => {
-    if (!comboSugerido) return;
-    setComboSeleccionado(variedad);
-    setSandwiches((prev) => {
-      const base = prev.filter((sandwich) => !sandwich.esCombo);
-      const comboEntry: SandwichInput = {
-        id: `combo-${variedad}-${Date.now()}`,
-        variedad,
-        tipo_pan: TIPOS_PAN[0],
-        cantidad: comboSugerido.count,
-        precio_unitario: getPrecioVariedadActual(variedad),
-        esCombo: true,
-      };
-      return [comboEntry, ...base];
-    });
-  };
 
   const limiteSuperado = useMemo(() => {
     if (!limiteActivo || !limiteActual) return false;
@@ -405,12 +268,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     () => clientes.find((cliente) => cliente.id === selectedClienteId) ?? null,
     [clientes, selectedClienteId]
   );
-  const clienteResumenNombre = showNewClienteForm
-    ? toTitleCase(nuevoClienteNombre.trim() || 'Nuevo cliente')
-    : clienteSeleccionado?.apellido_nombre ?? 'Sin cliente seleccionado';
-  const clienteResumenTelefono = showNewClienteForm
-    ? nuevoClienteTelefono.trim() || 'Sin teléfono'
-    : clienteSeleccionado?.telefono?.trim() || 'Sin teléfono';
+  const clienteResumenNombre = clienteSeleccionado?.apellido_nombre ?? 'Sin cliente seleccionado';
+  const clienteResumenTelefono = clienteSeleccionado?.telefono?.trim() || 'Sin teléfono';
   const fechaRetiroFormateada = useMemo(() => {
     const date = toDateFromInputValue(fechaRetiro);
     if (!date) return 'Sin fecha';
@@ -438,7 +297,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       if (!esFechaRetiroPermitida(normalized)) {
         setFechaRetiro('');
         setHoraRetiro('');
-        showToast(MENSAJE_FECHA_NO_DISPONIBLE, 'info');
+        showToast('La fecha seleccionada no está disponible para retiros.', 'info');
         return;
       }
 
@@ -487,9 +346,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const cargarPedido = useCallback(async () => {
     if (!pedido) {
-      setSandwiches([crearSandwichVacio(getPrecioVariedadActual)]);
+      setSandwiches([crearSandwichVacio()]);
       setSelectedClienteId('');
-      setShowNewClienteForm(false);
       setMontoSena(0);
       setSenaManual(false);
       setObservaciones('');
@@ -553,24 +411,17 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           precio_unitario: getPrecioVariedadActual(variedad),
         };
       });
-      setSandwiches(mapeados.length ? mapeados : [crearSandwichVacio(getPrecioVariedadActual)]);
+      setSandwiches(mapeados.length ? mapeados : [crearSandwichVacio()]);
     } else {
-      setSandwiches([crearSandwichVacio(getPrecioVariedadActual)]);
+      setSandwiches([crearSandwichVacio()]);
     }
-    setLastAddedSandwichId(null);
   }, [getPrecioVariedadActual, pedido]);
 
   useEffect(() => {
     void fetchClientes();
   }, [fetchClientes]);
 
-  useEffect(() => {
-    return () => {
-      if (heartbeatTimeoutRef.current) {
-        clearTimeout(heartbeatTimeoutRef.current);
-      }
-    };
-  }, []);
+
 
   useEffect(() => {
     let isMounted = true;
@@ -704,102 +555,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     });
   }, [pedido, precioTotal, senaManual]);
 
-  const agregarSandwich = () => {
-    if (sandwiches.length >= MAX_VARIEDADES) {
-      showToast(`Puedes cargar hasta ${MAX_VARIEDADES} variedades por pedido.`, 'info');
-      return;
-    }
-    const nuevo = crearSandwichVacio(getPrecioVariedadActual);
-    setSandwiches((prev) => [nuevo, ...prev]);
-    setLastAddedSandwichId(nuevo.id);
-    if (heartbeatTimeoutRef.current) {
-      clearTimeout(heartbeatTimeoutRef.current);
-    }
-    heartbeatTimeoutRef.current = setTimeout(() => {
-      setLastAddedSandwichId(null);
-      heartbeatTimeoutRef.current = null;
-    }, 900);
-  };
 
-  const eliminarSandwich = (index: number) => {
-    setSandwiches((prev) => (prev.length === 1 ? prev : prev.filter((_, i) => i !== index)));
-  };
-
-  const actualizarSandwich = <K extends keyof SandwichInput>(
-    index: number,
-    campo: K,
-    valor: SandwichInput[K]
-  ) => {
-    setSandwiches((prev) =>
-      prev.map((sandwich, i) => {
-        if (i !== index) return sandwich;
-
-        const variedadActualizada =
-          campo === 'variedad' ? (valor as SandwichInput['variedad']) : sandwich.variedad;
-
-        let cantidadActualizada =
-          campo === 'cantidad' ? Number(valor) : Number(sandwich.cantidad ?? 0);
-
-        let tipoPanActualizado: SandwichInput['tipo_pan'] =
-          campo === 'tipo_pan' ? (valor as SandwichInput['tipo_pan']) : sandwich.tipo_pan;
-
-        if (campo === 'variedad') {
-          if (esCantidadLibre(variedadActualizada)) {
-            cantidadActualizada = 1;
-          } else if (
-            esCantidadLibre(sandwich.variedad) &&
-            !esCantidadLibre(variedadActualizada)
-          ) {
-            cantidadActualizada = MIN_CANTIDAD;
-          }
-
-          const opcionesTipo = obtenerOpcionesTipo(variedadActualizada);
-          if (!requiereTipoPan(variedadActualizada)) {
-            tipoPanActualizado = '';
-          } else if (!opcionesTipo.includes(tipoPanActualizado as TipoPan)) {
-            tipoPanActualizado = opcionesTipo[0] ?? '';
-          }
-        }
-
-        if (esCantidadLibre(variedadActualizada)) {
-          if (!Number.isFinite(cantidadActualizada) || cantidadActualizada < 0) {
-            cantidadActualizada = 0;
-          } else {
-            cantidadActualizada = Math.round(cantidadActualizada);
-          }
-        } else if (!OPCIONES_CANTIDAD.includes(cantidadActualizada)) {
-          cantidadActualizada = MIN_CANTIDAD;
-        }
-
-        const precio_unitario = getPrecioVariedadActual(variedadActualizada);
-
-        return {
-          ...sandwich,
-          [campo]: campo === 'cantidad' ? cantidadActualizada : valor,
-          variedad: variedadActualizada,
-          tipo_pan: tipoPanActualizado,
-          cantidad: cantidadActualizada,
-          precio_unitario,
-        };
-      })
-    );
-  };
-
-  const manejarCambioMontoSena = (valor: string) => {
-    const numero = parseNumberInput(valor);
-    const totalDisponible = Math.max(Math.round(precioTotal), 0);
-
-    if (!Number.isFinite(numero)) {
-      setMontoSena(0);
-      setSenaManual(true);
-      return;
-    }
-
-    const sanitizado = Math.max(Math.round(numero), 0);
-    const ajustado = Math.min(sanitizado, totalDisponible);
-    setMontoSena(ajustado);
-    setSenaManual(true);
-  };
 
   const validarSandwiches = () => {
     if (!sandwiches.length) {
@@ -979,17 +735,12 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       return false;
     }
 
-    if (!selectedClienteId && !showNewClienteForm) {
-      showToast('Seleccioná un cliente existente o creá uno nuevo.', 'error');
+    if (!selectedClienteId) {
+      showToast('Seleccioná un cliente para continuar.', 'error');
       return false;
     }
 
-    if (showNewClienteForm) {
-      if (!nuevoClienteNombre.trim() || !nuevoClienteTelefono.trim()) {
-        showToast('Completa nombre y teléfono del cliente nuevo.', 'error');
-        return false;
-      }
-    }
+
 
     return true;
   };
@@ -1048,47 +799,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
     try {
       let clienteId = selectedClienteId;
-
-      if (showNewClienteForm) {
-        const telefonoNormalizado = normalizarTelefono(nuevoClienteTelefono);
-
-        // Verificar si ya existe un cliente con el mismo teléfono
-        const { data: clienteExistente, error: checkError } = await (supabase as any)
-          .from('clientes')
-          .select('id, apellido_nombre, telefono')
-          .eq('telefono', telefonoNormalizado)
-          .maybeSingle();
-
-        if (checkError) {
-          console.error('Error verificando teléfono duplicado:', checkError);
-          throw checkError;
-        }
-
-        if (clienteExistente) {
-          showToast(
-            `Ya existe un cliente con el teléfono ${nuevoClienteTelefono}: ${clienteExistente.apellido_nombre}`,
-            'error'
-          );
-          return;
-        }
-
-        const nuevoClientePayload: Database['public']['Tables']['clientes']['Insert'] = {
-          apellido_nombre: toTitleCase(nuevoClienteNombre.trim()),
-          telefono: telefonoNormalizado,
-        };
-        const { data: nuevoCliente, error: clienteError } = await (supabase as any)
-          .from('clientes')
-          .insert([nuevoClientePayload])
-          .select()
-          .single();
-
-        if (clienteError || !nuevoCliente) {
-          throw clienteError ?? new Error('No se pudo crear el cliente.');
-        }
-
-        clienteId = nuevoCliente.id;
-        setSelectedClienteId(clienteId);
-      }
 
       if (!clienteId) {
         showToast('Seleccioná un cliente válido.', 'error');
@@ -1317,11 +1027,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       }
 
       if (!pedido) {
-        setSandwiches([crearSandwichVacio(getPrecioVariedadActual)]);
+        setSandwiches([crearSandwichVacio()]);
         setSelectedClienteId('');
-        setShowNewClienteForm(false);
-        setNuevoClienteNombre('');
-        setNuevoClienteTelefono('');
         setSaldoRestantePagado(false);
         setFechaPagoSaldo('');
       }
@@ -1373,6 +1080,53 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     setMostrarConfirmacion(false);
   };
 
+  const handleCreateCliente = async (nombre: string, telefono: string) => {
+    try {
+      const telefonoNormalizado = normalizarTelefono(telefono);
+
+      // Verificar si ya existe un cliente con el mismo teléfono
+      const { data: clienteExistente, error: checkError } = await (supabase as any)
+        .from('clientes')
+        .select('id, apellido_nombre, telefono')
+        .eq('telefono', telefonoNormalizado)
+        .maybeSingle();
+
+      if (checkError) {
+        console.error('Error verificando teléfono duplicado:', checkError);
+        throw checkError;
+      }
+
+      if (clienteExistente) {
+        showToast(
+          `Ya existe un cliente con el teléfono ${telefono}: ${clienteExistente.apellido_nombre}`,
+          'error'
+        );
+        return;
+      }
+
+      const nuevoClientePayload: Database['public']['Tables']['clientes']['Insert'] = {
+        apellido_nombre: toTitleCase(nombre),
+        telefono: telefonoNormalizado,
+      };
+      const { data: nuevoCliente, error: clienteError } = await (supabase as any)
+        .from('clientes')
+        .insert([nuevoClientePayload])
+        .select()
+        .single();
+
+      if (clienteError || !nuevoCliente) {
+        throw clienteError ?? new Error('No se pudo crear el cliente.');
+      }
+
+      await fetchClientes();
+      setSelectedClienteId(nuevoCliente.id);
+      showToast('Cliente creado correctamente.', 'success');
+    } catch (error) {
+      console.error('Error creando cliente:', error);
+      showToast('No se pudo crear el cliente.', 'error');
+    }
+  };
+
   const confirmarPedido = async () => {
     await guardarPedido();
   };
@@ -1381,345 +1135,47 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     <form onSubmit={manejarSubmit} className="space-y-8">
       {!paymentOnly && (
         <div className="card space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Cliente</h2>
-            <button
-              type="button"
-              onClick={() => {
-                setShowNewClienteForm((prev) => !prev);
-                setSelectedClienteId('');
-              }}
-              className="btn-secondary"
-            >
-              {showNewClienteForm ? 'Seleccionar existente' : 'Nuevo cliente'}
-            </button>
-          </div>
-
-          {showNewClienteForm ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="label-field">Nombre y Apellido</label>
-                <input
-                  type="text"
-                  value={nuevoClienteNombre}
-                  onChange={(event) => setNuevoClienteNombre(event.target.value)}
-                  className="input-field"
-                  placeholder="Ej. María Pérez"
-                  required
-                />
-              </div>
-              <div>
-                <label className="label-field">Teléfono</label>
-                <input
-                  type="tel"
-                  value={nuevoClienteTelefono}
-                  onChange={(event) => setNuevoClienteTelefono(event.target.value)}
-                  className="input-field"
-                  placeholder="Ej. 3815123456"
-                  required
-                />
-              </div>
-            </div>
-          ) : (
-            <div>
-              <label className="label-field">Seleccionar cliente existente</label>
-              <select
-                value={selectedClienteId}
-                onChange={(event) => setSelectedClienteId(event.target.value)}
-                className="input-field"
-                required
-              >
-                <option value="">Elegí un cliente</option>
-                {clientes.map((cliente) => (
-                  <option key={cliente.id} value={cliente.id}>
-                    {cliente.apellido_nombre} {cliente.telefono ? `- ${cliente.telefono}` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <FormularioCliente
+            clientes={clientes}
+            selectedClienteId={selectedClienteId}
+            onSelectCliente={setSelectedClienteId}
+            onCreateCliente={handleCreateCliente}
+            disabled={guardando}
+          />
         </div>
       )}
 
       {!paymentOnly && (
         <div className="card space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Armado de pedido</h2>
-            <button
-              type="button"
-              onClick={agregarSandwich}
-              className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-              disabled={sandwiches.length >= MAX_VARIEDADES}
-            >
-              <Plus className="w-4 h-4" />
-              Agregar variedad
-            </button>
-          </div>
-          <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
-            Hasta {MAX_VARIEDADES} variedades por pedido.
-          </p>
-
-          <div className="space-y-4">
-            {sandwiches.map((sandwich, index) => {
-              const subtotal =
-                Number(sandwich.precio_unitario ?? 0) * Number(sandwich.cantidad ?? 0);
-              const isRecentlyAdded = lastAddedSandwichId === sandwich.id;
-              const cantidadLibre = esCantidadLibre(sandwich.variedad);
-              const mostrarTipoPan = requiereTipoPan(sandwich.variedad);
-              const opcionesTipo = obtenerOpcionesTipo(sandwich.variedad);
-              const tipoLabel = obtenerLabelTipo(sandwich.variedad);
-              const precioUnitarioMostrar = getPrecioVariedadActual(sandwich.variedad);
-
-              return (
-                <div
-                  key={sandwich.id ?? `sandwich-${index}`}
-                  className={`rounded-xl border border-primary/30 bg-primary-light/20 p-4 dark:border-dark-border dark:bg-dark-hover transition-transform duration-300 ${isRecentlyAdded ? 'animate-pedido-heartbeat' : ''
-                    }`}
-                >
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div>
-                      <label className="label-field">Variedad</label>
-                      <select
-                        value={sandwich.variedad}
-                        onChange={(event) =>
-                          actualizarSandwich(
-                            index,
-                            'variedad',
-                            event.target.value as SandwichInput['variedad']
-                          )
-                        }
-                        className="input-field"
-                        required
-                      >
-                        <option value="">Selecciona variedad</option>
-                        {categoriasVariedad.map((categoria) => (
-                          <optgroup key={categoria.label} label={categoria.label}>
-                            {categoria.opciones.map((opcion) => (
-                              <option
-                                key={opcion.value}
-                                value={opcion.value}
-                                style={
-                                  opcion.veggie
-                                    ? {
-                                      backgroundImage: 'url(/veggie.svg)',
-                                      backgroundRepeat: 'no-repeat',
-                                      backgroundPosition: 'right 6px center',
-                                      backgroundSize: '14px',
-                                      paddingRight: '26px',
-                                    }
-                                    : undefined
-                                }
-                              >
-                                {opcion.label ?? opcion.value}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))}
-                      </select>
-                    </div>
-
-                    {mostrarTipoPan && (
-                      <div>
-                        <label className="label-field">{tipoLabel}</label>
-                        <select
-                          value={sandwich.tipo_pan}
-                          onChange={(event) =>
-                            actualizarSandwich(
-                              index,
-                              'tipo_pan',
-                              event.target.value as SandwichInput['tipo_pan']
-                            )
-                          }
-                          className="input-field"
-                          required={mostrarTipoPan}
-                        >
-                          <option value="">{`Selecciona ${tipoLabel.toLowerCase()}`}</option>
-                          {opcionesTipo.map((tipo) => (
-                            <option key={tipo} value={tipo}>
-                              {tipo}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-
-                    <div>
-                      <label className="label-field">Cantidad</label>
-                      {cantidadLibre ? (
-                        <>
-                          <input
-                            type="text"
-                            min="1"
-                            max="200"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            value={sandwich.cantidad ? formatNumberInput(sandwich.cantidad) : ''}
-                            onChange={(event) =>
-                              actualizarSandwich(index, 'cantidad', parseNumberInput(event.target.value))
-                            }
-                            onFocus={(e) => {
-                              if (parseNumberInput(e.target.value) === 0) {
-                                actualizarSandwich(index, 'cantidad', 1);
-                              }
-                            }}
-                            className="input-field"
-                            required
-                          />
-                          <p className="text-xs text-slate-500 dark:text-dark-text-secondary mt-1">
-                            Cantidad libre (minimo 1).
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <select
-                            value={sandwich.cantidad || ''}
-                            onChange={(event) =>
-                              actualizarSandwich(index, 'cantidad', Number(event.target.value))
-                            }
-                            className="input-field"
-                            required
-                          >
-                            <option value="">Seleccione cantidad</option>
-                            {OPCIONES_CANTIDAD.map((cantidad) => (
-                              <option key={cantidad} value={cantidad}>
-                                {cantidad}
-                              </option>
-                            ))}
-                          </select>
-                          <p className="text-xs text-slate-500 dark:text-dark-text-secondary mt-1">
-                            Múltiplos de 8 (entre 8 y 96).
-                          </p>
-                        </>
-                      )}
-                    </div>
-
-                    {sandwich.variedad && (
-                      <div>
-                        <label className="label-field">Precio unitario</label>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          value={formatNumberInput(precioUnitarioMostrar)}
-                          readOnly
-                          disabled
-                          className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
-                          aria-readonly
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
-                    <span className="text-sm font-semibold text-slate-900 dark:text-dark-text">
-                      Subtotal: {formatCurrency(subtotal)}
-                    </span>
-                    {sandwiches.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => eliminarSandwich(index)}
-                        className="flex items-center gap-2 text-sm text-red-500 hover:text-red-600"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        Quitar
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <SelectorSandwiches
+            sandwiches={sandwiches}
+            onSandwichesChange={setSandwiches}
+            disabled={guardando}
+          />
         </div>
       )}
 
       {paymentOnly ? (
-        /* Modo solo pago: Vista simplificada */
-        <div className="card space-y-6">
-          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
-            Completar pago del pedido
-          </h2>
-
-          {/* Resumen de pagos */}
-          <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between items-center">
-                <span className="text-slate-600 dark:text-dark-text-secondary">Total del pedido:</span>
-                <span className="font-bold text-lg text-slate-900 dark:text-white">
-                  {formatCurrency(totalRedondeado)}
-                </span>
-              </div>
-              <div className="flex justify-between items-center pt-2 border-t border-blue-200 dark:border-blue-800">
-                <span className="text-slate-600 dark:text-dark-text-secondary">Seña pagada:</span>
-                <span className="font-semibold text-green-600 dark:text-green-400">
-                  - {formatCurrency(montoSena)}
-                  {pedido?.medio_pago_sena && (
-                    <span className="text-xs ml-1">({pedido.medio_pago_sena})</span>
-                  )}
-                </span>
-              </div>
-              <div className="flex justify-between items-center pt-3 border-t-2 border-blue-300 dark:border-blue-700">
-                <span className="font-semibold text-slate-900 dark:text-white">Saldo a pagar:</span>
-                <span className="font-bold text-2xl text-red-600 dark:text-red-400">
-                  {formatCurrency(saldoCalculado)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Solo medio de pago */}
-          <div>
-            <label className="label-field">Medio de pago del saldo</label>
-            <select
-              value={medioPagoSaldo}
-              onChange={(event) => setMedioPagoSaldo(event.target.value as MedioPago)}
-              className="input-field"
-              required
-            >
-              <option value="">Seleccionar medio de pago</option>
-              {MEDIOS_PAGO.map((medio) => (
-                <option key={medio} value={medio}>
-                  {medio}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
-            La fecha de pago se registrará automáticamente al guardar.
-          </p>
-        </div>
+        <FormularioPago
+          montoSena={montoSena}
+          onMontoSenaChange={setMontoSena}
+          medioPagoSena={medioPagoSena}
+          onMedioPagoSenaChange={setMedioPagoSena}
+          fechaPagoSena={fechaPagoSena}
+          onFechaPagoSenaChange={setFechaPagoSena}
+          saldoRestantePagado={saldoRestantePagado}
+          onSaldoRestantePagadoChange={setSaldoRestantePagado}
+          medioPagoSaldo={medioPagoSaldo}
+          onMedioPagoSaldoChange={setMedioPagoSaldo}
+          fechaPagoSaldo={fechaPagoSaldo}
+          onFechaPagoSaldoChange={setFechaPagoSaldo}
+          sandwiches={sandwiches}
+          paymentOnly={true}
+          pedido={pedido}
+          disabled={guardando}
+        />
       ) : (
         <>
-          {!paymentOnly && comboSugerido && !comboSeleccionado && (
-            <div className="card space-y-3">
-              <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-                Completa tu pedido para llegar a {comboSugerido.target}
-              </h3>
-              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
-                Con {totalSandwichesSinCombos} sándwiches mantenés la opción de elegir {comboSugerido.count}{' '}
-                sándwiches surtidos (con o sin verduras).
-              </p>
-              <div className="flex flex-wrap gap-3">
-                {COMBO_OPTIONS.map((opcion) => (
-                  <button
-                    type="button"
-                    key={opcion.value}
-                    onClick={() => handleComboSelection(opcion.value)}
-                    className={`px-4 py-2 rounded-full border font-semibold transition-colors ${comboSeleccionado === opcion.value
-                        ? 'bg-primary text-white border-primary'
-                        : 'bg-transparent text-slate-700 border-slate-300 dark:border-dark-border'
-                      }`}
-                  >
-                    {comboSugerido.count} x {opcion.label}
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
-                Elegí si preferís los surtidos con verduras o sin verduras.
-              </p>
-            </div>
-          )}
-
           {!paymentOnly &&
             sandwiches.some(
               (s) =>
@@ -1744,15 +1200,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                     Bocaditos: <span className="font-semibold">{totalesPorCategoria.bocaditos}</span>
                   </p>
                 )}
-                {comboSugerido && comboSeleccionado && (
-                  <p className="text-slate-900 dark:text-dark-text">
-                    Combo seleccionado:{' '}
-                    <span className="font-semibold">
-                      {comboSugerido.count}{' '}
-                      {COMBO_OPTIONS.find((option) => option.value === comboSeleccionado)?.label ?? comboSeleccionado}
-                    </span>
-                  </p>
-                )}
+
                 <p className="text-slate-900 dark:text-dark-text">
                   Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
                 </p>
@@ -1766,171 +1214,35 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
             )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="card space-y-4">
-              <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Pago de seña</h2>
+            <FormularioRetiro
+              fechaRetiro={fechaRetiro}
+              onFechaRetiroChange={setFechaRetiro}
+              horaRetiro={horaRetiro}
+              onHoraRetiroChange={setHoraRetiro}
+              observaciones={observaciones}
+              onObservacionesChange={setObservaciones}
+              fechaRetiroMinima={fechaRetiroMinima}
+              disabled={guardando}
+            />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="label-field">Monto de seña</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={formatNumberInput(montoSena)}
-                    onChange={(event) => {
-                      const valor = stripNonDigits(event.target.value);
-                      manejarCambioMontoSena(valor || '0');
-                    }}
-                    onFocus={(event) => {
-                      if (montoSena === 0) {
-                        event.target.value = '';
-                      } else {
-                        event.target.select();
-                      }
-                    }}
-                    onBlur={(event) => {
-                      if (event.target.value === '') {
-                        manejarCambioMontoSena('0');
-                      }
-                    }}
-                    className="input-field"
-                    placeholder="0"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="label-field">Medio de pago</label>
-                  <select
-                    value={medioPagoSena}
-                    onChange={(event) => setMedioPagoSena(event.target.value as MedioPago)}
-                    className="input-field"
-                    required
-                  >
-                    {MEDIOS_PAGO.map((medio) => (
-                      <option key={medio} value={medio}>
-                        {medio}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {!paymentOnly && (
-              <div className="card space-y-4">
-                <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Retiro</h2>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="label-field">Fecha</label>
-                    <SingleDatePicker
-                      selected={fechaRetiroDate}
-                      onChange={(date) => {
-                        const normalized = Array.isArray(date) ? date[0] ?? null : date;
-                        handleFechaRetiroChange(normalized);
-                      }}
-                      minDate={fechaRetiroMinimaDate ?? undefined}
-                      filterDate={(date) => esFechaDisponible(date)}
-                      locale="es"
-                      dateFormat="dd/MM/yyyy"
-                      placeholderText="dd/mm/aaaa"
-                      calendarStartDay={1}
-                      className="input-field cursor-pointer"
-                      onChangeRaw={(event) => event.preventDefault()}
-                      shouldCloseOnSelect
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="label-field">Turno</label>
-                    <select
-                      value={horaRetiro}
-                      onChange={(event) => setHoraRetiro(event.target.value)}
-                      className="input-field"
-                      required
-                      disabled={!fechaRetiro}
-                    >
-                      <option value="">
-                        {!fechaRetiro ? 'Selecciona fecha primero' : 'Selecciona turno'}
-                      </option>
-                      {horariosDisponibles.map((turno) => (
-                        <option key={turno.value} value={turno.value}>
-                          {turno.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label className="label-field">Observaciones</label>
-                  <textarea
-                    value={observaciones}
-                    onChange={(event) => setObservaciones(event.target.value)}
-                    className="input-field min-h-[100px]"
-                    placeholder="Indicá detalles adicionales del retiro o el pedido"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="card space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
-                Pago de saldo restante
-              </h2>
-              {puedeRegistrarSaldo && !saldoCubiertoPorSena && (
-                <label className="flex items-center gap-2 text-primary-dark dark:text-dark-text font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={saldoRestantePagado}
-                    onChange={(event) => setSaldoRestantePagado(event.target.checked)}
-                    className="h-5 w-5 text-primary border-primary-darker rounded focus:ring-primary"
-                  />
-                  Saldo pagado
-                </label>
-              )}
-            </div>
-
-            {!puedeRegistrarSaldo ? (
-              <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
-                Registrá una seña mayor a 0 para habilitar el pago del saldo restante.
-              </p>
-            ) : saldoCubiertoPorSena ? (
-              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-                El pedido ya esta pagado totalmente con la seña.
-              </p>
-            ) : (
-              saldoRestantePagado && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="label-field">Fecha de pago</label>
-                    <input
-                      type="date"
-                      value={fechaPagoSaldo}
-                      onChange={(event) => setFechaPagoSaldo(event.target.value)}
-                      className="input-field"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="label-field">Medio de pago</label>
-                    <select
-                      value={medioPagoSaldo}
-                      onChange={(event) => setMedioPagoSaldo(event.target.value as MedioPago)}
-                      className="input-field"
-                      required
-                    >
-                      {MEDIOS_PAGO.map((medio) => (
-                        <option key={medio} value={medio}>
-                          {medio}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )
-            )}
+            <FormularioPago
+              montoSena={montoSena}
+              onMontoSenaChange={setMontoSena}
+              medioPagoSena={medioPagoSena}
+              onMedioPagoSenaChange={setMedioPagoSena}
+              fechaPagoSena={fechaPagoSena}
+              onFechaPagoSenaChange={setFechaPagoSena}
+              saldoRestantePagado={saldoRestantePagado}
+              onSaldoRestantePagadoChange={setSaldoRestantePagado}
+              medioPagoSaldo={medioPagoSaldo}
+              onMedioPagoSaldoChange={setMedioPagoSaldo}
+              fechaPagoSaldo={fechaPagoSaldo}
+              onFechaPagoSaldoChange={setFechaPagoSaldo}
+              sandwiches={sandwiches}
+              paymentOnly={false}
+              pedido={pedido}
+              disabled={guardando}
+            />
           </div>
         </>
       )}
@@ -1946,10 +1258,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
       {limiteActivo && !verificandoLimite && (
         <div className={`p-4 border rounded-lg ${limiteSuperado
-            ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
-            : cupoInfo.porcentaje >= 90
-              ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800'
-              : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
+          ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
+          : cupoInfo.porcentaje >= 90
+            ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800'
+            : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
           }`}>
           {limiteSuperado ? (
             <p className="text-sm font-semibold text-red-800 dark:text-red-200">

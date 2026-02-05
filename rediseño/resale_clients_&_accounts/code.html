@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Clientes Reventa - Las Delicias</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#ec7f13",
+                        "primary-hover": "#d56f0e",
+                        "background-light": "#f8f7f6",
+                        "background-dark": "#221910",
+                        "surface-light": "#ffffff",
+                        "surface-dark": "#2a221b",
+                        "text-main-light": "#181411",
+                        "text-main-dark": "#f4f2f0",
+                        "text-secondary-light": "#897561",
+                        "text-secondary-dark": "#a8988a",
+                        "border-light": "#e6e0db",
+                        "border-dark": "#4a3e35",
+                    },
+                    fontFamily: {
+                        "display": ["Work Sans", "sans-serif"]
+                    },
+                    borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Work Sans', sans-serif;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            font-size: 24px;
+        }
+        .material-symbols-outlined.filled {
+            font-variation-settings: 'FILL' 1;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark flex min-h-screen flex-col overflow-x-hidden">
+<div class="layout-container flex h-full grow flex-col md:flex-row">
+<div class="w-full md:w-[280px] flex-none bg-surface-light dark:bg-surface-dark border-r border-border-light dark:border-border-dark flex flex-col justify-between p-4 sticky top-0 h-auto md:h-screen z-10">
+<div class="flex flex-col gap-6">
+<div class="flex items-center gap-3 px-2">
+<div class="bg-center bg-no-repeat bg-cover rounded-full size-10 shadow-sm" data-alt="Logotipo de Panadería, icono de croissant estilizado" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuDOE4Kxd2xlNfBNw3kg-zxmaB1PDsd80zc7ZGqTlyf6Y7wfbc3T5zE6PWJxhdMqClUMwWhdlsTLx19xV0rPfNLc1XWMM9vQrMhZOn83EET7RwxNLQ0D2e8wSPczzwr0y83KOq0xztA6YZhTTUfziAz4ub0RFTAiuRdVoZBpy7FsMgr2gQXB8l7HFBvLAQD_dCYVNYrtf2Rh6cIjPSctw4XvHm4JJs1r4z59wkAfPoj-6QkZB-4hUSLXuNg9M0QlWjUD3CkBUELZCp9M");'></div>
+<h1 class="text-lg font-bold leading-normal text-text-main-light dark:text-text-main-dark">Admin Las Delicias</h1>
+</div>
+<div class="flex flex-col gap-2">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-text-main-light dark:text-text-main-dark hover:bg-background-light dark:hover:bg-background-dark transition-colors group" href="#">
+<span class="material-symbols-outlined text-text-secondary-light dark:text-text-secondary-dark group-hover:text-primary transition-colors">dashboard</span>
+<span class="text-sm font-medium">Panel Principal</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary/10 dark:bg-primary/20 text-primary transition-colors" href="#">
+<span class="material-symbols-outlined filled">groups</span>
+<span class="text-sm font-bold">Clientes Reventa</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-text-main-light dark:text-text-main-dark hover:bg-background-light dark:hover:bg-background-dark transition-colors group" href="#">
+<span class="material-symbols-outlined text-text-secondary-light dark:text-text-secondary-dark group-hover:text-primary transition-colors">shopping_cart</span>
+<span class="text-sm font-medium">Pedidos</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-text-main-light dark:text-text-main-dark hover:bg-background-light dark:hover:bg-background-dark transition-colors group" href="#">
+<span class="material-symbols-outlined text-text-secondary-light dark:text-text-secondary-dark group-hover:text-primary transition-colors">receipt_long</span>
+<span class="text-sm font-medium">Gastos</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-text-main-light dark:text-text-main-dark hover:bg-background-light dark:hover:bg-background-dark transition-colors group" href="#">
+<span class="material-symbols-outlined text-text-secondary-light dark:text-text-secondary-dark group-hover:text-primary transition-colors">bakery_dining</span>
+<span class="text-sm font-medium">Productos y Precios</span>
+</a>
+</div>
+</div>
+<div class="flex flex-col gap-2">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-text-main-light dark:text-text-main-dark hover:bg-background-light dark:hover:bg-background-dark transition-colors group" href="#">
+<span class="material-symbols-outlined text-text-secondary-light dark:text-text-secondary-dark group-hover:text-primary transition-colors">settings</span>
+<span class="text-sm font-medium">Configuración</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-text-main-light dark:text-text-main-dark hover:bg-background-light dark:hover:bg-background-dark transition-colors group" href="#">
+<span class="material-symbols-outlined text-text-secondary-light dark:text-text-secondary-dark group-hover:text-primary transition-colors">logout</span>
+<span class="text-sm font-medium">Cerrar Sesión</span>
+</a>
+</div>
+</div>
+<main class="flex-1 flex flex-col h-screen overflow-y-auto">
+<header class="sticky top-0 z-20 bg-surface-light/95 dark:bg-surface-dark/95 backdrop-blur-sm border-b border-border-light dark:border-border-dark px-6 py-4 flex items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<button class="md:hidden text-text-main-light dark:text-text-main-dark">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h2 class="text-lg md:text-xl font-bold tracking-tight text-text-main-light dark:text-text-main-dark">Gestión de Clientes</h2>
+</div>
+<div class="flex items-center gap-4 md:gap-6">
+<div class="hidden md:flex relative group">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-text-secondary-light dark:text-text-secondary-dark">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</div>
+<input class="bg-background-light dark:bg-background-dark border-none rounded-lg py-2 pl-10 pr-4 text-sm w-64 focus:ring-2 focus:ring-primary/50 text-text-main-light dark:text-text-main-dark placeholder-text-secondary-light dark:placeholder-text-secondary-dark transition-all" placeholder="Buscar clientes, pedidos..." type="text"/>
+</div>
+<button class="relative text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-0 right-0 size-2 bg-red-500 rounded-full border-2 border-surface-light dark:border-surface-dark"></span>
+</button>
+<div class="bg-center bg-no-repeat bg-cover rounded-full size-10 border-2 border-primary cursor-pointer" data-alt="Retrato de mujer sonriente, gerente de la tienda" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuDqDDm4DI4xB7r70WQW_cX3QX-6PSGEehou9nVHIJovA5TwxAg-LNpCx1bf0ehaNDbRSN_6my9Vvx482JnNw8_TwQ59i_Yespr2oAl8P8UARickjlA2bQusR0cobXLRh9aSaEdDvdD2o7Cr-7inrLlbhq6xopgCqtZOkd68ojp3OkW7yuxtQsJpmTuy2LfUcJq6MlVUP57TYgjQ2PP7HN6QInW5vLsVPurdhxurUO1Q0ZDsT9TbRHPDI1SyWhatWxU0_aHestM2-tqh");'></div>
+</div>
+</header>
+<div class="p-6 md:p-8 flex flex-col gap-8 max-w-[1400px] mx-auto w-full">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex flex-col gap-1">
+<h1 class="text-3xl md:text-4xl font-black text-text-main-light dark:text-text-main-dark tracking-tight">Clientes Reventa</h1>
+<p class="text-text-secondary-light dark:text-text-secondary-dark text-base">Administrar cuentas, ver saldos y rastrear historial de pedidos.</p>
+</div>
+<button class="bg-primary hover:bg-primary-hover text-white px-5 py-2.5 rounded-lg text-sm font-bold shadow-sm shadow-primary/20 flex items-center gap-2 transition-all active:scale-95 whitespace-nowrap">
+<span class="material-symbols-outlined text-[20px]">add</span>
+                        Nuevo Cliente
+                    </button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<div class="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light dark:border-border-dark flex flex-col gap-2 shadow-sm">
+<div class="flex items-center justify-between">
+<span class="text-text-secondary-light dark:text-text-secondary-dark text-sm font-medium">Saldo Pendiente Total</span>
+<span class="material-symbols-outlined text-primary bg-primary/10 p-1.5 rounded-md text-[20px]">account_balance_wallet</span>
+</div>
+<div class="flex items-end gap-2">
+<span class="text-2xl font-bold text-text-main-light dark:text-text-main-dark">$3,240.50</span>
+<span class="text-sm font-bold text-red-600 dark:text-red-400 mb-1">+$420</span>
+</div>
+<p class="text-xs text-text-secondary-light dark:text-text-secondary-dark">Desde el mes pasado</p>
+</div>
+<div class="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light dark:border-border-dark flex flex-col gap-2 shadow-sm">
+<div class="flex items-center justify-between">
+<span class="text-text-secondary-light dark:text-text-secondary-dark text-sm font-medium">Clientes Activos</span>
+<span class="material-symbols-outlined text-green-600 bg-green-100 dark:bg-green-900/30 p-1.5 rounded-md text-[20px]">person_check</span>
+</div>
+<div class="flex items-end gap-2">
+<span class="text-2xl font-bold text-text-main-light dark:text-text-main-dark">42</span>
+<span class="text-sm font-bold text-green-600 dark:text-green-400 mb-1">+2</span>
+</div>
+<p class="text-xs text-text-secondary-light dark:text-text-secondary-dark">Nuevos esta semana</p>
+</div>
+<div class="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light dark:border-border-dark flex flex-col gap-2 shadow-sm">
+<div class="flex items-center justify-between">
+<span class="text-text-secondary-light dark:text-text-secondary-dark text-sm font-medium">Pedidos Semanales</span>
+<span class="material-symbols-outlined text-blue-600 bg-blue-100 dark:bg-blue-900/30 p-1.5 rounded-md text-[20px]">local_shipping</span>
+</div>
+<div class="flex items-end gap-2">
+<span class="text-2xl font-bold text-text-main-light dark:text-text-main-dark">156</span>
+<span class="text-sm font-bold text-green-600 dark:text-green-400 mb-1">+12%</span>
+</div>
+<p class="text-xs text-text-secondary-light dark:text-text-secondary-dark">Promedio 22/día</p>
+</div>
+</div>
+<div class="flex flex-col gap-0">
+<div class="flex overflow-x-auto border-b border-border-light dark:border-border-dark gap-8 px-2 scrollbar-hide">
+<a class="pb-3 border-b-[3px] border-primary text-text-main-light dark:text-text-main-dark font-bold text-sm tracking-wide whitespace-nowrap" href="#">
+                            Clientes Diarios
+                        </a>
+<a class="pb-3 border-b-[3px] border-transparent text-text-secondary-light dark:text-text-secondary-dark hover:text-primary dark:hover:text-primary transition-colors font-bold text-sm tracking-wide whitespace-nowrap" href="#">
+                            Clientes Mensuales
+                        </a>
+<a class="pb-3 border-b-[3px] border-transparent text-text-secondary-light dark:text-text-secondary-dark hover:text-primary dark:hover:text-primary transition-colors font-bold text-sm tracking-wide whitespace-nowrap" href="#">
+                            Cantina
+                        </a>
+<a class="pb-3 border-b-[3px] border-transparent text-text-secondary-light dark:text-text-secondary-dark hover:text-primary dark:hover:text-primary transition-colors font-bold text-sm tracking-wide whitespace-nowrap" href="#">
+                            Fanzolato
+                        </a>
+</div>
+<div class="mt-6 bg-surface-light dark:bg-surface-dark rounded-xl border border-border-light dark:border-border-dark shadow-sm overflow-hidden">
+<div class="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border-light dark:border-border-dark">
+<div class="flex items-center gap-2">
+<button class="flex items-center gap-2 px-3 py-1.5 rounded border border-border-light dark:border-border-dark text-xs font-medium bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+<span class="material-symbols-outlined text-[16px]">filter_list</span>
+                                    Filtrar: Todos
+                                </button>
+<button class="flex items-center gap-2 px-3 py-1.5 rounded border border-border-light dark:border-border-dark text-xs font-medium bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+<span class="material-symbols-outlined text-[16px]">sort</span>
+                                    Ordenar: Saldo
+                                </button>
+</div>
+<span class="text-xs text-text-secondary-light dark:text-text-secondary-dark font-medium">Mostrando 1-5 de 12 Clientes</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left text-sm text-text-main-light dark:text-text-main-dark">
+<thead class="bg-gray-50 dark:bg-white/5 text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wider text-xs font-semibold">
+<tr>
+<th class="p-4 w-[60px] text-center">
+<input class="rounded border-border-light dark:border-border-dark text-primary focus:ring-primary/20 bg-surface-light dark:bg-surface-dark" type="checkbox"/>
+</th>
+<th class="p-4 min-w-[200px]">Cliente</th>
+<th class="p-4 min-w-[150px]">Último Pedido</th>
+<th class="p-4 min-w-[120px]">Estado</th>
+<th class="p-4 min-w-[150px] text-right">Saldo</th>
+<th class="p-4 min-w-[140px] text-center">Acciones</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-border-light dark:divide-border-dark">
+<tr class="hover:bg-background-light dark:hover:bg-white/5 transition-colors group">
+<td class="p-4 text-center">
+<input class="rounded border-border-light dark:border-border-dark text-primary focus:ring-primary/20 bg-surface-light dark:bg-surface-dark" type="checkbox"/>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-3">
+<div class="size-9 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center text-primary font-bold text-xs">
+                                                    CC
+                                                </div>
+<div class="flex flex-col">
+<span class="font-bold text-text-main-light dark:text-text-main-dark">Café del Centro</span>
+<span class="text-xs text-text-secondary-light dark:text-text-secondary-dark">Calle Principal #420</span>
+</div>
+</div>
+</td>
+<td class="p-4">
+<div class="flex flex-col">
+<span class="font-medium">Hoy, 8:00 AM</span>
+<span class="text-xs text-text-secondary-light dark:text-text-secondary-dark">24 ítems • $142.50</span>
+</div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+<span class="size-1.5 rounded-full bg-green-500"></span>
+                                                Activo
+                                            </span>
+</td>
+<td class="p-4 text-right">
+<span class="font-bold text-red-600 dark:text-red-400">-$1,240.50</span>
+<div class="text-xs text-text-secondary-light dark:text-text-secondary-dark mt-0.5">Vence: 2d</div>
+</td>
+<td class="p-4">
+<div class="flex items-center justify-center gap-2">
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors" title="Nuevo Pedido">
+<span class="material-symbols-outlined text-[20px]">add_shopping_cart</span>
+</button>
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark hover:text-green-600 transition-colors" title="Registrar Pago">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</button>
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark transition-colors" title="Más opciones">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-background-light dark:hover:bg-white/5 transition-colors group">
+<td class="p-4 text-center">
+<input class="rounded border-border-light dark:border-border-dark text-primary focus:ring-primary/20 bg-surface-light dark:bg-surface-dark" type="checkbox"/>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-3">
+<div class="size-9 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 font-bold text-xs">
+                                                    HS
+                                                </div>
+<div class="flex flex-col">
+<span class="font-bold text-text-main-light dark:text-text-main-dark">Hotel Sol Catering</span>
+<span class="text-xs text-text-secondary-light dark:text-text-secondary-dark">Av. Océano #12</span>
+</div>
+</div>
+</td>
+<td class="p-4">
+<div class="flex flex-col">
+<span class="font-medium">Ayer, 4:30 PM</span>
+<span class="text-xs text-text-secondary-light dark:text-text-secondary-dark">56 ítems • $320.00</span>
+</div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+<span class="size-1.5 rounded-full bg-green-500"></span>
+                                                Activo
+                                            </span>
+</td>
+<td class="p-4 text-right">
+<span class="font-bold text-text-main-light dark:text-text-main-dark">$0.00</span>
+<div class="text-xs text-green-600 dark:text-green-400 mt-0.5">Pagado</div>
+</td>
+<td class="p-4">
+<div class="flex items-center justify-center gap-2">
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors" title="Nuevo Pedido">
+<span class="material-symbols-outlined text-[20px]">add_shopping_cart</span>
+</button>
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark hover:text-green-600 transition-colors" title="Registrar Pago">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</button>
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark transition-colors" title="Más opciones">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-background-light dark:hover:bg-white/5 transition-colors group">
+<td class="p-4 text-center">
+<input class="rounded border-border-light dark:border-border-dark text-primary focus:ring-primary/20 bg-surface-light dark:bg-surface-dark" type="checkbox"/>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-3">
+<div class="size-9 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center text-purple-600 font-bold text-xs">
+                                                    BJ
+                                                </div>
+<div class="flex flex-col">
+<span class="font-bold text-text-main-light dark:text-text-main-dark">Bistró de José</span>
+<span class="text-xs text-text-secondary-light dark:text-text-secondary-dark">Plaza Mercado #5</span>
+</div>
+</div>
+</td>
+<td class="p-4">
+<div class="flex flex-col">
+<span class="font-medium">24 Oct, 9:15 AM</span>
+<span class="text-xs text-text-secondary-light dark:text-text-secondary-dark">12 ítems • $68.00</span>
+</div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">
+<span class="size-1.5 rounded-full bg-yellow-500"></span>
+                                                Pausado
+                                            </span>
+</td>
+<td class="p-4 text-right">
+<span class="font-bold text-red-600 dark:text-red-400">-$240.00</span>
+<div class="text-xs text-text-secondary-light dark:text-text-secondary-dark mt-0.5">Vencido: 5d</div>
+</td>
+<td class="p-4">
+<div class="flex items-center justify-center gap-2">
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors" title="Nuevo Pedido">
+<span class="material-symbols-outlined text-[20px]">add_shopping_cart</span>
+</button>
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark hover:text-green-600 transition-colors" title="Registrar Pago">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</button>
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark transition-colors" title="Más opciones">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-background-light dark:hover:bg-white/5 transition-colors group">
+<td class="p-4 text-center">
+<input class="rounded border-border-light dark:border-border-dark text-primary focus:ring-primary/20 bg-surface-light dark:bg-surface-dark" type="checkbox"/>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-3">
+<div class="size-9 rounded-full bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center text-teal-600 font-bold text-xs">
+                                                    GU
+                                                </div>
+<div class="flex flex-col">
+<span class="font-bold text-text-main-light dark:text-text-main-dark">Grano Urbano</span>
+<span class="text-xs text-text-secondary-light dark:text-text-secondary-dark">5ta Avenida #88</span>
+</div>
+</div>
+</td>
+<td class="p-4">
+<div class="flex flex-col">
+<span class="font-medium">22 Oct, 7:00 AM</span>
+<span class="text-xs text-text-secondary-light dark:text-text-secondary-dark">40 ítems • $180.00</span>
+</div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+<span class="size-1.5 rounded-full bg-green-500"></span>
+                                                Activo
+                                            </span>
+</td>
+<td class="p-4 text-right">
+<span class="font-bold text-text-main-light dark:text-text-main-dark">-$85.00</span>
+<div class="text-xs text-text-secondary-light dark:text-text-secondary-dark mt-0.5">Al día</div>
+</td>
+<td class="p-4">
+<div class="flex items-center justify-center gap-2">
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors" title="Nuevo Pedido">
+<span class="material-symbols-outlined text-[20px]">add_shopping_cart</span>
+</button>
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark hover:text-green-600 transition-colors" title="Registrar Pago">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</button>
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark transition-colors" title="Más opciones">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-background-light dark:hover:bg-white/5 transition-colors group">
+<td class="p-4 text-center">
+<input class="rounded border-border-light dark:border-border-dark text-primary focus:ring-primary/20 bg-surface-light dark:bg-surface-dark" type="checkbox"/>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-3">
+<div class="size-9 rounded-full bg-gray-100 dark:bg-gray-700/50 flex items-center justify-center text-gray-500 font-bold text-xs">
+                                                    MV
+                                                </div>
+<div class="flex flex-col">
+<span class="font-bold text-text-main-light dark:text-text-main-dark">Molino Viejo</span>
+<span class="text-xs text-text-secondary-light dark:text-text-secondary-dark">Costanera</span>
+</div>
+</div>
+</td>
+<td class="p-4">
+<div class="flex flex-col">
+<span class="font-medium">15 Sep, 11:00 AM</span>
+<span class="text-xs text-text-secondary-light dark:text-text-secondary-dark">15 ítems • $55.00</span>
+</div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-600 dark:bg-gray-700/50 dark:text-gray-400">
+<span class="size-1.5 rounded-full bg-gray-400"></span>
+                                                Inactivo
+                                            </span>
+</td>
+<td class="p-4 text-right">
+<span class="font-bold text-text-main-light dark:text-text-main-dark">$0.00</span>
+<div class="text-xs text-text-secondary-light dark:text-text-secondary-dark mt-0.5">Pagado</div>
+</td>
+<td class="p-4">
+<div class="flex items-center justify-center gap-2">
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors" title="Nuevo Pedido">
+<span class="material-symbols-outlined text-[20px]">add_shopping_cart</span>
+</button>
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark hover:text-green-600 transition-colors" title="Registrar Pago">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</button>
+<button class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-text-secondary-light dark:text-text-secondary-dark transition-colors" title="Más opciones">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="flex items-center justify-between p-4 border-t border-border-light dark:border-border-dark">
+<button class="px-3 py-1.5 rounded border border-border-light dark:border-border-dark text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors">Anterior</button>
+<div class="flex items-center gap-2 text-sm text-text-secondary-light dark:text-text-secondary-dark">
+<button class="size-8 rounded bg-primary text-white font-bold flex items-center justify-center">1</button>
+<button class="size-8 rounded hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-center transition-colors">2</button>
+<button class="size-8 rounded hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-center transition-colors">3</button>
+<span>...</span>
+</div>
+<button class="px-3 py-1.5 rounded border border-border-light dark:border-border-dark text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">Siguiente</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+
+</body></html>
