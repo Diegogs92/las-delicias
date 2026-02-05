@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency, formatNumberInput, stripNonDigits, stripNonDigitsAllowDecimal } from '@/lib/format';
+import ModalPortal from '@/components/ModalPortal';
 import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
 import SkeletonLoader from '@/components/SkeletonLoader';
 
@@ -1459,8 +1460,8 @@ export default function PreciosPage() {
                   type="button"
                   onClick={() => setListaActiva(item.key as typeof listaActiva)}
                   className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${listaActiva === item.key
-                      ? 'border-primary bg-primary/10 text-slate-900 shadow-sm dark:border-dark-accent dark:text-dark-text'
-                      : 'border-primary/25 text-slate-600 hover:border-primary/50 dark:border-dark-border dark:text-dark-text-secondary'
+                    ? 'border-primary bg-primary/10 text-slate-900 shadow-sm dark:border-dark-accent dark:text-dark-text'
+                    : 'border-primary/25 text-slate-600 hover:border-primary/50 dark:border-dark-border dark:text-dark-text-secondary'
                     }`}
                 >
                   {item.label}
@@ -1950,579 +1951,587 @@ export default function PreciosPage() {
           </section>
 
           {editPromo && (
-            <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 p-4">
-              <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                      Editar promoción
-                    </p>
-                    <h4 className="text-lg font-semibold text-slate-900 dark:text-white">Actualizar datos</h4>
-                  </div>
-                  <button
-                    type="button"
-                    className="rounded-md p-2 text-slate-900 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:text-white dark:hover:bg-white/10"
-                    onClick={cerrarEdicionPromocion}
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-5">
-                  <div className="space-y-1 md:col-span-2">
-                    <label className="label-field">Producto</label>
-                    <ProductCombobox
-                      className="input-field"
-                      value={editPromoProducto}
-                      options={(opcionesProductoPromo[editPromoDestino] ?? []).map((opcion) => ({
-                        id: opcion,
-                        nombre: opcion,
-                      }))}
-                      onChange={(nextId) => setEditPromoProducto(nextId)}
-                      allowCustomValue
-                      placeholder="Selecciona promoción"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="label-field">Cantidad</label>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      pattern="[0-9]*[.,]?[0-9]*"
-                      className="input-field"
-                      value={editPromoCantidad}
-                      onChange={(e) => setEditPromoCantidad(stripNonDigitsAllowDecimal(e.target.value))}
-                      placeholder="1"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="label-field">Unidad</label>
-                    <select
-                      className="input-field"
-                      value={editPromoUnidad}
-                      onChange={(e) => setEditPromoUnidad(e.target.value as typeof editPromoUnidad)}
+            <ModalPortal>
+              <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 p-4">
+                <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                        Editar promoción
+                      </p>
+                      <h4 className="text-lg font-semibold text-slate-900 dark:text-white">Actualizar datos</h4>
+                    </div>
+                    <button
+                      type="button"
+                      className="rounded-md p-2 text-slate-900 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:text-white dark:hover:bg-white/10"
+                      onClick={cerrarEdicionPromocion}
                     >
-                      <option value="un">Unidades</option>
-                      <option value="paq">Paquetes</option>
-                      <option value="kg">Kg</option>
-                      <option value="gr">Gr</option>
-                    </select>
+                      <X className="h-5 w-5" />
+                    </button>
                   </div>
-                  <div className="space-y-1">
-                    <label className="label-field">Precio promo ($)</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      className="input-field"
-                      value={formatNumberInput(editPromoPrecio)}
-                      onChange={(e) => setEditPromoPrecio(stripNonDigits(e.target.value))}
-                      placeholder="0"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="label-field">Destino</label>
-                    <div className="flex flex-wrap gap-2">
-                      {[
-                        { key: 'pedidos', label: 'Fiestas' },
-                        { key: 'salon', label: 'Salón' },
-                        { key: 'reventa', label: 'Reventa' },
-                      ].map((destino) => {
-                        const checked = editPromoDestino === destino.key;
-                        return (
-                          <label
-                            key={destino.key}
-                            className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${checked
+
+                  <div className="grid gap-4 md:grid-cols-5">
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="label-field">Producto</label>
+                      <ProductCombobox
+                        className="input-field"
+                        value={editPromoProducto}
+                        options={(opcionesProductoPromo[editPromoDestino] ?? []).map((opcion) => ({
+                          id: opcion,
+                          nombre: opcion,
+                        }))}
+                        onChange={(nextId) => setEditPromoProducto(nextId)}
+                        allowCustomValue
+                        placeholder="Selecciona promoción"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="label-field">Cantidad</label>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        pattern="[0-9]*[.,]?[0-9]*"
+                        className="input-field"
+                        value={editPromoCantidad}
+                        onChange={(e) => setEditPromoCantidad(stripNonDigitsAllowDecimal(e.target.value))}
+                        placeholder="1"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="label-field">Unidad</label>
+                      <select
+                        className="input-field"
+                        value={editPromoUnidad}
+                        onChange={(e) => setEditPromoUnidad(e.target.value as typeof editPromoUnidad)}
+                      >
+                        <option value="un">Unidades</option>
+                        <option value="paq">Paquetes</option>
+                        <option value="kg">Kg</option>
+                        <option value="gr">Gr</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="label-field">Precio promo ($)</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        className="input-field"
+                        value={formatNumberInput(editPromoPrecio)}
+                        onChange={(e) => setEditPromoPrecio(stripNonDigits(e.target.value))}
+                        placeholder="0"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="label-field">Destino</label>
+                      <div className="flex flex-wrap gap-2">
+                        {[
+                          { key: 'pedidos', label: 'Fiestas' },
+                          { key: 'salon', label: 'Salón' },
+                          { key: 'reventa', label: 'Reventa' },
+                        ].map((destino) => {
+                          const checked = editPromoDestino === destino.key;
+                          return (
+                            <label
+                              key={destino.key}
+                              className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${checked
                                 ? 'border-primary bg-primary/10 text-slate-900 dark:border-dark-accent dark:text-dark-text'
                                 : 'border-primary/20 text-slate-600 dark:border-dark-border dark:text-dark-text-secondary'
+                                }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => setEditPromoDestino(destino.key as typeof editPromoDestino)}
+                              />
+                              {destino.label}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      className="rounded-full border border-primary/30 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:border-dark-border dark:text-dark-text-secondary dark:hover:bg-white/10"
+                      onClick={cerrarEdicionPromocion}
+                      disabled={savingPromocion}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary hover:-translate-y-0.5 hover:shadow-lg"
+                      onClick={() => void guardarEdicionPromocion()}
+                      disabled={savingPromocion}
+                    >
+                      {savingPromocion ? 'Guardando...' : 'Guardar cambios'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </ModalPortal>
+          )}
+
+          {addModalOpen && (
+            <ModalPortal>
+              <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 p-4">
+                <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                        Agregar producto
+                      </p>
+                      <h4 className="text-lg font-semibold text-slate-900 dark:text-white">Carga guiada por destino</h4>
+                    </div>
+                    <button
+                      type="button"
+                      className="rounded-md p-2 text-slate-900 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:text-white dark:hover:bg-white/10"
+                      onClick={() => setAddModalOpen(false)}
+                    >
+                      X
+                    </button>
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="label-field">Destino</label>
+                      <div className="flex flex-wrap gap-2">
+                        {[
+                          { key: 'pedidos', label: 'Fiestas', checked: destinoPedidos },
+                          { key: 'salon', label: 'Salón', checked: destinoSalon },
+                          { key: 'reventa', label: 'Reventa', checked: destinoReventa },
+                        ].map((destino) => (
+                          <label
+                            key={destino.key}
+                            className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${destino.checked
+                              ? 'border-primary bg-primary/10 text-slate-900 dark:border-dark-accent dark:text-dark-text'
+                              : 'border-primary/20 text-slate-600 dark:border-dark-border dark:text-dark-text-secondary'
                               }`}
                           >
                             <input
                               type="checkbox"
-                              checked={checked}
-                              onChange={() => setEditPromoDestino(destino.key as typeof editPromoDestino)}
+                              checked={destino.checked}
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                if (destino.key === 'pedidos') {
+                                  setNuevoDestino((prev) => ({ ...prev, pedidos: checked }));
+                                  if (checked) {
+                                    setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
+                                  } else {
+                                    setNuevoPrecioPedidos('');
+                                  }
+                                }
+                                if (destino.key === 'salon') {
+                                  setNuevoDestino((prev) => ({ ...prev, salon: checked }));
+                                  if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn && !nuevoPermitePaq) {
+                                    setNuevoPermiteUn(true);
+                                  }
+                                  if (!checked) {
+                                    setNuevoPrecioSalon('');
+                                  }
+                                }
+                                if (destino.key === 'reventa') {
+                                  setNuevoDestino((prev) => ({ ...prev, reventa: checked }));
+                                  if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn && !nuevoPermitePaq) {
+                                    setNuevoPermiteUn(true);
+                                  }
+                                  if (!checked) {
+                                    setNuevoPrecioReventa('');
+                                  }
+                                }
+                              }}
                             />
                             {destino.label}
                           </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6 flex flex-wrap justify-end gap-2">
-                  <button
-                    type="button"
-                    className="rounded-full border border-primary/30 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:border-dark-border dark:text-dark-text-secondary dark:hover:bg-white/10"
-                    onClick={cerrarEdicionPromocion}
-                    disabled={savingPromocion}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-primary hover:-translate-y-0.5 hover:shadow-lg"
-                    onClick={() => void guardarEdicionPromocion()}
-                    disabled={savingPromocion}
-                  >
-                    {savingPromocion ? 'Guardando...' : 'Guardar cambios'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {addModalOpen && (
-            <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 p-4">
-              <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-card">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                      Agregar producto
-                    </p>
-                    <h4 className="text-lg font-semibold text-slate-900 dark:text-white">Carga guiada por destino</h4>
-                  </div>
-                  <button
-                    type="button"
-                    className="rounded-md p-2 text-slate-900 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:text-white dark:hover:bg-white/10"
-                    onClick={() => setAddModalOpen(false)}
-                  >
-                    X
-                  </button>
-                </div>
-
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="space-y-1 md:col-span-2">
-                    <label className="label-field">Destino</label>
-                    <div className="flex flex-wrap gap-2">
-                      {[
-                        { key: 'pedidos', label: 'Fiestas', checked: destinoPedidos },
-                        { key: 'salon', label: 'Salón', checked: destinoSalon },
-                        { key: 'reventa', label: 'Reventa', checked: destinoReventa },
-                      ].map((destino) => (
-                        <label
-                          key={destino.key}
-                          className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${destino.checked
-                              ? 'border-primary bg-primary/10 text-slate-900 dark:border-dark-accent dark:text-dark-text'
-                              : 'border-primary/20 text-slate-600 dark:border-dark-border dark:text-dark-text-secondary'
-                            }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={destino.checked}
-                            onChange={(e) => {
-                              const checked = e.target.checked;
-                              if (destino.key === 'pedidos') {
-                                setNuevoDestino((prev) => ({ ...prev, pedidos: checked }));
-                                if (checked) {
-                                  setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
-                                } else {
-                                  setNuevoPrecioPedidos('');
-                                }
-                              }
-                              if (destino.key === 'salon') {
-                                setNuevoDestino((prev) => ({ ...prev, salon: checked }));
-                                if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn && !nuevoPermitePaq) {
-                                  setNuevoPermiteUn(true);
-                                }
-                                if (!checked) {
-                                  setNuevoPrecioSalon('');
-                                }
-                              }
-                              if (destino.key === 'reventa') {
-                                setNuevoDestino((prev) => ({ ...prev, reventa: checked }));
-                                if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn && !nuevoPermitePaq) {
-                                  setNuevoPermiteUn(true);
-                                }
-                                if (!checked) {
-                                  setNuevoPrecioReventa('');
-                                }
-                              }
-                            }}
-                          />
-                          {destino.label}
-                        </label>
-                      ))}
-                    </div>
-                    <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
-                      Puedes marcar m&aacute;s de un destino.
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    {destinoPedidos && (
-                      <div className="space-y-1">
-                        <label className="label-field">Categoría fiestas</label>
-                        <select
-                          className="input-field"
-                          value={nuevaCategoriaVariedad}
-                          onChange={(e) => setNuevaCategoriaVariedad(e.target.value as VariedadCategoria)}
-                        >
-                          {VARIEDADES_CATEGORIZADAS.map((categoria) => (
-                            <option key={categoria.label} value={categoria.label}>
-                              {categoria.label}
-                            </option>
-                          ))}
-                        </select>
+                        ))}
                       </div>
-                    )}
-                    {destinoCatalogo && (
-                      <div className="space-y-2">
-                        <label className="label-field">Categoría reventa/salón</label>
-                        <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
-                          <label className="flex items-center gap-2">
-                            <input
-                              type="radio"
-                              name="categoria-catalogo"
-                              checked={!usarCategoriaCatalogoNueva}
-                              onChange={() => {
-                                setUsarCategoriaCatalogoNueva(false);
-                                setNuevaCategoriaCatalogoNueva('');
-                              }}
-                            />
-                            Usar existente
-                          </label>
-                          <label className="flex items-center gap-2">
-                            <input
-                              type="radio"
-                              name="categoria-catalogo"
-                              checked={usarCategoriaCatalogoNueva}
-                              onChange={() => {
-                                setUsarCategoriaCatalogoNueva(true);
-                                setNuevaCategoriaCatalogo('');
-                              }}
-                            />
-                            Crear nueva
-                          </label>
-                        </div>
-                        {!usarCategoriaCatalogoNueva ? (
+                      <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                        Puedes marcar m&aacute;s de un destino.
+                      </p>
+                    </div>
+                    <div className="space-y-3">
+                      {destinoPedidos && (
+                        <div className="space-y-1">
+                          <label className="label-field">Categoría fiestas</label>
                           <select
                             className="input-field"
-                            value={nuevaCategoriaCatalogo}
-                            onChange={(e) => setNuevaCategoriaCatalogo(e.target.value)}
+                            value={nuevaCategoriaVariedad}
+                            onChange={(e) => setNuevaCategoriaVariedad(e.target.value as VariedadCategoria)}
                           >
-                            <option value="">Selecciona una categoría</option>
-                            {categoriasCatalogo.map((categoria) => (
-                              <option key={categoria} value={categoria}>
-                                {categoria}
+                            {VARIEDADES_CATEGORIZADAS.map((categoria) => (
+                              <option key={categoria.label} value={categoria.label}>
+                                {categoria.label}
                               </option>
                             ))}
                           </select>
-                        ) : (
-                          <input
-                            type="text"
-                            className="input-field"
-                            value={nuevaCategoriaCatalogoNueva}
-                            onChange={(e) => setNuevaCategoriaCatalogoNueva(e.target.value)}
-                            placeholder="Nueva categoría"
-                          />
+                        </div>
+                      )}
+                      {destinoCatalogo && (
+                        <div className="space-y-2">
+                          <label className="label-field">Categoría reventa/salón</label>
+                          <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
+                            <label className="flex items-center gap-2">
+                              <input
+                                type="radio"
+                                name="categoria-catalogo"
+                                checked={!usarCategoriaCatalogoNueva}
+                                onChange={() => {
+                                  setUsarCategoriaCatalogoNueva(false);
+                                  setNuevaCategoriaCatalogoNueva('');
+                                }}
+                              />
+                              Usar existente
+                            </label>
+                            <label className="flex items-center gap-2">
+                              <input
+                                type="radio"
+                                name="categoria-catalogo"
+                                checked={usarCategoriaCatalogoNueva}
+                                onChange={() => {
+                                  setUsarCategoriaCatalogoNueva(true);
+                                  setNuevaCategoriaCatalogo('');
+                                }}
+                              />
+                              Crear nueva
+                            </label>
+                          </div>
+                          {!usarCategoriaCatalogoNueva ? (
+                            <select
+                              className="input-field"
+                              value={nuevaCategoriaCatalogo}
+                              onChange={(e) => setNuevaCategoriaCatalogo(e.target.value)}
+                            >
+                              <option value="">Selecciona una categoría</option>
+                              {categoriasCatalogo.map((categoria) => (
+                                <option key={categoria} value={categoria}>
+                                  {categoria}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              type="text"
+                              className="input-field"
+                              value={nuevaCategoriaCatalogoNueva}
+                              onChange={(e) => setNuevaCategoriaCatalogoNueva(e.target.value)}
+                              placeholder="Nueva categoría"
+                            />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      <label className="label-field">Producto</label>
+                      {destinoCatalogo && <div className="h-6" />}
+                      <input
+                        type="text"
+                        value={nuevoNombre}
+                        onChange={(e) => setNuevoNombre(e.target.value)}
+                        className="input-field"
+                        placeholder={
+                          destinoCatalogo && destinoPedidos
+                            ? 'Producto para varios destinos'
+                            : destinoReventa && !destinoPedidos
+                              ? 'Producto de reventa'
+                              : destinoSalon && !destinoPedidos
+                                ? 'Producto de salón'
+                                : 'Selecciona o escribe una variedad'
+                        }
+                        list={destinoPedidos ? 'variedades-sugeridas' : undefined}
+                      />
+                      {destinoPedidos && (
+                        <datalist id="variedades-sugeridas">
+                          {variedadesSugeridas.map((opcion) => (
+                            <option key={opcion.value} value={opcion.value}>
+                              {opcion.label ?? opcion.value}
+                            </option>
+                          ))}
+                        </datalist>
+                      )}
+                    </div>
+                    <div className="space-y-2 md:col-span-2">
+                      <label className="label-field">Precios ($)</label>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        {destinoPedidos && (
+                          <div className="space-y-1">
+                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                              Fiestas
+                            </p>
+                            <div className="relative">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                                $
+                              </span>
+                              <input
+                                type="text"
+                                min={1}
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                value={formatNumberInput(nuevoPrecioPedidos)}
+                                onChange={(e) => setNuevoPrecioPedidos(stripNonDigits(e.target.value))}
+                                className="input-field pl-8"
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                        )}
+                        {destinoReventa && (
+                          <div className="space-y-1">
+                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                              Reventa
+                            </p>
+                            <div className="relative">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                                $
+                              </span>
+                              <input
+                                type="text"
+                                min={1}
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                value={formatNumberInput(nuevoPrecioReventa)}
+                                onChange={(e) => setNuevoPrecioReventa(stripNonDigits(e.target.value))}
+                                className="input-field pl-8"
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                        )}
+                        {destinoSalon && (
+                          <div className="space-y-1">
+                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                              Salon
+                            </p>
+                            <div className="relative">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                                $
+                              </span>
+                              <input
+                                type="text"
+                                min={1}
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                value={formatNumberInput(nuevoPrecioSalon)}
+                                onChange={(e) => setNuevoPrecioSalon(stripNonDigits(e.target.value))}
+                                className="input-field pl-8"
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                  <div className="space-y-1">
-                    <label className="label-field">Producto</label>
-                    {destinoCatalogo && <div className="h-6" />}
-                    <input
-                      type="text"
-                      value={nuevoNombre}
-                      onChange={(e) => setNuevoNombre(e.target.value)}
-                      className="input-field"
-                      placeholder={
-                        destinoCatalogo && destinoPedidos
-                          ? 'Producto para varios destinos'
-                          : destinoReventa && !destinoPedidos
-                            ? 'Producto de reventa'
-                            : destinoSalon && !destinoPedidos
-                              ? 'Producto de salón'
-                              : 'Selecciona o escribe una variedad'
-                      }
-                      list={destinoPedidos ? 'variedades-sugeridas' : undefined}
-                    />
-                    {destinoPedidos && (
-                      <datalist id="variedades-sugeridas">
-                        {variedadesSugeridas.map((opcion) => (
-                          <option key={opcion.value} value={opcion.value}>
-                            {opcion.label ?? opcion.value}
-                          </option>
-                        ))}
-                      </datalist>
-                    )}
-                  </div>
-                  <div className="space-y-2 md:col-span-2">
-                    <label className="label-field">Precios ($)</label>
-                    <div className="grid gap-3 md:grid-cols-2">
-                      {destinoPedidos && (
-                        <div className="space-y-1">
-                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
-                            Fiestas
-                          </p>
-                          <div className="relative">
-                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-                              $
-                            </span>
-                            <input
-                              type="text"
-                              min={1}
-                              inputMode="numeric"
-                              pattern="[0-9]*"
-                              value={formatNumberInput(nuevoPrecioPedidos)}
-                              onChange={(e) => setNuevoPrecioPedidos(stripNonDigits(e.target.value))}
-                              className="input-field pl-8"
-                              placeholder="0"
-                            />
-                          </div>
-                        </div>
-                      )}
-                      {destinoReventa && (
-                        <div className="space-y-1">
-                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
-                            Reventa
-                          </p>
-                          <div className="relative">
-                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-                              $
-                            </span>
-                            <input
-                              type="text"
-                              min={1}
-                              inputMode="numeric"
-                              pattern="[0-9]*"
-                              value={formatNumberInput(nuevoPrecioReventa)}
-                              onChange={(e) => setNuevoPrecioReventa(stripNonDigits(e.target.value))}
-                              className="input-field pl-8"
-                              placeholder="0"
-                            />
-                          </div>
-                        </div>
-                      )}
-                      {destinoSalon && (
-                        <div className="space-y-1">
-                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
-                            Salon
-                          </p>
-                          <div className="relative">
-                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-                              $
-                            </span>
-                            <input
-                              type="text"
-                              min={1}
-                              inputMode="numeric"
-                              pattern="[0-9]*"
-                              value={formatNumberInput(nuevoPrecioSalon)}
-                              onChange={(e) => setNuevoPrecioSalon(stripNonDigits(e.target.value))}
-                              className="input-field pl-8"
-                              placeholder="0"
-                            />
-                          </div>
-                        </div>
-                      )}
                     </div>
-                  </div>
-                  {destinoCatalogo && (
-                    <div className="space-y-1 md:col-span-2">
-                      <label className="label-field">Unidades disponibles</label>
-                      <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={nuevoPermiteGr}
-                            onChange={(e) => setNuevoPermiteGr(e.target.checked)}
-                          />
-                          Gramos
-                        </label>
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={nuevoPermiteKg}
-                            onChange={(e) => setNuevoPermiteKg(e.target.checked)}
-                          />
-                          Kilos
-                        </label>
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={nuevoPermiteUn}
-                            onChange={(e) => setNuevoPermiteUn(e.target.checked)}
-                          />
-                          Unidades
-                        </label>
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={nuevoPermitePaq}
-                            onChange={(e) => setNuevoPermitePaq(e.target.checked)}
-                          />
-                          Paquetes
-                        </label>
+                    {destinoCatalogo && (
+                      <div className="space-y-1 md:col-span-2">
+                        <label className="label-field">Unidades disponibles</label>
+                        <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={nuevoPermiteGr}
+                              onChange={(e) => setNuevoPermiteGr(e.target.checked)}
+                            />
+                            Gramos
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={nuevoPermiteKg}
+                              onChange={(e) => setNuevoPermiteKg(e.target.checked)}
+                            />
+                            Kilos
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={nuevoPermiteUn}
+                              onChange={(e) => setNuevoPermiteUn(e.target.checked)}
+                            />
+                            Unidades
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={nuevoPermitePaq}
+                              onChange={(e) => setNuevoPermitePaq(e.target.checked)}
+                            />
+                            Paquetes
+                          </label>
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-                <div className="mt-5 flex justify-end gap-3">
-                  <button
-                    type="button"
-                    className="btn-secondary hover:-translate-y-0.5 hover:shadow-md"
-                    onClick={() => setAddModalOpen(false)}
-                    disabled={saving}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-primary hover:-translate-y-0.5 hover:shadow-lg"
-                    onClick={() => void crearProducto()}
-                    disabled={saving}
-                  >
-                    {saving ? 'Guardando...' : 'Agregar'}
-                  </button>
+                    )}
+                  </div>
+                  <div className="mt-5 flex justify-end gap-3">
+                    <button
+                      type="button"
+                      className="btn-secondary hover:-translate-y-0.5 hover:shadow-md"
+                      onClick={() => setAddModalOpen(false)}
+                      disabled={saving}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary hover:-translate-y-0.5 hover:shadow-lg"
+                      onClick={() => void crearProducto()}
+                      disabled={saving}
+                    >
+                      {saving ? 'Guardando...' : 'Agregar'}
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
+            </ModalPortal>
           )}
 
           {confirmDelete && (
-            <div className="fixed inset-0 z-[10000] flex items-center justify-center px-4">
-              <div
-                className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-                onClick={() => setConfirmDelete(null)}
-              />
-              <div className="relative w-full max-w-md rounded-2xl border border-primary/10 bg-white p-5 text-slate-900 shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
-                <div className="mb-3 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.25em] text-slate-600 dark:text-dark-text-secondary">Confirmar</p>
-                    <h3 className="text-lg font-semibold">¿Eliminar {confirmDelete.label}?</h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(null)}
-                    className="rounded-full p-1 text-slate-600 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-                <p className="text-sm text-slate-700 dark:text-dark-text-secondary">
-                  Esta acción lo ocultará de futuros pedidos/reventas. Puedes volver a crearlo más adelante si lo necesitas.
-                </p>
-                {confirmDelete.destinos.length > 1 && (
-                  <div className="mt-4 space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
-                      Aplicar en
-                    </p>
-                    <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
-                      {confirmDelete.destinos.includes('reventa') && (
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="radio"
-                            name="destino-delete"
-                            checked={deleteDestinoCatalogo === 'reventa'}
-                            onChange={() => setDeleteDestinoCatalogo('reventa')}
-                          />
-                          Reventa
-                        </label>
-                      )}
-                      {confirmDelete.destinos.includes('salon') && (
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="radio"
-                            name="destino-delete"
-                            checked={deleteDestinoCatalogo === 'salon'}
-                            onChange={() => setDeleteDestinoCatalogo('salon')}
-                          />
-                          Salon
-                        </label>
-                      )}
-                      {confirmDelete.destinos.length === 2 && (
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="radio"
-                            name="destino-delete"
-                            checked={deleteDestinoCatalogo === 'ambos'}
-                            onChange={() => setDeleteDestinoCatalogo('ambos')}
-                          />
-                          Ambos
-                        </label>
-                      )}
+            <ModalPortal>
+              <div className="fixed inset-0 z-[10000] flex items-center justify-center px-4">
+                <div
+                  className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                  onClick={() => setConfirmDelete(null)}
+                />
+                <div className="relative w-full max-w-md rounded-2xl border border-primary/10 bg-white p-5 text-slate-900 shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                  <div className="mb-3 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.25em] text-slate-600 dark:text-dark-text-secondary">Confirmar</p>
+                      <h3 className="text-lg font-semibold">¿Eliminar {confirmDelete.label}?</h3>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(null)}
+                      className="rounded-full p-1 text-slate-600 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
                   </div>
-                )}
-                <div className="mt-4 flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(null)}
-                    className="btn-secondary text-sm hover:-translate-y-0.5 hover:shadow-md"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void confirmDelete.onConfirm(deleteDestinoCatalogo)}
-                    className="btn-primary text-sm bg-red-600 hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-lg hover:shadow-red-500/30"
-                    disabled={saving}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    Eliminar
-                  </button>
+                  <p className="text-sm text-slate-700 dark:text-dark-text-secondary">
+                    Esta acción lo ocultará de futuros pedidos/reventas. Puedes volver a crearlo más adelante si lo necesitas.
+                  </p>
+                  {confirmDelete.destinos.length > 1 && (
+                    <div className="mt-4 space-y-2">
+                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                        Aplicar en
+                      </p>
+                      <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
+                        {confirmDelete.destinos.includes('reventa') && (
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="radio"
+                              name="destino-delete"
+                              checked={deleteDestinoCatalogo === 'reventa'}
+                              onChange={() => setDeleteDestinoCatalogo('reventa')}
+                            />
+                            Reventa
+                          </label>
+                        )}
+                        {confirmDelete.destinos.includes('salon') && (
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="radio"
+                              name="destino-delete"
+                              checked={deleteDestinoCatalogo === 'salon'}
+                              onChange={() => setDeleteDestinoCatalogo('salon')}
+                            />
+                            Salon
+                          </label>
+                        )}
+                        {confirmDelete.destinos.length === 2 && (
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="radio"
+                              name="destino-delete"
+                              checked={deleteDestinoCatalogo === 'ambos'}
+                              onChange={() => setDeleteDestinoCatalogo('ambos')}
+                            />
+                            Ambos
+                          </label>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  <div className="mt-4 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(null)}
+                      className="btn-secondary text-sm hover:-translate-y-0.5 hover:shadow-md"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void confirmDelete.onConfirm(deleteDestinoCatalogo)}
+                      className="btn-primary text-sm bg-red-600 hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-lg hover:shadow-red-500/30"
+                      disabled={saving}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Eliminar
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
+            </ModalPortal>
           )}
 
           {confirmCategoria && (
-            <div className="fixed inset-0 z-[10000] flex items-center justify-center px-4">
-              <div
-                className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-                onClick={() => setConfirmCategoria(null)}
-              />
-              <div className="relative w-full max-w-md rounded-2xl border border-primary/10 bg-white p-5 text-slate-900 shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
-                <div className="mb-3 flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.25em] text-slate-600 dark:text-dark-text-secondary">
-                      Actualizar categoría
+            <ModalPortal>
+              <div className="fixed inset-0 z-[10000] flex items-center justify-center px-4">
+                <div
+                  className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                  onClick={() => setConfirmCategoria(null)}
+                />
+                <div className="relative w-full max-w-md rounded-2xl border border-primary/10 bg-white p-5 text-slate-900 shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                  <div className="mb-3 flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.25em] text-slate-600 dark:text-dark-text-secondary">
+                        Actualizar categoría
+                      </p>
+                      <h3 className="text-lg font-semibold">¿Aplicar el nuevo precio a toda la categoría?</h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmCategoria(null)}
+                      className="rounded-full p-1 text-slate-600 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="mb-4 space-y-2 text-sm text-slate-700 dark:text-dark-text-secondary">
+                    <p>
+                      Estás editando <span className="font-semibold text-slate-900 dark:text-dark-text">{confirmCategoria.categoria}</span>.
                     </p>
-                    <h3 className="text-lg font-semibold">¿Aplicar el nuevo precio a toda la categoría?</h3>
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-dark-text-secondary">
+                      <span className="rounded-full border border-primary/20 px-2 py-1 dark:border-dark-border">
+                        {confirmCategoria.destino === 'fiestas'
+                          ? 'Fiestas'
+                          : confirmCategoria.destino === 'salon'
+                            ? 'Salón'
+                            : 'Reventa'}
+                      </span>
+                    </div>
+                    <p>Podés aplicar el precio solo a este producto o a toda la categoria.</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmCategoria(null)}
-                    className="rounded-full p-1 text-slate-600 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-                <div className="mb-4 space-y-2 text-sm text-slate-700 dark:text-dark-text-secondary">
-                  <p>
-                    Estás editando <span className="font-semibold text-slate-900 dark:text-dark-text">{confirmCategoria.categoria}</span>.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-dark-text-secondary">
-                    <span className="rounded-full border border-primary/20 px-2 py-1 dark:border-dark-border">
-                      {confirmCategoria.destino === 'fiestas'
-                        ? 'Fiestas'
-                        : confirmCategoria.destino === 'salon'
-                          ? 'Salón'
-                          : 'Reventa'}
-                    </span>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => confirmCategoria.onConfirm(false)}
+                      className="btn-secondary text-sm hover:-translate-y-0.5 hover:shadow-md"
+                    >
+                      Solo este producto
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => confirmCategoria.onConfirm(true)}
+                      className="btn-primary text-sm hover:-translate-y-0.5 hover:shadow-lg"
+                    >
+                      Actualizar toda la categoría
+                    </button>
                   </div>
-                  <p>Podés aplicar el precio solo a este producto o a toda la categoria.</p>
-                </div>
-                <div className="flex flex-wrap justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => confirmCategoria.onConfirm(false)}
-                    className="btn-secondary text-sm hover:-translate-y-0.5 hover:shadow-md"
-                  >
-                    Solo este producto
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => confirmCategoria.onConfirm(true)}
-                    className="btn-primary text-sm hover:-translate-y-0.5 hover:shadow-lg"
-                  >
-                    Actualizar toda la categoría
-                  </button>
                 </div>
               </div>
-            </div>
+            </ModalPortal>
           )}
 
           {editTarget && (

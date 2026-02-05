@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, CalendarDays, AlertTriangle, X, Users, Check
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
+import ModalPortal from '@/components/ModalPortal';
 
 type CalendarioDia = {
   fecha: string;

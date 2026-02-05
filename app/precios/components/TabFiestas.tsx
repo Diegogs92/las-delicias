@@ -7,6 +7,7 @@ import { usePreciosFiestas, type VariedadPrecio } from '../hooks/usePreciosFiest
 import { CategoriaChips } from './CategoriaChips';
 import { EditablePriceCell } from './EditablePriceCell';
 import { IndicadorCambio } from './IndicadorCambio';
+import ModalPortal from '@/components/ModalPortal';
 
 interface TabFiestasProps {
   busqueda: string;
@@ -176,33 +177,35 @@ export function TabFiestas({ busqueda, onShowToast }: TabFiestasProps) {
       )}
 
       {confirmDelete && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
-            <h3 className="mb-2 text-lg font-semibold text-primary-dark dark:text-white">
-              Confirmar eliminación
-            </h3>
-            <p className="mb-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              ¿Eliminar <strong>{confirmDelete.variedad}</strong> del catálogo de fiestas?
-            </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="flex-1 rounded-lg border border-primary/30 px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/5 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleEliminar(confirmDelete)}
-                disabled={saving}
-                className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-              >
-                Eliminar
-              </button>
+        <ModalPortal>
+          <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
+            <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <h3 className="mb-2 text-lg font-semibold text-primary-dark dark:text-white">
+                Confirmar eliminación
+              </h3>
+              <p className="mb-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                ¿Eliminar <strong>{confirmDelete.variedad}</strong> del catálogo de fiestas?
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(null)}
+                  className="flex-1 rounded-lg border border-primary/30 px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/5 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleEliminar(confirmDelete)}
+                  disabled={saving}
+                  className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  Eliminar
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </section>
   );

@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatNumber } from '@/lib/format';
+import ModalPortal from '@/components/ModalPortal';
 
 const fetchListos = async () => {
   const { data, error } = await supabase
@@ -230,19 +231,19 @@ export default function ListosFloatingCard() {
         {expanded ? (
           <div
             className={`pointer-events-auto w-72 rounded-3xl border px-4 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 ${isSenado
-                ? 'border-amber-200 bg-amber-50/95 dark:border-amber-900/40 dark:bg-amber-900/30'
-                : isSalon
-                  ? 'border-sky-200 bg-sky-50/95 dark:border-sky-900/40 dark:bg-sky-900/30'
-                  : 'border-emerald-200 bg-emerald-50/95 dark:border-emerald-900/40 dark:bg-emerald-900/30'
+              ? 'border-amber-200 bg-amber-50/95 dark:border-amber-900/40 dark:bg-amber-900/30'
+              : isSalon
+                ? 'border-sky-200 bg-sky-50/95 dark:border-sky-900/40 dark:bg-sky-900/30'
+                : 'border-emerald-200 bg-emerald-50/95 dark:border-emerald-900/40 dark:bg-emerald-900/30'
               }`}
           >
             <div className="flex items-center justify-between">
               <p
                 className={`text-[10px] font-semibold uppercase tracking-[0.35em] ${isSenado
-                    ? 'text-amber-700 dark:text-amber-300'
-                    : isSalon
-                      ? 'text-sky-700 dark:text-sky-300'
-                      : 'text-emerald-700 dark:text-emerald-300'
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : isSalon
+                    ? 'text-sky-700 dark:text-sky-300'
+                    : 'text-emerald-700 dark:text-emerald-300'
                   }`}
               >
                 {isSalon ? 'En salón' : `Listos - ${isSenado ? 'Señados' : 'Pagados'}`}
@@ -252,10 +253,10 @@ export default function ListosFloatingCard() {
                 onClick={() => setExpanded(null)}
                 aria-label="Cerrar"
                 className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.3em] transition ${isSenado
-                    ? 'bg-amber-600/10 text-amber-700 hover:bg-amber-600/20 dark:bg-amber-500/20 dark:text-amber-300 dark:hover:bg-amber-500/30'
-                    : isSalon
-                      ? 'bg-sky-600/10 text-sky-700 hover:bg-sky-600/20 dark:bg-sky-500/20 dark:text-sky-300 dark:hover:bg-sky-500/30'
-                      : 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30'
+                  ? 'bg-amber-600/10 text-amber-700 hover:bg-amber-600/20 dark:bg-amber-500/20 dark:text-amber-300 dark:hover:bg-amber-500/30'
+                  : isSalon
+                    ? 'bg-sky-600/10 text-sky-700 hover:bg-sky-600/20 dark:bg-sky-500/20 dark:text-sky-300 dark:hover:bg-sky-500/30'
+                    : 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30'
                   }`}
               >
                 <X className="h-3.5 w-3.5" />
@@ -264,20 +265,20 @@ export default function ListosFloatingCard() {
             <div className="mt-2 flex items-start gap-3">
               <p
                 className={`text-3xl font-black ${isSenado
-                    ? 'text-amber-700 dark:text-amber-300'
-                    : isSalon
-                      ? 'text-sky-700 dark:text-sky-300'
-                      : 'text-emerald-700 dark:text-emerald-300'
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : isSalon
+                    ? 'text-sky-700 dark:text-sky-300'
+                    : 'text-emerald-700 dark:text-emerald-300'
                   }`}
               >
                 {formatNumber(currentList.length)}
               </p>
               <div
                 className={`flex flex-col justify-start text-xs ${isSenado
-                    ? 'text-amber-700/80 dark:text-amber-300/80'
-                    : isSalon
-                      ? 'text-sky-700/80 dark:text-sky-300/80'
-                      : 'text-emerald-700/80 dark:text-emerald-300/80'
+                  ? 'text-amber-700/80 dark:text-amber-300/80'
+                  : isSalon
+                    ? 'text-sky-700/80 dark:text-sky-300/80'
+                    : 'text-emerald-700/80 dark:text-emerald-300/80'
                   }`}
               >
                 <span className="font-bold uppercase">
@@ -300,18 +301,18 @@ export default function ListosFloatingCard() {
                   <div
                     key={pedido.id}
                     className={`flex flex-col gap-1 rounded-xl border bg-white/60 px-3 py-2 ${isSenado
-                        ? 'border-amber-200 dark:border-amber-800/40 dark:bg-amber-900/20'
-                        : isSalon
-                          ? 'border-sky-200 dark:border-sky-800/40 dark:bg-sky-900/20'
-                          : 'border-emerald-200 dark:border-emerald-800/40 dark:bg-emerald-900/20'
+                      ? 'border-amber-200 dark:border-amber-800/40 dark:bg-amber-900/20'
+                      : isSalon
+                        ? 'border-sky-200 dark:border-sky-800/40 dark:bg-sky-900/20'
+                        : 'border-emerald-200 dark:border-emerald-800/40 dark:bg-emerald-900/20'
                       }`}
                   >
                     <p
                       className={`text-[10px] font-semibold uppercase tracking-[0.3em] ${isSenado
-                          ? 'text-amber-600 dark:text-amber-400'
-                          : isSalon
-                            ? 'text-sky-600 dark:text-sky-400'
-                            : 'text-emerald-600 dark:text-emerald-400'
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : isSalon
+                          ? 'text-sky-600 dark:text-sky-400'
+                          : 'text-emerald-600 dark:text-emerald-400'
                         }`}
                     >
                       Pedido {formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4))}
@@ -319,20 +320,20 @@ export default function ListosFloatingCard() {
                     <div className="flex items-center justify-between">
                       <span
                         className={`text-sm font-bold ${isSenado
-                            ? 'text-amber-900 dark:text-amber-200'
-                            : isSalon
-                              ? 'text-sky-900 dark:text-sky-200'
-                              : 'text-emerald-900 dark:text-emerald-200'
+                          ? 'text-amber-900 dark:text-amber-200'
+                          : isSalon
+                            ? 'text-sky-900 dark:text-sky-200'
+                            : 'text-emerald-900 dark:text-emerald-200'
                           }`}
                       >
                         {pedido.cliente?.apellido_nombre ?? 'Cliente'}
                       </span>
                       <span
                         className={`text-xs font-semibold ${isSenado
-                            ? 'text-amber-700 dark:text-amber-300'
-                            : isSalon
-                              ? 'text-sky-700 dark:text-sky-300'
-                              : 'text-emerald-700 dark:text-emerald-300'
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : isSalon
+                            ? 'text-sky-700 dark:text-sky-300'
+                            : 'text-emerald-700 dark:text-emerald-300'
                           }`}
                       >
                         {formatNumber(cantidadTotal)} unid.
@@ -345,8 +346,8 @@ export default function ListosFloatingCard() {
                           onClick={() => handleQuitarDeSalon(pedido)}
                           disabled={disableActions}
                           className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] transition ${disableActions
-                              ? 'cursor-not-allowed bg-sky-200/60 text-sky-900/60'
-                              : 'bg-sky-100 text-sky-800 hover:bg-sky-200'
+                            ? 'cursor-not-allowed bg-sky-200/60 text-sky-900/60'
+                            : 'bg-sky-100 text-sky-800 hover:bg-sky-200'
                             }`}
                         >
                           {isRemoving ? 'Quitando...' : 'Quitar de sal\xF3n'}
@@ -356,8 +357,8 @@ export default function ListosFloatingCard() {
                           onClick={() => setConfirmingPedido(pedido)}
                           disabled={disableActions}
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] transition ${disableActions
-                              ? 'cursor-not-allowed bg-emerald-200/60 text-emerald-900/60'
-                              : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                            ? 'cursor-not-allowed bg-emerald-200/60 text-emerald-900/60'
+                            : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                             }`}
                         >
                           <CheckCircle className="h-3 w-3" />
@@ -427,51 +428,52 @@ export default function ListosFloatingCard() {
       </div>
 
       {confirmingPedido && (
-        <div
-          className="fixed inset-0 z-[10000] flex min-h-screen items-center justify-center bg-black/60 px-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setConfirmingPedido(null);
-            }
-          }}
-        >
+        <ModalPortal>
           <div
-            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card"
-            role="dialog"
-            aria-modal="true"
+            className="fixed inset-0 z-[10000] flex min-h-screen items-center justify-center bg-black/60 px-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setConfirmingPedido(null);
+              }
+            }}
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Confirmar entrega
-            </p>
-            <h3 className="mt-2 text-lg font-bold text-primary-dark dark:text-white">
-              Entregar pedido{' '}
-              {formatCodigoDisplay(confirmingPedido.codigo, confirmingPedido.id.slice(0, 4))}
-            </h3>
-            <p className="mt-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              {confirmingPedido.cliente?.apellido_nombre || 'Cliente'}
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmingPedido(null)}
-                className="rounded-full border border-primary/20 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const pedido = confirmingPedido;
-                  setConfirmingPedido(null);
-                  void handleEntregarPedido(pedido);
-                }}
-                className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-white transition hover:bg-emerald-700"
-              >
-                Confirmar
-              </button>
+            <div
+              className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card"
+              role="dialog"
+              aria-modal="true"
+            >
+              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Confirmar entrega
+              </p>
+              <h3 className="mt-2 text-lg font-bold text-primary-dark dark:text-white">
+                Entregar pedido{' '}
+                {formatCodigoDisplay(confirmingPedido.codigo, confirmingPedido.id.slice(0, 4))}
+              </h3>
+              <p className="mt-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                El pedido pasará a la lista de entregados.
+              </p>
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmingPedido(null)}
+                  className="rounded-full border border-primary/20 px-4 py-1.5 text-sm font-bold uppercase tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleEntregarPedido(confirmingPedido);
+                    setConfirmingPedido(null);
+                  }}
+                  className="rounded-full bg-emerald-600 px-4 py-1.5 text-sm font-bold uppercase tracking-[0.25em] text-white transition hover:bg-emerald-700"
+                >
+                  Entregar
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </>
   );

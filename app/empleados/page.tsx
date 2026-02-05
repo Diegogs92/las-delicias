@@ -27,6 +27,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency } from '@/lib/format';
 import type { Empleado } from '@/types/database';
+import ModalPortal from '@/components/ModalPortal';
 
 // --- Types ---
 interface PeriodoLiquidacion {
@@ -1137,207 +1138,278 @@ export default function EmpleadosPage() {
       {/* ----------------- MODALS ----------------- */}
       {/* Employee Form Modal */}
       {employeeFormOpen && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-dark-card">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-bold">{employeeForm.id ? 'Editar Empleado' : 'Nuevo Empleado'}</h3>
-              <button onClick={() => setEmployeeFormOpen(false)} className="rounded-full bg-slate-100 p-2"><X className="h-5 w-5" /></button>
+        <ModalPortal>
+          <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+            <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold">{employeeForm.id ? 'Editar Empleado' : 'Nuevo Empleado'}</h3>
+                <button onClick={() => setEmployeeFormOpen(false)} className="rounded-full bg-slate-100 p-2"><X className="h-5 w-5" /></button>
+              </div>
+
+              <form onSubmit={handleSaveEmployee} className="grid grid-cols-2 gap-4">
+                <div className="col-span-2 flex justify-center mb-2">
+                  <label className="relative cursor-pointer group">
+                    <div className="h-20 w-20 rounded-full bg-slate-100 overflow-hidden flex items-center justify-center border-2 border-dashed border-slate-300 hover:border-primary">
+                      {fotoPreview || employeeForm.foto_url ? (
+                        <img src={fotoPreview || employeeForm.foto_url} className="h-full w-full object-cover" />
+                      ) : (
+                        <UserPlus className="h-8 w-8 text-slate-400" />
+                      )}
+                    </div>
+                    <input type="file" className="hidden" accept="image/*" onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) { setFotoFile(f); setFotoPreview(URL.createObjectURL(f)); }
+                    }} />
+                  </label>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-500 uppercase">Nombre</label>
+                  <input required value={employeeForm.nombre} onChange={e => setEmployeeForm(p => ({ ...p, nombre: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-500 uppercase">Apellido</label>
+                  <input required value={employeeForm.apellido} onChange={e => setEmployeeForm(p => ({ ...p, apellido: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-500 uppercase">DNI</label>
+                  <input value={employeeForm.dni} onChange={e => setEmployeeForm(p => ({ ...p, dni: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-500 uppercase">Legajo</label>
+                  <input value={employeeForm.legajo} onChange={e => setEmployeeForm(p => ({ ...p, legajo: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" placeholder="Auto" />
+                </div>
+
+                <div className="col-span-2 space-y-1">
+                  <label className="text-xs font-semibold text-slate-500 uppercase">Lugar de Trabajo</label>
+                  <input value={employeeForm.lugar_trabajo} onChange={e => setEmployeeForm(p => ({ ...p, lugar_trabajo: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                </div>
+
+                <div className="col-span-2 mt-4 flex justify-end gap-3">
+                  <button type="button" onClick={() => setEmployeeFormOpen(false)} className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600">Cancelar</button>
+                  <button type="submit" className="rounded-xl bg-primary px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-primary/20">Guardar</button>
+                </div>
+              </form>
             </div>
-
-            <form onSubmit={handleSaveEmployee} className="grid grid-cols-2 gap-4">
-              <div className="col-span-2 flex justify-center mb-2">
-                <label className="relative cursor-pointer group">
-                  <div className="h-20 w-20 rounded-full bg-slate-100 overflow-hidden flex items-center justify-center border-2 border-dashed border-slate-300 hover:border-primary">
-                    {fotoPreview || employeeForm.foto_url ? (
-                      <img src={fotoPreview || employeeForm.foto_url} className="h-full w-full object-cover" />
-                    ) : (
-                      <UserPlus className="h-8 w-8 text-slate-400" />
-                    )}
-                  </div>
-                  <input type="file" className="hidden" accept="image/*" onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) { setFotoFile(f); setFotoPreview(URL.createObjectURL(f)); }
-                  }} />
-                </label>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Nombre</label>
-                <input required value={employeeForm.nombre} onChange={e => setEmployeeForm(p => ({ ...p, nombre: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Apellido</label>
-                <input required value={employeeForm.apellido} onChange={e => setEmployeeForm(p => ({ ...p, apellido: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">DNI</label>
-                <input value={employeeForm.dni} onChange={e => setEmployeeForm(p => ({ ...p, dni: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Legajo</label>
-                <input value={employeeForm.legajo} onChange={e => setEmployeeForm(p => ({ ...p, legajo: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" placeholder="Auto" />
-              </div>
-
-              <div className="col-span-2 space-y-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Lugar de Trabajo</label>
-                <input value={employeeForm.lugar_trabajo} onChange={e => setEmployeeForm(p => ({ ...p, lugar_trabajo: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-              </div>
-
-              <div className="col-span-2 mt-4 flex justify-end gap-3">
-                <button type="button" onClick={() => setEmployeeFormOpen(false)} className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600">Cancelar</button>
-                <button type="submit" className="rounded-xl bg-primary px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-primary/20">Guardar</button>
-              </div>
-            </form>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Quick Action / Novedades Modal */}
       {quickAction.open && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-dark-card border border-slate-200 dark:border-dark-border">
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-primary">Novedad</span>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                  {quickAction.mode === 'consumo' ? 'Registrar Consumo' : 'Parte Diario'}
-                </h3>
-              </div>
-              <button
-                onClick={() => setQuickAction(prev => ({ ...prev, open: false }))}
-                className="rounded-full bg-slate-100 p-2 dark:bg-white/10"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleQuickActionSubmit} className="space-y-4">
-              {quickAction.mode === 'planilla' ? (
-                <>
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 dark:bg-white/5 dark:border-dark-border flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-slate-200 overflow-hidden">
-                      {(() => {
-                        const emp = empleados.find(e => e.id === quickAction.empleadoId);
-                        return emp && emp.foto_url ? (
-                          <img src={emp.foto_url} className="h-full w-full object-cover" />
-                        ) : (
-                          <div className="h-full w-full flex items-center justify-center font-bold text-slate-500">
-                            {emp ? getInitials(formatNombreCompleto(emp)) : '?'}
-                          </div>
-                        );
-                      })()}
-                    </div>
-                    <div>
-                      <p className="font-bold text-slate-800 dark:text-white">
-                        {(() => {
-                          const emp = empleados.find(e => e.id === quickAction.empleadoId);
-                          return emp ? formatNombreCompleto(emp) : 'Empleado';
-                        })()}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {formatDateDisplay(quickAction.fecha)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase mb-2 block">Tipo de Novedad</label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {PLANILLA_TIPOS.map(tipo => {
-                        const Icon = tipo.icon;
-                        const active = quickAction.tipo === tipo.value;
-                        return (
-                          <button
-                            key={tipo.value}
-                            type="button"
-                            onClick={() => setQuickAction(prev => ({ ...prev, tipo: tipo.value }))}
-                            className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all ${active
-                              ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
-                              : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 dark:bg-dark-card dark:border-dark-border dark:text-slate-300'
-                              }`}
-                          >
-                            <Icon className="h-3.5 w-3.5" />
-                            {tipo.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {['falta_con_cert', 'vacaciones'].includes(quickAction.tipo) && (
-                    <div>
-                      <label className="text-xs font-semibold text-slate-500 uppercase mb-1 block">Certificado</label>
-                      <input
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.pdf"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) setQuickAction(p => ({ ...p, certificadoFile: f }));
-                        }}
-                        className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200"
-                      />
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase mb-1 block">Observaciones</label>
-                    <textarea
-                      value={quickAction.observaciones}
-                      onChange={(e) => setQuickAction(p => ({ ...p, observaciones: e.target.value }))}
-                      className="w-full rounded-xl border border-slate-200 p-3 text-sm h-20 resize-none dark:bg-dark-card dark:border-dark-border"
-                      placeholder="Detalles adicionales..."
-                    />
-                  </div>
-                </>
-              ) : (
-                <div className="p-4 text-center text-slate-500">
-                  Funcionalidad de Consumo (Próximamente)
+        <ModalPortal>
+          <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+            <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-dark-card border border-slate-200 dark:border-dark-border">
+              <div className="flex justify-between items-center mb-6">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-widest text-primary">Novedad</span>
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+                    {quickAction.mode === 'consumo' ? 'Registrar Consumo' : 'Parte Diario'}
+                  </h3>
                 </div>
-              )}
-
-              <div className="flex justify-end pt-2">
                 <button
-                  type="submit"
-                  className="rounded-xl bg-primary px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
+                  onClick={() => setQuickAction(prev => ({ ...prev, open: false }))}
+                  className="rounded-full bg-slate-100 p-2 dark:bg-white/10"
                 >
-                  Guardar Novedad
+                  <X className="h-5 w-5" />
                 </button>
               </div>
-            </form>
+
+              <form onSubmit={handleQuickActionSubmit} className="space-y-4">
+                {quickAction.mode === 'planilla' ? (
+                  <>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 dark:bg-white/5 dark:border-dark-border flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-full bg-slate-200 overflow-hidden">
+                        {(() => {
+                          const emp = empleados.find(e => e.id === quickAction.empleadoId);
+                          return emp && emp.foto_url ? (
+                            <img src={emp.foto_url} className="h-full w-full object-cover" />
+                          ) : (
+                            <div className="h-full w-full flex items-center justify-center font-bold text-slate-500">
+                              {emp ? getInitials(formatNombreCompleto(emp)) : '?'}
+                            </div>
+                          );
+                        })()}
+                      </div>
+                      <div>
+                        <p className="font-bold text-slate-800 dark:text-white">
+                          {(() => {
+                            const emp = empleados.find(e => e.id === quickAction.empleadoId);
+                            return emp ? formatNombreCompleto(emp) : 'Empleado';
+                          })()}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {formatDateDisplay(quickAction.fecha)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 uppercase mb-2 block">Tipo de Novedad</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {PLANILLA_TIPOS.map(tipo => {
+                          const Icon = tipo.icon;
+                          const active = quickAction.tipo === tipo.value;
+                          return (
+                            <button
+                              key={tipo.value}
+                              type="button"
+                              onClick={() => setQuickAction(prev => ({ ...prev, tipo: tipo.value }))}
+                              className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all ${active
+                                ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
+                                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 dark:bg-dark-card dark:border-dark-border dark:text-slate-300'
+                                }`}
+                            >
+                              <Icon className="h-3.5 w-3.5" />
+                              {tipo.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {['falta_con_cert', 'vacaciones'].includes(quickAction.tipo) && (
+                      <div>
+                        <label className="text-xs font-semibold text-slate-500 uppercase mb-1 block">Certificado</label>
+                        <input
+                          type="file"
+                          accept=".jpg,.jpeg,.png,.pdf"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) setQuickAction(p => ({ ...p, certificadoFile: f }));
+                          }}
+                          className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200"
+                        />
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 uppercase mb-1 block">Observaciones</label>
+                      <textarea
+                        value={quickAction.observaciones}
+                        onChange={(e) => setQuickAction(p => ({ ...p, observaciones: e.target.value }))}
+                        className="w-full rounded-xl border border-slate-200 p-3 text-sm h-20 resize-none dark:bg-dark-card dark:border-dark-border"
+                        placeholder="Detalles adicionales..."
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className="p-4 text-center text-slate-500">
+                    Funcionalidad de Consumo (Próximamente)
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-primary px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
+                  >
+                    Guardar Novedad
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Confirm Dialog */}
       {confirmState.open && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
-          <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl dark:bg-dark-card">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-500 dark:bg-rose-500/10 dark:text-rose-400">
-              <AlertTriangle className="h-8 w-8" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">{confirmState.title}</h3>
-            <p className="mt-2 text-sm text-slate-500">{confirmState.message}</p>
-            <div className="mt-6 flex justify-center gap-3">
-              <button
-                onClick={() => setConfirmState(p => ({ ...p, open: false }))}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-dark-border dark:text-slate-300"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={() => {
-                  confirmState.onConfirm();
-                  setConfirmState(p => ({ ...p, open: false }));
-                }}
-                className="rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-rose-500/20 hover:bg-rose-600"
-              >
-                Confirmar
-              </button>
+        <ModalPortal>
+          <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+            <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl dark:bg-dark-card">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-500 dark:bg-rose-500/10 dark:text-rose-400">
+                <AlertTriangle className="h-8 w-8" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">{confirmState.title}</h3>
+              <p className="mt-2 text-sm text-slate-500">{confirmState.message}</p>
+              <div className="mt-6 flex justify-center gap-3">
+                <button
+                  onClick={() => setConfirmState(p => ({ ...p, open: false }))}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-dark-border dark:text-slate-300"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={() => {
+                    confirmState.onConfirm();
+                    setConfirmState(p => ({ ...p, open: false }));
+                  }}
+                  className="rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-rose-500/20 hover:bg-rose-600"
+                >
+                  Confirmar
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
+
+      {/* Modal for Payroll Settle (Liquidacion) */}
+      {
+        payrollModal.open && (
+          <ModalPortal>
+            <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+              <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-dark-card">
+                <div className="flex justify-between items-center mb-6">
+                  <h3 className="text-lg font-bold">
+                    {payrollModal.mode === 'adelanto' ? 'Registrar Adelanto' : 'Liquidar Sueldo'}
+                  </h3>
+                  <button onClick={() => setPayrollModal(p => ({ ...p, open: false }))} className="rounded-full bg-slate-100 p-2"><X className="h-5 w-5" /></button>
+                </div>
+
+                {payrollModal.mode === 'adelanto' ? (
+                  <form onSubmit={handleAddAdelanto} className="space-y-4">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 uppercase">Monto</label>
+                      <input type="number" required value={adelantoForm.monto} onChange={e => setAdelantoForm(p => ({ ...p, monto: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 uppercase">Descripción</label>
+                      <input value={adelantoForm.descripcion} onChange={e => setAdelantoForm(p => ({ ...p, descripcion: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
+                    </div>
+                    <button type="submit" className="w-full rounded-xl bg-primary px-4 py-2.5 font-bold text-white shadow-lg shadow-primary/20">Registrar Adelanto</button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleAddSueldo} className="space-y-4">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 uppercase">Sueldo Base</label>
+                      <input type="number" required value={sueldoForm.sueldo_base} onChange={e => setSueldoForm(p => ({ ...p, sueldo_base: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs font-semibold text-slate-500 uppercase">Horas Extra</label>
+                        <input type="number" value={sueldoForm.horas_extra} onChange={e => setSueldoForm(p => ({ ...p, horas_extra: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-slate-500 uppercase">Bonos</label>
+                        <input type="number" value={sueldoForm.bonificaciones} onChange={e => setSueldoForm(p => ({ ...p, bonificaciones: e.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 uppercase text-rose-500">Descuentos / Adelantos</label>
+                      <input type="number" value={sueldoForm.descuentos} onChange={e => setSueldoForm(p => ({ ...p, descuentos: e.target.value }))} className="w-full rounded-lg border border-rose-200 text-rose-600 px-3 py-2" />
+                    </div>
+                    <div className="p-3 bg-slate-50 rounded-xl flex justify-between items-center font-bold">
+                      <span>Total a Pagar</span>
+                      <span className="text-lg">
+                        {formatCurrency(
+                          (Number(sueldoForm.sueldo_base) || 0) +
+                          (Number(sueldoForm.horas_extra) || 0) +
+                          (Number(sueldoForm.bonificaciones) || 0) -
+                          (Number(sueldoForm.descuentos) || 0)
+                        )}
+                      </span>
+                    </div>
+                    <button type="submit" className="w-full rounded-xl bg-primary px-4 py-2.5 font-bold text-white shadow-lg shadow-primary/20">Registrar Pago</button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </ModalPortal>
+        )
+      }
 
       {/* Toast Container */}
       <ToastContainer />

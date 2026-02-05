@@ -7,6 +7,7 @@ import { formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Recordatorio } from '@/types/database';
 import { useToast } from '@/hooks/useToast';
+import ModalPortal from '@/components/ModalPortal';
 
 const toTimestamp = (fecha: string, hora: string) => {
   const value = `${fecha}T${hora || '00:00'}:00`;
@@ -289,50 +290,52 @@ export default function RecordatoriosFloating() {
         )}
       </div>
       {confirmarId && (
-        <div
-          className="fixed inset-0 z-[10000] flex min-h-screen items-center justify-center bg-black/60 px-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setConfirmarId(null);
-            }
-          }}
-        >
+        <ModalPortal>
           <div
-            className="w-full max-w-xs rounded-2xl bg-white p-4 shadow-2xl dark:bg-dark-card"
-            role="dialog"
-            aria-modal="true"
+            className="fixed inset-0 z-[10000] flex min-h-screen items-center justify-center bg-black/60 px-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setConfirmarId(null);
+              }
+            }}
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
-              Recordatorio
-            </p>
-            <h3 className="mt-2 text-lg font-bold text-primary-dark dark:text-white">
-              Marcar como listo
-            </h3>
-            <p className="mt-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              Esto eliminará el recordatorio de la lista.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmarId(null)}
-                className="rounded-full border border-primary/20 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const targetId = confirmarId;
-                  setConfirmarId(null);
-                  void eliminar(targetId);
-                }}
-                className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-white transition hover:bg-emerald-700"
-              >
-                Marcar listo
-              </button>
+            <div
+              className="w-full max-w-xs rounded-2xl bg-white p-4 shadow-2xl dark:bg-dark-card"
+              role="dialog"
+              aria-modal="true"
+            >
+              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+                Recordatorio
+              </p>
+              <h3 className="mt-2 text-lg font-bold text-primary-dark dark:text-white">
+                Marcar como listo
+              </h3>
+              <p className="mt-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                Esto eliminará el recordatorio de la lista.
+              </p>
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmarId(null)}
+                  className="rounded-full border border-primary/20 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetId = confirmarId;
+                    setConfirmarId(null);
+                    void eliminar(targetId);
+                  }}
+                  className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-white transition hover:bg-emerald-700"
+                >
+                  Marcar listo
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
       <ToastContainer />
     </>

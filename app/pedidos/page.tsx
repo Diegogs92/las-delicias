@@ -62,17 +62,7 @@ const ESTADO_LABELS: Record<string, string> = {
 const SIN_ESTADO_KEY = 'sin-estado';
 const FALLBACK_ESTADO_LABEL = 'Sin estado';
 
-const ModalPortal = ({ children }: { children: ReactNode }) => {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
-  }, []);
-
-  if (!mounted) return null;
-  return createPortal(children, document.body);
-};
+import ModalPortal from '@/components/ModalPortal';
 
 const formatEstadoLabel = (normalized: string, raw?: string | null) => {
   if (ESTADO_LABELS[normalized]) {
@@ -1987,113 +1977,115 @@ export default function PedidosPage() {
 
         {
           showFilters && (
-            <div
-              className="fixed inset-0 z-[10000] flex justify-end bg-black/30 backdrop-blur-sm"
-              onClick={() => setShowFilters(false)}
-            >
+            <ModalPortal>
               <div
-                className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl dark:bg-dark-card"
-                onClick={(event) => event.stopPropagation()}
+                className="fixed inset-0 z-[10000] flex justify-end bg-black/30 backdrop-blur-sm"
+                onClick={() => setShowFilters(false)}
               >
-                <div className="flex items-center justify-between border-b border-primary/10 px-5 py-4 dark:border-dark-border">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-[0.35em] text-slate-400 dark:text-white/60">
-                      Panel de filtros
-                    </p>
-                    <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-                      Ajusta la busqueda
-                    </h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowFilters(false)}
-                    className="rounded-full border border-primary/20 p-2 text-slate-500 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-                <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
-                  <div>
-                    <label className="label-field">Medio de pago</label>
-                    <select
-                      value={medioPagoFiltro}
-                      onChange={(e) => setMedioPagoFiltro(e.target.value)}
-                      className="input-field"
-                    >
-                      <option value="">Todos</option>
-                      {MEDIOS_PAGO.map((medio) => (
-                        <option key={medio} value={medio}>
-                          {medio}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="label-field">Estado de pago</label>
-                    <select
-                      value={estadoPagoFiltro}
-                      onChange={(e) => setEstadoPagoFiltro(e.target.value)}
-                      className="input-field"
-                    >
-                      <option value="">Todos</option>
-                      <option value="Señado">Señados</option>
-                      <option value="Pagado totalmente">Pagados completamente</option>
-                    </select>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div
+                  className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl dark:bg-dark-card"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between border-b border-primary/10 px-5 py-4 dark:border-dark-border">
                     <div>
-                      <label className="label-field">Fecha desde</label>
-                      <input
-                        type="date"
-                        value={fechaDesde}
-                        onChange={(e) => setFechaDesde(e.target.value)}
+                      <p className="text-[11px] uppercase tracking-[0.35em] text-slate-400 dark:text-white/60">
+                        Panel de filtros
+                      </p>
+                      <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+                        Ajusta la busqueda
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowFilters(false)}
+                      className="rounded-full border border-primary/20 p-2 text-slate-500 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+                    <div>
+                      <label className="label-field">Medio de pago</label>
+                      <select
+                        value={medioPagoFiltro}
+                        onChange={(e) => setMedioPagoFiltro(e.target.value)}
                         className="input-field"
-                      />
+                      >
+                        <option value="">Todos</option>
+                        {MEDIOS_PAGO.map((medio) => (
+                          <option key={medio} value={medio}>
+                            {medio}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <div>
-                      <label className="label-field">Fecha hasta</label>
-                      <input
-                        type="date"
-                        value={fechaHasta}
-                        onChange={(e) => setFechaHasta(e.target.value)}
+                      <label className="label-field">Estado de pago</label>
+                      <select
+                        value={estadoPagoFiltro}
+                        onChange={(e) => setEstadoPagoFiltro(e.target.value)}
                         className="input-field"
-                      />
+                      >
+                        <option value="">Todos</option>
+                        <option value="Señado">Señados</option>
+                        <option value="Pagado totalmente">Pagados completamente</option>
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="label-field">Fecha desde</label>
+                        <input
+                          type="date"
+                          value={fechaDesde}
+                          onChange={(e) => setFechaDesde(e.target.value)}
+                          className="input-field"
+                        />
+                      </div>
+                      <div>
+                        <label className="label-field">Fecha hasta</label>
+                        <input
+                          type="date"
+                          value={fechaHasta}
+                          onChange={(e) => setFechaHasta(e.target.value)}
+                          className="input-field"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800 dark:text-white">Atajos rapidos</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {quickDatePresets.map((preset) => (
+                          <button
+                            key={`drawer-${preset.key}`}
+                            type="button"
+                            onClick={preset.action}
+                            className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${preset.className}`}
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-800 dark:text-white">Atajos rapidos</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {quickDatePresets.map((preset) => (
-                        <button
-                          key={`drawer-${preset.key}`}
-                          type="button"
-                          onClick={preset.action}
-                          className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${preset.className}`}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="grid grid-cols-2 gap-3 border-t border-primary/10 px-5 py-4 dark:border-dark-border">
+                    <button
+                      type="button"
+                      onClick={handleResetFilterFields}
+                      className="rounded-xl border border-primary/20 px-4 py-2 text-sm font-semibold text-slate-700 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                    >
+                      Limpiar filtros
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowFilters(false)}
+                      className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-xl"
+                    >
+                      Aplicar
+                    </button>
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3 border-t border-primary/10 px-5 py-4 dark:border-dark-border">
-                  <button
-                    type="button"
-                    onClick={handleResetFilterFields}
-                    className="rounded-xl border border-primary/20 px-4 py-2 text-sm font-semibold text-slate-700 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-                  >
-                    Limpiar filtros
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowFilters(false)}
-                    className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-xl"
-                  >
-                    Aplicar
-                  </button>
                 </div>
               </div>
-            </div>
+            </ModalPortal>
           )
         }
 

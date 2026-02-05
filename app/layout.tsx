@@ -38,7 +38,7 @@ export default function RootLayout({
       <body className={manrope.className}>
         <AuthProvider>
           <AuthGuard>
-            <div className="min-h-screen bg-[var(--color-bg)] dark:bg-dark-bg transition-colors">
+            <div className="min-h-screen bg-[var(--color-bg)] dark:bg-dark-bg">
               <div className="flex min-h-screen flex-col">
                 <Navigation />
                 <main className="flex-1 w-full px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-10">

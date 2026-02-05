@@ -6,6 +6,7 @@ import { formatCurrency, stripNonDigits, stripNonDigitsAllowDecimal } from '@/li
 import { usePromociones, type Promocion, type DestinoPromo } from '../hooks/usePromociones';
 import { usePreciosFiestas } from '../hooks/usePreciosFiestas';
 import { usePreciosCatalogo } from '../hooks/usePreciosCatalogo';
+import ModalPortal from '@/components/ModalPortal';
 
 interface TabPromocionesProps {
   busqueda: string;
@@ -284,34 +285,36 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
       )}
 
       {confirmDelete && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
-            <h3 className="mb-2 text-lg font-semibold text-primary-dark dark:text-white">
-              Eliminar promoción
-            </h3>
-            <p className="mb-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
-              ¿Eliminar la promoción de <strong>{confirmDelete.cantidad} {confirmDelete.producto}</strong> por{' '}
-              <strong>{formatCurrency(confirmDelete.precio)}</strong>?
-            </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="flex-1 rounded-lg border border-primary/30 px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/5 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleEliminar(confirmDelete)}
-                disabled={saving}
-                className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-              >
-                Eliminar
-              </button>
+        <ModalPortal>
+          <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
+            <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
+              <h3 className="mb-2 text-lg font-semibold text-primary-dark dark:text-white">
+                Eliminar promoción
+              </h3>
+              <p className="mb-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                ¿Eliminar la promoción de <strong>{confirmDelete.cantidad} {confirmDelete.producto}</strong> por{' '}
+                <strong>{formatCurrency(confirmDelete.precio)}</strong>?
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(null)}
+                  className="flex-1 rounded-lg border border-primary/30 px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/5 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleEliminar(confirmDelete)}
+                  disabled={saving}
+                  className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  Eliminar
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </section>
   );
