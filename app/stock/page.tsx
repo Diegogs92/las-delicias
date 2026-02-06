@@ -1,18 +1,27 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Plus, Search, Pencil, Trash2, AlertTriangle, Save, X } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, AlertTriangle, Save, X, History, ArrowRightLeft, Filter } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import type { RawMaterial, NewRawMaterial } from '@/types/stock';
+import StockAdjustment from './components/StockAdjustment';
+import MovementHistory from './components/MovementHistory';
+
+const CATEGORIES = ['General', 'Harinas', 'Lácteos', 'Especias', 'Verduras', 'Carnes', 'Descartables', 'Limpieza', 'Bebidas'];
 
 export default function StockPage() {
     const { isDeveloper } = useAuth();
     const [materials, setMaterials] = useState<RawMaterial[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedCategory, setSelectedCategory] = useState<string>('');
+
+    // Modals
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingMaterial, setEditingMaterial] = useState<RawMaterial | null>(null);
+    const [adjustingMaterial, setAdjustingMaterial] = useState<RawMaterial | null>(null);
+    const [viewingHistory, setViewingHistory] = useState<RawMaterial | null>(null);
 
     // Form state
     const [formData, setFormData] = useState<NewRawMaterial>({
@@ -21,6 +30,7 @@ export default function StockPage() {
         unit: 'kg',
         min_stock: 0,
         cost: 0,
+        category: 'General'
     });
 
     useEffect(() => {
@@ -53,6 +63,7 @@ export default function StockPage() {
                 unit: material.unit,
                 min_stock: material.min_stock,
                 cost: material.cost,
+                category: material.category || 'General'
             });
         } else {
             setEditingMaterial(null);
@@ -62,6 +73,7 @@ export default function StockPage() {
                 unit: 'kg',
                 min_stock: 0,
                 cost: 0,
+                category: 'General'
             });
         }
         setIsModalOpen(true);
@@ -112,9 +124,11 @@ export default function StockPage() {
         }
     };
 
-    const filteredMaterials = materials.filter(m =>
-        m.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const filteredMaterials = materials.filter(m => {
+        const matchesSearch = m.name.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesCategory = selectedCategory ? m.category === selectedCategory : true;
+        return matchesSearch && matchesCategory;
+    });
 
     if (!isDeveloper) {
         return (
@@ -126,7 +140,8 @@ export default function StockPage() {
 
     return (
         <div className="container mx-auto px-4 py-8">
-            <div className="mb-8 flex items-center justify-between">
+            {/* Header */}
+            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Stock de Materia Prima</h1>
                     <p className="mt-2 text-slate-600 dark:text-slate-400">Gestión de inventario de insumos</p>
@@ -140,8 +155,9 @@ export default function StockPage() {
                 </button>
             </div>
 
-            <div className="mb-6 flex items-center gap-4">
-                <div className="relative flex-1 max-w-md">
+            {/* Filters */}
+            <div className="mb-6 flex flex-col gap-4 sm:flex-row">
+                <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
                     <input
                         type="text"
@@ -151,8 +167,32 @@ export default function StockPage() {
                         className="w-full rounded-lg border border-slate-200 py-2 pl-10 pr-4 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                     />
                 </div>
+                <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
+                    <button
+                        onClick={() => setSelectedCategory('')}
+                        className={`whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium transition ${!selectedCategory
+                                ? 'border-primary bg-primary/10 text-primary dark:bg-primary/20'
+                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                            }`}
+                    >
+                        Todos
+                    </button>
+                    {CATEGORIES.map(cat => (
+                        <button
+                            key={cat}
+                            onClick={() => setSelectedCategory(cat)}
+                            className={`whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium transition ${selectedCategory === cat
+                                    ? 'border-primary bg-primary/10 text-primary dark:bg-primary/20'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                }`}
+                        >
+                            {cat}
+                        </button>
+                    ))}
+                </div>
             </div>
 
+            {/* Table */}
             {loading ? (
                 <div className="flex justify-center p-8">
                     <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
@@ -163,9 +203,9 @@ export default function StockPage() {
                         <thead className="bg-slate-50 text-slate-500 dark:bg-slate-900/50 dark:text-slate-400">
                             <tr>
                                 <th className="px-6 py-4 font-medium">Nombre</th>
+                                <th className="px-6 py-4 font-medium">Categoría</th>
                                 <th className="px-6 py-4 font-medium">Cantidad</th>
-                                <th className="px-6 py-4 font-medium">Unidad</th>
-                                <th className="px-6 py-4 font-medium">Costo Unit.</th>
+                                <th className="px-6 py-4 font-medium">Costo</th>
                                 <th className="px-6 py-4 font-medium">Estado</th>
                                 <th className="px-6 py-4 text-right font-medium">Acciones</th>
                             </tr>
@@ -176,11 +216,23 @@ export default function StockPage() {
                                     <td className="px-6 py-4 font-medium text-slate-900 dark:text-white">
                                         {material.name}
                                     </td>
-                                    <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
-                                        {material.quantity}
+                                    <td className="px-6 py-4 text-slate-600 dark:text-slate-400">
+                                        <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-800 dark:bg-slate-700 dark:text-slate-300">
+                                            {material.category || 'General'}
+                                        </span>
                                     </td>
                                     <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
-                                        {material.unit}
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-semibold">{material.quantity}</span>
+                                            <span className="text-xs text-slate-500">{material.unit}</span>
+                                            <button
+                                                onClick={() => setAdjustingMaterial(material)}
+                                                title="Ajustar Stock"
+                                                className="ml-1 rounded p-1 text-primary hover:bg-primary/10"
+                                            >
+                                                <ArrowRightLeft className="h-3 w-3" />
+                                            </button>
+                                        </div>
                                     </td>
                                     <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
                                         ${material.cost}
@@ -196,13 +248,22 @@ export default function StockPage() {
                                     <td className="px-6 py-4 text-right">
                                         <div className="flex justify-end gap-2">
                                             <button
+                                                onClick={() => setViewingHistory(material)}
+                                                title="Ver Historial"
+                                                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-slate-700"
+                                            >
+                                                <History className="h-4 w-4" />
+                                            </button>
+                                            <button
                                                 onClick={() => handleOpenModal(material)}
+                                                title="Editar"
                                                 className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-primary dark:text-slate-400 dark:hover:bg-slate-700"
                                             >
                                                 <Pencil className="h-4 w-4" />
                                             </button>
                                             <button
                                                 onClick={() => handleDelete(material.id)}
+                                                title="Eliminar"
                                                 className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-red-500 dark:text-slate-400 dark:hover:bg-slate-700"
                                             >
                                                 <Trash2 className="h-4 w-4" />
@@ -223,7 +284,7 @@ export default function StockPage() {
                 </div>
             )}
 
-            {/* Modal */}
+            {/* Edit/Create Modal */}
             {isModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
                     <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
@@ -253,10 +314,25 @@ export default function StockPage() {
                                 />
                             </div>
 
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    Categoría
+                                </label>
+                                <select
+                                    value={formData.category || 'General'}
+                                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                                    className="w-full rounded-lg border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                >
+                                    {CATEGORIES.map(cat => (
+                                        <option key={cat} value={cat}>{cat}</option>
+                                    ))}
+                                </select>
+                            </div>
+
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                        Cantidad
+                                        Cantidad Inicial
                                     </label>
                                     <input
                                         type="number"
@@ -265,7 +341,9 @@ export default function StockPage() {
                                         value={formData.quantity}
                                         onChange={(e) => setFormData({ ...formData, quantity: parseFloat(e.target.value) })}
                                         className="w-full rounded-lg border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        disabled={!!editingMaterial} // Disable quantity editing, use adjustment instead
                                     />
+                                    {editingMaterial && <p className="text-xs text-slate-500 mt-1">Usa el botón de ajuste para cambiar stock</p>}
                                 </div>
                                 <div>
                                     <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -334,6 +412,26 @@ export default function StockPage() {
                         </form>
                     </div>
                 </div>
+            )}
+
+            {/* Adjust Modal */}
+            {adjustingMaterial && (
+                <StockAdjustment
+                    material={adjustingMaterial}
+                    onClose={() => setAdjustingMaterial(null)}
+                    onSuccess={() => {
+                        fetchMaterials();
+                    }}
+                />
+            )}
+
+            {/* History Modal */}
+            {viewingHistory && (
+                <MovementHistory
+                    materialId={viewingHistory.id}
+                    materialName={viewingHistory.name}
+                    onClose={() => setViewingHistory(null)}
+                />
             )}
         </div>
     );

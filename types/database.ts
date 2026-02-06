@@ -281,8 +281,21 @@ export interface RawMaterial {
   unit: string;
   min_stock: number;
   cost: number;
+  category?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export type MovementType = 'IN' | 'OUT' | 'ADJUSTMENT';
+
+export interface StockMovement {
+  id: string;
+  material_id: string;
+  type: MovementType;
+  quantity: number;
+  reason?: string | null;
+  user_id?: string | null;
+  created_at: string;
 }
 
 export type EmpleadoSummary = Pick<Empleado, 'id' | 'nombre' | 'usuario'>;
@@ -450,6 +463,11 @@ export interface Database {
         Row: RawMaterial;
         Insert: Omit<RawMaterial, 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Omit<RawMaterial, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      stock_movements: {
+        Row: StockMovement;
+        Insert: Omit<StockMovement, 'id' | 'created_at'>;
+        Update: Partial<Omit<StockMovement, 'id' | 'created_at'>>;
       };
     };
   };
