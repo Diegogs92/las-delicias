@@ -30,7 +30,7 @@ export default function StockPage() {
     const fetchMaterials = async () => {
         try {
             setLoading(true);
-            const { data, error } = await supabase
+            const { data, error } = await (supabase as any)
                 .from('raw_materials')
                 .select('*')
                 .order('name');
@@ -76,13 +76,13 @@ export default function StockPage() {
         e.preventDefault();
         try {
             if (editingMaterial) {
-                const { error } = await supabase
+                const { error } = await (supabase as any)
                     .from('raw_materials')
                     .update(formData)
                     .eq('id', editingMaterial.id);
                 if (error) throw error;
             } else {
-                const { error } = await supabase
+                const { error } = await (supabase as any)
                     .from('raw_materials')
                     .insert([formData]);
                 if (error) throw error;
@@ -99,7 +99,7 @@ export default function StockPage() {
         if (!confirm('¿Estás seguro de eliminar este material?')) return;
 
         try {
-            const { error } = await supabase
+            const { error } = await (supabase as any)
                 .from('raw_materials')
                 .delete()
                 .eq('id', id);

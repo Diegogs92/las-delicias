@@ -274,6 +274,17 @@ export interface Recordatorio {
   created_at: string;
 }
 
+export interface RawMaterial {
+  id: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  min_stock: number;
+  cost: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export type EmpleadoSummary = Pick<Empleado, 'id' | 'nombre' | 'usuario'>;
 
 export type EstadoPago = 'Señado' | 'Pagado totalmente';
@@ -434,6 +445,11 @@ export interface Database {
         Row: Recordatorio;
         Insert: Omit<Recordatorio, 'id' | 'created_at'>;
         Update: Partial<Omit<Recordatorio, 'id' | 'created_at'>>;
+      };
+      raw_materials: {
+        Row: RawMaterial;
+        Insert: Omit<RawMaterial, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<RawMaterial, 'id' | 'created_at' | 'updated_at'>>;
       };
     };
   };
