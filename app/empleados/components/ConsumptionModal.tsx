@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
@@ -9,15 +9,28 @@ interface ConsumptionModalProps {
     onClose: () => void;
     onSuccess: () => void;
     empleadoId: string;
+    initialData?: { id: string; descripcion: string; monto: number } | null;
 }
 
-export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoId }: ConsumptionModalProps) {
+export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: ConsumptionModalProps) {
     const { showToast } = useToast();
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState({
         descripcion: '',
         monto: '',
     });
+
+    // Load initial data when modal opens
+    useEffect(() => {
+        if (isOpen && initialData) {
+            setFormData({
+                descripcion: initialData.descripcion,
+                monto: String(initialData.monto)
+            });
+        } else if (isOpen) {
+            setFormData({ descripcion: '', monto: '' });
+        }
+    }, [isOpen, initialData]);
 
     if (!isOpen) return null;
 
@@ -27,24 +40,37 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
 
         setLoading(true);
         try {
-            const { error } = await (supabase as any).from('empleados_consumos').insert([
-                {
-                    empleado_id: empleadoId,
-                    fecha: new Date().toISOString().split('T')[0],
+            let error;
+
+            if (initialData?.id) {
+                // Update
+                const { error: updateError } = await (supabase as any).from('empleados_consumos').update({
                     descripcion: formData.descripcion,
-                    monto: parseFloat(formData.monto),
-                    periodo_id: null, // To be handled by trigger or backend logic if period management changes, logically null for now or current open period
-                },
-            ]);
+                    monto: parseFloat(formData.monto)
+                }).eq('id', initialData.id);
+                error = updateError;
+            } else {
+                // Insert
+                const { error: insertError } = await (supabase as any).from('empleados_consumos').insert([
+                    {
+                        empleado_id: empleadoId,
+                        fecha: new Date().toISOString().split('T')[0],
+                        descripcion: formData.descripcion,
+                        monto: parseFloat(formData.monto),
+                        periodo_id: null,
+                    },
+                ]);
+                error = insertError;
+            }
 
             if (error) throw error;
 
-            showToast('Consumo registrado', 'success');
+            showToast(initialData ? 'Consumo actualizado' : 'Consumo registrado', 'success');
             onSuccess();
             onClose();
         } catch (error) {
-            console.error('Error registering consumption:', error);
-            showToast('Error al registrar consumo', 'error');
+            console.error('Error process consumption:', error);
+            showToast('Error al procesar consumo', 'error');
         } finally {
             setLoading(false);
         }
@@ -55,7 +81,9 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
             <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
                 <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
                     <div className="mb-6 flex items-center justify-between">
-                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Registrar Consumo</h2>
+                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                            {initialData ? 'Editar Consumo' : 'Registrar Consumo'}
+                        </h2>
                         <button
                             onClick={onClose}
                             className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"

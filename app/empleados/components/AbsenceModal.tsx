@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X, Upload } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
@@ -9,14 +9,32 @@ interface AbsenceModalProps {
     onClose: () => void;
     onSuccess: () => void;
     empleadoId: string;
+    initialData?: { id: string; tipo: string; certificado_url?: string } | null;
 }
 
-export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId }: AbsenceModalProps) {
+export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: AbsenceModalProps) {
     const { showToast } = useToast();
     const [loading, setLoading] = useState(false);
     const [tipo, setTipo] = useState('falta_sin_aviso');
     const [conCertificado, setConCertificado] = useState(false);
     const [file, setFile] = useState<File | null>(null);
+
+    useEffect(() => {
+        if (isOpen && initialData) {
+            setTipo(initialData.tipo === 'falta_con_cert' ? 'falta_sin_aviso' : initialData.tipo); // Reset if cert
+            if (initialData.tipo === 'falta_con_cert') {
+                setConCertificado(true);
+            } else {
+                setConCertificado(false);
+                setTipo(initialData.tipo);
+            }
+            setFile(null);
+        } else if (isOpen) {
+            setTipo('falta_sin_aviso');
+            setConCertificado(false);
+            setFile(null);
+        }
+    }, [isOpen, initialData]);
 
     if (!isOpen) return null;
 
@@ -25,7 +43,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId }:
         setLoading(true);
 
         try {
-            let certificadoUrl = null;
+            let certificadoUrl = initialData?.certificado_url || null;
 
             if (conCertificado && file) {
                 const fileExt = file.name.split('.').pop();
@@ -40,25 +58,34 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId }:
                 certificadoUrl = data.publicUrl;
             }
 
-            const { error } = await (supabase as any).from('empleados_planilla_dias').insert([
-                {
-                    empleado_id: empleadoId,
-                    fecha: new Date().toISOString().split('T')[0],
-                    tipo: conCertificado ? 'falta_con_cert' : tipo,
-                    trabajado: false,
-                    certificado_url: certificadoUrl,
-                    periodo_id: null,
-                },
-            ]);
+            let error;
+
+            const payload: any = {
+                tipo: conCertificado ? 'falta_con_cert' : tipo,
+                certificado_url: certificadoUrl,
+            };
+
+            if (initialData?.id) {
+                const { error: updateError } = await (supabase as any).from('empleados_planilla_dias').update(payload).eq('id', initialData.id);
+                error = updateError;
+            } else {
+                payload.empleado_id = empleadoId;
+                payload.fecha = new Date().toISOString().split('T')[0];
+                payload.trabajado = false;
+                payload.periodo_id = null;
+
+                const { error: insertError } = await (supabase as any).from('empleados_planilla_dias').insert([payload]);
+                error = insertError;
+            }
 
             if (error) throw error;
 
-            showToast('Falta registrada', 'success');
+            showToast(initialData ? 'Falta actualizada' : 'Falta registrada', 'success');
             onSuccess();
             onClose();
         } catch (error) {
-            console.error('Error registering absence:', error);
-            showToast('Error al registrar falta', 'error');
+            console.error('Error processing absence:', error);
+            showToast('Error al procesar falta', 'error');
         } finally {
             setLoading(false);
         }
@@ -69,7 +96,9 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId }:
             <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
                 <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
                     <div className="mb-6 flex items-center justify-between">
-                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Registrar Falta</h2>
+                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                            {initialData ? 'Editar Falta' : 'Registrar Falta'}
+                        </h2>
                         <button
                             onClick={onClose}
                             className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"

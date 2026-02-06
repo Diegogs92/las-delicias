@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
@@ -9,12 +9,21 @@ interface AdvanceModalProps {
     onClose: () => void;
     onSuccess: () => void;
     empleadoId: string;
+    initialData?: { id: string; monto: number } | null;
 }
 
-export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId }: AdvanceModalProps) {
+export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: AdvanceModalProps) {
     const { showToast } = useToast();
     const [loading, setLoading] = useState(false);
     const [monto, setMonto] = useState('');
+
+    useEffect(() => {
+        if (isOpen && initialData) {
+            setMonto(String(initialData.monto));
+        } else if (isOpen) {
+            setMonto('');
+        }
+    }, [isOpen, initialData]);
 
     if (!isOpen) return null;
 
@@ -24,24 +33,34 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId }:
 
         setLoading(true);
         try {
-            const { error } = await (supabase as any).from('empleados_vales').insert([
-                {
-                    empleado_id: empleadoId,
-                    fecha: new Date().toISOString().split('T')[0],
-                    monto: parseFloat(monto),
-                    tipo: 'Adelanto',
-                    periodo_id: null,
-                },
-            ]);
+            let error;
+
+            if (initialData?.id) {
+                const { error: updateError } = await (supabase as any).from('empleados_vales').update({
+                    monto: parseFloat(monto)
+                }).eq('id', initialData.id);
+                error = updateError;
+            } else {
+                const { error: insertError } = await (supabase as any).from('empleados_vales').insert([
+                    {
+                        empleado_id: empleadoId,
+                        fecha: new Date().toISOString().split('T')[0],
+                        monto: parseFloat(monto),
+                        tipo: 'Adelanto',
+                        periodo_id: null,
+                    },
+                ]);
+                error = insertError;
+            }
 
             if (error) throw error;
 
-            showToast('Adelanto registrado', 'success');
+            showToast(initialData ? 'Adelanto actualizado' : 'Adelanto registrado', 'success');
             onSuccess();
             onClose();
         } catch (error) {
-            console.error('Error registering advance:', error);
-            showToast('Error al registrar adelanto', 'error');
+            console.error('Error processing advance:', error);
+            showToast('Error al procesar adelanto', 'error');
         } finally {
             setLoading(false);
         }
@@ -52,7 +71,9 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId }:
             <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
                 <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
                     <div className="mb-6 flex items-center justify-between">
-                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Registrar Adelanto</h2>
+                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                            {initialData ? 'Editar Adelanto' : 'Registrar Adelanto'}
+                        </h2>
                         <button
                             onClick={onClose}
                             className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"

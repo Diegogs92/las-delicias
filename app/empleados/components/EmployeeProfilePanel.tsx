@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X, Pizza, Wallet, AlertCircle } from 'lucide-react';
+import { X, Pizza, Wallet, AlertCircle, Pencil, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
+import { useToast } from '@/hooks/useToast';
 import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
@@ -13,6 +14,7 @@ interface EmployeeProfilePanelProps {
 }
 
 export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProfilePanelProps) {
+    const { showToast } = useToast();
     const [history, setHistory] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [dateFrom, setDateFrom] = useState('');
@@ -22,6 +24,8 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
     const [showConsumption, setShowConsumption] = useState(false);
     const [showAdvance, setShowAdvance] = useState(false);
     const [showAbsence, setShowAbsence] = useState(false);
+
+    const [editingItem, setEditingItem] = useState<any>(null);
 
     const fetchHistory = async () => {
         setLoading(true);
@@ -59,6 +63,39 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
     useEffect(() => {
         if (empleado) fetchHistory();
     }, [empleado]);
+
+    const handleDeleteItem = async (item: any) => {
+        if (!confirm('¿Eliminar este registro? No se puede deshacer.')) return;
+
+        let table = '';
+        if (item.type === 'consumo') table = 'empleados_consumos';
+        else if (item.type === 'adelanto') table = 'empleados_vales';
+        else if (item.type === 'falta') table = 'empleados_planilla_dias';
+
+        if (!table) return;
+
+        try {
+            const { error } = await (supabase as any).from(table).delete().eq('id', item.id);
+            if (error) throw error;
+            showToast('Registro eliminado', 'success');
+            fetchHistory();
+        } catch (error) {
+            console.error(error);
+            showToast('Error al eliminar', 'error');
+        }
+    };
+
+    const handleEditItem = (item: any) => {
+        setEditingItem(item);
+        if (item.type === 'consumo') setShowConsumption(true);
+        else if (item.type === 'adelanto') setShowAdvance(true);
+        else if (item.type === 'falta') setShowAbsence(true);
+    };
+
+    const handleCloseModal = (setter: any) => {
+        setter(false);
+        setEditingItem(null);
+    };
 
     const filteredHistory = useMemo(() => {
         return history.filter(item => {
@@ -169,7 +206,15 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
                                     <p className="font-semibold text-sm text-slate-900 dark:text-white capitalize">
                                         {item.type === 'falta' ? (item.tipo?.replace('_', ' ') || 'Falta') : item.type}
                                     </p>
-                                    <span className="text-xs text-slate-400 font-mono">{formatDateDisplay(item.fecha)}</span>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xs text-slate-400 font-mono">{formatDateDisplay(item.fecha)}</span>
+                                        <button onClick={() => handleEditItem(item)} className="p-1 text-slate-400 hover:text-primary transition-colors" title="Editar">
+                                            <Pencil className="h-3.5 w-3.5" />
+                                        </button>
+                                        <button onClick={() => handleDeleteItem(item)} className="p-1 text-slate-400 hover:text-red-500 transition-colors" title="Eliminar">
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                        </button>
+                                    </div>
                                 </div>
                                 <div className="flex justify-between items-end mt-1">
                                     <p className="text-xs text-slate-500 truncate pr-2">
@@ -193,21 +238,24 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
             {/* Modals */}
             <ConsumptionModal
                 isOpen={showConsumption}
-                onClose={() => setShowConsumption(false)}
+                onClose={() => handleCloseModal(setShowConsumption)}
                 onSuccess={fetchHistory}
                 empleadoId={empleado.id}
+                initialData={editingItem?.type === 'consumo' ? editingItem : null}
             />
             <AdvanceModal
                 isOpen={showAdvance}
-                onClose={() => setShowAdvance(false)}
+                onClose={() => handleCloseModal(setShowAdvance)}
                 onSuccess={fetchHistory}
                 empleadoId={empleado.id}
+                initialData={editingItem?.type === 'adelanto' ? editingItem : null}
             />
             <AbsenceModal
                 isOpen={showAbsence}
-                onClose={() => setShowAbsence(false)}
+                onClose={() => handleCloseModal(setShowAbsence)}
                 onSuccess={fetchHistory}
                 empleadoId={empleado.id}
+                initialData={editingItem?.type === 'falta' ? editingItem : null}
             />
         </div>
     );
