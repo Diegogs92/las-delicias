@@ -1,0 +1,340 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Plus, Search, Pencil, Trash2, AlertTriangle, Save, X } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabase';
+import type { RawMaterial, NewRawMaterial } from '@/types/stock';
+
+export default function StockPage() {
+    const { isDeveloper } = useAuth();
+    const [materials, setMaterials] = useState<RawMaterial[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingMaterial, setEditingMaterial] = useState<RawMaterial | null>(null);
+
+    // Form state
+    const [formData, setFormData] = useState<NewRawMaterial>({
+        name: '',
+        quantity: 0,
+        unit: 'kg',
+        min_stock: 0,
+        cost: 0,
+    });
+
+    useEffect(() => {
+        fetchMaterials();
+    }, []);
+
+    const fetchMaterials = async () => {
+        try {
+            setLoading(true);
+            const { data, error } = await supabase
+                .from('raw_materials')
+                .select('*')
+                .order('name');
+
+            if (error) throw error;
+            setMaterials(data || []);
+        } catch (error) {
+            console.error('Error fetching materials:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleOpenModal = (material?: RawMaterial) => {
+        if (material) {
+            setEditingMaterial(material);
+            setFormData({
+                name: material.name,
+                quantity: material.quantity,
+                unit: material.unit,
+                min_stock: material.min_stock,
+                cost: material.cost,
+            });
+        } else {
+            setEditingMaterial(null);
+            setFormData({
+                name: '',
+                quantity: 0,
+                unit: 'kg',
+                min_stock: 0,
+                cost: 0,
+            });
+        }
+        setIsModalOpen(true);
+    };
+
+    const handleCloseModal = () => {
+        setIsModalOpen(false);
+        setEditingMaterial(null);
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        try {
+            if (editingMaterial) {
+                const { error } = await supabase
+                    .from('raw_materials')
+                    .update(formData)
+                    .eq('id', editingMaterial.id);
+                if (error) throw error;
+            } else {
+                const { error } = await supabase
+                    .from('raw_materials')
+                    .insert([formData]);
+                if (error) throw error;
+            }
+            handleCloseModal();
+            fetchMaterials();
+        } catch (error) {
+            console.error('Error saving material:', error);
+            alert('Error al guardar el material');
+        }
+    };
+
+    const handleDelete = async (id: string) => {
+        if (!confirm('¿Estás seguro de eliminar este material?')) return;
+
+        try {
+            const { error } = await supabase
+                .from('raw_materials')
+                .delete()
+                .eq('id', id);
+
+            if (error) throw error;
+            fetchMaterials();
+        } catch (error) {
+            console.error('Error deleting material:', error);
+            alert('Error al eliminar el material');
+        }
+    };
+
+    const filteredMaterials = materials.filter(m =>
+        m.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    if (!isDeveloper) {
+        return (
+            <div className="flex h-[50vh] items-center justify-center">
+                <p className="text-lg text-slate-500">Acceso restringido a desarrolladores.</p>
+            </div>
+        );
+    }
+
+    return (
+        <div className="container mx-auto px-4 py-8">
+            <div className="mb-8 flex items-center justify-between">
+                <div>
+                    <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Stock de Materia Prima</h1>
+                    <p className="mt-2 text-slate-600 dark:text-slate-400">Gestión de inventario de insumos</p>
+                </div>
+                <button
+                    onClick={() => handleOpenModal()}
+                    className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white shadow-sm transition hover:bg-primary-dark"
+                >
+                    <Plus className="h-5 w-5" />
+                    Nuevo Material
+                </button>
+            </div>
+
+            <div className="mb-6 flex items-center gap-4">
+                <div className="relative flex-1 max-w-md">
+                    <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                    <input
+                        type="text"
+                        placeholder="Buscar material..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 py-2 pl-10 pr-4 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    />
+                </div>
+            </div>
+
+            {loading ? (
+                <div className="flex justify-center p-8">
+                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+                </div>
+            ) : (
+                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                    <table className="w-full text-left text-sm">
+                        <thead className="bg-slate-50 text-slate-500 dark:bg-slate-900/50 dark:text-slate-400">
+                            <tr>
+                                <th className="px-6 py-4 font-medium">Nombre</th>
+                                <th className="px-6 py-4 font-medium">Cantidad</th>
+                                <th className="px-6 py-4 font-medium">Unidad</th>
+                                <th className="px-6 py-4 font-medium">Costo Unit.</th>
+                                <th className="px-6 py-4 font-medium">Estado</th>
+                                <th className="px-6 py-4 text-right font-medium">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                            {filteredMaterials.map((material) => (
+                                <tr key={material.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                                    <td className="px-6 py-4 font-medium text-slate-900 dark:text-white">
+                                        {material.name}
+                                    </td>
+                                    <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
+                                        {material.quantity}
+                                    </td>
+                                    <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
+                                        {material.unit}
+                                    </td>
+                                    <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
+                                        ${material.cost}
+                                    </td>
+                                    <td className="px-6 py-4">
+                                        {material.quantity <= material.min_stock && (
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
+                                                <AlertTriangle className="h-3 w-3" />
+                                                Bajo Stock
+                                            </span>
+                                        )}
+                                    </td>
+                                    <td className="px-6 py-4 text-right">
+                                        <div className="flex justify-end gap-2">
+                                            <button
+                                                onClick={() => handleOpenModal(material)}
+                                                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-primary dark:text-slate-400 dark:hover:bg-slate-700"
+                                            >
+                                                <Pencil className="h-4 w-4" />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDelete(material.id)}
+                                                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-red-500 dark:text-slate-400 dark:hover:bg-slate-700"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                            {filteredMaterials.length === 0 && (
+                                <tr>
+                                    <td colSpan={6} className="px-6 py-8 text-center text-slate-500">
+                                        No se encontraron materiales
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+            {/* Modal */}
+            {isModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
+                        <div className="mb-6 flex items-center justify-between">
+                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                                {editingMaterial ? 'Editar Material' : 'Nuevo Material'}
+                            </h2>
+                            <button
+                                onClick={handleCloseModal}
+                                className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
+                            >
+                                <X className="h-5 w-5 text-slate-500" />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    Nombre
+                                </label>
+                                <input
+                                    type="text"
+                                    required
+                                    value={formData.name}
+                                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                    className="w-full rounded-lg border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Cantidad
+                                    </label>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        required
+                                        value={formData.quantity}
+                                        onChange={(e) => setFormData({ ...formData, quantity: parseFloat(e.target.value) })}
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Unidad
+                                    </label>
+                                    <select
+                                        value={formData.unit}
+                                        onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    >
+                                        <option value="kg">kg</option>
+                                        <option value="g">g</option>
+                                        <option value="l">l</option>
+                                        <option value="ml">ml</option>
+                                        <option value="unidades">unidades</option>
+                                        <option value="paquetes">paquetes</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Stock Mínimo
+                                    </label>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        required
+                                        value={formData.min_stock}
+                                        onChange={(e) => setFormData({ ...formData, min_stock: parseFloat(e.target.value) })}
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Costo Unitario
+                                    </label>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        required
+                                        value={formData.cost}
+                                        onChange={(e) => setFormData({ ...formData, cost: parseFloat(e.target.value) })}
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="pt-4 flex justify-end gap-3">
+                                <button
+                                    type="button"
+                                    onClick={handleCloseModal}
+                                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-dark"
+                                >
+                                    <Save className="h-4 w-4" />
+                                    Guardar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

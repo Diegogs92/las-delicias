@@ -77,6 +77,7 @@ export default function Navigation() {
     { href: '/pedidos-en-espera', label: 'Pedidos en espera', icon: Clock8 },
     { href: '/cocina', label: 'Cocina', icon: ChefHat },
     ...((isAdmin || isDeveloper) ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
+    ...(isDeveloper ? [{ href: '/stock', label: 'Stock', icon: Package }] : []),
     ...(isAdmin ? [{ href: '/estadisticas', label: 'Estadísticas', icon: BarChart3 }] : []),
     ...(isAdmin ? [{ href: '/calendario', label: 'Calendario', icon: CalendarDays }] : []),
   ];
