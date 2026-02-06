@@ -40,7 +40,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId }:
                 certificadoUrl = data.publicUrl;
             }
 
-            const { error } = await supabase.from('empleados_planilla_dias').insert([
+            const { error } = await (supabase as any).from('empleados_planilla_dias').insert([
                 {
                     empleado_id: empleadoId,
                     fecha: new Date().toISOString().split('T')[0],

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X, Pizza, Wallet, AlertCircle, Calendar } from 'lucide-react';
+import { X, Pizza, Wallet, AlertCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
@@ -26,17 +26,17 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
     const fetchHistory = async () => {
         setLoading(true);
         try {
-            const { data: consumos } = await supabase
+            const { data: consumos } = await (supabase as any)
                 .from('empleados_consumos')
                 .select('*')
                 .eq('empleado_id', empleado.id);
 
-            const { data: vales } = await supabase
+            const { data: vales } = await (supabase as any)
                 .from('empleados_vales')
                 .select('*')
                 .eq('empleado_id', empleado.id);
 
-            const { data: faltas } = await supabase
+            const { data: faltas } = await (supabase as any)
                 .from('empleados_planilla_dias')
                 .select('*')
                 .eq('empleado_id', empleado.id)

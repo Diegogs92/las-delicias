@@ -27,7 +27,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
 
         setLoading(true);
         try {
-            const { error } = await supabase.from('empleados_consumos').insert([
+            const { error } = await (supabase as any).from('empleados_consumos').insert([
                 {
                     empleado_id: empleadoId,
                     fecha: new Date().toISOString().split('T')[0],

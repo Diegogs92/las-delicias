@@ -24,7 +24,7 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId }:
 
         setLoading(true);
         try {
-            const { error } = await supabase.from('empleados_vales').insert([
+            const { error } = await (supabase as any).from('empleados_vales').insert([
                 {
                     empleado_id: empleadoId,
                     fecha: new Date().toISOString().split('T')[0],

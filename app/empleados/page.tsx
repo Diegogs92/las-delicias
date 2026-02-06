@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import {
-  Users,
   Search,
   UserPlus,
   Pencil,
@@ -15,6 +14,8 @@ import { getInitials, formatNombreCompleto } from './utils';
 import EmployeeProfilePanel from './components/EmployeeProfilePanel';
 import ModalPortal from '@/components/ModalPortal';
 import { X } from 'lucide-react';
+
+const supabaseAny = supabase as any;
 
 // Reusing existing types or defining minimal local types if needed.
 // Ideally usage of shared types, but for now assuming EmpleadoExtra structure match.
@@ -44,7 +45,7 @@ export default function EmpleadosPage() {
 
   const fetchEmpleados = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAny
       .from('empleados')
       .select('*')
       .order('nombre');
@@ -99,17 +100,17 @@ export default function EmpleadosPage() {
       let currentId = formData.id;
 
       if (currentId) {
-        await supabase.from('empleados').update(payload).eq('id', currentId);
+        await supabaseAny.from('empleados').update(payload).eq('id', currentId);
       } else {
-        const { data, error } = await supabase.from('empleados').insert([payload]).select().single();
+        const { data, error } = await supabaseAny.from('empleados').insert([payload]).select().single();
         if (error) throw error;
-        currentId = data.id;
+        currentId = data?.id;
       }
 
       if (fotoFile && currentId) {
         const url = await uploadFoto(currentId);
         if (url) {
-          await supabase.from('empleados').update({ foto_url: url }).eq('id', currentId);
+          await supabaseAny.from('empleados').update({ foto_url: url }).eq('id', currentId);
         }
       }
 
@@ -125,7 +126,7 @@ export default function EmpleadosPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm('¿Eliminar empleado? Esta acción no se puede deshacer.')) return;
-    const { error } = await supabase.from('empleados').delete().eq('id', id);
+    const { error } = await supabaseAny.from('empleados').delete().eq('id', id);
     if (error) showToast('Error al eliminar', 'error');
     else {
       showToast('Empleado eliminado', 'success');
