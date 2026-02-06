@@ -9,6 +9,7 @@ import StockAdjustment from './components/StockAdjustment';
 import MovementHistory from './components/MovementHistory';
 import CategoryManager from './components/CategoryManager';
 import StockDashboard from './components/StockDashboard';
+import ConfirmationModal from '@/components/ConfirmationModal';
 
 // Fallback if DB is empty, though we should load from DB
 const DEFAULT_CATEGORIES = ['General', 'Harinas', 'Lácteos', 'Especias', 'Verduras', 'Carnes', 'Descartables', 'Limpieza', 'Bebidas'];
@@ -27,6 +28,7 @@ export default function StockPage() {
     const [editingMaterial, setEditingMaterial] = useState<RawMaterial | null>(null);
     const [adjustingMaterial, setAdjustingMaterial] = useState<RawMaterial | null>(null);
     const [viewingHistory, setViewingHistory] = useState<RawMaterial | null>(null);
+    const [materialToDelete, setMaterialToDelete] = useState<RawMaterial | null>(null);
 
     // Form state
     const [formData, setFormData] = useState<NewRawMaterial>({
@@ -133,20 +135,22 @@ export default function StockPage() {
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (!confirm('¿Estás seguro de eliminar este material?')) return;
+    const confirmDelete = async () => {
+        if (!materialToDelete) return;
 
         try {
             const { error } = await (supabase as any)
                 .from('raw_materials')
                 .delete()
-                .eq('id', id);
+                .eq('id', materialToDelete.id);
 
             if (error) throw error;
             fetchMaterials();
         } catch (error) {
             console.error('Error deleting material:', error);
             alert('Error al eliminar el material');
+        } finally {
+            setMaterialToDelete(null);
         }
     };
 
@@ -209,8 +213,8 @@ export default function StockPage() {
                     <button
                         onClick={() => setSelectedCategory('')}
                         className={`whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium transition ${!selectedCategory
-                                ? 'border-primary bg-primary/10 text-primary dark:bg-primary/20'
-                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                            ? 'border-primary bg-primary/10 text-primary dark:bg-primary/20'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                             }`}
                     >
                         Todos
@@ -220,8 +224,8 @@ export default function StockPage() {
                             key={cat}
                             onClick={() => setSelectedCategory(cat)}
                             className={`whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium transition ${selectedCategory === cat
-                                    ? 'border-primary bg-primary/10 text-primary dark:bg-primary/20'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                ? 'border-primary bg-primary/10 text-primary dark:bg-primary/20'
+                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                 }`}
                         >
                             {cat}
@@ -300,7 +304,7 @@ export default function StockPage() {
                                                 <Pencil className="h-4 w-4" />
                                             </button>
                                             <button
-                                                onClick={() => handleDelete(material.id)}
+                                                onClick={() => setMaterialToDelete(material)}
                                                 title="Eliminar"
                                                 className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-red-500 dark:text-slate-400 dark:hover:bg-slate-700"
                                             >
@@ -482,6 +486,17 @@ export default function StockPage() {
                     onClose={() => setViewingHistory(null)}
                 />
             )}
+
+            {/* Delete Confirmation */}
+            <ConfirmationModal
+                isOpen={!!materialToDelete}
+                onClose={() => setMaterialToDelete(null)}
+                onConfirm={confirmDelete}
+                title="Eliminar Material"
+                message={`¿Estás seguro de eliminar "${materialToDelete?.name}"? Esta acción no se puede deshacer.`}
+                confirmText="Eliminar"
+                isDangerous={true}
+            />
         </div>
     );
 }
