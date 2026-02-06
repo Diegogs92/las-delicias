@@ -432,8 +432,8 @@ export default function ReventaPage() {
               type="button"
               onClick={() => setActiveTab(tab.key as ActiveTab)}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md ${activeTab === tab.key
-                  ? 'bg-primary text-white shadow'
-                  : 'border border-primary/30 text-slate-600 hover:bg-primary/10 dark:text-white'
+                ? 'bg-primary text-white shadow'
+                : 'border border-primary/30 text-slate-600 hover:bg-primary/10 dark:text-white'
                 }`}
             >
               {tab.label}
@@ -522,6 +522,15 @@ export default function ReventaPage() {
                   </p>
                   <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
                     {clientesConDeuda.length}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-slate-500 dark:text-dark-text-secondary">
+                    Total: <span className="text-red-600 dark:text-red-400">
+                      {formatCurrency(
+                        clientesConDeuda
+                          .filter(c => c.nombre.toUpperCase() !== 'PICHY')
+                          .reduce((acc, curr) => acc + Math.abs(curr.saldo), 0)
+                      )}
+                    </span>
                   </p>
                 </button>
               </div>
@@ -779,8 +788,8 @@ export default function ReventaPage() {
                                 <button
                                   type="button"
                                   className={`rounded-md border px-2 py-1 text-xs font-semibold transition ${entregaDisabled
-                                      ? 'border-primary/10 bg-primary/5 text-slate-400 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text-secondary'
-                                      : 'border-primary/20 bg-white text-slate-700 hover:border-primary/50 hover:bg-primary/5 dark:border-dark-border dark:bg-dark-card dark:text-white'
+                                    ? 'border-primary/10 bg-primary/5 text-slate-400 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text-secondary'
+                                    : 'border-primary/20 bg-white text-slate-700 hover:border-primary/50 hover:bg-primary/5 dark:border-dark-border dark:bg-dark-card dark:text-white'
                                     }`}
                                   onClick={() => triggerClientesAction({ tipo: 'pedido-entregar', clienteId: item.clienteId })}
                                   disabled={entregaDisabled}
