@@ -1,24 +1,29 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Plus, Search, Pencil, Trash2, AlertTriangle, Save, X, History, ArrowRightLeft, Filter } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, AlertTriangle, Save, X, History, ArrowRightLeft, Settings } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import type { RawMaterial, NewRawMaterial } from '@/types/stock';
 import StockAdjustment from './components/StockAdjustment';
 import MovementHistory from './components/MovementHistory';
+import CategoryManager from './components/CategoryManager';
+import StockDashboard from './components/StockDashboard';
 
-const CATEGORIES = ['General', 'Harinas', 'Lácteos', 'Especias', 'Verduras', 'Carnes', 'Descartables', 'Limpieza', 'Bebidas'];
+// Fallback if DB is empty, though we should load from DB
+const DEFAULT_CATEGORIES = ['General', 'Harinas', 'Lácteos', 'Especias', 'Verduras', 'Carnes', 'Descartables', 'Limpieza', 'Bebidas'];
 
 export default function StockPage() {
     const { isDeveloper } = useAuth();
     const [materials, setMaterials] = useState<RawMaterial[]>([]);
+    const [categories, setCategories] = useState<string[]>([]); // Strings for UI filter
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string>('');
 
     // Modals
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false);
     const [editingMaterial, setEditingMaterial] = useState<RawMaterial | null>(null);
     const [adjustingMaterial, setAdjustingMaterial] = useState<RawMaterial | null>(null);
     const [viewingHistory, setViewingHistory] = useState<RawMaterial | null>(null);
@@ -35,6 +40,7 @@ export default function StockPage() {
 
     useEffect(() => {
         fetchMaterials();
+        fetchCategories();
     }, []);
 
     const fetchMaterials = async () => {
@@ -51,6 +57,26 @@ export default function StockPage() {
             console.error('Error fetching materials:', error);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchCategories = async () => {
+        try {
+            const { data, error } = await (supabase as any)
+                .from('raw_material_categories')
+                .select('name')
+                .order('name');
+
+            if (error) {
+                setCategories(DEFAULT_CATEGORIES); // Fallback
+            } else if (data && data.length > 0) {
+                setCategories(data.map((c: any) => c.name));
+            } else {
+                setCategories(DEFAULT_CATEGORIES);
+            }
+        } catch (error) {
+            console.error('Error fetching categories:', error);
+            setCategories(DEFAULT_CATEGORIES);
         }
     };
 
@@ -146,14 +172,26 @@ export default function StockPage() {
                     <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Stock de Materia Prima</h1>
                     <p className="mt-2 text-slate-600 dark:text-slate-400">Gestión de inventario de insumos</p>
                 </div>
-                <button
-                    onClick={() => handleOpenModal()}
-                    className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white shadow-sm transition hover:bg-primary-dark"
-                >
-                    <Plus className="h-5 w-5" />
-                    Nuevo Material
-                </button>
+                <div className="flex gap-2">
+                    <button
+                        onClick={() => setIsCategoryManagerOpen(true)}
+                        className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    >
+                        <Settings className="h-5 w-5" />
+                        Categorías
+                    </button>
+                    <button
+                        onClick={() => handleOpenModal()}
+                        className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white shadow-sm transition hover:bg-primary-dark"
+                    >
+                        <Plus className="h-5 w-5" />
+                        Nuevo Material
+                    </button>
+                </div>
             </div>
+
+            {/* Dashboard */}
+            <StockDashboard materials={materials} />
 
             {/* Filters */}
             <div className="mb-6 flex flex-col gap-4 sm:flex-row">
@@ -177,7 +215,7 @@ export default function StockPage() {
                     >
                         Todos
                     </button>
-                    {CATEGORIES.map(cat => (
+                    {categories.map(cat => (
                         <button
                             key={cat}
                             onClick={() => setSelectedCategory(cat)}
@@ -235,7 +273,7 @@ export default function StockPage() {
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
-                                        ${material.cost}
+                                        ${material.cost.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                                     </td>
                                     <td className="px-6 py-4">
                                         {material.quantity <= material.min_stock && (
@@ -323,7 +361,7 @@ export default function StockPage() {
                                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                                     className="w-full rounded-lg border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 >
-                                    {CATEGORIES.map(cat => (
+                                    {categories.map(cat => (
                                         <option key={cat} value={cat}>{cat}</option>
                                     ))}
                                 </select>
@@ -382,14 +420,17 @@ export default function StockPage() {
                                     <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                                         Costo Unitario
                                     </label>
-                                    <input
-                                        type="number"
-                                        step="0.01"
-                                        required
-                                        value={formData.cost}
-                                        onChange={(e) => setFormData({ ...formData, cost: parseFloat(e.target.value) })}
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                    />
+                                    <div className="relative">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">$</span>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            required
+                                            value={formData.cost}
+                                            onChange={(e) => setFormData({ ...formData, cost: parseFloat(e.target.value) })}
+                                            className="w-full rounded-lg border border-slate-200 py-2.5 pl-7 pr-3 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        />
+                                    </div>
                                 </div>
                             </div>
 
@@ -412,6 +453,14 @@ export default function StockPage() {
                         </form>
                     </div>
                 </div>
+            )}
+
+            {/* Category Manager Modal */}
+            {isCategoryManagerOpen && (
+                <CategoryManager
+                    onClose={() => setIsCategoryManagerOpen(false)}
+                    onUpdate={fetchCategories}
+                />
             )}
 
             {/* Adjust Modal */}

@@ -24,3 +24,9 @@ export interface StockMovement {
 
 export type NewRawMaterial = Omit<RawMaterial, 'id' | 'created_at' | 'updated_at'>;
 export type UpdateRawMaterial = Partial<NewRawMaterial>;
+
+export interface StockCategory {
+    id: string;
+    name: string;
+    created_at: string;
+}

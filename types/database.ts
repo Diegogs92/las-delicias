@@ -469,6 +469,19 @@ export interface Database {
         Insert: Omit<StockMovement, 'id' | 'created_at'>;
         Update: Partial<Omit<StockMovement, 'id' | 'created_at'>>;
       };
+      raw_material_categories: {
+        Row: {
+          id: string;
+          name: string;
+          created_at: string;
+        };
+        Insert: {
+          name: string;
+        };
+        Update: {
+          name?: string;
+        };
+      };
     };
   };
 }
