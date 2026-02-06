@@ -1,0 +1,214 @@
+import { useEffect, useMemo, useState } from 'react';
+import { X, Pizza, Wallet, AlertCircle, Calendar } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { formatCurrency } from '@/lib/format';
+import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
+import ConsumptionModal from './ConsumptionModal';
+import AdvanceModal from './AdvanceModal';
+import AbsenceModal from './AbsenceModal';
+
+interface EmployeeProfilePanelProps {
+    empleado: any;
+    onClose: () => void;
+}
+
+export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProfilePanelProps) {
+    const [history, setHistory] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
+
+    // Modals state
+    const [showConsumption, setShowConsumption] = useState(false);
+    const [showAdvance, setShowAdvance] = useState(false);
+    const [showAbsence, setShowAbsence] = useState(false);
+
+    const fetchHistory = async () => {
+        setLoading(true);
+        try {
+            const { data: consumos } = await supabase
+                .from('empleados_consumos')
+                .select('*')
+                .eq('empleado_id', empleado.id);
+
+            const { data: vales } = await supabase
+                .from('empleados_vales')
+                .select('*')
+                .eq('empleado_id', empleado.id);
+
+            const { data: faltas } = await supabase
+                .from('empleados_planilla_dias')
+                .select('*')
+                .eq('empleado_id', empleado.id)
+                .eq('trabajado', false); // Assuming untracked days or explicit absences
+
+            const combined = [
+                ...(consumos || []).map((c: any) => ({ ...c, type: 'consumo' })),
+                ...(vales || []).map((v: any) => ({ ...v, type: 'adelanto' })),
+                ...(faltas || []).map((f: any) => ({ ...f, type: 'falta' })),
+            ].sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+
+            setHistory(combined);
+        } catch (error) {
+            console.error('Error fetching history:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (empleado) fetchHistory();
+    }, [empleado]);
+
+    const filteredHistory = useMemo(() => {
+        return history.filter(item => {
+            if (dateFrom && item.fecha < dateFrom) return false;
+            if (dateTo && item.fecha > dateTo) return false;
+            return true;
+        });
+    }, [history, dateFrom, dateTo]);
+
+    return (
+        <div className="fixed inset-y-0 right-0 z-40 w-full max-w-md bg-white shadow-2xl transition-transform duration-300 dark:bg-slate-900 border-l dark:border-slate-800 flex flex-col">
+            {/* Header */}
+            <div className="p-6 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-lg font-bold text-slate-800 dark:text-white">Perfil del Empleado</h2>
+                    <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full dark:hover:bg-slate-800">
+                        <X className="h-5 w-5 text-slate-500" />
+                    </button>
+                </div>
+
+                <div className="flex items-center gap-4">
+                    <div className="h-16 w-16 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden text-xl font-bold text-slate-500 border-2 border-white shadow-sm">
+                        {empleado.foto_url ? (
+                            <img src={empleado.foto_url} alt="Avatar" className="h-full w-full object-cover" />
+                        ) : (
+                            getInitials(formatNombreCompleto(empleado))
+                        )}
+                    </div>
+                    <div>
+                        <h3 className="text-xl font-bold text-slate-900 dark:text-white">{formatNombreCompleto(empleado)}</h3>
+                        <div className="flex flex-col text-sm text-slate-500 space-y-0.5">
+                            <span>Legajo: {empleado.legajo || '-'}</span>
+                            <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-600 dark:bg-white/10 w-fit mt-1">
+                                {empleado.lugar_trabajo || 'Sin Asignar'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex gap-2 mt-6">
+                    <button
+                        onClick={() => setShowConsumption(true)}
+                        className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl bg-orange-50 p-3 text-orange-700 hover:bg-orange-100 transition-colors border border-orange-100 dark:bg-orange-900/20 dark:border-orange-900/30 dark:text-orange-300"
+                    >
+                        <Pizza className="h-5 w-5" />
+                        <span className="text-xs font-semibold">Consumo</span>
+                    </button>
+                    <button
+                        onClick={() => setShowAdvance(true)}
+                        className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl bg-emerald-50 p-3 text-emerald-700 hover:bg-emerald-100 transition-colors border border-emerald-100 dark:bg-emerald-900/20 dark:border-emerald-900/30 dark:text-emerald-300"
+                    >
+                        <Wallet className="h-5 w-5" />
+                        <span className="text-xs font-semibold">Adelanto</span>
+                    </button>
+                    <button
+                        onClick={() => setShowAbsence(true)}
+                        className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl bg-red-50 p-3 text-red-700 hover:bg-red-100 transition-colors border border-red-100 dark:bg-red-900/20 dark:border-red-900/30 dark:text-red-300"
+                    >
+                        <AlertCircle className="h-5 w-5" />
+                        <span className="text-xs font-semibold">Falta</span>
+                    </button>
+                </div>
+            </div>
+
+            {/* Filters */}
+            <div className="p-4 bg-slate-50 border-b border-slate-100 dark:bg-slate-800/50 dark:border-slate-800 flex gap-2">
+                <div className="flex-1">
+                    <label className="block text-xs font-medium text-slate-500 mb-1 ml-1">Desde</label>
+                    <input
+                        type="date"
+                        value={dateFrom}
+                        onChange={(e) => setDateFrom(e.target.value)}
+                        className="w-full rounded-lg border-slate-200 text-sm py-1.5 dark:bg-slate-900 dark:border-slate-700"
+                    />
+                </div>
+                <div className="flex-1">
+                    <label className="block text-xs font-medium text-slate-500 mb-1 ml-1">Hasta</label>
+                    <input
+                        type="date"
+                        value={dateTo}
+                        onChange={(e) => setDateTo(e.target.value)}
+                        className="w-full rounded-lg border-slate-200 text-sm py-1.5 dark:bg-slate-900 dark:border-slate-700"
+                    />
+                </div>
+            </div>
+
+            {/* History List */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {loading ? (
+                    <div className="text-center py-8 text-slate-500">Cargando historial...</div>
+                ) : filteredHistory.length === 0 ? (
+                    <div className="text-center py-8 text-slate-500 text-sm">No hay movimientos registrados en este período.</div>
+                ) : (
+                    filteredHistory.map((item) => (
+                        <div key={`${item.type}-${item.id}`} className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-white shadow-sm dark:bg-slate-800 dark:border-slate-700">
+                            <div className={`
+                h-10 w-10 rounded-full flex items-center justify-center shrink-0
+                ${item.type === 'consumo' ? 'bg-orange-100 text-orange-600' : ''}
+                ${item.type === 'adelanto' ? 'bg-emerald-100 text-emerald-600' : ''}
+                ${item.type === 'falta' ? 'bg-red-100 text-red-600' : ''}
+              `}>
+                                {item.type === 'consumo' && <Pizza className="h-5 w-5" />}
+                                {item.type === 'adelanto' && <Wallet className="h-5 w-5" />}
+                                {item.type === 'falta' && <AlertCircle className="h-5 w-5" />}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <div className="flex justify-between items-start">
+                                    <p className="font-semibold text-sm text-slate-900 dark:text-white capitalize">
+                                        {item.type === 'falta' ? (item.tipo?.replace('_', ' ') || 'Falta') : item.type}
+                                    </p>
+                                    <span className="text-xs text-slate-400 font-mono">{formatDateDisplay(item.fecha)}</span>
+                                </div>
+                                <div className="flex justify-between items-end mt-1">
+                                    <p className="text-xs text-slate-500 truncate pr-2">
+                                        {item.descripcion || item.observaciones || (item.type === 'falta' ? 'Sin observaciones' : '-')}
+                                    </p>
+                                    {item.monto !== undefined && (
+                                        <span className="font-bold text-sm text-slate-700 dark:text-slate-300">{formatCurrency(item.monto)}</span>
+                                    )}
+                                    {item.certificado_url && (
+                                        <a href={item.certificado_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-500 hover:underline">
+                                            Ver Certificado
+                                        </a>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    ))
+                )}
+            </div>
+
+            {/* Modals */}
+            <ConsumptionModal
+                isOpen={showConsumption}
+                onClose={() => setShowConsumption(false)}
+                onSuccess={fetchHistory}
+                empleadoId={empleado.id}
+            />
+            <AdvanceModal
+                isOpen={showAdvance}
+                onClose={() => setShowAdvance(false)}
+                onSuccess={fetchHistory}
+                empleadoId={empleado.id}
+            />
+            <AbsenceModal
+                isOpen={showAbsence}
+                onClose={() => setShowAbsence(false)}
+                onSuccess={fetchHistory}
+                empleadoId={empleado.id}
+            />
+        </div>
+    );
+}

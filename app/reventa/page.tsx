@@ -524,7 +524,7 @@ export default function ReventaPage() {
                     {clientesConDeuda.length}
                   </p>
                   <p className="mt-1 text-xs font-medium text-slate-500 dark:text-dark-text-secondary">
-                    Total: <span className="text-red-600 dark:text-red-400">
+                    Total <span className="text-[10px] opacity-75">(excl. PICHY)</span>: <span className="text-red-600 dark:text-red-400">
                       {formatCurrency(
                         clientesConDeuda
                           .filter(c => c.nombre.toUpperCase() !== 'PICHY')
