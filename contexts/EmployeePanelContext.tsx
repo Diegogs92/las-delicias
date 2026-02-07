@@ -21,8 +21,12 @@ export function EmployeePanelProvider({ children }: { children: ReactNode }) {
 
 export function useEmployeePanel() {
     const context = useContext(EmployeePanelContext);
+    // Return default values if used outside provider (for global components)
     if (context === undefined) {
-        throw new Error('useEmployeePanel must be used within EmployeePanelProvider');
+        return {
+            isPanelOpen: false,
+            setIsPanelOpen: () => { },
+        };
     }
     return context;
 }
