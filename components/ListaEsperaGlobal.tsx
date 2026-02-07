@@ -41,14 +41,14 @@ export default function ListaEsperaGlobal() {
         const { data: pedidos, error: pedidosError } = await supabase
           .from('pedidos')
           .select(
-          'id, codigo, precio_total, sena, fecha_retiro, hora_retiro, estado_pedido, estado_pago, en_espera, cliente:clientes(apellido_nombre), sandwiches(variedad, cantidad)'
-        )
-        .eq('en_espera', true)
-        .neq('estado_pedido', 'Entregado')
-        .order('fecha_retiro', { ascending: true })
-        .order('hora_retiro', { ascending: true });
+            'id, codigo, precio_total, sena, fecha_retiro, hora_retiro, estado_pedido, estado_pago, en_espera, cliente:clientes(apellido_nombre), sandwiches(variedad, cantidad)'
+          )
+          .eq('en_espera', true)
+          .neq('estado_pedido', 'Entregado')
+          .order('fecha_retiro', { ascending: true })
+          .order('hora_retiro', { ascending: true });
 
-      if (pedidosError) throw pedidosError;
+        if (pedidosError) throw pedidosError;
 
         const registros = (pedidos as Pedido[]) ?? [];
         setPedidosEnEspera(registros);
@@ -159,10 +159,10 @@ export default function ListaEsperaGlobal() {
       const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id}`);
       const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
       showToast(`Pedido entregado: ${codigoPedido} (${nombreCliente})`, 'success');
-      
+
       await fetchPedidosEnEspera({ broadcast: 'manual', silent: true });
       emitListaEsperaRefresh();
-      
+
       // Cerrar modal si ya no hay pedidos en espera
       if (pedidosEnEspera.length <= 1) {
         setShowModal(false);
@@ -187,11 +187,11 @@ export default function ListaEsperaGlobal() {
         type="button"
         onClick={handleOpenModal}
         disabled={loading}
-        className={`fixed bottom-24 sm:bottom-16 lg:bottom-12 right-4 sm:right-6 z-[9999] flex items-center gap-2 px-6 py-3 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-50 ${
-          hayPedidosEnEspera
+        className={`fixed bottom-24 sm:bottom-16 lg:bottom-12 z-[9999] flex items-center gap-2 px-6 py-3 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-50 ${pathname?.startsWith('/empleados') ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4 sm:right-6'
+          } ${hayPedidosEnEspera
             ? 'bg-orange-600 text-white hover:bg-orange-700 animate-pulse'
             : 'bg-green-50 text-green-700 border-2 border-green-500 hover:bg-green-100'
-        }`}
+          }`}
         title={hayPedidosEnEspera ? 'Ver lista de espera' : 'Actualizar lista de espera'}
       >
         <Timer className="w-5 h-5" />
@@ -206,7 +206,7 @@ export default function ListaEsperaGlobal() {
 
       {/* Modal */}
       {showModal && (
-        <div 
+        <div
           className="fixed inset-0 z-[100] flex min-h-screen items-center justify-center bg-black/60 px-4 py-6"
           onClick={(e) => {
             // Cerrar modal si se hace clic en el backdrop
@@ -276,7 +276,7 @@ export default function ListaEsperaGlobal() {
                           </div>
                         </div>
                       </div>
-                      
+
                       {/* Botón de acción */}
                       <div className="mt-3 flex justify-end">
                         <button
