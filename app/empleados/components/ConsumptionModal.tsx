@@ -51,13 +51,24 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                 error = updateError;
             } else {
                 // Insert
+                // 1. Get active period
+                const { data: periodData, error: periodError } = await (supabase as any)
+                    .from('empleados_periodos')
+                    .select('id')
+                    .eq('abierto', true)
+                    .single();
+
+                if (periodError || !periodData) {
+                    throw new Error('No hay un periodo de liquidación abierto.');
+                }
+
                 const { error: insertError } = await (supabase as any).from('empleados_consumos').insert([
                     {
                         empleado_id: empleadoId,
                         fecha: new Date().toISOString().split('T')[0],
                         descripcion: formData.descripcion,
                         monto: parseFloat(formData.monto),
-                        periodo_id: null,
+                        periodo_id: periodData.id,
                     },
                 ]);
                 error = insertError;
@@ -68,9 +79,9 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
             showToast(initialData ? 'Consumo actualizado' : 'Consumo registrado', 'success');
             onSuccess();
             onClose();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error process consumption:', error);
-            showToast('Error al procesar consumo', 'error');
+            showToast(error.message || 'Error al procesar consumo', 'error');
         } finally {
             setLoading(false);
         }

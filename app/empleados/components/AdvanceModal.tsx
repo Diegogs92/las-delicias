@@ -41,13 +41,24 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                 }).eq('id', initialData.id);
                 error = updateError;
             } else {
+                // 1. Get active period
+                const { data: periodData, error: periodError } = await (supabase as any)
+                    .from('empleados_periodos')
+                    .select('id')
+                    .eq('abierto', true)
+                    .single();
+
+                if (periodError || !periodData) {
+                    throw new Error('No hay un periodo de liquidación abierto.');
+                }
+
                 const { error: insertError } = await (supabase as any).from('empleados_vales').insert([
                     {
                         empleado_id: empleadoId,
                         fecha: new Date().toISOString().split('T')[0],
                         monto: parseFloat(monto),
                         tipo: 'Adelanto',
-                        periodo_id: null,
+                        periodo_id: periodData.id,
                     },
                 ]);
                 error = insertError;
@@ -58,9 +69,9 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
             showToast(initialData ? 'Adelanto actualizado' : 'Adelanto registrado', 'success');
             onSuccess();
             onClose();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error processing advance:', error);
-            showToast('Error al procesar adelanto', 'error');
+            showToast(error.message || 'Error al procesar adelanto', 'error');
         } finally {
             setLoading(false);
         }

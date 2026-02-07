@@ -70,10 +70,21 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                 const { error: updateError } = await (supabase as any).from('empleados_planilla_dias').update(payload).eq('id', initialData.id);
                 error = updateError;
             } else {
+                // 1. Get active period
+                const { data: periodData, error: periodError } = await (supabase as any)
+                    .from('empleados_periodos')
+                    .select('id')
+                    .eq('abierto', true)
+                    .single();
+
+                if (periodError || !periodData) {
+                    throw new Error('No hay un periodo de liquidación abierto.');
+                }
+
                 payload.empleado_id = empleadoId;
                 payload.fecha = new Date().toISOString().split('T')[0];
                 payload.trabajado = false;
-                payload.periodo_id = null;
+                payload.periodo_id = periodData.id;
 
                 const { error: insertError } = await (supabase as any).from('empleados_planilla_dias').insert([payload]);
                 error = insertError;
@@ -84,9 +95,9 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
             showToast(initialData ? 'Falta actualizada' : 'Falta registrada', 'success');
             onSuccess();
             onClose();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error processing absence:', error);
-            showToast('Error al procesar falta', 'error');
+            showToast(error.message || 'Error al procesar falta', 'error');
         } finally {
             setLoading(false);
         }
