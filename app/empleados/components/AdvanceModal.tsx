@@ -69,7 +69,7 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
     return (
         <ModalPortal>
             <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
+                <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800 relative z-[10000]">
                     <div className="mb-6 flex items-center justify-between">
                         <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                             {initialData ? 'Editar Adelanto' : 'Registrar Adelanto'}
@@ -87,16 +87,19 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                             <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                                 Monto del Adelanto
                             </label>
-                            <input
-                                type="number"
-                                required
-                                min="0"
-                                step="0.01"
-                                value={monto}
-                                onChange={(e) => setMonto(e.target.value)}
-                                className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                placeholder="0.00"
-                            />
+                            <div className="relative">
+                                <span className="absolute left-3 top-2.5 text-slate-500">$</span>
+                                <input
+                                    type="number"
+                                    required
+                                    min="0"
+                                    step="1"
+                                    value={monto}
+                                    onChange={(e) => setMonto(e.target.value)}
+                                    className="w-full rounded-lg border border-slate-200 p-2.5 pl-7 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    placeholder="0"
+                                />
+                            </div>
                         </div>
 
                         <div className="flex justify-end gap-3 pt-2">
