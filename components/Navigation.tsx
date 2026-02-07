@@ -78,7 +78,6 @@ export default function Navigation() {
     ...(isDeveloper ? [{ href: '/stock', label: 'Stock', icon: Package }] : []),
     ...(isAdmin ? [{ href: '/empleados', label: 'Empleados', icon: Users }] : []),
     ...(isAdmin ? [{ href: '/estadisticas', label: 'Estadísticas', icon: BarChart3 }] : []),
-    ...(isAdmin ? [{ href: '/calendario', label: 'Calendario', icon: CalendarDays }] : []),
   ];
   const configLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
     ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),
@@ -140,13 +139,6 @@ export default function Navigation() {
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              href="/nuevos-pedidos"
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark hover:shadow-md"
-            >
-              <PlusCircle className="h-4 w-4" />
-              Nuevo pedido
-            </Link>
             <div className="relative rounded-xl border border-site-200 bg-white px-3 py-1.5 text-slate-700 shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white">
               {sessionLabel && (
                 <button
