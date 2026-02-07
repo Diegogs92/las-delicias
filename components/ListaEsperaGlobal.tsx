@@ -9,6 +9,7 @@ import { formatNumber } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado, formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { useAuth } from '@/contexts/AuthContext';
+import { useEmployeePanel } from '@/contexts/EmployeePanelContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
@@ -23,6 +24,7 @@ export default function ListaEsperaGlobal() {
   const isCocinaView = pathname?.startsWith('/cocina');
   const isPedidosEnEsperaView = pathname?.startsWith('/pedidos-en-espera');
   const isReventaView = pathname?.startsWith('/reventa');
+  const { isPanelOpen } = useEmployeePanel();
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [confirmingPedido, setConfirmingPedido] = useState<Pedido | null>(null);
@@ -187,7 +189,7 @@ export default function ListaEsperaGlobal() {
         type="button"
         onClick={handleOpenModal}
         disabled={loading}
-        className={`fixed bottom-24 sm:bottom-16 lg:bottom-12 z-[9999] flex items-center gap-2 px-6 py-3 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-50 ${pathname?.startsWith('/empleados') ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4 sm:right-6'
+        className={`fixed bottom-24 sm:bottom-16 lg:bottom-12 z-[9999] flex items-center gap-2 px-6 py-3 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-50 ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4 sm:right-6'
           } ${hayPedidosEnEspera
             ? 'bg-orange-600 text-white hover:bg-orange-700 animate-pulse'
             : 'bg-green-50 text-green-700 border-2 border-green-500 hover:bg-green-100'

@@ -14,6 +14,7 @@ import { getInitials, formatNombreCompleto } from './utils';
 import EmployeeProfilePanel from './components/EmployeeProfilePanel';
 import ModalPortal from '@/components/ModalPortal';
 import { X } from 'lucide-react';
+import { EmployeePanelProvider, useEmployeePanel } from '@/contexts/EmployeePanelContext';
 
 const supabaseAny = supabase as any;
 
@@ -31,8 +32,9 @@ interface Empleado {
   fecha_nacimiento: string | null;
 }
 
-export default function EmpleadosPage() {
+function EmpleadosPageContent() {
   const { showToast, ToastContainer } = useToast();
+  const { setIsPanelOpen } = useEmployeePanel();
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
@@ -42,6 +44,11 @@ export default function EmpleadosPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [formData, setFormData] = useState<Partial<Empleado>>({});
   const [fotoFile, setFotoFile] = useState<File | null>(null);
+
+  // Update context when panel opens/closes
+  useEffect(() => {
+    setIsPanelOpen(!!selectedEmpleado);
+  }, [selectedEmpleado, setIsPanelOpen]);
 
   const fetchEmpleados = async () => {
     setLoading(true);
@@ -367,5 +374,14 @@ export default function EmpleadosPage() {
         </ModalPortal>
       )}
     </div>
+  );
+}
+
+
+export default function EmpleadosPage() {
+  return (
+    <EmployeePanelProvider>
+      <EmpleadosPageContent />
+    </EmployeePanelProvider>
   );
 }

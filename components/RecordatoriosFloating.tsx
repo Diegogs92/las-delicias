@@ -6,6 +6,7 @@ import { Bell, Check, Plus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
+import { useEmployeePanel } from '@/contexts/EmployeePanelContext';
 import type { Recordatorio } from '@/types/database';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -42,6 +43,7 @@ const formatFechaHoraDisplay = (fecha?: string | null, hora?: string | null) => 
 export default function RecordatoriosFloating() {
   const pathname = usePathname();
   const { employeeId, isAdmin } = useAuth();
+  const { isPanelOpen } = useEmployeePanel();
   const { showToast, ToastContainer } = useToast();
   const [recordatorios, setRecordatorios] = useState<Recordatorio[]>([]);
   const [titulo, setTitulo] = useState('');
@@ -145,7 +147,7 @@ export default function RecordatoriosFloating() {
 
   return (
     <>
-      <div className={`pointer-events-none fixed top-1/2 z-40 -translate-y-1/2 flex flex-col items-end gap-2 transition-all ${pathname?.startsWith('/empleados') ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4'}`}>
+      <div className={`pointer-events-none fixed top-1/2 z-40 -translate-y-1/2 flex flex-col items-end gap-2 transition-all ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4'}`}>
         {crearExpandido ? (
           <div className="pointer-events-auto w-72 rounded-2xl border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
             <div className="flex items-center justify-between">
