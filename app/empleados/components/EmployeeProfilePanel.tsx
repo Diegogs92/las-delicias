@@ -7,6 +7,7 @@ import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
+import ConfirmationModal from '@/components/ConfirmationModal';
 
 interface EmployeeProfilePanelProps {
     empleado: any;
@@ -23,7 +24,13 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
     // Modals state
     const [showConsumption, setShowConsumption] = useState(false);
     const [showAdvance, setShowAdvance] = useState(false);
+
+
     const [showAbsence, setShowAbsence] = useState(false);
+
+    // Confirmation Modal state
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [itemToDelete, setItemToDelete] = useState<any>(null);
 
     const [editingItem, setEditingItem] = useState<any>(null);
 
@@ -64,24 +71,32 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
         if (empleado) fetchHistory();
     }, [empleado]);
 
-    const handleDeleteItem = async (item: any) => {
-        if (!confirm('¿Eliminar este registro? No se puede deshacer.')) return;
+    const handleDeleteClick = (item: any) => {
+        setItemToDelete(item);
+        setShowDeleteConfirm(true);
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!itemToDelete) return;
 
         let table = '';
-        if (item.type === 'consumo') table = 'empleados_consumos';
-        else if (item.type === 'adelanto') table = 'empleados_vales';
-        else if (item.type === 'falta') table = 'empleados_planilla_dias';
+        if (itemToDelete.type === 'consumo') table = 'empleados_consumos';
+        else if (itemToDelete.type === 'adelanto') table = 'empleados_vales';
+        else if (itemToDelete.type === 'falta') table = 'empleados_planilla_dias';
 
         if (!table) return;
 
         try {
-            const { error } = await (supabase as any).from(table).delete().eq('id', item.id);
+            const { error } = await (supabase as any).from(table).delete().eq('id', itemToDelete.id);
             if (error) throw error;
             showToast('Registro eliminado', 'success');
             fetchHistory();
         } catch (error) {
             console.error(error);
             showToast('Error al eliminar', 'error');
+        } finally {
+            setShowDeleteConfirm(false);
+            setItemToDelete(null);
         }
     };
 
@@ -211,7 +226,7 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
                                         <button onClick={() => handleEditItem(item)} className="p-1 text-slate-400 hover:text-primary transition-colors" title="Editar">
                                             <Pencil className="h-3.5 w-3.5" />
                                         </button>
-                                        <button onClick={() => handleDeleteItem(item)} className="p-1 text-slate-400 hover:text-red-500 transition-colors" title="Eliminar">
+                                        <button onClick={() => handleDeleteClick(item)} className="p-1 text-slate-400 hover:text-red-500 transition-colors" title="Eliminar">
                                             <Trash2 className="h-3.5 w-3.5" />
                                         </button>
                                     </div>
@@ -256,6 +271,17 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
                 onSuccess={fetchHistory}
                 empleadoId={empleado.id}
                 initialData={editingItem?.type === 'falta' ? editingItem : null}
+            />
+
+            <ConfirmationModal
+                isOpen={showDeleteConfirm}
+                onClose={() => setShowDeleteConfirm(false)}
+                onConfirm={handleConfirmDelete}
+                title="¿Eliminar registro?"
+                message="Esta acción no se puede deshacer."
+                confirmText="Eliminar"
+                cancelText="Cancelar"
+                isDangerous={true}
             />
         </div>
     );
