@@ -219,6 +219,14 @@ export default function Home() {
     ...CAPACIDAD_BASE,
   }));
 
+  // Get greeting based on time of day
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Buenos días';
+    if (hour < 20) return 'Buenas tardes';
+    return 'Buenas noches';
+  };
+
   useEffect(() => {
     void fetchResumenes();
   }, []);
@@ -261,25 +269,25 @@ export default function Home() {
     try {
       const [pedidosDiaResponse, pedidosHistoricosResponse, pedidosHoyResponse, reventaDiaResponse] =
         await Promise.all([
-        supabase
-          .from('pedidos')
-          .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, sandwiches(cantidad)')
-          .eq('fecha_retiro', hoyStr),
-        supabase
-          .from('pedidos')
-          .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, fecha_retiro, sandwiches(cantidad, variedad)'),
-        supabase
-          .from('pedidos')
-          .select('id, codigo, estado_pedido, hora_retiro, created_at, cliente:clientes(apellido_nombre), sandwiches(cantidad, variedad)')
-          .eq('fecha_retiro', hoyStr)
-          .order('hora_retiro', { ascending: true, nullsFirst: true }),
-        supabase
-          .from('reventa_pedidos_dia')
-          .select(
-            'id, pedido_reventa, entregado, monto_pagado, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(nombre))',
-          )
-          .eq('fecha_entrega', hoyStr),
-      ]);
+          supabase
+            .from('pedidos')
+            .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, sandwiches(cantidad)')
+            .eq('fecha_retiro', hoyStr),
+          supabase
+            .from('pedidos')
+            .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, fecha_retiro, sandwiches(cantidad, variedad)'),
+          supabase
+            .from('pedidos')
+            .select('id, codigo, estado_pedido, hora_retiro, created_at, cliente:clientes(apellido_nombre), sandwiches(cantidad, variedad)')
+            .eq('fecha_retiro', hoyStr)
+            .order('hora_retiro', { ascending: true, nullsFirst: true }),
+          supabase
+            .from('reventa_pedidos_dia')
+            .select(
+              'id, pedido_reventa, entregado, monto_pagado, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(nombre))',
+            )
+            .eq('fecha_entrega', hoyStr),
+        ]);
 
       if (!pedidosDiaResponse.error && pedidosDiaResponse.data) {
         setResumenDia(calcularResumen(pedidosDiaResponse.data));
@@ -396,7 +404,7 @@ export default function Home() {
             Panel Principal
           </p>
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">
-            Buenos días, {userName || 'Usuario'}
+            {getGreeting()}, {userName || 'Usuario'}
           </h1>
           <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
             {new Date().toLocaleDateString('es-AR', {
