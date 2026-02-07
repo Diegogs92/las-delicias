@@ -9,7 +9,7 @@ interface AdvanceModalProps {
     onClose: () => void;
     onSuccess: () => void;
     empleadoId: string;
-    initialData?: { id: string; monto: number } | null;
+    initialData?: { id: string; monto: number; mes?: number; anio?: number } | null;
 }
 
 export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: AdvanceModalProps) {
@@ -17,11 +17,20 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
     const [loading, setLoading] = useState(false);
     const [monto, setMonto] = useState('');
 
+    // Month/Year selectors
+    const currentDate = new Date();
+    const [mes, setMes] = useState(currentDate.getMonth() + 1); // 1-12
+    const [anio, setAnio] = useState(currentDate.getFullYear());
+
     useEffect(() => {
         if (isOpen && initialData) {
             setMonto(String(initialData.monto));
+            setMes(initialData.mes || currentDate.getMonth() + 1);
+            setAnio(initialData.anio || currentDate.getFullYear());
         } else if (isOpen) {
             setMonto('');
+            setMes(currentDate.getMonth() + 1);
+            setAnio(currentDate.getFullYear());
         }
     }, [isOpen, initialData]);
 
@@ -59,6 +68,7 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                         monto: parseFloat(monto),
                         tipo: 'Adelanto',
                         periodo_id: periodData.id,
+                        descripcion: `Adelanto ${mes}/${anio}`,
                     },
                 ]);
                 error = insertError;
@@ -76,6 +86,11 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
             setLoading(false);
         }
     };
+
+    const meses = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
 
     return (
         <ModalPortal>
@@ -109,6 +124,32 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     onChange={(e) => setMonto(e.target.value)}
                                     className="w-full rounded-lg border border-slate-200 p-2.5 pl-7 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                     placeholder="0"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                Mes y Año al que corresponde
+                            </label>
+                            <div className="grid grid-cols-2 gap-3">
+                                <select
+                                    value={mes}
+                                    onChange={(e) => setMes(parseInt(e.target.value))}
+                                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                >
+                                    {meses.map((nombre, index) => (
+                                        <option key={index} value={index + 1}>{nombre}</option>
+                                    ))}
+                                </select>
+                                <input
+                                    type="number"
+                                    min="2020"
+                                    max="2099"
+                                    value={anio}
+                                    onChange={(e) => setAnio(parseInt(e.target.value))}
+                                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    placeholder="2026"
                                 />
                             </div>
                         </div>
