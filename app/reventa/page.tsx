@@ -656,8 +656,8 @@ export default function ReventaPage() {
 
       {resumenDetalle && portalReady && createPortal(
         <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
-            <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between gap-3 shrink-0">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
                   Resumen
@@ -674,7 +674,7 @@ export default function ReventaPage() {
             </div>
 
             {resumenDetalle.tipo === 'prearmados' && (
-              <div className="max-h-[70vh] overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
                 {resumenListas.prearmados.length === 0 ? (
                   <p className="p-4 text-sm text-slate-500 dark:text-dark-text-secondary">
                     No hay prearmados para hoy.
@@ -733,7 +733,7 @@ export default function ReventaPage() {
             )}
 
             {resumenDetalle.tipo === 'pedidos' && (
-              <div className="max-h-[70vh] overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
                 {resumenListas.pedidos.length === 0 ? (
                   <p className="p-4 text-sm text-slate-500 dark:text-dark-text-secondary">
                     No hay pedidos creados hoy.
@@ -808,7 +808,7 @@ export default function ReventaPage() {
             )}
 
             {resumenDetalle.tipo === 'entregados' && (
-              <div className="max-h-[70vh] overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
                 {resumenListas.entregados.length === 0 ? (
                   <p className="p-4 text-sm text-slate-500 dark:text-dark-text-secondary">
                     No hay pedidos entregados hoy.
@@ -860,7 +860,7 @@ export default function ReventaPage() {
             )}
 
             {resumenDetalle.tipo === 'deudas' && (
-              <div className="max-h-[70vh] overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
                 {clientesConDeuda.length === 0 ? (
                   <p className="p-4 text-sm text-slate-500 dark:text-dark-text-secondary">
                     No hay clientes con deuda registrada.
