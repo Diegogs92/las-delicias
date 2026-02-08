@@ -14,7 +14,7 @@ import { getInitials, formatNombreCompleto } from './utils';
 import EmployeeProfilePanel from './components/EmployeeProfilePanel';
 import ModalPortal from '@/components/ModalPortal';
 import { X } from 'lucide-react';
-import { EmployeePanelProvider, useEmployeePanel } from '@/contexts/EmployeePanelContext';
+import { useEmployeePanel } from '@/contexts/EmployeePanelContext';
 
 const supabaseAny = supabase as any;
 
@@ -379,9 +379,5 @@ function EmpleadosPageContent() {
 
 
 export default function EmpleadosPage() {
-  return (
-    <EmployeePanelProvider>
-      <EmpleadosPageContent />
-    </EmployeePanelProvider>
-  );
+  return <EmpleadosPageContent />;
 }
