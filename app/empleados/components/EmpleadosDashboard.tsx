@@ -249,7 +249,7 @@ export default function EmpleadosDashboard({ empleadosCount, refreshTrigger = 0 
                           <tr className="border-b border-slate-100 dark:border-slate-800">
                             <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Empleado</th>
                             <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</th>
-                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Descripcion</th>
+                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Descripción</th>
                             <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Monto</th>
                           </tr>
                         </thead>
@@ -284,7 +284,7 @@ export default function EmpleadosDashboard({ empleadosCount, refreshTrigger = 0 
                           <tr className="border-b border-slate-100 dark:border-slate-800">
                             <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Empleado</th>
                             <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</th>
-                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Descripcion</th>
+                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Descripción</th>
                             <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Monto</th>
                           </tr>
                         </thead>

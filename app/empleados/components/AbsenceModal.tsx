@@ -105,8 +105,8 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
 
     return (
         <ModalPortal>
-            <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800 relative z-[10000]">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
                     <div className="mb-6 flex items-center justify-between">
                         <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                             {initialData ? 'Editar Falta' : 'Registrar Falta'}

@@ -37,6 +37,7 @@ function EmpleadosPageContent() {
   const [formOpen, setFormOpen] = useState(false);
   const [formData, setFormData] = useState<Partial<Empleado>>({});
   const [fotoFile, setFotoFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
   const [dashboardRefresh, setDashboardRefresh] = useState(0);
 
   const triggerDashboardRefresh = () => setDashboardRefresh((n) => n + 1);
@@ -95,6 +96,7 @@ function EmpleadosPageContent() {
     e.preventDefault();
     if (!formData.nombre) return;
 
+    setSaving(true);
     try {
       const isNew = !formData.id;
       const payload: Record<string, any> = {
@@ -137,6 +139,8 @@ function EmpleadosPageContent() {
     } catch (error) {
       console.error(error);
       showToast('Error guardando', 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -212,7 +216,7 @@ function EmpleadosPageContent() {
                   {formData.id ? 'Editar Empleado' : 'Nuevo Empleado'}
                 </h2>
                 <button
-                  onClick={() => setFormOpen(false)}
+                  onClick={() => { setFormOpen(false); setFotoFile(null); }}
                   className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   <X className="h-5 w-5 text-slate-500" />
@@ -227,7 +231,8 @@ function EmpleadosPageContent() {
                       required
                       value={formData.nombre || ''}
                       onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
+                      placeholder="Ej. Juan"
+                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:bg-slate-950 dark:border-slate-700 dark:text-white"
                     />
                   </div>
                   <div>
@@ -235,7 +240,8 @@ function EmpleadosPageContent() {
                     <input
                       value={formData.apellido || ''}
                       onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
-                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
+                      placeholder="Ej. Pérez"
+                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:bg-slate-950 dark:border-slate-700 dark:text-white"
                     />
                   </div>
                 </div>
@@ -246,7 +252,7 @@ function EmpleadosPageContent() {
                     <input
                       readOnly
                       value={formData.id ? (formData.legajo || '') : 'Se genera automáticamente'}
-                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm bg-slate-50 text-slate-500 cursor-not-allowed dark:bg-slate-950 dark:border-slate-700"
+                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm bg-slate-50 text-slate-500 cursor-not-allowed dark:bg-slate-950 dark:border-slate-700 dark:text-slate-400"
                     />
                   </div>
                   <div>
@@ -254,7 +260,8 @@ function EmpleadosPageContent() {
                     <input
                       value={formData.dni || ''}
                       onChange={(e) => setFormData({ ...formData, dni: e.target.value })}
-                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
+                      placeholder="Ej. 12345678"
+                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:bg-slate-950 dark:border-slate-700 dark:text-white"
                     />
                   </div>
                 </div>
@@ -264,7 +271,8 @@ function EmpleadosPageContent() {
                   <input
                     value={formData.lugar_trabajo || ''}
                     onChange={(e) => setFormData({ ...formData, lugar_trabajo: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
+                    placeholder="Ej. Cocina, Caja, Salón..."
+                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:bg-slate-950 dark:border-slate-700 dark:text-white"
                   />
                 </div>
 
@@ -281,16 +289,17 @@ function EmpleadosPageContent() {
                 <div className="flex justify-end gap-3 pt-4">
                   <button
                     type="button"
-                    onClick={() => setFormOpen(false)}
+                    onClick={() => { setFormOpen(false); setFotoFile(null); }}
                     className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark"
+                    disabled={saving}
+                    className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
                   >
-                    Guardar
+                    {saving ? 'Guardando...' : 'Guardar'}
                   </button>
                 </div>
               </form>
