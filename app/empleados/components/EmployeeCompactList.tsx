@@ -23,7 +23,7 @@ export default function EmployeeCompactList({
   onSearchChange,
 }: EmployeeCompactListProps) {
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col max-h-[calc(100vh-320px)] overflow-hidden">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:sticky lg:top-6 max-h-[calc(100vh-120px)] overflow-hidden">
       {/* Toolbar */}
       <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
         <div className="relative flex-1">

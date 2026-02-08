@@ -131,7 +131,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     }, [history, dateFrom, dateTo, typeFilter]);
 
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col max-h-[calc(100vh-320px)] overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:sticky lg:top-6">
             {/* Header */}
             <div className="p-6 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between mb-6">
@@ -249,7 +249,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             </div>
 
             {/* History List */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="overflow-y-auto max-h-[40vh] p-4 space-y-3">
                 {loading ? (
                     <div className="text-center py-8 text-slate-500">Cargando historial...</div>
                 ) : filteredHistory.length === 0 ? (

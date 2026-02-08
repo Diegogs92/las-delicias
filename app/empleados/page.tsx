@@ -176,7 +176,7 @@ function EmpleadosPageContent() {
       <EmpleadosDashboard empleadosCount={empleados.length} refreshTrigger={dashboardRefresh} />
 
       {/* Master-Detail Grid */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr] items-start">
         {/* LEFT: Compact List */}
         <EmployeeCompactList
           empleados={filteredEmpleados}
