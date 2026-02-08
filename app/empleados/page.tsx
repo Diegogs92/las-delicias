@@ -9,6 +9,7 @@ import {
   Briefcase
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { hash } from 'bcryptjs';
 import { useToast } from '@/hooks/useToast';
 import { getInitials, formatNombreCompleto } from './utils';
 import EmployeeProfilePanel from './components/EmployeeProfilePanel';
@@ -105,7 +106,7 @@ function EmpleadosPageContent() {
 
     try {
       const isNew = !formData.id;
-      const payload = {
+      const payload: Record<string, any> = {
         nombre: formData.nombre,
         apellido: formData.apellido,
         dni: formData.dni,
@@ -119,6 +120,14 @@ function EmpleadosPageContent() {
       if (currentId) {
         await supabaseAny.from('empleados').update(payload).eq('id', currentId);
       } else {
+        // Generate default auth fields for new employee
+        const nombre = (formData.nombre || '').trim().toLowerCase().replace(/\s+/g, '');
+        const apellido = (formData.apellido || '').trim().toLowerCase().replace(/\s+/g, '');
+        const usuario = apellido ? `${nombre}.${apellido}` : nombre;
+        payload.usuario = usuario;
+        payload.password_hash = await hash('1234', 10);
+        payload.rol = 'user';
+
         const { data, error } = await supabaseAny.from('empleados').insert([payload]).select().single();
         if (error) throw error;
         currentId = data?.id;
