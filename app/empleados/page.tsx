@@ -1,26 +1,19 @@
-﻿'use client';
+'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import {
-  Search,
-  UserPlus,
-  Pencil,
-  Trash2,
-  Briefcase
-} from 'lucide-react';
+import { Briefcase } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { hash } from 'bcryptjs';
 import { useToast } from '@/hooks/useToast';
-import { getInitials, formatNombreCompleto } from './utils';
 import EmployeeProfilePanel from './components/EmployeeProfilePanel';
+import EmployeeCompactList from './components/EmployeeCompactList';
+import EmpleadosDashboard from './components/EmpleadosDashboard';
+import EmptyProfileState from './components/EmptyProfileState';
 import ModalPortal from '@/components/ModalPortal';
 import { X } from 'lucide-react';
-import { useEmployeePanel } from '@/contexts/EmployeePanelContext';
 
 const supabaseAny = supabase as any;
 
-// Reusing existing types or defining minimal local types if needed.
-// Ideally usage of shared types, but for now assuming EmpleadoExtra structure match.
 interface Empleado {
   id: string;
   nombre: string;
@@ -35,7 +28,6 @@ interface Empleado {
 
 function EmpleadosPageContent() {
   const { showToast, ToastContainer } = useToast();
-  const { setIsPanelOpen } = useEmployeePanel();
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
@@ -45,11 +37,6 @@ function EmpleadosPageContent() {
   const [formOpen, setFormOpen] = useState(false);
   const [formData, setFormData] = useState<Partial<Empleado>>({});
   const [fotoFile, setFotoFile] = useState<File | null>(null);
-
-  // Update context when panel opens/closes
-  useEffect(() => {
-    setIsPanelOpen(!!selectedEmpleado);
-  }, [selectedEmpleado, setIsPanelOpen]);
 
   const fetchEmpleados = async () => {
     setLoading(true);
@@ -120,7 +107,6 @@ function EmpleadosPageContent() {
       if (currentId) {
         await supabaseAny.from('empleados').update(payload).eq('id', currentId);
       } else {
-        // Generate default auth fields for new employee
         const nombre = (formData.nombre || '').trim().toLowerCase().replace(/\s+/g, '');
         const apellido = (formData.apellido || '').trim().toLowerCase().replace(/\s+/g, '');
         const usuario = apellido ? `${nombre}.${apellido}` : nombre;
@@ -161,140 +147,55 @@ function EmpleadosPageContent() {
     }
   };
 
+  const handleEdit = (emp: any) => {
+    setFormData(emp);
+    setFormOpen(true);
+  };
+
   return (
-    <div className="flex bg-slate-50 dark:bg-slate-950 min-h-screen">
+    <div className="max-w-screen-2xl mx-auto space-y-6 p-6">
       <ToastContainer />
 
-      {/* Main Content */}
-      <div className={`flex-1 p-6 transition-all duration-300 ${selectedEmpleado ? 'mr-[450px]' : ''}`}>
-        <header className="mb-8">
-          <div className="flex items-center gap-2 text-primary mb-2">
-            <Briefcase className="h-6 w-6" />
-            <p className="font-bold uppercase tracking-widest text-primary/80 text-xs">Recursos Humanos</p>
-          </div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Gestión de Personal</h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1">
-            Administración simplificada de empleados.
-          </p>
-        </header>
-
-        {/* Toolbar */}
-        <div className="flex flex-col md:flex-row gap-4 justify-between items-center mb-6 bg-white dark:bg-state-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
-          <div className="relative w-full md:w-80">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Buscar por nombre, legajo..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-2.5 text-sm focus:border-primary focus:ring-1 focus:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-            />
-          </div>
-
-          <button
-            onClick={() => {
-              setFormData({});
-              setFormOpen(true);
-            }}
-            className="flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-xl font-semibold shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all hover:scale-105 active:scale-95"
-          >
-            <UserPlus className="h-4 w-4" />
-            <span>Nuevo Empleado</span>
-          </button>
+      {/* Header */}
+      <header>
+        <div className="flex items-center gap-2 text-primary mb-2">
+          <Briefcase className="h-6 w-6" />
+          <p className="font-bold uppercase tracking-widest text-primary/80 text-xs">Recursos Humanos</p>
         </div>
+        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Gestión de Personal</h1>
+        <p className="text-slate-500 dark:text-slate-400 mt-1">
+          Administración simplificada de empleados.
+        </p>
+      </header>
 
-        {/* List */}
-        {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          </div>
+      {/* Dashboard KPIs */}
+      <EmpleadosDashboard empleadosCount={empleados.length} />
+
+      {/* Master-Detail Grid */}
+      <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+        {/* LEFT: Compact List */}
+        <EmployeeCompactList
+          empleados={filteredEmpleados}
+          loading={loading}
+          selectedId={selectedEmpleado?.id ?? null}
+          onSelect={setSelectedEmpleado}
+          onNewEmployee={() => { setFormData({}); setFormOpen(true); }}
+          search={search}
+          onSearchChange={setSearch}
+        />
+
+        {/* RIGHT: Profile or Empty State */}
+        {selectedEmpleado ? (
+          <EmployeeProfilePanel
+            empleado={selectedEmpleado}
+            onClose={() => setSelectedEmpleado(null)}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
         ) : (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800">
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Empleado</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Legajo</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Puesto</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredEmpleados.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
-                      No se encontraron empleados.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredEmpleados.map((empleado) => (
-                    <tr
-                      key={empleado.id}
-                      onClick={() => setSelectedEmpleado(empleado)}
-                      className={`
-                        cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50
-                        ${selectedEmpleado?.id === empleado.id ? 'bg-primary/5 dark:bg-primary/10' : ''}
-                      `}
-                    >
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden text-sm font-bold text-slate-500 border border-slate-200 dark:border-slate-700">
-                            {empleado.foto_url ? (
-                              <img src={empleado.foto_url} alt="Avatar" className="h-full w-full object-cover" />
-                            ) : (
-                              getInitials(formatNombreCompleto(empleado as any))
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-slate-900 dark:text-white">{formatNombreCompleto(empleado as any)}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400 font-mono">
-                        {empleado.legajo || '-'}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                          {empleado.lugar_trabajo || 'Sin Asignar'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex justify-end gap-2" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            onClick={() => {
-                              setFormData(empleado);
-                              setFormOpen(true);
-                            }}
-                            className="p-2 text-slate-400 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors"
-                            title="Editar"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(empleado.id)}
-                            className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Eliminar"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <EmptyProfileState />
         )}
       </div>
-
-      {/* Side Panel */}
-      {selectedEmpleado && (
-        <EmployeeProfilePanel
-          empleado={selectedEmpleado}
-          onClose={() => setSelectedEmpleado(null)}
-        />
-      )}
 
       {/* Employee Form Modal */}
       {formOpen && (
@@ -395,7 +296,6 @@ function EmpleadosPageContent() {
     </div>
   );
 }
-
 
 export default function EmpleadosPage() {
   return <EmpleadosPageContent />;

@@ -12,9 +12,11 @@ import ConfirmationModal from '@/components/ConfirmationModal';
 interface EmployeeProfilePanelProps {
     empleado: any;
     onClose: () => void;
+    onEdit?: (empleado: any) => void;
+    onDelete?: (id: string) => void;
 }
 
-export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProfilePanelProps) {
+export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDelete }: EmployeeProfilePanelProps) {
     const { showToast } = useToast();
     const [history, setHistory] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
@@ -123,14 +125,26 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
     }, [history, dateFrom, dateTo, typeFilter]);
 
     return (
-        <div className="fixed inset-y-0 right-0 z-40 w-full max-w-md bg-white shadow-2xl transition-transform duration-300 dark:bg-slate-900 border-l dark:border-slate-800 flex flex-col">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col max-h-[calc(100vh-320px)] overflow-hidden">
             {/* Header */}
             <div className="p-6 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between mb-6">
                     <h2 className="text-lg font-bold text-slate-800 dark:text-white">Perfil del Empleado</h2>
-                    <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full dark:hover:bg-slate-800">
-                        <X className="h-5 w-5 text-slate-500" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                        {onEdit && (
+                            <button onClick={() => onEdit(empleado)} className="p-2 text-slate-400 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors" title="Editar">
+                                <Pencil className="h-4 w-4" />
+                            </button>
+                        )}
+                        {onDelete && (
+                            <button onClick={() => onDelete(empleado.id)} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
+                                <Trash2 className="h-4 w-4" />
+                            </button>
+                        )}
+                        <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full dark:hover:bg-slate-800">
+                            <X className="h-4 w-4 text-slate-500" />
+                        </button>
+                    </div>
                 </div>
 
                 <div className="flex items-center gap-4">
