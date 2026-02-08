@@ -259,7 +259,10 @@ export default function ReventaPage() {
       .sort((a, b) => a.saldo - b.saldo);
   }, [clientesHook.clientes, saldosHook.saldosMap]);
 
-  const topDeudas = useMemo(() => clientesConDeuda.slice(0, 5), [clientesConDeuda]);
+  const topDeudas = useMemo(
+    () => clientesConDeuda.filter((cliente) => cliente.nombre.toUpperCase() !== 'PICHY').slice(0, 5),
+    [clientesConDeuda],
+  );
 
   const openDetallePrearmado = async (clienteId: string, nombre: string) => {
     setDetalleLoading(true);
