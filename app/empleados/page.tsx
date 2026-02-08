@@ -43,6 +43,7 @@ function EmpleadosPageContent() {
     const { data, error } = await supabaseAny
       .from('empleados')
       .select('*')
+      .order('apellido', { ascending: true, nullsFirst: false })
       .order('nombre');
 
     if (error) {
@@ -153,7 +154,7 @@ function EmpleadosPageContent() {
   };
 
   return (
-    <div className="max-w-screen-2xl mx-auto space-y-6 p-6">
+    <div className="max-w-screen-2xl mx-auto space-y-6">
       <ToastContainer />
 
       {/* Header */}
