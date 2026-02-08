@@ -90,16 +90,26 @@ function EmpleadosPageContent() {
     return data.publicUrl;
   };
 
+  const buildLegajo = () => {
+    const existingLegajos = new Set(empleados.map(e => e.legajo).filter(Boolean));
+    for (let i = 0; i < 20; i++) {
+      const code = `L${Math.floor(1000 + Math.random() * 9000)}`;
+      if (!existingLegajos.has(code)) return code;
+    }
+    return `L${Math.floor(1000 + Math.random() * 9000)}`;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.nombre) return;
 
     try {
+      const isNew = !formData.id;
       const payload = {
         nombre: formData.nombre,
         apellido: formData.apellido,
         dni: formData.dni,
-        legajo: formData.legajo,
+        legajo: isNew ? buildLegajo() : formData.legajo,
         lugar_trabajo: formData.lugar_trabajo,
         fecha_nacimiento: formData.fecha_nacimiento,
       };
@@ -319,9 +329,9 @@ function EmpleadosPageContent() {
                   <div>
                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Legajo</label>
                     <input
-                      value={formData.legajo || ''}
-                      onChange={(e) => setFormData({ ...formData, legajo: e.target.value })}
-                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
+                      readOnly
+                      value={formData.id ? (formData.legajo || '') : 'Se genera automáticamente'}
+                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm bg-slate-50 text-slate-500 cursor-not-allowed dark:bg-slate-950 dark:border-slate-700"
                     />
                   </div>
                   <div>
