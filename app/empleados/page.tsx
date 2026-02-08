@@ -302,7 +302,7 @@ function EmpleadosPageContent() {
                       required
                       value={formData.nombre || ''}
                       onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                      className="w-full rounded-lg border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
+                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
                     />
                   </div>
                   <div>
@@ -310,7 +310,7 @@ function EmpleadosPageContent() {
                     <input
                       value={formData.apellido || ''}
                       onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
-                      className="w-full rounded-lg border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
+                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
                     />
                   </div>
                 </div>
@@ -321,7 +321,7 @@ function EmpleadosPageContent() {
                     <input
                       value={formData.legajo || ''}
                       onChange={(e) => setFormData({ ...formData, legajo: e.target.value })}
-                      className="w-full rounded-lg border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
+                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
                     />
                   </div>
                   <div>
@@ -329,7 +329,7 @@ function EmpleadosPageContent() {
                     <input
                       value={formData.dni || ''}
                       onChange={(e) => setFormData({ ...formData, dni: e.target.value })}
-                      className="w-full rounded-lg border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
+                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
                     />
                   </div>
                 </div>
@@ -339,7 +339,7 @@ function EmpleadosPageContent() {
                   <input
                     value={formData.lugar_trabajo || ''}
                     onChange={(e) => setFormData({ ...formData, lugar_trabajo: e.target.value })}
-                    className="w-full rounded-lg border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
+                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm dark:bg-slate-950 dark:border-slate-700"
                   />
                 </div>
 
