@@ -72,7 +72,7 @@ export default function EmpleadoDetailPage() {
     if (!empleado) return <div className="p-10 text-center">Empleado no encontrado</div>;
 
     return (
-        <div className="mx-auto max-w-[1200px] p-6 space-y-6">
+        <div className="mx-auto max-w-[1200px] space-y-6">
             {/* Header / Profile Card */}
             <div className="mb-6">
                 <Link href="/empleados" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-800 mb-4 transition-colors">

@@ -169,9 +169,9 @@ export default function StockPage() {
     }
 
     return (
-        <div className="container mx-auto px-4 py-8">
+        <div className="max-w-screen-2xl mx-auto space-y-6">
             {/* Header */}
-            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Stock de Materia Prima</h1>
                     <p className="mt-2 text-slate-600 dark:text-slate-400">Gestión de inventario de insumos</p>

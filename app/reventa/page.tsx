@@ -406,7 +406,7 @@ export default function ReventaPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-2 sm:px-4">
+    <div className="mx-auto max-w-7xl space-y-8">
       <ToastContainer />
       {/* Header con pestañas */}
       <div className="card space-y-3">

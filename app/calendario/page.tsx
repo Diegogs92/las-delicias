@@ -284,7 +284,7 @@ export default function CalendarioPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-8 p-6">
+    <div className="mx-auto max-w-[1400px] space-y-8">
       {/* ... (Header and Grid - unchanged) ... */}
       <header className="flex flex-wrap items-end justify-between gap-6 border-b border-slate-100 pb-6 dark:border-dark-border">
         {/* ... Header content ...*/}
