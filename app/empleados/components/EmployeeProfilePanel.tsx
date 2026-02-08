@@ -14,9 +14,10 @@ interface EmployeeProfilePanelProps {
     onClose: () => void;
     onEdit?: (empleado: any) => void;
     onDelete?: (id: string) => void;
+    onDataChange?: () => void;
 }
 
-export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDelete }: EmployeeProfilePanelProps) {
+export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDelete, onDataChange }: EmployeeProfilePanelProps) {
     const { showToast } = useToast();
     const [history, setHistory] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
@@ -36,6 +37,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [itemToDelete, setItemToDelete] = useState<any>(null);
 
     const [editingItem, setEditingItem] = useState<any>(null);
+
+    const handleDataSuccess = () => {
+        fetchHistory();
+        onDataChange?.();
+    };
 
     const fetchHistory = async () => {
         setLoading(true);
@@ -93,7 +99,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             const { error } = await (supabase as any).from(table).delete().eq('id', itemToDelete.id);
             if (error) throw error;
             showToast('Registro eliminado', 'success');
-            fetchHistory();
+            handleDataSuccess();
         } catch (error) {
             console.error(error);
             showToast('Error al eliminar', 'error');
@@ -299,21 +305,21 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             <ConsumptionModal
                 isOpen={showConsumption}
                 onClose={() => handleCloseModal(setShowConsumption)}
-                onSuccess={fetchHistory}
+                onSuccess={handleDataSuccess}
                 empleadoId={empleado.id}
                 initialData={editingItem?.type === 'consumo' ? editingItem : null}
             />
             <AdvanceModal
                 isOpen={showAdvance}
                 onClose={() => handleCloseModal(setShowAdvance)}
-                onSuccess={fetchHistory}
+                onSuccess={handleDataSuccess}
                 empleadoId={empleado.id}
                 initialData={editingItem?.type === 'adelanto' ? editingItem : null}
             />
             <AbsenceModal
                 isOpen={showAbsence}
                 onClose={() => handleCloseModal(setShowAbsence)}
-                onSuccess={fetchHistory}
+                onSuccess={handleDataSuccess}
                 empleadoId={empleado.id}
                 initialData={editingItem?.type === 'falta' ? editingItem : null}
             />

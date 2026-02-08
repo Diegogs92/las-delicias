@@ -6,12 +6,14 @@ export function DashboardKpi({
   meta,
   icon: Icon,
   accent = 'default',
+  onClick,
 }: {
   label: string;
   value: string;
   meta: string;
   icon: LucideIcon;
   accent?: 'default' | 'amber' | 'emerald' | 'rose';
+  onClick?: () => void;
 }) {
   const accentMap: Record<string, string> = {
     default: 'bg-slate-100 text-slate-600',
@@ -21,7 +23,10 @@ export function DashboardKpi({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+    <div
+      onClick={onClick}
+      className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card ${onClick ? 'cursor-pointer' : ''}`}
+    >
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
           {label}

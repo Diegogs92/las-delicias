@@ -37,6 +37,9 @@ function EmpleadosPageContent() {
   const [formOpen, setFormOpen] = useState(false);
   const [formData, setFormData] = useState<Partial<Empleado>>({});
   const [fotoFile, setFotoFile] = useState<File | null>(null);
+  const [dashboardRefresh, setDashboardRefresh] = useState(0);
+
+  const triggerDashboardRefresh = () => setDashboardRefresh((n) => n + 1);
 
   const fetchEmpleados = async () => {
     setLoading(true);
@@ -170,7 +173,7 @@ function EmpleadosPageContent() {
       </header>
 
       {/* Dashboard KPIs */}
-      <EmpleadosDashboard empleadosCount={empleados.length} />
+      <EmpleadosDashboard empleadosCount={empleados.length} refreshTrigger={dashboardRefresh} />
 
       {/* Master-Detail Grid */}
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
@@ -192,6 +195,7 @@ function EmpleadosPageContent() {
             onClose={() => setSelectedEmpleado(null)}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onDataChange={triggerDashboardRefresh}
           />
         ) : (
           <EmptyProfileState />
