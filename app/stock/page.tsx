@@ -17,7 +17,7 @@ import ModalPortal from '@/components/ModalPortal';
 const DEFAULT_CATEGORIES = ['General', 'Harinas', 'Lácteos', 'Especias', 'Verduras', 'Carnes', 'Descartables', 'Limpieza', 'Bebidas'];
 
 export default function StockPage() {
-    const { isAdmin } = useAuth();
+    const { isDeveloper } = useAuth();
     const { showToast, ToastContainer } = useToast();
     const [materials, setMaterials] = useState<RawMaterial[]>([]);
     const [categories, setCategories] = useState<string[]>([]);
@@ -169,7 +169,7 @@ export default function StockPage() {
         return matchesSearch && matchesCategory;
     });
 
-    if (!isAdmin) {
+    if (!isDeveloper) {
         return (
             <div className="flex h-[50vh] items-center justify-center">
                 <p className="text-lg text-slate-500">Acceso restringido.</p>
