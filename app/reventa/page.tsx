@@ -656,7 +656,7 @@ export default function ReventaPage() {
 
       {resumenDetalle && portalReady && createPortal(
         <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
+          <div className="w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-3 shrink-0">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
@@ -680,7 +680,7 @@ export default function ReventaPage() {
                     No hay prearmados para hoy.
                   </p>
                 ) : (
-                  <table className="min-w-full text-sm">
+                  <table className="min-w-full border-separate border-spacing-0 text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-slate-700 dark:text-white">
                         <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Cliente</th>
@@ -739,7 +739,7 @@ export default function ReventaPage() {
                     No hay pedidos creados hoy.
                   </p>
                 ) : (
-                  <table className="min-w-full text-sm">
+                  <table className="min-w-full border-separate border-spacing-0 text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-slate-700 dark:text-white">
                         <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Pedido</th>
@@ -814,7 +814,7 @@ export default function ReventaPage() {
                     No hay pedidos entregados hoy.
                   </p>
                 ) : (
-                  <table className="min-w-full text-sm">
+                  <table className="min-w-full border-separate border-spacing-0 text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-slate-700 dark:text-white">
                         <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Pedido</th>
@@ -866,7 +866,7 @@ export default function ReventaPage() {
                     No hay clientes con deuda registrada.
                   </p>
                 ) : (
-                  <table className="min-w-full text-sm">
+                  <table className="min-w-full border-separate border-spacing-0 text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-slate-700 dark:text-white">
                         <th className="px-4 py-2 font-semibold sticky top-0 z-10 bg-primary/5 dark:bg-dark-hover">Cliente</th>
