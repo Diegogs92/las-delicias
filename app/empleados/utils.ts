@@ -10,7 +10,7 @@ export const getInitials = (name: string) =>
         .join('');
 
 export const formatNombreCompleto = (empleado: EmpleadoExtra) =>
-    empleado.apellido ? `${empleado.apellido} ${empleado.nombre}`.trim() : empleado.nombre;
+    empleado.apellido ? `${empleado.apellido}, ${empleado.nombre}`.trim() : empleado.nombre;
 
 export const formatDateDisplay = (dateValue?: string | null) => {
     if (!dateValue) return '-';
