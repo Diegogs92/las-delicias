@@ -172,7 +172,7 @@ function EmpleadosPageContent() {
       <EmpleadosDashboard empleadosCount={empleados.length} />
 
       {/* Master-Detail Grid */}
-      <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
         {/* LEFT: Compact List */}
         <EmployeeCompactList
           empleados={filteredEmpleados}
