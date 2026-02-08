@@ -20,6 +20,7 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
     const [loading, setLoading] = useState(false);
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
+    const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'falta'>('all');
 
     // Modals state
     const [showConsumption, setShowConsumption] = useState(false);
@@ -114,11 +115,12 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
 
     const filteredHistory = useMemo(() => {
         return history.filter(item => {
+            if (typeFilter !== 'all' && item.type !== typeFilter) return false;
             if (dateFrom && item.fecha < dateFrom) return false;
             if (dateTo && item.fecha > dateTo) return false;
             return true;
         });
-    }, [history, dateFrom, dateTo]);
+    }, [history, dateFrom, dateTo, typeFilter]);
 
     return (
         <div className="fixed inset-y-0 right-0 z-40 w-full max-w-md bg-white shadow-2xl transition-transform duration-300 dark:bg-slate-900 border-l dark:border-slate-800 flex flex-col">
@@ -176,24 +178,53 @@ export default function EmployeeProfilePanel({ empleado, onClose }: EmployeeProf
             </div>
 
             {/* Filters */}
-            <div className="p-4 bg-slate-50 border-b border-slate-100 dark:bg-slate-800/50 dark:border-slate-800 flex gap-2">
-                <div className="flex-1">
-                    <label className="block text-xs font-medium text-slate-500 mb-1 ml-1">Desde</label>
-                    <input
-                        type="date"
-                        value={dateFrom}
-                        onChange={(e) => setDateFrom(e.target.value)}
-                        className="w-full rounded-lg border-slate-200 text-sm py-1.5 dark:bg-slate-900 dark:border-slate-700"
-                    />
+            <div className="p-4 bg-slate-50 border-b border-slate-100 dark:bg-slate-800/50 dark:border-slate-800 space-y-3">
+                <div className="flex gap-1.5">
+                    {([
+                        { key: 'all', label: 'Todos', color: 'slate' },
+                        { key: 'consumo', label: 'Consumo', color: 'orange' },
+                        { key: 'adelanto', label: 'Adelanto', color: 'emerald' },
+                        { key: 'falta', label: 'Falta', color: 'red' },
+                    ] as const).map(({ key, label, color }) => (
+                        <button
+                            key={key}
+                            type="button"
+                            onClick={() => setTypeFilter(key)}
+                            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                                typeFilter === key
+                                    ? color === 'slate'
+                                        ? 'bg-slate-700 text-white dark:bg-slate-200 dark:text-slate-900'
+                                        : color === 'orange'
+                                            ? 'bg-orange-500 text-white'
+                                            : color === 'emerald'
+                                                ? 'bg-emerald-500 text-white'
+                                                : 'bg-red-500 text-white'
+                                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'
+                            }`}
+                        >
+                            {label}
+                        </button>
+                    ))}
                 </div>
-                <div className="flex-1">
-                    <label className="block text-xs font-medium text-slate-500 mb-1 ml-1">Hasta</label>
-                    <input
-                        type="date"
-                        value={dateTo}
-                        onChange={(e) => setDateTo(e.target.value)}
-                        className="w-full rounded-lg border-slate-200 text-sm py-1.5 dark:bg-slate-900 dark:border-slate-700"
-                    />
+                <div className="flex gap-2">
+                    <div className="flex-1">
+                        <label className="block text-xs font-medium text-slate-500 mb-1 ml-1">Desde</label>
+                        <input
+                            type="date"
+                            value={dateFrom}
+                            onChange={(e) => setDateFrom(e.target.value)}
+                            className="w-full rounded-lg border-slate-200 text-sm py-1.5 dark:bg-slate-900 dark:border-slate-700"
+                        />
+                    </div>
+                    <div className="flex-1">
+                        <label className="block text-xs font-medium text-slate-500 mb-1 ml-1">Hasta</label>
+                        <input
+                            type="date"
+                            value={dateTo}
+                            onChange={(e) => setDateTo(e.target.value)}
+                            className="w-full rounded-lg border-slate-200 text-sm py-1.5 dark:bg-slate-900 dark:border-slate-700"
+                        />
+                    </div>
                 </div>
             </div>
 
