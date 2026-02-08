@@ -75,7 +75,7 @@ export default function Navigation() {
   const navLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
     { href: '/pedidos', label: 'Pedidos', icon: Package },
     ...((isAdmin || isDeveloper) ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
-    ...(isDeveloper ? [{ href: '/stock', label: 'Stock', icon: Package }] : []),
+    ...((isAdmin || isDeveloper) ? [{ href: '/stock', label: 'Stock', icon: Package }] : []),
     ...(isAdmin ? [{ href: '/empleados', label: 'Empleados', icon: Users }] : []),
     ...(isAdmin ? [{ href: '/estadisticas', label: 'Estadísticas', icon: BarChart3 }] : []),
   ];

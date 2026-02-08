@@ -5,14 +5,16 @@ import { supabase } from '@/lib/supabase';
 import { X, Save, ArrowDownLeft, ArrowUpRight, RefreshCcw } from 'lucide-react';
 import type { RawMaterial, MovementType } from '@/types/stock';
 import { useAuth } from '@/contexts/AuthContext';
+import ModalPortal from '@/components/ModalPortal';
 
 interface StockAdjustmentProps {
     material: RawMaterial;
     onClose: () => void;
     onSuccess: () => void;
+    onError?: (msg: string) => void;
 }
 
-export default function StockAdjustment({ material, onClose, onSuccess }: StockAdjustmentProps) {
+export default function StockAdjustment({ material, onClose, onSuccess, onError }: StockAdjustmentProps) {
     const { userName } = useAuth();
     const [type, setType] = useState<MovementType>('IN');
     const [quantity, setQuantity] = useState<string>('');
@@ -68,15 +70,16 @@ export default function StockAdjustment({ material, onClose, onSuccess }: StockA
             onClose();
         } catch (error) {
             console.error('Error adjusting stock:', error);
-            alert('Error al ajustar el stock');
+            onError?.('Error al ajustar el stock');
         } finally {
             setLoading(false);
         }
     };
 
     return (
+        <ModalPortal>
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
+            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
                 <div className="mb-6 flex items-center justify-between">
                     <div>
                         <h2 className="text-xl font-bold text-slate-900 dark:text-white">Ajustar Stock</h2>
@@ -185,5 +188,6 @@ export default function StockAdjustment({ material, onClose, onSuccess }: StockA
                 </form>
             </div>
         </div>
+        </ModalPortal>
     );
 }

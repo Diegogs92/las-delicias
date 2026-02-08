@@ -5,13 +5,15 @@ import { supabase } from '@/lib/supabase';
 import { X, Save, Trash2, Plus } from 'lucide-react';
 import type { StockCategory } from '@/types/stock';
 import ConfirmationModal from '@/components/ConfirmationModal';
+import ModalPortal from '@/components/ModalPortal';
 
 interface CategoryManagerProps {
     onClose: () => void;
     onUpdate: () => void;
+    onError?: (msg: string) => void;
 }
 
-export default function CategoryManager({ onClose, onUpdate }: CategoryManagerProps) {
+export default function CategoryManager({ onClose, onUpdate, onError }: CategoryManagerProps) {
     const [categories, setCategories] = useState<StockCategory[]>([]);
     const [newCategory, setNewCategory] = useState('');
     const [loading, setLoading] = useState(false);
@@ -51,7 +53,7 @@ export default function CategoryManager({ onClose, onUpdate }: CategoryManagerPr
             onUpdate();
         } catch (error) {
             console.error('Error adding category:', error);
-            alert('Error al agregar categoría (puede que ya exista)');
+            onError?.('Error al agregar categoría (puede que ya exista)');
         } finally {
             setLoading(false);
         }
@@ -71,7 +73,7 @@ export default function CategoryManager({ onClose, onUpdate }: CategoryManagerPr
             onUpdate();
         } catch (error) {
             console.error('Error deleting category:', error);
-            alert('Error al eliminar categoría');
+            onError?.('Error al eliminar categoría');
         } finally {
             setCategoryToDelete(null);
         }
@@ -79,8 +81,9 @@ export default function CategoryManager({ onClose, onUpdate }: CategoryManagerPr
 
     return (
         <>
+            <ModalPortal>
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
+                <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
                     <div className="mb-6 flex items-center justify-between">
                         <div>
                             <h2 className="text-xl font-bold text-slate-900 dark:text-white">Categorías</h2>
@@ -130,6 +133,7 @@ export default function CategoryManager({ onClose, onUpdate }: CategoryManagerPr
                     </div>
                 </div>
             </div>
+            </ModalPortal>
 
             <ConfirmationModal
                 isOpen={!!categoryToDelete}

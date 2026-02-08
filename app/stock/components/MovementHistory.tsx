@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { X, ArrowUpRight, ArrowDownLeft, RefreshCcw } from 'lucide-react';
 import type { StockMovement } from '@/types/stock';
+import ModalPortal from '@/components/ModalPortal';
 
 interface MovementHistoryProps {
     materialId: string;
@@ -56,8 +57,9 @@ export default function MovementHistory({ materialId, materialName, onClose }: M
     };
 
     return (
+        <ModalPortal>
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800 max-h-[80vh] flex flex-col">
+            <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 max-h-[80vh] flex flex-col">
                 <div className="mb-6 flex items-center justify-between">
                     <div>
                         <h2 className="text-xl font-bold text-slate-900 dark:text-white">Historial de Movimientos</h2>
@@ -100,7 +102,7 @@ export default function MovementHistory({ materialId, materialName, onClose }: M
                                             </p>
                                             {movement.reason && (
                                                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                                                    Note: {movement.reason}
+                                                    Motivo: {movement.reason}
                                                 </p>
                                             )}
                                             {movement.user_id && (
@@ -117,5 +119,6 @@ export default function MovementHistory({ materialId, materialName, onClose }: M
                 </div>
             </div>
         </div>
+        </ModalPortal>
     );
 }
