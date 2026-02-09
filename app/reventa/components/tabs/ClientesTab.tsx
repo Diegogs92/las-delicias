@@ -486,6 +486,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [salonPagosHistorialMap, setSalonPagosHistorialMap] = useState<Record<string, SalonPagoHistorial[]>>({});
   const [salonLoading, setSalonLoading] = useState(false);
   const [salonMonth, setSalonMonth] = useState(() => formatMonthInput(new Date()));
+  const [salonWeek, setSalonWeek] = useState(0);
   const [salonAgregarOpen, setSalonAgregarOpen] = useState(false);
   const [salonClienteNombre, setSalonClienteNombre] = useState('');
   const [salonPedidoOpen, setSalonPedidoOpen] = useState(false);
@@ -759,6 +760,71 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     const end = formatDate(new Date(year, month, 0));
     return { start, end };
   }, [salonMonth]);
+
+  const salonWeeks = useMemo(() => {
+    if (!salonMonthRange) return [];
+    const weeks: Array<{ label: string; start: string; end: string }> = [];
+    const [year, month] = salonMonth.split('-').map((v) => Number(v));
+    if (!year || !month) return [];
+    const lastDay = new Date(year, month, 0).getDate();
+    let weekNum = 1;
+    let dayStart = 1;
+    while (dayStart <= lastDay) {
+      const dayEnd = Math.min(dayStart + 6, lastDay);
+      weeks.push({
+        label: `Sem ${weekNum}`,
+        start: formatDate(new Date(year, month - 1, dayStart)),
+        end: formatDate(new Date(year, month - 1, dayEnd)),
+      });
+      weekNum++;
+      dayStart = dayEnd + 1;
+    }
+    return weeks;
+  }, [salonMonth, salonMonthRange]);
+
+  const salonFilteredPedidosMap = useMemo(() => {
+    if (salonWeek === 0) return salonPedidosMap;
+    const week = salonWeeks[salonWeek - 1];
+    if (!week) return salonPedidosMap;
+    const filtered: Record<string, SalonPedido> = {};
+    for (const [key, pedido] of Object.entries(salonPedidosMap)) {
+      if (pedido.fecha >= week.start && pedido.fecha <= week.end) {
+        filtered[key] = pedido;
+      }
+    }
+    return filtered;
+  }, [salonPedidosMap, salonWeek, salonWeeks]);
+
+  const salonFilteredTotales = useMemo(() => {
+    const totales: Record<string, number> = {};
+    for (const pedido of Object.values(salonFilteredPedidosMap)) {
+      const total = pedido.items.reduce(
+        (acc, item) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
+        0
+      );
+      totales[pedido.salonClienteId] = (totales[pedido.salonClienteId] ?? 0) + total;
+    }
+    return totales;
+  }, [salonFilteredPedidosMap]);
+
+  const salonProductosSummary = useMemo(() => {
+    const map = new Map<string, { variedad: string; cantidadTotal: number; montoTotal: number }>();
+    for (const pedido of Object.values(salonFilteredPedidosMap)) {
+      for (const item of pedido.items) {
+        const key = item.variedad;
+        const existing = map.get(key);
+        const cant = Number(item.cantidad ?? 0);
+        const subtotal = cant * Number(item.precio ?? 0);
+        if (existing) {
+          existing.cantidadTotal += cant;
+          existing.montoTotal += subtotal;
+        } else {
+          map.set(key, { variedad: key, cantidadTotal: cant, montoTotal: subtotal });
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.variedad.localeCompare(b.variedad, 'es'));
+  }, [salonFilteredPedidosMap]);
 
   const cargarSalonProductos = useCallback(async () => {
     try {
@@ -3835,7 +3901,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   type="month"
                   className="input-field"
                   value={salonMonth}
-                  onChange={(e) => setSalonMonth(e.target.value)}
+                  onChange={(e) => { setSalonMonth(e.target.value); setSalonWeek(0); }}
                 />
               </div>
               <button
@@ -3849,6 +3915,29 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </div>
           </div>
 
+          {salonWeeks.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${salonWeek === 0 ? 'bg-primary text-white' : 'bg-primary/10 text-primary-dark hover:bg-primary/20 dark:bg-dark-hover dark:text-white'}`}
+                onClick={() => setSalonWeek(0)}
+              >
+                Todo el mes
+              </button>
+              {salonWeeks.map((week, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${salonWeek === idx + 1 ? 'bg-primary text-white' : 'bg-primary/10 text-primary-dark hover:bg-primary/20 dark:bg-dark-hover dark:text-white'}`}
+                  onClick={() => setSalonWeek(idx + 1)}
+                  title={`${formatDateDisplay(week.start)} - ${formatDateDisplay(week.end)}`}
+                >
+                  {week.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {salonLoading ? (
             <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
           ) : salonClientes.length === 0 ? (
@@ -3858,7 +3947,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           ) : (
             <div className="space-y-2">
               {salonClientes.map((cliente) => {
-                const totalPedido = salonPedidosTotales[cliente.id] ?? 0;
+                const totalPedido = salonFilteredTotales[cliente.id] ?? 0;
                 const pago = salonPagosMap[cliente.id] ?? 0;
                 const diferencia = totalPedido - pago;
                 return (
@@ -3923,6 +4012,44 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   </div>
                 );
               })}
+            </div>
+          )}
+          {!salonLoading && salonProductosSummary.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-slate-700 dark:text-white">
+                Resumen por producto {salonWeek > 0 && salonWeeks[salonWeek - 1] ? `— ${salonWeeks[salonWeek - 1].label}` : ''}
+              </p>
+              <div className="overflow-hidden rounded-lg border border-primary/15 dark:border-dark-border">
+                <table className="min-w-full text-sm">
+                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                    <tr className="text-left text-slate-700 dark:text-white">
+                      <th className="px-3 py-2 font-semibold">Producto</th>
+                      <th className="px-3 py-2 font-semibold text-right">Cantidad</th>
+                      <th className="px-3 py-2 font-semibold text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {salonProductosSummary.map((row) => (
+                      <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
+                        <td className="px-3 py-2 text-slate-700 dark:text-white">{row.variedad}</td>
+                        <td className="px-3 py-2 text-right text-slate-700 dark:text-white">{row.cantidadTotal}</td>
+                        <td className="px-3 py-2 text-right font-semibold text-slate-700 dark:text-white">{formatCurrency(row.montoTotal)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t-2 border-primary/20 dark:border-dark-border bg-primary/5 dark:bg-dark-hover">
+                      <td className="px-3 py-2 font-bold text-slate-900 dark:text-white">Total</td>
+                      <td className="px-3 py-2 text-right font-bold text-slate-900 dark:text-white">
+                        {salonProductosSummary.reduce((acc, r) => acc + r.cantidadTotal, 0)}
+                      </td>
+                      <td className="px-3 py-2 text-right font-bold text-slate-900 dark:text-white">
+                        {formatCurrency(salonProductosSummary.reduce((acc, r) => acc + r.montoTotal, 0))}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             </div>
           )}
           {salonProductos.length === 0 && (
