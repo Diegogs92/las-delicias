@@ -7,7 +7,6 @@ import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
-import LateArrivalModal from './LateArrivalModal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 
 interface EmployeeProfilePanelProps {
@@ -32,7 +31,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
 
 
     const [showAbsence, setShowAbsence] = useState(false);
-    const [showLateArrival, setShowLateArrival] = useState(false);
+    const [showLateArrivalConfirm, setShowLateArrivalConfirm] = useState(false);
 
     // Confirmation Modal state
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -119,12 +118,42 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         if (item.type === 'consumo') setShowConsumption(true);
         else if (item.type === 'adelanto') setShowAdvance(true);
         else if (item.type === 'falta') setShowAbsence(true);
-        else if (item.type === 'llegada_tarde') setShowLateArrival(true);
     };
 
     const handleCloseModal = (setter: any) => {
         setter(false);
         setEditingItem(null);
+    };
+
+    const handleConfirmLateArrival = async () => {
+        try {
+            const { data: periodData, error: periodError } = await (supabase as any)
+                .from('empleados_periodos')
+                .select('id')
+                .eq('abierto', true)
+                .single();
+
+            if (periodError || !periodData) {
+                throw new Error('No hay un periodo de liquidación abierto.');
+            }
+
+            const { error } = await (supabase as any)
+                .from('empleados_planilla_dias')
+                .insert([{
+                    empleado_id: empleado.id,
+                    fecha: new Date().toISOString().split('T')[0],
+                    tipo: 'llegada_tarde',
+                    trabajado: true,
+                    periodo_id: periodData.id,
+                }]);
+
+            if (error) throw error;
+            showToast('Llegada tarde registrada', 'success');
+            handleDataSuccess();
+        } catch (error: any) {
+            console.error('Error registering late arrival:', error);
+            showToast(error.message || 'Error al registrar llegada tarde', 'error');
+        }
     };
 
     const filteredHistory = useMemo(() => {
@@ -201,11 +230,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         <span className="text-xs font-semibold">Falta</span>
                     </button>
                     <button
-                        onClick={() => setShowLateArrival(true)}
+                        onClick={() => setShowLateArrivalConfirm(true)}
                         className="flex flex-col items-center justify-center gap-1 rounded-xl bg-blue-50 p-3 text-blue-700 hover:bg-blue-100 transition-colors border border-blue-100 dark:bg-blue-900/20 dark:border-blue-900/30 dark:text-blue-300"
                     >
                         <Clock className="h-5 w-5" />
-                        <span className="text-xs font-semibold">Tardanza</span>
+                        <span className="text-xs font-semibold">Llegada tarde</span>
                     </button>
                 </div>
             </div>
@@ -218,7 +247,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         { key: 'consumo', label: 'Mercadería', color: 'orange' },
                         { key: 'adelanto', label: 'Adelanto', color: 'emerald' },
                         { key: 'falta', label: 'Falta', color: 'red' },
-                        { key: 'llegada_tarde', label: 'Tardanza', color: 'blue' },
+                        { key: 'llegada_tarde', label: 'Llegada tarde', color: 'blue' },
                     ] as const).map(({ key, label, color }) => (
                         <button
                             key={key}
@@ -297,9 +326,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <span className="text-xs text-slate-400 font-mono">{formatDateDisplay(item.fecha)}</span>
-                                        <button onClick={() => handleEditItem(item)} className="p-1 text-slate-400 hover:text-primary transition-colors" title="Editar">
-                                            <Pencil className="h-3.5 w-3.5" />
-                                        </button>
+                                        {item.type !== 'llegada_tarde' && (
+                                            <button onClick={() => handleEditItem(item)} className="p-1 text-slate-400 hover:text-primary transition-colors" title="Editar">
+                                                <Pencil className="h-3.5 w-3.5" />
+                                            </button>
+                                        )}
                                         <button onClick={() => handleDeleteClick(item)} className="p-1 text-slate-400 hover:text-red-500 transition-colors" title="Eliminar">
                                             <Trash2 className="h-3.5 w-3.5" />
                                         </button>
@@ -344,12 +375,14 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 empleadoId={empleado.id}
                 initialData={editingItem?.type === 'falta' ? editingItem : null}
             />
-            <LateArrivalModal
-                isOpen={showLateArrival}
-                onClose={() => handleCloseModal(setShowLateArrival)}
-                onSuccess={handleDataSuccess}
-                empleadoId={empleado.id}
-                initialData={editingItem?.type === 'llegada_tarde' ? editingItem : null}
+            <ConfirmationModal
+                isOpen={showLateArrivalConfirm}
+                onClose={() => setShowLateArrivalConfirm(false)}
+                onConfirm={handleConfirmLateArrival}
+                title="Registrar Llegada Tarde"
+                message={`¿Registrar llegada tarde para ${formatNombreCompleto(empleado)} en el día de hoy?`}
+                confirmText="Registrar"
+                cancelText="Cancelar"
             />
 
             <ConfirmationModal
