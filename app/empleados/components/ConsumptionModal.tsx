@@ -221,7 +221,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                             type="number"
                                             required
                                             min="0.01"
-                                            step={unidad === 'kg' || unidad === 'gr' ? '0.01' : '1'}
+                                            step="any"
                                             value={cantidad}
                                             onChange={(e) => setCantidad(e.target.value)}
                                             className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
