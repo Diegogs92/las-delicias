@@ -807,23 +807,31 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     return totales;
   }, [salonFilteredPedidosMap]);
 
-  const salonProductosSummary = useMemo(() => {
-    const map = new Map<string, { variedad: string; cantidadTotal: number; montoTotal: number }>();
+  const salonClienteProductosSummary = useMemo(() => {
+    const result: Record<string, Array<{ variedad: string; cantidadTotal: number; montoTotal: number }>> = {};
     for (const pedido of Object.values(salonFilteredPedidosMap)) {
+      const clienteId = pedido.salonClienteId;
       for (const item of pedido.items) {
-        const key = item.variedad;
-        const existing = map.get(key);
+        if (!result[clienteId]) result[clienteId] = [];
+        const existing = result[clienteId].find((r) => r.variedad === item.variedad);
         const cant = Number(item.cantidad ?? 0);
         const subtotal = cant * Number(item.precio ?? 0);
         if (existing) {
           existing.cantidadTotal += cant;
           existing.montoTotal += subtotal;
         } else {
-          map.set(key, { variedad: key, cantidadTotal: cant, montoTotal: subtotal });
+          result[clienteId].push({ variedad: item.variedad, cantidadTotal: cant, montoTotal: subtotal });
         }
       }
     }
-    return Array.from(map.values()).sort((a, b) => a.variedad.localeCompare(b.variedad, 'es'));
+    for (const items of Object.values(result)) {
+      items.sort((a, b) => a.variedad.localeCompare(b.variedad, 'es'));
+      for (const item of items) {
+        item.cantidadTotal = Math.round(item.cantidadTotal * 100) / 100;
+        item.montoTotal = Math.round(item.montoTotal * 100) / 100;
+      }
+    }
+    return result;
   }, [salonFilteredPedidosMap]);
 
   const cargarSalonProductos = useCallback(async () => {
@@ -3950,106 +3958,93 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 const totalPedido = salonFilteredTotales[cliente.id] ?? 0;
                 const pago = salonPagosMap[cliente.id] ?? 0;
                 const diferencia = totalPedido - pago;
+                const clienteProductos = salonClienteProductosSummary[cliente.id] ?? [];
                 return (
                   <div
                     key={cliente.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
+                    className="rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card space-y-2"
                   >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-slate-700 dark:text-white">
-                          {cliente.nombre}
-                        </span>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-slate-700 dark:text-white">
+                            {cliente.nombre}
+                          </span>
+                          <button
+                            type="button"
+                            className="rounded p-1 text-slate-900 hover:bg-primary/10 dark:text-white"
+                            onClick={() => setSalonHistorialCliente(cliente)}
+                            title="Historial"
+                            aria-label="Historial"
+                          >
+                            <History size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            className="rounded p-1 text-red-600 hover:bg-red-50"
+                            onClick={() => void handleEliminarSalonCliente(cliente.id)}
+                            title="Eliminar cliente"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                        <div className="text-xs text-slate-400 dark:text-dark-text-secondary">
+                          Total pedido: {formatCurrency(totalPedido)}
+                        </div>
+                        <div className="text-xs text-slate-400 dark:text-dark-text-secondary">
+                          Pagado: {formatCurrency(pago)}
+                        </div>
+                        <div
+                          className={`text-xs font-semibold ${diferencia > 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-green-600 dark:text-green-400'
+                            }`}
+                        >
+                          {diferencia > 0 ? 'Falta' : 'Al dia'}: {formatCurrency(Math.abs(diferencia))}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          className="rounded p-1 text-slate-900 hover:bg-primary/10 dark:text-white"
-                          onClick={() => setSalonHistorialCliente(cliente)}
-                          title="Historial"
-                          aria-label="Historial"
+                          className="btn-secondary text-xs"
+                          onClick={() => abrirSalonPedido(cliente)}
                         >
-                          <History size={16} />
+                          Pedido del dia
                         </button>
                         <button
                           type="button"
-                          className="rounded p-1 text-red-600 hover:bg-red-50"
-                          onClick={() => void handleEliminarSalonCliente(cliente.id)}
-                          title="Eliminar cliente"
+                          className="btn-secondary text-xs"
+                          onClick={() => abrirSalonPago(cliente)}
                         >
-                          <Trash2 size={16} />
+                          {salonPagosMap[cliente.id] > 0 ? 'Registrar otro pago' : 'Registrar pago mensual'}
                         </button>
                       </div>
-                      <div className="text-xs text-slate-400 dark:text-dark-text-secondary">
-                        Total pedido: {formatCurrency(totalPedido)}
-                      </div>
-                      <div className="text-xs text-slate-400 dark:text-dark-text-secondary">
-                        Pagado: {formatCurrency(pago)}
-                      </div>
-                      <div
-                        className={`text-xs font-semibold ${diferencia > 0
-                          ? 'text-red-600 dark:text-red-400'
-                          : 'text-green-600 dark:text-green-400'
-                          }`}
-                      >
-                        {diferencia > 0 ? 'Falta' : 'Al dia'}: {formatCurrency(Math.abs(diferencia))}
-                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        className="btn-secondary text-xs"
-                        onClick={() => abrirSalonPedido(cliente)}
-                      >
-                        Pedido del dia
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secondary text-xs"
-                        onClick={() => abrirSalonPago(cliente)}
-                      >
-                        {salonPagosMap[cliente.id] > 0 ? 'Registrar otro pago' : 'Registrar pago mensual'}
-                      </button>
-                    </div>
+                    {clienteProductos.length > 0 && (
+                      <div className="overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
+                        <table className="min-w-full text-xs">
+                          <thead className="bg-primary/5 dark:bg-dark-hover">
+                            <tr className="text-left text-slate-600 dark:text-white">
+                              <th className="px-2 py-1.5 font-semibold">Producto</th>
+                              <th className="px-2 py-1.5 font-semibold text-right">Cantidad</th>
+                              <th className="px-2 py-1.5 font-semibold text-right">Total</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {clienteProductos.map((row) => (
+                              <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
+                                <td className="px-2 py-1 text-slate-600 dark:text-dark-text-secondary">{row.variedad}</td>
+                                <td className="px-2 py-1 text-right text-slate-600 dark:text-dark-text-secondary">{row.cantidadTotal}</td>
+                                <td className="px-2 py-1 text-right font-semibold text-slate-700 dark:text-white">{formatCurrency(row.montoTotal)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </div>
                 );
               })}
-            </div>
-          )}
-          {!salonLoading && salonProductosSummary.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-semibold text-slate-700 dark:text-white">
-                Resumen por producto {salonWeek > 0 && salonWeeks[salonWeek - 1] ? `— ${salonWeeks[salonWeek - 1].label}` : ''}
-              </p>
-              <div className="overflow-hidden rounded-lg border border-primary/15 dark:border-dark-border">
-                <table className="min-w-full text-sm">
-                  <thead className="bg-primary/5 dark:bg-dark-hover">
-                    <tr className="text-left text-slate-700 dark:text-white">
-                      <th className="px-3 py-2 font-semibold">Producto</th>
-                      <th className="px-3 py-2 font-semibold text-right">Cantidad</th>
-                      <th className="px-3 py-2 font-semibold text-right">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {salonProductosSummary.map((row) => (
-                      <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
-                        <td className="px-3 py-2 text-slate-700 dark:text-white">{row.variedad}</td>
-                        <td className="px-3 py-2 text-right text-slate-700 dark:text-white">{row.cantidadTotal}</td>
-                        <td className="px-3 py-2 text-right font-semibold text-slate-700 dark:text-white">{formatCurrency(row.montoTotal)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t-2 border-primary/20 dark:border-dark-border bg-primary/5 dark:bg-dark-hover">
-                      <td className="px-3 py-2 font-bold text-slate-900 dark:text-white">Total</td>
-                      <td className="px-3 py-2 text-right font-bold text-slate-900 dark:text-white">
-                        {salonProductosSummary.reduce((acc, r) => acc + r.cantidadTotal, 0)}
-                      </td>
-                      <td className="px-3 py-2 text-right font-bold text-slate-900 dark:text-white">
-                        {formatCurrency(salonProductosSummary.reduce((acc, r) => acc + r.montoTotal, 0))}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
             </div>
           )}
           {salonProductos.length === 0 && (
