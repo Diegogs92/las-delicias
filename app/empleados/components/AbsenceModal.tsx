@@ -42,18 +42,24 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
 
         try {
             let certificadoUrl = initialData?.certificado_url || null;
+            let uploadFailed = false;
 
             if (conCertificado && file) {
-                const fileExt = file.name.split('.').pop();
-                const filePath = `certificados/${empleadoId}_${Date.now()}.${fileExt}`;
-                const { error: uploadError } = await supabase.storage
-                    .from('empleados-documentos')
-                    .upload(filePath, file);
+                try {
+                    const fileExt = file.name.split('.').pop();
+                    const filePath = `certificados/${empleadoId}_${Date.now()}.${fileExt}`;
+                    const { error: uploadError } = await supabase.storage
+                        .from('empleados-documentos')
+                        .upload(filePath, file);
 
-                if (uploadError) throw uploadError;
+                    if (uploadError) throw uploadError;
 
-                const { data } = supabase.storage.from('empleados-documentos').getPublicUrl(filePath);
-                certificadoUrl = data.publicUrl;
+                    const { data } = supabase.storage.from('empleados-documentos').getPublicUrl(filePath);
+                    certificadoUrl = data.publicUrl;
+                } catch (uploadErr) {
+                    console.error('Error uploading certificate:', uploadErr);
+                    uploadFailed = true;
+                }
             }
 
             let error;
@@ -92,7 +98,11 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
 
             if (error) throw error;
 
-            showToast(initialData ? 'Falta actualizada' : 'Falta registrada', 'success');
+            if (uploadFailed) {
+                showToast('Falta guardada, pero no se pudo subir el archivo', 'error');
+            } else {
+                showToast(initialData ? 'Falta actualizada' : 'Falta registrada', 'success');
+            }
             onSuccess();
             onClose();
         } catch (error: any) {
