@@ -1,8 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { X } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
 import ModalPortal from '@/components/ModalPortal';
+import { ProductCombobox } from '@/components/inputs/ProductCombobox';
+import { useProductos } from '@/app/reventa/hooks/useProductos';
+import { formatCurrency } from '@/lib/format';
+import type { ReventaProducto } from '@/types/database';
 
 interface ConsumptionModalProps {
     isOpen: boolean;
@@ -12,46 +16,102 @@ interface ConsumptionModalProps {
     initialData?: { id: string; descripcion: string; monto: number } | null;
 }
 
+type Unidad = 'un' | 'paq' | 'gr' | 'kg';
+
+const UNIDAD_LABELS: Record<Unidad, string> = {
+    un: 'Unidades',
+    paq: 'Paquetes',
+    gr: 'Gramos',
+    kg: 'Kilogramos',
+};
+
+function getUnidadesPermitidas(producto?: ReventaProducto): Unidad[] {
+    const permiteUn = producto?.permite_un ?? true;
+    const permitePaq = producto?.permite_paq ?? true;
+    const permiteGr = producto?.permite_gr ?? false;
+    const permiteKg = producto?.permite_kg ?? false;
+    const unidades: Unidad[] = [];
+    if (permiteUn) unidades.push('un');
+    if (permitePaq) unidades.push('paq');
+    if (permiteGr) unidades.push('gr');
+    if (permiteKg) unidades.push('kg');
+    return unidades.length ? unidades : ['un'];
+}
+
 export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: ConsumptionModalProps) {
     const { showToast } = useToast();
+    const { productosActivos, getProducto } = useProductos();
     const [loading, setLoading] = useState(false);
-    const [formData, setFormData] = useState({
-        descripcion: '',
-        monto: '',
-    });
 
-    // Load initial data when modal opens
+    // Product picker state (for new records)
+    const [productoId, setProductoId] = useState('');
+    const [cantidad, setCantidad] = useState('1');
+    const [unidad, setUnidad] = useState<Unidad>('un');
+
+    // Simple edit state (for existing records)
+    const [editDescripcion, setEditDescripcion] = useState('');
+    const [editMonto, setEditMonto] = useState('');
+
+    const isEditing = !!initialData;
+
     useEffect(() => {
         if (isOpen && initialData) {
-            setFormData({
-                descripcion: initialData.descripcion,
-                monto: String(initialData.monto)
-            });
+            setEditDescripcion(initialData.descripcion);
+            setEditMonto(String(initialData.monto));
         } else if (isOpen) {
-            setFormData({ descripcion: '', monto: '' });
+            setProductoId('');
+            setCantidad('1');
+            setUnidad('un');
         }
     }, [isOpen, initialData]);
+
+    const producto = useMemo(() => productoId ? getProducto(productoId) : undefined, [productoId, getProducto]);
+    const unidadesPermitidas = useMemo(() => getUnidadesPermitidas(producto), [producto]);
+
+    const precio = producto?.precio ?? 0;
+    const cantidadNum = parseFloat(cantidad) || 0;
+    const total = precio * cantidadNum;
+
+    const handleProductoChange = (id: string) => {
+        setProductoId(id);
+        const prod = getProducto(id);
+        const unidades = getUnidadesPermitidas(prod);
+        if (!unidades.includes(unidad)) {
+            setUnidad(unidades[0]);
+        }
+    };
 
     if (!isOpen) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!formData.descripcion || !formData.monto) return;
+
+        let descripcion: string;
+        let monto: number;
+
+        if (isEditing) {
+            if (!editDescripcion || !editMonto) return;
+            descripcion = editDescripcion;
+            monto = parseFloat(editMonto);
+        } else {
+            if (!productoId || cantidadNum <= 0) return;
+            const prod = getProducto(productoId);
+            if (!prod) return;
+            descripcion = `${prod.nombre} x ${cantidad} ${unidad}`;
+            monto = total;
+        }
 
         setLoading(true);
         try {
             let error;
 
             if (initialData?.id) {
-                // Update
                 const { error: updateError } = await (supabase as any).from('empleados_consumos').update({
-                    descripcion: formData.descripcion,
-                    monto: parseFloat(formData.monto)
+                    descripcion,
+                    monto,
                 }).eq('id', initialData.id);
                 error = updateError;
             } else {
-                // Insert
-                // 1. Get active period
                 const { data: periodData, error: periodError } = await (supabase as any)
                     .from('empleados_periodos')
                     .select('id')
@@ -66,8 +126,8 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                     {
                         empleado_id: empleadoId,
                         fecha: new Date().toISOString().split('T')[0],
-                        descripcion: formData.descripcion,
-                        monto: parseFloat(formData.monto),
+                        descripcion,
+                        monto,
                         periodo_id: periodData.id,
                     },
                 ]);
@@ -104,38 +164,100 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                Descripción
-                            </label>
-                            <input
-                                type="text"
-                                required
-                                value={formData.descripcion}
-                                onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
-                                className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                placeholder="Ej. Gaseosa, Sandwich..."
-                            />
-                        </div>
+                        {isEditing ? (
+                            <>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Descripción
+                                    </label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={editDescripcion}
+                                        onChange={(e) => setEditDescripcion(e.target.value)}
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Precio
+                                    </label>
+                                    <div className="relative">
+                                        <span className="absolute left-3 top-2.5 text-slate-500">$</span>
+                                        <input
+                                            type="number"
+                                            required
+                                            min="0"
+                                            step="1"
+                                            value={editMonto}
+                                            onChange={(e) => setEditMonto(e.target.value)}
+                                            className="w-full rounded-lg border border-slate-200 p-2.5 pl-7 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            placeholder="0"
+                                        />
+                                    </div>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Producto
+                                    </label>
+                                    <ProductCombobox
+                                        value={productoId}
+                                        options={productosActivos}
+                                        onChange={handleProductoChange}
+                                        placeholder="Buscar producto..."
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
 
-                        <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                Precio
-                            </label>
-                            <div className="relative">
-                                <span className="absolute left-3 top-2.5 text-slate-500">$</span>
-                                <input
-                                    type="number"
-                                    required
-                                    min="0"
-                                    step="1"
-                                    value={formData.monto}
-                                    onChange={(e) => setFormData({ ...formData, monto: e.target.value })}
-                                    className="w-full rounded-lg border border-slate-200 p-2.5 pl-7 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                    placeholder="0"
-                                />
-                            </div>
-                        </div>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                            Cantidad
+                                        </label>
+                                        <input
+                                            type="number"
+                                            required
+                                            min="0.01"
+                                            step={unidad === 'kg' || unidad === 'gr' ? '0.01' : '1'}
+                                            value={cantidad}
+                                            onChange={(e) => setCantidad(e.target.value)}
+                                            className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            placeholder="1"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                            Unidad
+                                        </label>
+                                        <select
+                                            value={unidad}
+                                            onChange={(e) => setUnidad(e.target.value as Unidad)}
+                                            className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        >
+                                            {unidadesPermitidas.map((u) => (
+                                                <option key={u} value={u}>{UNIDAD_LABELS[u]}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                {producto && (
+                                    <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800 space-y-1">
+                                        <div className="flex justify-between text-sm text-slate-500 dark:text-slate-400">
+                                            <span>Precio unitario</span>
+                                            <span>{formatCurrency(precio)}</span>
+                                        </div>
+                                        <div className="flex justify-between text-sm font-bold text-slate-900 dark:text-white">
+                                            <span>Total</span>
+                                            <span>{formatCurrency(total)}</span>
+                                        </div>
+                                    </div>
+                                )}
+                            </>
+                        )}
 
                         <div className="flex justify-end gap-3 pt-2">
                             <button
@@ -147,7 +269,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                             </button>
                             <button
                                 type="submit"
-                                disabled={loading}
+                                disabled={loading || (!isEditing && (!productoId || cantidadNum <= 0))}
                                 className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
                             >
                                 {loading ? 'Guardando...' : 'Guardar'}
