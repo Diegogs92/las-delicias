@@ -48,15 +48,23 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                 try {
                     const fileExt = file.name.split('.').pop();
                     const filePath = `certificados/${empleadoId}_${Date.now()}.${fileExt}`;
-                    const { error: uploadError } = await supabase.storage
+
+                    // Timeout to prevent hanging if storage policies aren't configured
+                    const uploadPromise = supabase.storage
                         .from('empleados-documentos')
                         .upload(filePath, file);
+
+                    const timeoutPromise = new Promise<never>((_, reject) =>
+                        setTimeout(() => reject(new Error('Upload timeout')), 15000)
+                    );
+
+                    const { error: uploadError } = await Promise.race([uploadPromise, timeoutPromise]);
 
                     if (uploadError) throw uploadError;
 
                     const { data } = supabase.storage.from('empleados-documentos').getPublicUrl(filePath);
                     certificadoUrl = data.publicUrl;
-                } catch (uploadErr) {
+                } catch (uploadErr: any) {
                     console.error('Error uploading certificate:', uploadErr);
                     uploadFailed = true;
                 }
