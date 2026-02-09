@@ -802,7 +802,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         (acc, item) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
         0
       );
-      totales[pedido.salonClienteId] = (totales[pedido.salonClienteId] ?? 0) + total;
+      totales[pedido.salonClienteId] = Math.round(((totales[pedido.salonClienteId] ?? 0) + total) * 100) / 100;
     }
     return totales;
   }, [salonFilteredPedidosMap]);
@@ -950,13 +950,18 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           unidad: (item.unidad ?? 'un') as SalonPedidoItem['unidad'],
           precio: Number(item.precio ?? 0),
         }));
-        pedidosMap[key] = {
-          id: pedido.id,
-          salonClienteId: pedido.salon_cliente_id,
-          fecha,
-          items,
-          observaciones: pedido.observaciones ?? null,
-        };
+        if (pedidosMap[key]) {
+          pedidosMap[key].items.push(...items);
+          if (pedido.observaciones) pedidosMap[key].observaciones = pedido.observaciones;
+        } else {
+          pedidosMap[key] = {
+            id: pedido.id,
+            salonClienteId: pedido.salon_cliente_id,
+            fecha,
+            items,
+            observaciones: pedido.observaciones ?? null,
+          };
+        }
         const totalPedido = items.reduce(
           (acc: number, item: SalonPedidoItem) =>
             acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
@@ -3955,7 +3960,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           ) : (
             <div className="space-y-2">
               {salonClientes.map((cliente) => {
-                const totalPedido = salonFilteredTotales[cliente.id] ?? 0;
+                const totalPedido = salonWeek === 0
+                  ? (salonPedidosTotales[cliente.id] ?? 0)
+                  : (salonFilteredTotales[cliente.id] ?? 0);
                 const pago = salonPagosMap[cliente.id] ?? 0;
                 const diferencia = totalPedido - pago;
                 const clienteProductos = salonClienteProductosSummary[cliente.id] ?? [];
