@@ -270,7 +270,9 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                             <div className="flex-1 min-w-0">
                                 <div className="flex justify-between items-start">
                                     <p className="font-semibold text-sm text-slate-900 dark:text-white capitalize">
-                                        {item.type === 'falta' ? (item.tipo?.replace(/_/g, ' ') || 'Falta') : item.type}
+                                        {item.type === 'falta'
+                                            ? (item.tipo === 'falta_con_cert' ? 'Falta con certificado' : item.tipo === 'falta_sin_aviso' ? 'Falta sin aviso' : 'Falta')
+                                            : item.type}
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <span className="text-xs text-slate-400 font-mono">{formatDateDisplay(item.fecha)}</span>
@@ -284,15 +286,13 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 </div>
                                 <div className="flex justify-between items-end mt-1">
                                     <p className="text-xs text-slate-500 truncate pr-2">
-                                        {item.descripcion || item.observaciones || (item.type === 'falta' ? 'Sin observaciones' : '-')}
+                                        {item.type === 'falta' && item.certificado_url
+                                            ? <a href={item.certificado_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">Certificado</a>
+                                            : (item.descripcion || item.observaciones || (item.type === 'falta' ? 'Sin observaciones' : '-'))
+                                        }
                                     </p>
                                     {item.monto !== undefined && (
                                         <span className="font-bold text-sm text-slate-700 dark:text-slate-300">{formatCurrency(item.monto)}</span>
-                                    )}
-                                    {item.certificado_url && (
-                                        <a href={item.certificado_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-500 hover:underline">
-                                            Ver Certificado
-                                        </a>
                                     )}
                                 </div>
                             </div>
