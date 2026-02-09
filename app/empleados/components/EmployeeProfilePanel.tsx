@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X, Pizza, Wallet, AlertCircle, Pencil, Trash2 } from 'lucide-react';
+import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
@@ -7,6 +7,7 @@ import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
+import LateArrivalModal from './LateArrivalModal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 
 interface EmployeeProfilePanelProps {
@@ -23,7 +24,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [loading, setLoading] = useState(false);
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
-    const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'falta'>('all');
+    const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'falta' | 'llegada_tarde'>('all');
 
     // Modals state
     const [showConsumption, setShowConsumption] = useState(false);
@@ -31,6 +32,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
 
 
     const [showAbsence, setShowAbsence] = useState(false);
+    const [showLateArrival, setShowLateArrival] = useState(false);
 
     // Confirmation Modal state
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -56,16 +58,19 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .select('*')
                 .eq('empleado_id', empleado.id);
 
-            const { data: faltas } = await (supabase as any)
+            const { data: planillaDias } = await (supabase as any)
                 .from('empleados_planilla_dias')
                 .select('*')
-                .eq('empleado_id', empleado.id)
-                .eq('trabajado', false); // Assuming untracked days or explicit absences
+                .eq('empleado_id', empleado.id);
+
+            const faltas = (planillaDias || []).filter((d: any) => d.trabajado === false);
+            const llegadasTarde = (planillaDias || []).filter((d: any) => d.tipo === 'llegada_tarde');
 
             const combined = [
                 ...(consumos || []).map((c: any) => ({ ...c, type: 'consumo' })),
                 ...(vales || []).map((v: any) => ({ ...v, type: 'adelanto' })),
-                ...(faltas || []).map((f: any) => ({ ...f, type: 'falta' })),
+                ...faltas.map((f: any) => ({ ...f, type: 'falta' })),
+                ...llegadasTarde.map((lt: any) => ({ ...lt, type: 'llegada_tarde' })),
             ].sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
 
             setHistory(combined);
@@ -91,7 +96,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         let table = '';
         if (itemToDelete.type === 'consumo') table = 'empleados_consumos';
         else if (itemToDelete.type === 'adelanto') table = 'empleados_vales';
-        else if (itemToDelete.type === 'falta') table = 'empleados_planilla_dias';
+        else if (itemToDelete.type === 'falta' || itemToDelete.type === 'llegada_tarde') table = 'empleados_planilla_dias';
 
         if (!table) return;
 
@@ -114,6 +119,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         if (item.type === 'consumo') setShowConsumption(true);
         else if (item.type === 'adelanto') setShowAdvance(true);
         else if (item.type === 'falta') setShowAbsence(true);
+        else if (item.type === 'llegada_tarde') setShowLateArrival(true);
     };
 
     const handleCloseModal = (setter: any) => {
@@ -172,27 +178,34 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                     </div>
                 </div>
 
-                <div className="flex gap-2 mt-6">
+                <div className="grid grid-cols-4 gap-2 mt-6">
                     <button
                         onClick={() => setShowConsumption(true)}
-                        className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl bg-orange-50 p-3 text-orange-700 hover:bg-orange-100 transition-colors border border-orange-100 dark:bg-orange-900/20 dark:border-orange-900/30 dark:text-orange-300"
+                        className="flex flex-col items-center justify-center gap-1 rounded-xl bg-orange-50 p-3 text-orange-700 hover:bg-orange-100 transition-colors border border-orange-100 dark:bg-orange-900/20 dark:border-orange-900/30 dark:text-orange-300"
                     >
                         <Pizza className="h-5 w-5" />
-                        <span className="text-xs font-semibold">Consumo</span>
+                        <span className="text-xs font-semibold">Mercadería</span>
                     </button>
                     <button
                         onClick={() => setShowAdvance(true)}
-                        className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl bg-emerald-50 p-3 text-emerald-700 hover:bg-emerald-100 transition-colors border border-emerald-100 dark:bg-emerald-900/20 dark:border-emerald-900/30 dark:text-emerald-300"
+                        className="flex flex-col items-center justify-center gap-1 rounded-xl bg-emerald-50 p-3 text-emerald-700 hover:bg-emerald-100 transition-colors border border-emerald-100 dark:bg-emerald-900/20 dark:border-emerald-900/30 dark:text-emerald-300"
                     >
                         <Wallet className="h-5 w-5" />
                         <span className="text-xs font-semibold">Adelanto</span>
                     </button>
                     <button
                         onClick={() => setShowAbsence(true)}
-                        className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl bg-red-50 p-3 text-red-700 hover:bg-red-100 transition-colors border border-red-100 dark:bg-red-900/20 dark:border-red-900/30 dark:text-red-300"
+                        className="flex flex-col items-center justify-center gap-1 rounded-xl bg-red-50 p-3 text-red-700 hover:bg-red-100 transition-colors border border-red-100 dark:bg-red-900/20 dark:border-red-900/30 dark:text-red-300"
                     >
                         <AlertCircle className="h-5 w-5" />
                         <span className="text-xs font-semibold">Falta</span>
+                    </button>
+                    <button
+                        onClick={() => setShowLateArrival(true)}
+                        className="flex flex-col items-center justify-center gap-1 rounded-xl bg-blue-50 p-3 text-blue-700 hover:bg-blue-100 transition-colors border border-blue-100 dark:bg-blue-900/20 dark:border-blue-900/30 dark:text-blue-300"
+                    >
+                        <Clock className="h-5 w-5" />
+                        <span className="text-xs font-semibold">Tardanza</span>
                     </button>
                 </div>
             </div>
@@ -202,9 +215,10 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 <div className="flex gap-1.5">
                     {([
                         { key: 'all', label: 'Todos', color: 'slate' },
-                        { key: 'consumo', label: 'Consumo', color: 'orange' },
+                        { key: 'consumo', label: 'Mercadería', color: 'orange' },
                         { key: 'adelanto', label: 'Adelanto', color: 'emerald' },
                         { key: 'falta', label: 'Falta', color: 'red' },
+                        { key: 'llegada_tarde', label: 'Tardanza', color: 'blue' },
                     ] as const).map(({ key, label, color }) => (
                         <button
                             key={key}
@@ -218,7 +232,9 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                             ? 'bg-orange-500 text-white'
                                             : color === 'emerald'
                                                 ? 'bg-emerald-500 text-white'
-                                                : 'bg-red-500 text-white'
+                                                : color === 'blue'
+                                                    ? 'bg-blue-500 text-white'
+                                                    : 'bg-red-500 text-white'
                                     : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'
                             }`}
                         >
@@ -262,17 +278,22 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 ${item.type === 'consumo' ? 'bg-orange-100 text-orange-600' : ''}
                 ${item.type === 'adelanto' ? 'bg-emerald-100 text-emerald-600' : ''}
                 ${item.type === 'falta' ? 'bg-red-100 text-red-600' : ''}
+                ${item.type === 'llegada_tarde' ? 'bg-blue-100 text-blue-600' : ''}
               `}>
                                 {item.type === 'consumo' && <Pizza className="h-5 w-5" />}
                                 {item.type === 'adelanto' && <Wallet className="h-5 w-5" />}
                                 {item.type === 'falta' && <AlertCircle className="h-5 w-5" />}
+                                {item.type === 'llegada_tarde' && <Clock className="h-5 w-5" />}
                             </div>
                             <div className="flex-1 min-w-0">
                                 <div className="flex justify-between items-start">
-                                    <p className="font-semibold text-sm text-slate-900 dark:text-white capitalize">
-                                        {item.type === 'falta'
-                                            ? (item.tipo === 'falta_con_cert' ? 'Falta con certificado' : item.tipo === 'falta_sin_aviso' ? 'Falta sin aviso' : 'Falta')
-                                            : item.type}
+                                    <p className="font-semibold text-sm text-slate-900 dark:text-white">
+                                        {item.type === 'consumo' ? 'Mercadería'
+                                            : item.type === 'adelanto' ? 'Adelanto'
+                                            : item.type === 'llegada_tarde' ? 'Llegada tarde'
+                                            : item.type === 'falta'
+                                                ? (item.tipo === 'falta_con_cert' ? 'Falta con certificado' : item.tipo === 'falta_sin_aviso' ? 'Falta sin aviso' : 'Falta')
+                                                : item.type}
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <span className="text-xs text-slate-400 font-mono">{formatDateDisplay(item.fecha)}</span>
@@ -322,6 +343,13 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 onSuccess={handleDataSuccess}
                 empleadoId={empleado.id}
                 initialData={editingItem?.type === 'falta' ? editingItem : null}
+            />
+            <LateArrivalModal
+                isOpen={showLateArrival}
+                onClose={() => handleCloseModal(setShowLateArrival)}
+                onSuccess={handleDataSuccess}
+                empleadoId={empleado.id}
+                initialData={editingItem?.type === 'llegada_tarde' ? editingItem : null}
             />
 
             <ConfirmationModal

@@ -52,7 +52,7 @@ export default function EmpleadoDetailPage() {
         const { data: vales } = await supabaseAny.from('empleados_vales').select('*').eq('empleado_id', id);
 
         const allMovs = [
-            ...(consumos || []).map((c: any) => ({ ...c, tipo: 'Consumo' })),
+            ...(consumos || []).map((c: any) => ({ ...c, tipo: 'Mercadería' })),
             ...(vales || []).map((v: any) => ({ ...v, tipo: 'Adelanto' }))
         ].sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
 
@@ -134,7 +134,7 @@ export default function EmpleadoDetailPage() {
                         onClick={() => setActiveTab('movements')}
                         className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'movements' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
                     >
-                        Consumos y Adelantos
+                        Mercadería y Adelantos
                     </button>
                 </div>
 
@@ -204,7 +204,7 @@ export default function EmpleadoDetailPage() {
                             {history.movements.map((mov, i) => (
                                 <div key={mov.id || i} className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl shadow-sm dark:bg-dark-card dark:border-dark-border">
                                     <div className="flex items-center gap-4">
-                                        <div className={`p-2 rounded-lg ${mov.tipo === 'Adelanto' ? 'bg-amber-50 text-amber-600' : 'bg-slate-50 text-slate-600'}`}>
+                                        <div className={`p-2 rounded-lg ${mov.tipo === 'Adelanto' ? 'bg-amber-50 text-amber-600' : 'bg-orange-50 text-orange-600'}`}>
                                             {mov.tipo === 'Adelanto' ? <Wallet className="h-5 w-5" /> : <Briefcase className="h-5 w-5" />}
                                         </div>
                                         <div>

@@ -159,7 +159,7 @@ export default function EmpleadosDashboard({ empleadosCount, refreshTrigger = 0 
           onClick={() => setActiveModal('faltas')}
         />
         <DashboardKpi
-          label="Consumos"
+          label="Mercadería"
           value={formatCurrency(stats.totalConsumos)}
           meta={`${stats.consumosCount} registros`}
           icon={Pizza}
@@ -192,7 +192,7 @@ export default function EmpleadosDashboard({ empleadosCount, refreshTrigger = 0 
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                     {activeModal === 'faltas' && 'Faltas del Periodo'}
-                    {activeModal === 'consumos' && 'Consumos del Periodo'}
+                    {activeModal === 'consumos' && 'Mercadería del Periodo'}
                     {activeModal === 'adelantos' && 'Adelantos del Periodo'}
                   </h2>
                   <p className="text-sm text-slate-500 mt-0.5">{stats.periodoLabel}</p>
@@ -241,7 +241,7 @@ export default function EmpleadosDashboard({ empleadosCount, refreshTrigger = 0 
 
                 {activeModal === 'consumos' && (
                   consumosData.length === 0 ? (
-                    <p className="text-center text-sm text-slate-500 py-8">No hay consumos registrados en este periodo.</p>
+                    <p className="text-center text-sm text-slate-500 py-8">No hay mercadería registrada en este periodo.</p>
                   ) : (
                     <>
                       <table className="w-full text-left">
