@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { X, Save, Trash2, Plus } from 'lucide-react';
+import { X, Trash2, Plus, Pencil, Check } from 'lucide-react';
 import type { StockCategory } from '@/types/stock';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import ModalPortal from '@/components/ModalPortal';
@@ -19,6 +19,8 @@ export default function CategoryManager({ onClose, onUpdate, onError }: Category
     const [loading, setLoading] = useState(false);
 
     const [categoryToDelete, setCategoryToDelete] = useState<{ id: string; name: string } | null>(null);
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [editingName, setEditingName] = useState('');
 
     useEffect(() => {
         fetchCategories();
@@ -56,6 +58,31 @@ export default function CategoryManager({ onClose, onUpdate, onError }: Category
             onError?.('Error al agregar categoría (puede que ya exista)');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleStartEdit = (cat: StockCategory) => {
+        setEditingId(cat.id);
+        setEditingName(cat.name);
+    };
+
+    const handleSaveEdit = async () => {
+        if (!editingId || !editingName.trim()) return;
+
+        try {
+            const { error } = await (supabase as any)
+                .from('raw_material_categories')
+                .update({ name: editingName.trim() })
+                .eq('id', editingId);
+
+            if (error) throw error;
+            setEditingId(null);
+            setEditingName('');
+            fetchCategories();
+            onUpdate();
+        } catch (error) {
+            console.error('Error updating category:', error);
+            onError?.('Error al actualizar categoría');
         }
     };
 
@@ -120,13 +147,52 @@ export default function CategoryManager({ onClose, onUpdate, onError }: Category
                         ) : (
                             categories.map((cat) => (
                                 <div key={cat.id} className="flex items-center justify-between rounded-lg border border-slate-100 p-3 bg-slate-50 dark:bg-slate-800/50 dark:border-slate-700">
-                                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{cat.name}</span>
-                                    <button
-                                        onClick={() => setCategoryToDelete({ id: cat.id, name: cat.name })}
-                                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </button>
+                                    {editingId === cat.id ? (
+                                        <form
+                                            onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }}
+                                            className="flex flex-1 items-center gap-2"
+                                        >
+                                            <input
+                                                type="text"
+                                                value={editingName}
+                                                onChange={(e) => setEditingName(e.target.value)}
+                                                className="flex-1 rounded-md border border-slate-200 px-2 py-1 text-sm focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                                                autoFocus
+                                            />
+                                            <button
+                                                type="submit"
+                                                disabled={!editingName.trim()}
+                                                className="rounded p-1 text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 disabled:opacity-50"
+                                            >
+                                                <Check className="h-4 w-4" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditingId(null)}
+                                                className="rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+                                            >
+                                                <X className="h-4 w-4" />
+                                            </button>
+                                        </form>
+                                    ) : (
+                                        <>
+                                            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{cat.name}</span>
+                                            <div className="flex items-center gap-1">
+                                                <button
+                                                    onClick={() => handleStartEdit(cat)}
+                                                    className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-700"
+                                                >
+                                                    <Pencil className="h-4 w-4" />
+                                                </button>
+                                                <button
+                                                    onClick={() => setCategoryToDelete({ id: cat.id, name: cat.name })}
+                                                    className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
                             ))
                         )}
