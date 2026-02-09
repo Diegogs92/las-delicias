@@ -14,8 +14,6 @@ import StockDashboard from './components/StockDashboard';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import ModalPortal from '@/components/ModalPortal';
 
-const DEFAULT_CATEGORIES = ['General', 'Harinas', 'Lácteos', 'Especias', 'Verduras', 'Carnes', 'Descartables', 'Limpieza', 'Bebidas'];
-
 export default function StockPage() {
     const { isDeveloper } = useAuth();
     const { showToast, ToastContainer } = useToast();
@@ -73,16 +71,11 @@ export default function StockPage() {
                 .select('name')
                 .order('name');
 
-            if (error) {
-                setCategories(DEFAULT_CATEGORIES);
-            } else if (data && data.length > 0) {
-                setCategories(data.map((c: any) => c.name));
-            } else {
-                setCategories(DEFAULT_CATEGORIES);
-            }
+            if (error) throw error;
+            setCategories((data || []).map((c: any) => c.name));
         } catch (error) {
             console.error('Error fetching categories:', error);
-            setCategories(DEFAULT_CATEGORIES);
+            setCategories([]);
         }
     };
 
