@@ -168,7 +168,7 @@ function EmpleadosPageContent() {
       <header>
         <div className="flex items-center gap-2 text-primary mb-2">
           <Briefcase className="h-6 w-6" />
-          <p className="font-bold uppercase tracking-widest text-primary/80 text-xs">Recursos Humanos</p>
+          <p className="font-bold uppercase tracking-widest text-primary/80 text-xs">Capital Humano</p>
         </div>
         <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Gestión de Personal</h1>
         <p className="text-slate-500 dark:text-slate-400 mt-1">
