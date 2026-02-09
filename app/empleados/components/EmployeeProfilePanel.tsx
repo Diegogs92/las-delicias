@@ -166,12 +166,14 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     }, [history, dateFrom, dateTo, typeFilter]);
 
     const totalMercaderia = useMemo(() => {
-        return history.filter(i => i.type === 'consumo').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
-    }, [history]);
+        return filteredHistory.filter(i => i.type === 'consumo').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
+    }, [filteredHistory]);
 
     const totalAdelantos = useMemo(() => {
-        return history.filter(i => i.type === 'adelanto').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
-    }, [history]);
+        return filteredHistory.filter(i => i.type === 'adelanto').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
+    }, [filteredHistory]);
+
+    const totalDescontar = totalMercaderia + totalAdelantos;
 
     return (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:sticky lg:top-6">
@@ -303,19 +305,25 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
 
             {/* Totals */}
             {(totalMercaderia > 0 || totalAdelantos > 0) && (
-                <div className="px-4 pt-3 flex gap-3">
-                    {totalMercaderia > 0 && (
-                        <div className="flex-1 rounded-lg bg-orange-50 border border-orange-100 p-2.5 dark:bg-orange-900/20 dark:border-orange-900/30">
-                            <p className="text-[10px] uppercase font-bold text-orange-500 dark:text-orange-400">Mercadería</p>
-                            <p className="text-sm font-bold text-orange-700 dark:text-orange-300">{formatCurrency(totalMercaderia)}</p>
-                        </div>
-                    )}
-                    {totalAdelantos > 0 && (
-                        <div className="flex-1 rounded-lg bg-emerald-50 border border-emerald-100 p-2.5 dark:bg-emerald-900/20 dark:border-emerald-900/30">
-                            <p className="text-[10px] uppercase font-bold text-emerald-500 dark:text-emerald-400">Adelantos</p>
-                            <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">{formatCurrency(totalAdelantos)}</p>
-                        </div>
-                    )}
+                <div className="px-4 pt-3 space-y-2">
+                    <div className="flex gap-3">
+                        {totalMercaderia > 0 && (
+                            <div className="flex-1 rounded-lg bg-orange-50 border border-orange-100 p-2.5 dark:bg-orange-900/20 dark:border-orange-900/30">
+                                <p className="text-[10px] uppercase font-bold text-orange-500 dark:text-orange-400">Mercadería</p>
+                                <p className="text-sm font-bold text-orange-700 dark:text-orange-300">{formatCurrency(totalMercaderia)}</p>
+                            </div>
+                        )}
+                        {totalAdelantos > 0 && (
+                            <div className="flex-1 rounded-lg bg-emerald-50 border border-emerald-100 p-2.5 dark:bg-emerald-900/20 dark:border-emerald-900/30">
+                                <p className="text-[10px] uppercase font-bold text-emerald-500 dark:text-emerald-400">Adelantos</p>
+                                <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">{formatCurrency(totalAdelantos)}</p>
+                            </div>
+                        )}
+                    </div>
+                    <div className="rounded-lg bg-slate-800 p-2.5 dark:bg-slate-700">
+                        <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-300">Total a descontar</p>
+                        <p className="text-sm font-bold text-white">{formatCurrency(totalDescontar)}</p>
+                    </div>
                 </div>
             )}
 
