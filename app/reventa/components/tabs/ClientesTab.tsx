@@ -809,7 +809,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
   const salonClienteProductosSummary = useMemo(() => {
     const result: Record<string, Array<{ variedad: string; cantidadTotal: number; montoTotal: number }>> = {};
-    for (const pedido of Object.values(salonFilteredPedidosMap)) {
+    for (const pedido of Object.values(salonPedidosMap)) {
       const clienteId = pedido.salonClienteId;
       for (const item of pedido.items) {
         if (!result[clienteId]) result[clienteId] = [];
@@ -832,7 +832,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       }
     }
     return result;
-  }, [salonFilteredPedidosMap]);
+  }, [salonPedidosMap]);
 
   const cargarSalonProductos = useCallback(async () => {
     try {
@@ -3965,13 +3965,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   : (salonFilteredTotales[cliente.id] ?? 0);
                 const pago = salonPagosMap[cliente.id] ?? 0;
                 const diferencia = totalPedido - pago;
-                const clienteProductos = salonClienteProductosSummary[cliente.id] ?? [];
                 return (
                   <div
                     key={cliente.id}
-                    className="rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card space-y-2"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-slate-700 dark:text-white">
@@ -4026,29 +4024,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           {salonPagosMap[cliente.id] > 0 ? 'Registrar otro pago' : 'Registrar pago mensual'}
                         </button>
                       </div>
-                    </div>
-                    {clienteProductos.length > 0 && (
-                      <div className="overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
-                        <table className="min-w-full text-xs">
-                          <thead className="bg-primary/5 dark:bg-dark-hover">
-                            <tr className="text-left text-slate-600 dark:text-white">
-                              <th className="px-2 py-1.5 font-semibold">Producto</th>
-                              <th className="px-2 py-1.5 font-semibold text-right">Cantidad</th>
-                              <th className="px-2 py-1.5 font-semibold text-right">Total</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {clienteProductos.map((row) => (
-                              <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
-                                <td className="px-2 py-1 text-slate-600 dark:text-dark-text-secondary">{row.variedad}</td>
-                                <td className="px-2 py-1 text-right text-slate-600 dark:text-dark-text-secondary">{row.cantidadTotal}</td>
-                                <td className="px-2 py-1 text-right font-semibold text-slate-700 dark:text-white">{formatCurrency(row.montoTotal)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -5761,6 +5736,49 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 X
               </button>
             </div>
+
+            {(() => {
+              const resumenProductos = salonClienteProductosSummary[salonHistorialCliente.id] ?? [];
+              if (resumenProductos.length === 0) return null;
+              return (
+                <div className="mb-3 rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+                  <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary mb-2">
+                    Total por producto — {formatMonthLabel(salonMonth)}
+                  </p>
+                  <div className="overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
+                    <table className="min-w-full text-xs">
+                      <thead className="bg-primary/5 dark:bg-dark-hover">
+                        <tr className="text-left text-slate-700 dark:text-white">
+                          <th className="px-3 py-1.5 font-semibold">Producto</th>
+                          <th className="px-3 py-1.5 font-semibold text-right">Cantidad</th>
+                          <th className="px-3 py-1.5 font-semibold text-right">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {resumenProductos.map((row) => (
+                          <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
+                            <td className="px-3 py-1.5 text-slate-700 dark:text-white">{row.variedad}</td>
+                            <td className="px-3 py-1.5 text-right text-slate-700 dark:text-white">{row.cantidadTotal}</td>
+                            <td className="px-3 py-1.5 text-right font-semibold text-slate-700 dark:text-white">{formatCurrency(row.montoTotal)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="border-t-2 border-primary/20 dark:border-dark-border bg-primary/5 dark:bg-dark-hover">
+                          <td className="px-3 py-1.5 font-bold text-slate-900 dark:text-white">Total</td>
+                          <td className="px-3 py-1.5 text-right font-bold text-slate-900 dark:text-white">
+                            {resumenProductos.reduce((acc, r) => acc + r.cantidadTotal, 0)}
+                          </td>
+                          <td className="px-3 py-1.5 text-right font-bold text-slate-900 dark:text-white">
+                            {formatCurrency(resumenProductos.reduce((acc, r) => acc + r.montoTotal, 0))}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
               <div>
