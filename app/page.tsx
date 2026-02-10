@@ -215,9 +215,8 @@ export default function Home() {
         materialsRes,
         thisMonthRes,
         lastMonthRes,
-        // Egresos
-        consumosHoyRes,
-        valesHoyRes,
+        // Reventa egresos (adelantos + mercadería)
+        reventaEgresosRes,
       ] = await Promise.all([
         supabase
           .from('pedidos')
@@ -252,13 +251,12 @@ export default function Home() {
         isAdmin
           ? supabase.from('pedidos').select('precio_total, sena, saldo_restante_pagado').gte('fecha_retiro', lastMonthStart).lte('fecha_retiro', lastMonthEnd)
           : Promise.resolve({ data: null, error: null }),
-        // Egresos: consumos de hoy
+        // Reventa egresos: adelantos (cadetes) + mercadería (local)
         (isAdmin || isDeveloper)
-          ? (supabase as any).from('empleados_consumos').select('monto').eq('fecha', hoyStr)
-          : Promise.resolve({ data: null, error: null }),
-        // Egresos: adelantos de hoy
-        (isAdmin || isDeveloper)
-          ? (supabase as any).from('empleados_vales').select('monto').eq('fecha', hoyStr)
+          ? (supabase as any)
+              .from('reventa_egresos')
+              .select('cadete_id, monto, monto_entregado')
+              .eq('fecha', hoyStr)
           : Promise.resolve({ data: null, error: null }),
       ]);
 
@@ -364,14 +362,22 @@ export default function Home() {
 
       setNavStats(newNavStats);
 
-      // Egresos del día
+      // Egresos del día (Reventa)
       if (isAdmin || isDeveloper) {
-        const mercaderia = consumosHoyRes && !consumosHoyRes.error && consumosHoyRes.data
-          ? (consumosHoyRes.data as any[]).reduce((sum: number, c: any) => sum + Number(c.monto ?? 0), 0)
-          : 0;
-        const adelantos = valesHoyRes && !valesHoyRes.error && valesHoyRes.data
-          ? (valesHoyRes.data as any[]).reduce((sum: number, v: any) => sum + Number(v.monto ?? 0), 0)
-          : 0;
+        let mercaderia = 0;
+        let adelantos = 0;
+        if (reventaEgresosRes && !reventaEgresosRes.error && reventaEgresosRes.data) {
+          (reventaEgresosRes.data as any[]).forEach((row) => {
+            const isCadete = Boolean(row.cadete_id);
+            const montoLocal = Number(row.monto ?? row.monto_entregado ?? 0);
+            const montoEntregado = Number(row.monto_entregado ?? row.monto ?? 0);
+            if (isCadete) {
+              adelantos += montoEntregado;
+            } else {
+              mercaderia += montoLocal;
+            }
+          });
+        }
         setEgresosHoy({ mercaderia, adelantos, total: mercaderia + adelantos });
       }
     } finally {
