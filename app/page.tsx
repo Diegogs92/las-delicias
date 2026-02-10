@@ -4,14 +4,16 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  AlertTriangle,
   BarChart3,
   ChefHat,
   Package,
   ShoppingCart,
   Sparkles,
-  AlertTriangle,
+  TrendingDown,
   TrendingUp,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -150,6 +152,7 @@ export default function Home() {
   const [entregasHoy, setEntregasHoy] = useState<EntregaDashboard[]>([]);
   const [cumplesHoy, setCumplesHoy] = useState<string[]>([]);
   const [showCumples, setShowCumples] = useState(true);
+  const [egresosHoy, setEgresosHoy] = useState({ mercaderia: 0, adelantos: 0, total: 0 });
   const [navStats, setNavStats] = useState<NavStats>({
     empleados: { count: 0, faltasCount: 0 },
     stock: { totalItems: 0, lowStockCount: 0, totalValue: 0 },
@@ -212,6 +215,9 @@ export default function Home() {
         materialsRes,
         thisMonthRes,
         lastMonthRes,
+        // Egresos
+        consumosHoyRes,
+        valesHoyRes,
       ] = await Promise.all([
         supabase
           .from('pedidos')
@@ -245,6 +251,14 @@ export default function Home() {
         // Last month revenue
         isAdmin
           ? supabase.from('pedidos').select('precio_total, sena, saldo_restante_pagado').gte('fecha_retiro', lastMonthStart).lte('fecha_retiro', lastMonthEnd)
+          : Promise.resolve({ data: null, error: null }),
+        // Egresos: consumos de hoy
+        (isAdmin || isDeveloper)
+          ? (supabase as any).from('empleados_consumos').select('monto').eq('fecha', hoyStr)
+          : Promise.resolve({ data: null, error: null }),
+        // Egresos: adelantos de hoy
+        (isAdmin || isDeveloper)
+          ? (supabase as any).from('empleados_vales').select('monto').eq('fecha', hoyStr)
           : Promise.resolve({ data: null, error: null }),
       ]);
 
@@ -349,6 +363,17 @@ export default function Home() {
       }
 
       setNavStats(newNavStats);
+
+      // Egresos del día
+      if (isAdmin || isDeveloper) {
+        const mercaderia = consumosHoyRes && !consumosHoyRes.error && consumosHoyRes.data
+          ? (consumosHoyRes.data as any[]).reduce((sum: number, c: any) => sum + Number(c.monto ?? 0), 0)
+          : 0;
+        const adelantos = valesHoyRes && !valesHoyRes.error && valesHoyRes.data
+          ? (valesHoyRes.data as any[]).reduce((sum: number, v: any) => sum + Number(v.monto ?? 0), 0)
+          : 0;
+        setEgresosHoy({ mercaderia, adelantos, total: mercaderia + adelantos });
+      }
     } finally {
       setLoading(false);
     }
@@ -385,97 +410,137 @@ export default function Home() {
         </div>
       )}
 
-      {/* 3 KPI Cards (reference-inspired) */}
-      <section className="grid gap-5 md:grid-cols-3">
+      {/* KPI Cards */}
+      <section className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         {loading ? (
-          [...Array(3)].map((_, i) => (
-            <div key={i} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm animate-pulse dark:border-dark-border dark:bg-dark-card">
-              <div className="flex items-start justify-between mb-8">
-                <div className="h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-700" />
-                <div className="h-6 w-16 rounded-full bg-slate-100 dark:bg-slate-700" />
+          [...Array(4)].map((_, i) => (
+            <div key={i} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm animate-pulse dark:border-dark-border dark:bg-dark-card">
+              <div className="flex items-start justify-between mb-6">
+                <div className="h-9 w-9 rounded-xl bg-slate-100 dark:bg-slate-700" />
+                <div className="h-5 w-14 rounded-full bg-slate-100 dark:bg-slate-700" />
               </div>
-              <div className="h-3 w-24 rounded bg-slate-100 dark:bg-slate-700 mb-3" />
-              <div className="h-7 w-32 rounded bg-slate-200 dark:bg-slate-600" />
+              <div className="h-3 w-20 rounded bg-slate-100 dark:bg-slate-700 mb-2" />
+              <div className="h-6 w-24 rounded bg-slate-200 dark:bg-slate-600" />
             </div>
           ))
         ) : (
           <>
-            {/* Entregas de Hoy (pedidos + reventa) */}
-            <Link href="/pedidos" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
-              <div className="flex items-start justify-between mb-8">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700">
-                  <Package className="h-5 w-5 text-slate-600 dark:text-slate-300" />
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 dark:text-dark-text-secondary">
-                  Hoy
-                </span>
-              </div>
-              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Entregas de Hoy</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
-                {formatNumber(resumenDia.pedidosTotales + resumenReventa.pedidosTotales)}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-400">
-                {formatNumber(resumenDia.pedidosTotales)} pedidos · {formatNumber(resumenReventa.pedidosTotales)} reventa
-              </p>
-            </Link>
+            {/* Entregas de Hoy */}
+            {(() => {
+              const totalEntregas = resumenDia.pedidosTotales + resumenReventa.pedidosTotales;
+              const totalEntregados = resumenDia.entregados + resumenReventa.entregados;
+              const totalPendientes = resumenDia.pendientes + resumenReventa.pendientes;
+              return (
+                <Link href="/pedidos" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+                  <div className="flex items-start justify-between mb-6">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700">
+                      <Package className="h-4.5 w-4.5 text-slate-600 dark:text-slate-300" />
+                    </div>
+                    {totalPendientes > 0 && (
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
+                        {formatNumber(totalPendientes)} pend.
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Entregas de Hoy</p>
+                  <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(totalEntregas)}</p>
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    {formatNumber(totalEntregados)} entregados · {formatNumber(totalPendientes)} pendientes
+                  </p>
+                </Link>
+              );
+            })()}
 
             {/* Alertas de Stock */}
             {(isAdmin || isDeveloper) ? (
-              <Link href="/stock" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
-                <div className="flex items-start justify-between mb-8">
-                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${navStats.stock.lowStockCount > 0 ? 'bg-rose-50 dark:bg-rose-900/30' : 'bg-emerald-50 dark:bg-emerald-900/30'}`}>
-                    <AlertTriangle className={`h-5 w-5 ${navStats.stock.lowStockCount > 0 ? 'text-rose-500' : 'text-emerald-500'}`} />
+              <Link href="/stock" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+                <div className="flex items-start justify-between mb-6">
+                  <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${navStats.stock.lowStockCount > 0 ? 'bg-rose-50 dark:bg-rose-900/30' : 'bg-emerald-50 dark:bg-emerald-900/30'}`}>
+                    <AlertTriangle className={`h-4.5 w-4.5 ${navStats.stock.lowStockCount > 0 ? 'text-rose-500' : 'text-emerald-500'}`} />
                   </div>
                   {navStats.stock.lowStockCount > 0 && (
-                    <span className="relative flex h-3 w-3">
+                    <span className="relative flex h-2.5 w-2.5">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
-                      <span className="relative inline-flex h-3 w-3 rounded-full bg-rose-500" />
+                      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-500" />
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Alertas de Stock</p>
+                <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Alertas de Stock</p>
                 <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(navStats.stock.lowStockCount)}</p>
                 <p className={`mt-0.5 text-xs font-medium ${navStats.stock.lowStockCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
                   {navStats.stock.lowStockCount > 0 ? 'Items bajo mínimo' : 'Todo en orden'}
                 </p>
               </Link>
             ) : (
-              <Link href="/cocina" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
-                <div className="flex items-start justify-between mb-8">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-900/30">
-                    <ChefHat className="h-5 w-5 text-amber-600" />
+              <Link href="/cocina" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+                <div className="flex items-start justify-between mb-6">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-900/30">
+                    <ChefHat className="h-4.5 w-4.5 text-amber-600" />
                   </div>
-                  {resumenDia.pendientes > 0 && (
-                    <span className="relative flex h-3 w-3">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-                      <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
-                    </span>
-                  )}
                 </div>
-                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Pendientes en Cocina</p>
+                <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Pendientes en Cocina</p>
                 <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(resumenDia.pendientes)}</p>
               </Link>
             )}
 
             {/* Arqueo del Día */}
-            <Link href="/estadisticas" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
-              <div className="flex items-start justify-between mb-8">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                  <TrendingUp className="h-5 w-5 text-primary" />
+            {(() => {
+              const totalPendientes = resumenDia.pendientes + resumenReventa.pendientes;
+              const totalEntregas = resumenDia.pedidosTotales + resumenReventa.pedidosTotales;
+              const arqueoCompleto = totalEntregas > 0 && totalPendientes === 0;
+              return (
+                <Link href="/estadisticas" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+                  <div className="flex items-start justify-between mb-6">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
+                      <TrendingUp className="h-4.5 w-4.5 text-primary" />
+                    </div>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${arqueoCompleto ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400'}`}>
+                      {arqueoCompleto ? 'Completo' : 'En curso'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Arqueo del Día</p>
+                  <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(resumenDia.totalIngresos + resumenReventa.totalCobrado)}</p>
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    Pedidos {formatCurrency(resumenDia.totalIngresos)} · Reventa {formatCurrency(resumenReventa.totalCobrado)}
+                  </p>
+                </Link>
+              );
+            })()}
+
+            {/* Egresos del Día */}
+            {(isAdmin || isDeveloper) ? (
+              <Link href="/empleados" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+                <div className="flex items-start justify-between mb-6">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-900/30">
+                    <TrendingDown className="h-4.5 w-4.5 text-rose-500" />
+                  </div>
+                  {egresosHoy.total > 0 && (
+                    <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-900/30 dark:text-rose-400">
+                      {egresosHoy.total > 0 ? `${(egresosHoy.adelantos > 0 ? 1 : 0) + (egresosHoy.mercaderia > 0 ? 1 : 0)} tipos` : ''}
+                    </span>
+                  )}
                 </div>
-                {navStats.estadisticas.trend && (
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${navStats.estadisticas.trend.startsWith('+') ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400'}`}>
-                    <TrendingUp className="h-3 w-3" />
-                    {navStats.estadisticas.trend}
-                  </span>
-                )}
+                <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Egresos del Día</p>
+                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(egresosHoy.total)}</p>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  {egresosHoy.mercaderia > 0 && `Mercadería ${formatCurrency(egresosHoy.mercaderia)}`}
+                  {egresosHoy.mercaderia > 0 && egresosHoy.adelantos > 0 && ' · '}
+                  {egresosHoy.adelantos > 0 && `Adelantos ${formatCurrency(egresosHoy.adelantos)}`}
+                  {egresosHoy.total === 0 && 'Sin egresos registrados'}
+                </p>
+              </Link>
+            ) : (
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-dark-border dark:bg-dark-card">
+                <div className="flex items-start justify-between mb-6">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-900/30">
+                    <Wallet className="h-4.5 w-4.5 text-rose-500" />
+                  </div>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Egresos del Día</p>
+                <p className="mt-1 text-2xl font-bold text-slate-300 dark:text-slate-600">—</p>
+                <p className="mt-0.5 text-xs text-slate-400">Solo visible para admin</p>
               </div>
-              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Arqueo del Día</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(resumenDia.totalIngresos + resumenReventa.totalCobrado)}</p>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Pedidos {formatCurrency(resumenDia.totalIngresos)} · Reventa {formatCurrency(resumenReventa.totalCobrado)}
-              </p>
-            </Link>
+            )}
           </>
         )}
       </section>
