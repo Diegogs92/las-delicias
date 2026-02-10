@@ -160,6 +160,12 @@ export default function Home() {
     realizado: false,
     sinMovimientos: false,
   });
+  const [cadetesDashboard, setCadetesDashboard] = useState({
+    total: 0,
+    enCurso: 0,
+    libres: 0,
+    libresNombres: [] as string[],
+  });
   const [navStats, setNavStats] = useState<NavStats>({
     empleados: { count: 0, faltasCount: 0 },
     stock: { totalItems: 0, lowStockCount: 0, totalValue: 0 },
@@ -226,6 +232,9 @@ export default function Home() {
         reventaEgresosRes,
         // Reventa arqueo (estado)
         reventaArqueoRes,
+        // Cadetes (total + envíos en curso)
+        reventaCadetesRes,
+        enviosEnCursoRes,
       ] = await Promise.all([
         supabase
           .from('pedidos')
@@ -273,6 +282,16 @@ export default function Home() {
               .select('id')
               .eq('fecha', hoyStr)
               .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        (isAdmin || isDeveloper)
+          ? (supabase as any).from('reventa_cadetes').select('id, nombre').order('nombre')
+          : Promise.resolve({ data: null, error: null }),
+        (isAdmin || isDeveloper)
+          ? (supabase as any)
+              .from('reventa_pedidos_dia')
+              .select('cadete_id')
+              .not('cadete_id', 'is', null)
+              .or('entregado.is.null,entregado.eq.false,monto_pagado.is.null,monto_pagado.eq.0')
           : Promise.resolve({ data: null, error: null }),
       ]);
 
@@ -421,6 +440,47 @@ export default function Home() {
           realizado: Boolean(reventaArqueoRes && (reventaArqueoRes as any).data),
           sinMovimientos: !hayCobros && !hayEgresos,
         });
+
+        // Cadetes: total, envíos en curso y libres
+        let cadetesTotal = 0;
+        let cadetesList: Array<{ id: string; nombre: string }> = [];
+        if (reventaCadetesRes && !reventaCadetesRes.error && reventaCadetesRes.data) {
+          cadetesList = (reventaCadetesRes.data as any[]).map((row) => ({
+            id: row.id,
+            nombre: row.nombre ?? 'Cadete',
+          }));
+          cadetesTotal = cadetesList.length;
+        }
+
+        let enviosData = enviosEnCursoRes?.data ?? [];
+        if (enviosEnCursoRes?.error) {
+          const message = (enviosEnCursoRes.error as any)?.message ?? '';
+          if (message.toLowerCase().includes('monto_pagado')) {
+            const fallback = await (supabase as any)
+              .from('reventa_pedidos_dia')
+              .select('cadete_id')
+              .not('cadete_id', 'is', null)
+              .or('entregado.is.null,entregado.eq.false');
+            if (!fallback.error) {
+              enviosData = fallback.data ?? [];
+            }
+          }
+        }
+
+        const enviosSet = new Set<string>();
+        (enviosData as any[]).forEach((row) => {
+          if (row?.cadete_id) enviosSet.add(row.cadete_id);
+        });
+
+        const enCurso = enviosSet.size;
+        const libresList = cadetesList.filter((cadete) => !enviosSet.has(cadete.id));
+        const libres = Math.max(0, cadetesTotal - enCurso);
+        setCadetesDashboard({
+          total: cadetesTotal,
+          enCurso,
+          libres,
+          libresNombres: libresList.map((cadete) => cadete.nombre),
+        });
       }
     } finally {
       setLoading(false);
@@ -459,9 +519,9 @@ export default function Home() {
       )}
 
       {/* KPI Cards */}
-      <section className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 grid-cols-2 lg:grid-cols-5">
         {loading ? (
-          [...Array(4)].map((_, i) => (
+          [...Array(5)].map((_, i) => (
             <div key={i} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm animate-pulse dark:border-dark-border dark:bg-dark-card">
               <div className="flex items-start justify-between mb-6">
                 <div className="h-9 w-9 rounded-xl bg-slate-100 dark:bg-slate-700" />
@@ -528,6 +588,36 @@ export default function Home() {
                 </div>
                 <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Pendientes en Cocina</p>
                 <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(resumenDia.pendientes)}</p>
+              </Link>
+            )}
+
+            {/* Cadetes */}
+            {(isAdmin || isDeveloper) && (
+              <Link href="/reventa?tab=cadetes" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+                <div className="flex items-start justify-between mb-6">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700">
+                    <Users className="h-4.5 w-4.5 text-slate-600 dark:text-slate-300" />
+                  </div>
+                  {cadetesDashboard.enCurso > 0 && (
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
+                      {formatNumber(cadetesDashboard.enCurso)} en curso
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Cadetes</p>
+                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+                  {formatNumber(cadetesDashboard.enCurso)}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  En curso · {formatNumber(cadetesDashboard.libres)} libres
+                </p>
+                {cadetesDashboard.libresNombres.length > 0 ? (
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-dark-text-secondary">
+                    Libres: {cadetesDashboard.libresNombres.join(', ')}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-slate-400">Libres: —</p>
+                )}
               </Link>
             )}
 
