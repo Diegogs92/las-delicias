@@ -6,10 +6,10 @@ import {
   ArrowRight,
   BarChart3,
   ChefHat,
-  Info,
   Package,
   ShoppingCart,
   Sparkles,
+  AlertTriangle,
   TrendingUp,
   Users,
   X,
@@ -108,22 +108,18 @@ function calcularIngresos(pedidos: any[]): number {
 
 const buildItemsLabel = (sandwiches: Array<{ cantidad?: number | null; variedad?: string | null }> = []) => {
   if (!sandwiches.length) return '-';
-  const parts = sandwiches
-    .slice(0, 2)
-    .map((item) => `${formatNumber(Number(item.cantidad ?? 0))}x ${item.variedad ?? 'Variedad'}`);
-  if (sandwiches.length > 2) parts.push(`+${sandwiches.length - 2} mas`);
-  return parts.join(', ');
+  return sandwiches
+    .map((item) => `${formatNumber(Number(item.cantidad ?? 0))}x ${item.variedad ?? 'Variedad'}`)
+    .join(', ');
 };
 
 const buildItemsLabelReventa = (
   items: Array<{ cantidad?: number | null; reventa_productos?: { nombre?: string | null } | null }> = [],
 ) => {
   if (!items.length) return '-';
-  const parts = items
-    .slice(0, 2)
-    .map((item) => `${formatNumber(Number(item.cantidad ?? 0))}x ${item.reventa_productos?.nombre ?? 'Producto'}`);
-  if (items.length > 2) parts.push(`+${items.length - 2} mas`);
-  return parts.join(', ');
+  return items
+    .map((item) => `${formatNumber(Number(item.cantidad ?? 0))}x ${item.reventa_productos?.nombre ?? 'Producto'}`)
+    .join(', ');
 };
 
 const formatHoraEntrega = (hora?: string | null) => {
@@ -239,7 +235,7 @@ export default function Home() {
           ? (supabase as any).from('empleados_periodos').select('id').eq('abierto', true).single()
           : Promise.resolve({ data: null, error: null }),
         // Stock materials
-        isDeveloper
+        (isDeveloper || isAdmin)
           ? (supabase as any).from('raw_materials').select('id, quantity, min_stock, cost')
           : Promise.resolve({ data: null, error: null }),
         // This month revenue
@@ -306,7 +302,7 @@ export default function Home() {
         setResumenReventa({ ...resumenReventaInicial });
       }
 
-      setEntregasHoy([...entregasPedidos, ...entregasReventa].slice(0, 8));
+      setEntregasHoy([...entregasPedidos, ...entregasReventa]);
 
       // === Nav card stats ===
       const newNavStats = { ...navStats };
@@ -327,7 +323,7 @@ export default function Home() {
       }
 
       // Stock
-      if (isDeveloper && materialsRes && (materialsRes as any).data) {
+      if ((isDeveloper || isAdmin) && materialsRes && (materialsRes as any).data) {
         const materials = (materialsRes as any).data as any[];
         newNavStats.stock.totalItems = materials.length;
         newNavStats.stock.lowStockCount = materials.filter((m: any) => m.quantity <= m.min_stock).length;
@@ -404,7 +400,64 @@ export default function Home() {
           ))
         ) : (
           <>
-            {/* Ingresos de Hoy */}
+            {/* Entregas de Hoy (pedidos + reventa) */}
+            <Link href="/pedidos" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+              <div className="flex items-start justify-between mb-8">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700">
+                  <Package className="h-5 w-5 text-slate-600 dark:text-slate-300" />
+                </div>
+                <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 dark:text-dark-text-secondary">
+                  Hoy
+                </span>
+              </div>
+              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Entregas de Hoy</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+                {formatNumber(resumenDia.pedidosTotales + resumenReventa.pedidosTotales)}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                {formatNumber(resumenDia.pedidosTotales)} pedidos · {formatNumber(resumenReventa.pedidosTotales)} reventa
+              </p>
+            </Link>
+
+            {/* Alertas de Stock */}
+            {(isAdmin || isDeveloper) ? (
+              <Link href="/stock" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+                <div className="flex items-start justify-between mb-8">
+                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${navStats.stock.lowStockCount > 0 ? 'bg-rose-50 dark:bg-rose-900/30' : 'bg-emerald-50 dark:bg-emerald-900/30'}`}>
+                    <AlertTriangle className={`h-5 w-5 ${navStats.stock.lowStockCount > 0 ? 'text-rose-500' : 'text-emerald-500'}`} />
+                  </div>
+                  {navStats.stock.lowStockCount > 0 && (
+                    <span className="relative flex h-3 w-3">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
+                      <span className="relative inline-flex h-3 w-3 rounded-full bg-rose-500" />
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Alertas de Stock</p>
+                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(navStats.stock.lowStockCount)}</p>
+                <p className={`mt-0.5 text-xs font-medium ${navStats.stock.lowStockCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                  {navStats.stock.lowStockCount > 0 ? 'Items bajo mínimo' : 'Todo en orden'}
+                </p>
+              </Link>
+            ) : (
+              <Link href="/cocina" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+                <div className="flex items-start justify-between mb-8">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-900/30">
+                    <ChefHat className="h-5 w-5 text-amber-600" />
+                  </div>
+                  {resumenDia.pendientes > 0 && (
+                    <span className="relative flex h-3 w-3">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                      <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Pendientes en Cocina</p>
+                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(resumenDia.pendientes)}</p>
+              </Link>
+            )}
+
+            {/* Arqueo del Día */}
             <Link href="/estadisticas" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
               <div className="flex items-start justify-between mb-8">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -417,42 +470,11 @@ export default function Home() {
                   </span>
                 )}
               </div>
-              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Ingresos de Hoy</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(resumenDia.totalIngresos)}</p>
-            </Link>
-
-            {/* Pedidos de Hoy */}
-            <Link href="/pedidos" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
-              <div className="flex items-start justify-between mb-8">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700">
-                  <Package className="h-5 w-5 text-slate-600 dark:text-slate-300" />
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 dark:text-dark-text-secondary">
-                  Hoy
-                </span>
-              </div>
-              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Pedidos de Hoy</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(resumenDia.pedidosTotales)}</p>
-            </Link>
-
-            {/* Pendientes en Cocina */}
-            <Link href="/cocina" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
-              <div className="flex items-start justify-between mb-8">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-900/30">
-                  <ChefHat className="h-5 w-5 text-amber-600" />
-                </div>
-                {resumenDia.pendientes > 0 && (
-                  <span className="relative flex h-3 w-3">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-                    <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
-                  </span>
-                )}
-              </div>
-              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Pendientes en Cocina</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(resumenDia.pendientes)}</p>
-              {resumenDia.pendientes > 0 && (
-                <p className="mt-0.5 text-xs font-medium text-amber-600">Requieren preparación</p>
-              )}
+              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Arqueo del Día</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(resumenDia.totalIngresos + resumenReventa.totalCobrado)}</p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Pedidos {formatCurrency(resumenDia.totalIngresos)} · Reventa {formatCurrency(resumenReventa.totalCobrado)}
+              </p>
             </Link>
           </>
         )}
@@ -573,7 +595,7 @@ export default function Home() {
                       {entrega.origen === 'reventa' ? 'Reventa' : 'Pedido'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-dark-text-secondary truncate">{entrega.items}</p>
+                  <p className="text-xs text-slate-500 dark:text-dark-text-secondary">{entrega.items}</p>
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-xs font-medium text-slate-700 dark:text-dark-text">{entrega.hora}</p>
@@ -589,25 +611,6 @@ export default function Home() {
 
       {/* Resumen Caja */}
       <ResumenCaja />
-
-      {/* Bottom CTA Banner (reference-inspired) */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm dark:border-dark-border dark:bg-dark-card">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
-            <Info className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">¿Necesitas crear un nuevo pedido?</p>
-            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Accede rápidamente al formulario de pedidos.</p>
-          </div>
-        </div>
-        <Link
-          href="/nuevos-pedidos"
-          className="shrink-0 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.97]"
-        >
-          Nuevo Pedido
-        </Link>
-      </div>
     </div>
   );
 }
