@@ -4,10 +4,8 @@ import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
 import ModalPortal from '@/components/ModalPortal';
 import { ProductCombobox } from '@/components/inputs/ProductCombobox';
-import { useProductos } from '@/app/reventa/hooks/useProductos';
+import { useProductosEmpleados, type EmpleadoProducto } from '@/app/empleados/hooks/useProductosEmpleados';
 import { formatCurrency } from '@/lib/format';
-import type { ReventaProducto } from '@/types/database';
-
 interface ConsumptionModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -25,7 +23,7 @@ const UNIDAD_LABELS: Record<Unidad, string> = {
     kg: 'Kilogramos',
 };
 
-function getUnidadesPermitidas(producto?: ReventaProducto): Unidad[] {
+function getUnidadesPermitidas(producto?: EmpleadoProducto): Unidad[] {
     const permiteUn = producto?.permite_un ?? true;
     const permitePaq = producto?.permite_paq ?? true;
     const permiteGr = producto?.permite_gr ?? false;
@@ -40,7 +38,7 @@ function getUnidadesPermitidas(producto?: ReventaProducto): Unidad[] {
 
 export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: ConsumptionModalProps) {
     const { showToast } = useToast();
-    const { productosActivos, getProducto } = useProductos();
+    const { productosActivos, getProducto } = useProductosEmpleados();
     const [loading, setLoading] = useState(false);
 
     // Product picker state (for new records)
