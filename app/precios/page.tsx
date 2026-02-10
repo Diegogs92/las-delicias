@@ -1143,14 +1143,10 @@ export default function PreciosPage() {
         await fetchPreciosVariedad();
       } else if (editTarget.tipo === 'catalogo') {
         const aplicarReventa =
-          Boolean(editTarget.reventaId) &&
-          (editarDestinoCatalogo === 'reventa' || editarDestinoCatalogo === 'ambos' || editarDestinoCatalogo === 'todos');
+          editarDestinoCatalogo === 'reventa' || editarDestinoCatalogo === 'ambos' || editarDestinoCatalogo === 'todos';
         const aplicarSalon =
-          Boolean(editTarget.salonId) &&
-          (editarDestinoCatalogo === 'salon' || editarDestinoCatalogo === 'ambos' || editarDestinoCatalogo === 'todos');
-        const aplicarEmpleados =
-          Boolean(editTarget.empleadosId) &&
-          (editarDestinoCatalogo === 'empleados' || editarDestinoCatalogo === 'todos');
+          editarDestinoCatalogo === 'salon' || editarDestinoCatalogo === 'ambos' || editarDestinoCatalogo === 'todos';
+        const aplicarEmpleados = editarDestinoCatalogo === 'empleados' || editarDestinoCatalogo === 'todos';
 
         if (renombrarCategoria && categoriaOriginal && categoriaProducto && categoriaOriginal !== categoriaProducto) {
           if (aplicarReventa) {
@@ -1200,52 +1196,109 @@ export default function PreciosPage() {
           }
         }
 
-        if (aplicarReventa && editTarget.reventaId) {
-          const { error } = await (supabase as any)
-            .from('reventa_productos')
-            .update({
-              precio: precioNuevo,
-              nombre: nuevoNombreEditar.trim(),
-              categoria: categoriaProducto,
-              permite_gr: editarPermiteGr,
-              permite_kg: editarPermiteKg,
-              permite_un: editarPermiteUn,
-              permite_paq: editarPermitePaq,
-            })
-            .eq('id', editTarget.reventaId);
-          if (error) throw error;
+        if (aplicarReventa) {
+          if (editTarget.reventaId) {
+            const { error } = await (supabase as any)
+              .from('reventa_productos')
+              .update({
+                precio: precioNuevo,
+                nombre: nuevoNombreEditar.trim(),
+                categoria: categoriaProducto,
+                permite_gr: editarPermiteGr,
+                permite_kg: editarPermiteKg,
+                permite_un: editarPermiteUn,
+                permite_paq: editarPermitePaq,
+              })
+              .eq('id', editTarget.reventaId);
+            if (error) throw error;
+          } else {
+            const { error } = await (supabase as any)
+              .from('reventa_productos')
+              .upsert(
+                {
+                  nombre: nuevoNombreEditar.trim(),
+                  precio: precioNuevo,
+                  categoria: categoriaProducto,
+                  permite_gr: editarPermiteGr,
+                  permite_kg: editarPermiteKg,
+                  permite_un: editarPermiteUn,
+                  permite_paq: editarPermitePaq,
+                  activo: true,
+                },
+                { onConflict: 'nombre' }
+              );
+            if (error) throw error;
+          }
         }
 
-        if (aplicarSalon && editTarget.salonId) {
-          const { error } = await (supabase as any)
-            .from('reventa_productos_salon')
-            .update({
-              precio: precioNuevo,
-              nombre: nuevoNombreEditar.trim(),
-              categoria: categoriaProducto,
-              permite_gr: editarPermiteGr,
-              permite_kg: editarPermiteKg,
-              permite_un: editarPermiteUn,
-              permite_paq: editarPermitePaq,
-            })
-            .eq('id', editTarget.salonId);
-          if (error) throw error;
+        if (aplicarSalon) {
+          if (editTarget.salonId) {
+            const { error } = await (supabase as any)
+              .from('reventa_productos_salon')
+              .update({
+                precio: precioNuevo,
+                nombre: nuevoNombreEditar.trim(),
+                categoria: categoriaProducto,
+                permite_gr: editarPermiteGr,
+                permite_kg: editarPermiteKg,
+                permite_un: editarPermiteUn,
+                permite_paq: editarPermitePaq,
+              })
+              .eq('id', editTarget.salonId);
+            if (error) throw error;
+          } else {
+            const { error } = await (supabase as any)
+              .from('reventa_productos_salon')
+              .upsert(
+                {
+                  nombre: nuevoNombreEditar.trim(),
+                  precio: precioNuevo,
+                  categoria: categoriaProducto,
+                  permite_gr: editarPermiteGr,
+                  permite_kg: editarPermiteKg,
+                  permite_un: editarPermiteUn,
+                  permite_paq: editarPermitePaq,
+                  activo: true,
+                },
+                { onConflict: 'nombre' }
+              );
+            if (error) throw error;
+          }
         }
 
-        if (aplicarEmpleados && editTarget.empleadosId) {
-          const { error } = await (supabase as any)
-            .from('reventa_productos_empleados')
-            .update({
-              precio: precioNuevo,
-              nombre: nuevoNombreEditar.trim(),
-              categoria: categoriaProducto,
-              permite_gr: editarPermiteGr,
-              permite_kg: editarPermiteKg,
-              permite_un: editarPermiteUn,
-              permite_paq: editarPermitePaq,
-            })
-            .eq('id', editTarget.empleadosId);
-          if (error) throw error;
+        if (aplicarEmpleados) {
+          if (editTarget.empleadosId) {
+            const { error } = await (supabase as any)
+              .from('reventa_productos_empleados')
+              .update({
+                precio: precioNuevo,
+                nombre: nuevoNombreEditar.trim(),
+                categoria: categoriaProducto,
+                permite_gr: editarPermiteGr,
+                permite_kg: editarPermiteKg,
+                permite_un: editarPermiteUn,
+                permite_paq: editarPermitePaq,
+              })
+              .eq('id', editTarget.empleadosId);
+            if (error) throw error;
+          } else {
+            const { error } = await (supabase as any)
+              .from('reventa_productos_empleados')
+              .upsert(
+                {
+                  nombre: nuevoNombreEditar.trim(),
+                  precio: precioNuevo,
+                  categoria: categoriaProducto,
+                  permite_gr: editarPermiteGr,
+                  permite_kg: editarPermiteKg,
+                  permite_un: editarPermiteUn,
+                  permite_paq: editarPermitePaq,
+                  activo: true,
+                },
+                { onConflict: 'nombre' }
+              );
+            if (error) throw error;
+          }
         }
 
         await Promise.all([fetchPreciosReventa(), fetchPreciosSalon(), fetchPreciosEmpleados()]);
@@ -2975,61 +3028,51 @@ export default function PreciosPage() {
                       <div>
                         <label className="label-field">Aplicar cambios en</label>
                         <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
-                          {editTarget.reventaId && (
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="radio"
-                                name="destino-catalogo-edicion"
-                                checked={editarDestinoCatalogo === 'reventa'}
-                                onChange={() => setEditarDestinoCatalogo('reventa')}
-                              />
-                              Reventa
-                            </label>
-                          )}
-                          {editTarget.salonId && (
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="radio"
-                                name="destino-catalogo-edicion"
-                                checked={editarDestinoCatalogo === 'salon'}
-                                onChange={() => setEditarDestinoCatalogo('salon')}
-                              />
-                              Salón
-                            </label>
-                          )}
-                          {editTarget.empleadosId && (
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="radio"
-                                name="destino-catalogo-edicion"
-                                checked={editarDestinoCatalogo === 'empleados'}
-                                onChange={() => setEditarDestinoCatalogo('empleados')}
-                              />
-                              Empleados
-                            </label>
-                          )}
-                          {editTarget.reventaId && editTarget.salonId && (
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="radio"
-                                name="destino-catalogo-edicion"
-                                checked={editarDestinoCatalogo === 'ambos'}
-                                onChange={() => setEditarDestinoCatalogo('ambos')}
-                              />
-                              Ambos
-                            </label>
-                          )}
-                          {editTarget.reventaId && editTarget.salonId && editTarget.empleadosId && (
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="radio"
-                                name="destino-catalogo-edicion"
-                                checked={editarDestinoCatalogo === 'todos'}
-                                onChange={() => setEditarDestinoCatalogo('todos')}
-                              />
-                              Todos
-                            </label>
-                          )}
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="radio"
+                              name="destino-catalogo-edicion"
+                              checked={editarDestinoCatalogo === 'reventa'}
+                              onChange={() => setEditarDestinoCatalogo('reventa')}
+                            />
+                            Reventa
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="radio"
+                              name="destino-catalogo-edicion"
+                              checked={editarDestinoCatalogo === 'salon'}
+                              onChange={() => setEditarDestinoCatalogo('salon')}
+                            />
+                            Salón
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="radio"
+                              name="destino-catalogo-edicion"
+                              checked={editarDestinoCatalogo === 'empleados'}
+                              onChange={() => setEditarDestinoCatalogo('empleados')}
+                            />
+                            Empleados
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="radio"
+                              name="destino-catalogo-edicion"
+                              checked={editarDestinoCatalogo === 'ambos'}
+                              onChange={() => setEditarDestinoCatalogo('ambos')}
+                            />
+                            Ambos
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="radio"
+                              name="destino-catalogo-edicion"
+                              checked={editarDestinoCatalogo === 'todos'}
+                              onChange={() => setEditarDestinoCatalogo('todos')}
+                            />
+                            Todos
+                          </label>
                         </div>
                       </div>
                       <div>
