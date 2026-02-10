@@ -1,6 +1,6 @@
 'use client';
 
-import { PartyPopper, Store, Coffee, TrendingUp, Clock } from 'lucide-react';
+import { PartyPopper, Store, Coffee, TrendingUp, Clock, Users } from 'lucide-react';
 import { StatCard } from './StatCard';
 import type { PreciosStats } from '../hooks/usePreciosStats';
 
@@ -27,6 +27,12 @@ export function DashboardStats({ stats }: DashboardStatsProps) {
         label="Salón"
         value={stats.totalSalon}
         icon={<Coffee className="h-5 w-5" />}
+        subtitle="productos"
+      />
+      <StatCard
+        label="Empleados"
+        value={stats.totalEmpleados}
+        icon={<Users className="h-5 w-5" />}
         subtitle="productos"
       />
       <StatCard

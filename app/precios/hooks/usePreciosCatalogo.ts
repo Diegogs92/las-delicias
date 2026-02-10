@@ -29,10 +29,24 @@ export type SalonPrecio = {
   updated_at?: string | null;
 };
 
+export type EmpleadoPrecio = {
+  id: string;
+  nombre: string;
+  precio: number;
+  categoria?: string | null;
+  permite_gr?: boolean | null;
+  permite_kg?: boolean | null;
+  permite_un?: boolean | null;
+  permite_paq?: boolean | null;
+  activo?: boolean;
+  updated_at?: string | null;
+};
+
 export type ProductoUnificado = {
   nombre: string;
   reventa?: ReventaPrecio;
   salon?: SalonPrecio;
+  empleados?: EmpleadoPrecio;
   categoria: string;
   diferenciaPorcentual: number | null;
 };
@@ -44,11 +58,20 @@ export type ReventaHistorial = {
   reventa_productos?: { nombre?: string | null } | null;
 };
 
+export type EmpleadosHistorial = {
+  producto_id: string;
+  precio: number;
+  cambiado_en?: string | null;
+  reventa_productos_empleados?: { nombre?: string | null } | null;
+};
+
 export function usePreciosCatalogo() {
   const supabaseAny = supabase as any;
   const [preciosReventa, setPreciosReventa] = useState<ReventaPrecio[]>([]);
   const [preciosSalon, setPreciosSalon] = useState<SalonPrecio[]>([]);
+  const [preciosEmpleados, setPreciosEmpleados] = useState<EmpleadoPrecio[]>([]);
   const [historial, setHistorial] = useState<ReventaHistorial[]>([]);
+  const [historialEmpleados, setHistorialEmpleados] = useState<EmpleadosHistorial[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -84,17 +107,38 @@ export function usePreciosCatalogo() {
     if (data) setPreciosSalon(data as SalonPrecio[]);
   }, []);
 
+  const fetchEmpleados = useCallback(async () => {
+    const [preciosRes, historialRes] = await Promise.all([
+      supabase
+        .from('reventa_productos_empleados')
+        .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, permite_paq, updated_at, activo')
+        .eq('activo', true)
+        .order('nombre'),
+      supabase
+        .from('reventa_productos_empleados_historial')
+        .select('producto_id, precio, cambiado_en, reventa_productos_empleados(nombre)')
+        .order('cambiado_en', { ascending: false })
+        .limit(40),
+    ]);
+
+    if (preciosRes.error) throw preciosRes.error;
+    if (preciosRes.data) setPreciosEmpleados(preciosRes.data as EmpleadoPrecio[]);
+
+    if (historialRes.error) throw historialRes.error;
+    if (historialRes.data) setHistorialEmpleados(historialRes.data as EmpleadosHistorial[]);
+  }, []);
+
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
-      await Promise.all([fetchReventa(), fetchSalon()]);
+      await Promise.all([fetchReventa(), fetchSalon(), fetchEmpleados()]);
     } catch (err) {
       console.error('Error cargando catálogo:', err);
       throw err;
     } finally {
       setLoading(false);
     }
-  }, [fetchReventa, fetchSalon]);
+  }, [fetchReventa, fetchSalon, fetchEmpleados]);
 
   useEffect(() => {
     void fetchAll();
@@ -113,12 +157,17 @@ export function usePreciosCatalogo() {
         { event: '*', schema: 'public', table: 'reventa_productos_salon' },
         () => void fetchSalon()
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'reventa_productos_empleados' },
+        () => void fetchEmpleados()
+      )
       .subscribe();
 
     return () => {
       void supabaseAny.removeChannel(channel);
     };
-  }, [fetchReventa, fetchSalon]);
+  }, [fetchReventa, fetchSalon, fetchEmpleados]);
 
   const productos = useMemo<ProductoUnificado[]>(() => {
     const map = new Map<string, ProductoUnificado>();
@@ -151,8 +200,22 @@ export function usePreciosCatalogo() {
       }
     });
 
+    preciosEmpleados.forEach((item) => {
+      const existing = map.get(item.nombre);
+      if (existing) {
+        existing.empleados = item;
+      } else {
+        map.set(item.nombre, {
+          nombre: item.nombre,
+          empleados: item,
+          categoria: item.categoria ?? 'Sin categoría',
+          diferenciaPorcentual: null,
+        });
+      }
+    });
+
     return Array.from(map.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  }, [preciosReventa, preciosSalon]);
+  }, [preciosReventa, preciosSalon, preciosEmpleados]);
 
   const secciones = useMemo(() => {
     const map = new Map<string, ProductoUnificado[]>();
@@ -212,6 +275,24 @@ export function usePreciosCatalogo() {
     [fetchSalon]
   );
 
+  const guardarPrecioEmpleados = useCallback(
+    async (id: string, precio: number) => {
+      setSaving(true);
+      try {
+        const { error } = await supabaseAny
+          .from('reventa_productos_empleados')
+          .update({ precio: Math.round(precio) })
+          .eq('id', id);
+
+        if (error) throw error;
+        await fetchEmpleados();
+      } finally {
+        setSaving(false);
+      }
+    },
+    [fetchEmpleados]
+  );
+
   const guardarProducto = useCallback(
     async (
       producto: ProductoUnificado,
@@ -219,6 +300,7 @@ export function usePreciosCatalogo() {
         nombre: string;
         precioReventa?: number;
         precioSalon?: number;
+        precioEmpleados?: number;
         categoria: string;
         permite_gr: boolean;
         permite_kg: boolean;
@@ -260,6 +342,22 @@ export function usePreciosCatalogo() {
           if (error) throw error;
         }
 
+        if (producto.empleados) {
+          const { error } = await supabaseAny
+            .from('reventa_productos_empleados')
+            .update({
+              nombre: datos.nombre.trim(),
+              precio: datos.precioEmpleados ? Math.round(datos.precioEmpleados) : producto.empleados.precio,
+              categoria: datos.categoria,
+              permite_gr: datos.permite_gr,
+              permite_kg: datos.permite_kg,
+              permite_un: datos.permite_un,
+              permite_paq: datos.permite_paq,
+            })
+            .eq('id', producto.empleados.id);
+          if (error) throw error;
+        }
+
         await fetchAll();
       } finally {
         setSaving(false);
@@ -296,6 +394,20 @@ export function usePreciosCatalogo() {
     [fetchSalon]
   );
 
+  const eliminarEmpleados = useCallback(
+    async (id: string) => {
+      setSaving(true);
+      try {
+        const { error } = await supabaseAny.from('reventa_productos_empleados').update({ activo: false }).eq('id', id);
+        if (error) throw error;
+        await fetchEmpleados();
+      } finally {
+        setSaving(false);
+      }
+    },
+    [fetchEmpleados]
+  );
+
   const eliminarAmbos = useCallback(
     async (producto: ProductoUnificado) => {
       setSaving(true);
@@ -305,6 +417,9 @@ export function usePreciosCatalogo() {
         }
         if (producto.salon) {
           await supabaseAny.from('reventa_productos_salon').update({ activo: false }).eq('id', producto.salon.id);
+        }
+        if (producto.empleados) {
+          await supabaseAny.from('reventa_productos_empleados').update({ activo: false }).eq('id', producto.empleados.id);
         }
         await fetchAll();
       } finally {
@@ -352,6 +467,25 @@ export function usePreciosCatalogo() {
     [preciosSalon, fetchSalon]
   );
 
+  const ajusteMasivoEmpleados = useCallback(
+    async (categoria: string, porcentaje: number) => {
+      setSaving(true);
+      try {
+        const productosCategoria = preciosEmpleados.filter((p) => p.categoria === categoria);
+
+        for (const producto of productosCategoria) {
+          const nuevoPrecio = Math.round(producto.precio * (1 + porcentaje / 100));
+          await supabaseAny.from('reventa_productos_empleados').update({ precio: nuevoPrecio }).eq('id', producto.id);
+        }
+
+        await fetchEmpleados();
+      } finally {
+        setSaving(false);
+      }
+    },
+    [preciosEmpleados, fetchEmpleados]
+  );
+
   const copiarReventaASalon = useCallback(
     async (margenPorcentaje: number) => {
       setSaving(true);
@@ -392,6 +526,7 @@ export function usePreciosCatalogo() {
       nombre: string;
       precioReventa?: number;
       precioSalon?: number;
+      precioEmpleados?: number;
       categoria: string;
       permite_gr: boolean;
       permite_kg: boolean;
@@ -399,6 +534,7 @@ export function usePreciosCatalogo() {
       permite_paq: boolean;
       enReventa: boolean;
       enSalon: boolean;
+      enEmpleados: boolean;
     }) => {
       setSaving(true);
       try {
@@ -436,6 +572,23 @@ export function usePreciosCatalogo() {
           if (error) throw error;
         }
 
+        if (datos.enEmpleados && datos.precioEmpleados) {
+          const { error } = await supabaseAny.from('reventa_productos_empleados').upsert(
+            {
+              nombre: datos.nombre.trim(),
+              precio: Math.round(datos.precioEmpleados),
+              categoria: datos.categoria,
+              permite_gr: datos.permite_gr,
+              permite_kg: datos.permite_kg,
+              permite_un: datos.permite_un,
+              permite_paq: datos.permite_paq,
+              activo: true,
+            },
+            { onConflict: 'nombre' }
+          );
+          if (error) throw error;
+        }
+
         await fetchAll();
       } finally {
         setSaving(false);
@@ -458,6 +611,11 @@ export function usePreciosCatalogo() {
           .update({ categoria: categoriaNueva })
           .eq('categoria', categoriaActual);
 
+        await supabaseAny
+          .from('reventa_productos_empleados')
+          .update({ categoria: categoriaNueva })
+          .eq('categoria', categoriaActual);
+
         await fetchAll();
       } finally {
         setSaving(false);
@@ -470,19 +628,24 @@ export function usePreciosCatalogo() {
     productos,
     preciosReventa,
     preciosSalon,
+    preciosEmpleados,
     historial,
+    historialEmpleados,
     loading,
     saving,
     secciones,
     categorias,
     guardarPrecioReventa,
     guardarPrecioSalon,
+    guardarPrecioEmpleados,
     guardarProducto,
     eliminarReventa,
     eliminarSalon,
+    eliminarEmpleados,
     eliminarAmbos,
     ajusteMasivoReventa,
     ajusteMasivoSalon,
+    ajusteMasivoEmpleados,
     copiarReventaASalon,
     crear,
     renombrarCategoria,

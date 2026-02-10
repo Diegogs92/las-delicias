@@ -2,11 +2,11 @@
 
 import { useMemo } from 'react';
 import type { VariedadPrecioHistorial } from './usePreciosFiestas';
-import type { ReventaHistorial } from './usePreciosCatalogo';
+import type { ReventaHistorial, EmpleadosHistorial } from './usePreciosCatalogo';
 
 export type CambioUnificado = {
   id: string;
-  tipo: 'fiestas' | 'reventa';
+  tipo: 'fiestas' | 'reventa' | 'empleados';
   producto: string;
   precio: number;
   fecha: string | null;
@@ -14,7 +14,8 @@ export type CambioUnificado = {
 
 export function useHistorialUnificado(
   historialFiestas: VariedadPrecioHistorial[],
-  historialReventa: ReventaHistorial[]
+  historialReventa: ReventaHistorial[],
+  historialEmpleados: EmpleadosHistorial[]
 ): CambioUnificado[] {
   return useMemo(() => {
     const cambiosFiestas: CambioUnificado[] = historialFiestas.map((h, idx) => ({
@@ -33,7 +34,15 @@ export function useHistorialUnificado(
       fecha: h.cambiado_en ?? null,
     }));
 
-    const todos = [...cambiosFiestas, ...cambiosReventa];
+    const cambiosEmpleados: CambioUnificado[] = historialEmpleados.map((h, idx) => ({
+      id: `empleados-${h.producto_id}-${idx}`,
+      tipo: 'empleados',
+      producto: h.reventa_productos_empleados?.nombre ?? 'Producto desconocido',
+      precio: h.precio,
+      fecha: h.cambiado_en ?? null,
+    }));
+
+    const todos = [...cambiosFiestas, ...cambiosReventa, ...cambiosEmpleados];
 
     return todos.sort((a, b) => {
       if (!a.fecha && !b.fecha) return 0;
@@ -41,5 +50,5 @@ export function useHistorialUnificado(
       if (!b.fecha) return -1;
       return new Date(b.fecha).getTime() - new Date(a.fecha).getTime();
     });
-  }, [historialFiestas, historialReventa]);
+  }, [historialFiestas, historialReventa, historialEmpleados]);
 }

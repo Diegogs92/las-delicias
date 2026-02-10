@@ -60,11 +60,31 @@ type SalonPrecio = {
   updated_at?: string | null;
 };
 
+type EmpleadoPrecio = {
+  id: string;
+  nombre: string;
+  precio: number;
+  categoria?: string | null;
+  permite_gr?: boolean | null;
+  permite_kg?: boolean | null;
+  permite_un?: boolean | null;
+  permite_paq?: boolean | null;
+  activo?: boolean;
+  updated_at?: string | null;
+};
+
 type ReventaPrecioHistorial = {
   producto_id: string;
   precio: number;
   cambiado_en?: string | null;
   reventa_productos?: { nombre?: string | null } | null;
+};
+
+type EmpleadoPrecioHistorial = {
+  producto_id: string;
+  precio: number;
+  cambiado_en?: string | null;
+  reventa_productos_empleados?: { nombre?: string | null } | null;
 };
 
 type PromocionPrecio = {
@@ -106,8 +126,10 @@ type EditTarget =
     categoria?: string | null;
     reventaId?: string;
     salonId?: string;
+    empleadosId?: string;
     precioReventa?: number;
     precioSalon?: number;
+    precioEmpleados?: number;
     permite_gr?: boolean | null;
     permite_kg?: boolean | null;
     permite_un?: boolean | null;
@@ -129,12 +151,15 @@ export default function PreciosPage() {
   const [preciosVariedad, setPreciosVariedad] = useState<VariedadPrecio[]>([]);
   const [preciosReventa, setPreciosReventa] = useState<ReventaPrecio[]>([]);
   const [preciosSalon, setPreciosSalon] = useState<SalonPrecio[]>([]);
+  const [preciosEmpleados, setPreciosEmpleados] = useState<EmpleadoPrecio[]>([]);
   const [promociones, setPromociones] = useState<PromocionPrecio[]>([]);
   const [historialVariedad, setHistorialVariedad] = useState<VariedadPrecioHistorial[]>([]);
   const [historialReventa, setHistorialReventa] = useState<ReventaPrecioHistorial[]>([]);
+  const [historialEmpleados, setHistorialEmpleados] = useState<EmpleadoPrecioHistorial[]>([]);
   const [loadingVariedad, setLoadingVariedad] = useState(false);
   const [loadingReventa, setLoadingReventa] = useState(false);
   const [loadingSalon, setLoadingSalon] = useState(false);
+  const [loadingEmpleados, setLoadingEmpleados] = useState(false);
   const [loadingPromociones, setLoadingPromociones] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savingPromocion, setSavingPromocion] = useState(false);
@@ -143,9 +168,10 @@ export default function PreciosPage() {
   const [nuevoPrecioPedidos, setNuevoPrecioPedidos] = useState('');
   const [nuevoPrecioReventa, setNuevoPrecioReventa] = useState('');
   const [nuevoPrecioSalon, setNuevoPrecioSalon] = useState('');
+  const [nuevoPrecioEmpleados, setNuevoPrecioEmpleados] = useState('');
   const [nuevoNombreEditar, setNuevoNombreEditar] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
-  const [nuevoDestino, setNuevoDestino] = useState({ pedidos: true, reventa: false, salon: false });
+  const [nuevoDestino, setNuevoDestino] = useState({ pedidos: true, reventa: false, salon: false, empleados: false });
   const [nuevoPermiteGr, setNuevoPermiteGr] = useState(false);
   const [nuevoPermiteKg, setNuevoPermiteKg] = useState(false);
   const [nuevoPermiteUn, setNuevoPermiteUn] = useState(true);
@@ -171,7 +197,7 @@ export default function PreciosPage() {
   const [renombrarCategoria, setRenombrarCategoria] = useState(false);
   const [nuevoNombreCategoria, setNuevoNombreCategoria] = useState('');
   const [aplicarPrecioCategoria, setAplicarPrecioCategoria] = useState(false);
-  const [editarDestinoCatalogo, setEditarDestinoCatalogo] = useState<'reventa' | 'salon' | 'ambos'>('reventa');
+  const [editarDestinoCatalogo, setEditarDestinoCatalogo] = useState<'reventa' | 'salon' | 'empleados' | 'ambos' | 'todos'>('reventa');
   const [search, setSearch] = useState('');
   const [listaActiva, setListaActiva] = useState<'fiestas' | 'catalogo' | 'promociones' | 'historial'>('fiestas');
   const [showImportExport, setShowImportExport] = useState(false);
@@ -194,19 +220,20 @@ export default function PreciosPage() {
   const [editPromoDetalleItems, setEditPromoDetalleItems] = useState<Array<{ nombre: string; cantidad: string }>>([]);
   const [confirmDelete, setConfirmDelete] = useState<{
     label: string;
-    onConfirm: (destino: 'reventa' | 'salon' | 'ambos') => Promise<void> | void;
-    destinos: Array<'reventa' | 'salon'>;
+    onConfirm: (destino: 'reventa' | 'salon' | 'empleados' | 'ambos' | 'todos') => Promise<void> | void;
+    destinos: Array<'reventa' | 'salon' | 'empleados'>;
   } | null>(null);
   const [confirmCategoria, setConfirmCategoria] = useState<{
     categoria: string;
-    destino: 'fiestas' | 'reventa' | 'salon';
+    destino: 'fiestas' | 'reventa' | 'salon' | 'empleados';
     onConfirm: (aplicarATodos: boolean) => void;
   } | null>(null);
-  const [deleteDestinoCatalogo, setDeleteDestinoCatalogo] = useState<'reventa' | 'salon' | 'ambos'>('reventa');
+  const [deleteDestinoCatalogo, setDeleteDestinoCatalogo] = useState<'reventa' | 'salon' | 'empleados' | 'ambos' | 'todos'>('reventa');
   const destinoPedidos = nuevoDestino.pedidos;
   const destinoReventa = nuevoDestino.reventa;
   const destinoSalon = nuevoDestino.salon;
-  const destinoCatalogo = destinoReventa || destinoSalon;
+  const destinoEmpleados = nuevoDestino.empleados;
+  const destinoCatalogo = destinoReventa || destinoSalon || destinoEmpleados;
 
   const fetchPreciosVariedad = useCallback(async () => {
     setLoadingVariedad(true);
@@ -286,6 +313,35 @@ export default function PreciosPage() {
     }
   }, [showToast]);
 
+  const fetchPreciosEmpleados = useCallback(async () => {
+    setLoadingEmpleados(true);
+    try {
+      const [preciosRes, historialRes] = await Promise.all([
+        supabase
+          .from('reventa_productos_empleados')
+          .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, permite_paq, updated_at, activo')
+          .eq('activo', true)
+          .order('nombre'),
+        supabase
+          .from('reventa_productos_empleados_historial')
+          .select('producto_id, precio, cambiado_en, reventa_productos_empleados(nombre)')
+          .order('cambiado_en', { ascending: false })
+          .limit(40),
+      ]);
+
+      if (preciosRes.error) throw preciosRes.error;
+      if (preciosRes.data) setPreciosEmpleados(preciosRes.data as EmpleadoPrecio[]);
+
+      if (historialRes.error) throw historialRes.error;
+      if (historialRes.data) setHistorialEmpleados(historialRes.data as EmpleadoPrecioHistorial[]);
+    } catch (err) {
+      console.error('Error cargando precios de empleados:', err);
+      showToast('No se pudo cargar el catalogo de empleados.', 'error');
+    } finally {
+      setLoadingEmpleados(false);
+    }
+  }, [showToast]);
+
   const fetchPromociones = useCallback(async () => {
     setLoadingPromociones(true);
     try {
@@ -308,14 +364,16 @@ export default function PreciosPage() {
     void fetchPreciosVariedad();
     void fetchPreciosReventa();
     void fetchPreciosSalon();
+    void fetchPreciosEmpleados();
     void fetchPromociones();
-  }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon, fetchPromociones]);
+  }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon, fetchPreciosEmpleados, fetchPromociones]);
 
   const productosUnificados = useMemo(() => {
     const map = new Map<string, {
       nombre: string;
       reventa?: ReventaPrecio;
       salon?: SalonPrecio;
+      empleados?: EmpleadoPrecio;
       categoria: string;
       diferenciaPorcentual: number | null;
     }>();
@@ -348,11 +406,28 @@ export default function PreciosPage() {
       }
     });
 
-    return Array.from(map.values());
-  }, [preciosReventa, preciosSalon]);
+    preciosEmpleados.forEach((item) => {
+      const existing = map.get(item.nombre);
+      if (existing) {
+        existing.empleados = item;
+        if (existing.categoria === 'Sin categoría' && item.categoria) {
+          existing.categoria = item.categoria;
+        }
+      } else {
+        map.set(item.nombre, {
+          nombre: item.nombre,
+          empleados: item,
+          categoria: item.categoria ?? 'Sin categoría',
+          diferenciaPorcentual: null,
+        });
+      }
+    });
 
-  const preciosStats = usePreciosStats(preciosVariedad, preciosReventa, preciosSalon, productosUnificados);
-  const historialUnificado = useHistorialUnificado(historialVariedad, historialReventa);
+    return Array.from(map.values());
+  }, [preciosReventa, preciosSalon, preciosEmpleados]);
+
+  const preciosStats = usePreciosStats(preciosVariedad, preciosReventa, preciosSalon, preciosEmpleados, productosUnificados);
+  const historialUnificado = useHistorialUnificado(historialVariedad, historialReventa, historialEmpleados);
 
   const categoriasFiestas = useMemo(() => {
     const map = new Map<string, number>();
@@ -422,6 +497,23 @@ export default function PreciosPage() {
     [preciosSalon, fetchPreciosSalon]
   );
 
+  const handleAjustarEmpleados = useCallback(
+    async (categoria: string, porcentaje: number) => {
+      setSaving(true);
+      try {
+        const productosCategoria = preciosEmpleados.filter((p) => (p.categoria ?? 'Sin categoría') === categoria);
+        for (const producto of productosCategoria) {
+          const nuevoPrecio = Math.round(producto.precio * (1 + porcentaje / 100));
+          await (supabase as any).from('reventa_productos_empleados').update({ precio: nuevoPrecio }).eq('id', producto.id);
+        }
+        await fetchPreciosEmpleados();
+      } finally {
+        setSaving(false);
+      }
+    },
+    [preciosEmpleados, fetchPreciosEmpleados]
+  );
+
 
   const handleRenombrarCategoria = useCallback(
     async (categoriaActual: string, categoriaNueva: string) => {
@@ -429,12 +521,13 @@ export default function PreciosPage() {
       try {
         await (supabase as any).from('reventa_productos').update({ categoria: categoriaNueva }).eq('categoria', categoriaActual);
         await (supabase as any).from('reventa_productos_salon').update({ categoria: categoriaNueva }).eq('categoria', categoriaActual);
-        await Promise.all([fetchPreciosReventa(), fetchPreciosSalon()]);
+        await (supabase as any).from('reventa_productos_empleados').update({ categoria: categoriaNueva }).eq('categoria', categoriaActual);
+        await Promise.all([fetchPreciosReventa(), fetchPreciosSalon(), fetchPreciosEmpleados()]);
       } finally {
         setSaving(false);
       }
     },
-    [fetchPreciosReventa, fetchPreciosSalon]
+    [fetchPreciosReventa, fetchPreciosSalon, fetchPreciosEmpleados]
   );
 
   const handleImportarCatalogo = useCallback(
@@ -443,28 +536,45 @@ export default function PreciosPage() {
       try {
         for (const row of rows) {
           if (row.precioReventa) {
-            await (supabase as any).from('reventa_productos').upsert({
-              nombre: row.nombre,
-              precio: row.precioReventa,
-              categoria: row.categoria ?? 'Sin categoría',
-              activo: true,
-            }, { onConflict: 'nombre' });
+            await (supabase as any).from('reventa_productos').upsert(
+              {
+                nombre: row.nombre,
+                precio: row.precioReventa,
+                categoria: row.categoria ?? 'Sin categoría',
+                activo: true,
+              },
+              { onConflict: 'nombre' }
+            );
           }
           if (row.precioSalon) {
-            await (supabase as any).from('reventa_productos_salon').upsert({
-              nombre: row.nombre,
-              precio: row.precioSalon,
-              categoria: row.categoria ?? 'Sin categoría',
-              activo: true,
-            }, { onConflict: 'nombre' });
+            await (supabase as any).from('reventa_productos_salon').upsert(
+              {
+                nombre: row.nombre,
+                precio: row.precioSalon,
+                categoria: row.categoria ?? 'Sin categoría',
+                activo: true,
+              },
+              { onConflict: 'nombre' }
+            );
+          }
+          if (row.precioEmpleados) {
+            await (supabase as any).from('reventa_productos_empleados').upsert(
+              {
+                nombre: row.nombre,
+                precio: row.precioEmpleados,
+                categoria: row.categoria ?? 'Sin categoría',
+                activo: true,
+              },
+              { onConflict: 'nombre' }
+            );
           }
         }
-        await Promise.all([fetchPreciosReventa(), fetchPreciosSalon()]);
+        await Promise.all([fetchPreciosReventa(), fetchPreciosSalon(), fetchPreciosEmpleados()]);
       } finally {
         setSaving(false);
       }
     },
-    [fetchPreciosReventa, fetchPreciosSalon]
+    [fetchPreciosReventa, fetchPreciosSalon, fetchPreciosEmpleados]
   );
 
   const handleImportarFiestas = useCallback(
@@ -507,8 +617,11 @@ export default function PreciosPage() {
     preciosSalon.forEach((item) => {
       if (item.categoria) set.add(item.categoria);
     });
+    preciosEmpleados.forEach((item) => {
+      if (item.categoria) set.add(item.categoria);
+    });
     return Array.from(set.values()).sort((a, b) => a.localeCompare(b, 'es'));
-  }, [preciosReventa, preciosSalon]);
+  }, [preciosReventa, preciosSalon, preciosEmpleados]);
 
   const promocionesFiltradas = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -593,16 +706,20 @@ export default function PreciosPage() {
   );
 
   const preciosUnificados = useMemo(() => {
-    const map = new Map<string, { nombre: string; reventa?: ReventaPrecio; salon?: SalonPrecio }>();
+    const map = new Map<string, { nombre: string; reventa?: ReventaPrecio; salon?: SalonPrecio; empleados?: EmpleadoPrecio }>();
     preciosReventa.forEach((item) => {
       map.set(item.nombre, { nombre: item.nombre, reventa: item });
     });
     preciosSalon.forEach((item) => {
       const existing = map.get(item.nombre);
-      map.set(item.nombre, { nombre: item.nombre, reventa: existing?.reventa, salon: item });
+      map.set(item.nombre, { nombre: item.nombre, reventa: existing?.reventa, salon: item, empleados: existing?.empleados });
+    });
+    preciosEmpleados.forEach((item) => {
+      const existing = map.get(item.nombre);
+      map.set(item.nombre, { nombre: item.nombre, reventa: existing?.reventa, salon: existing?.salon, empleados: item });
     });
     return Array.from(map.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  }, [preciosReventa, preciosSalon]);
+  }, [preciosReventa, preciosSalon, preciosEmpleados]);
 
   const filtradosUnificados = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -613,7 +730,7 @@ export default function PreciosPage() {
   const seccionesUnificadas = useMemo(() => {
     const map = new Map<string, typeof filtradosUnificados>();
     filtradosUnificados.forEach((row) => {
-      const categoria = row.reventa?.categoria || row.salon?.categoria || 'Sin categoria';
+      const categoria = row.reventa?.categoria || row.salon?.categoria || row.empleados?.categoria || 'Sin categoría';
       const entries = map.get(categoria) ?? [];
       entries.push(row);
       map.set(categoria, entries);
@@ -631,10 +748,10 @@ export default function PreciosPage() {
   }, [filtradosUnificados, categoriasCatalogo]);
 
   const obtenerUnidadesDisponibles = useCallback((row: (typeof filtradosUnificados)[number]) => {
-    const permiteGr = row.reventa?.permite_gr ?? row.salon?.permite_gr ?? false;
-    const permiteKg = row.reventa?.permite_kg ?? row.salon?.permite_kg ?? false;
-    const permiteUn = row.reventa?.permite_un ?? row.salon?.permite_un ?? false;
-    const permitePaq = row.reventa?.permite_paq ?? row.salon?.permite_paq ?? false;
+    const permiteGr = row.reventa?.permite_gr ?? row.salon?.permite_gr ?? row.empleados?.permite_gr ?? false;
+    const permiteKg = row.reventa?.permite_kg ?? row.salon?.permite_kg ?? row.empleados?.permite_kg ?? false;
+    const permiteUn = row.reventa?.permite_un ?? row.salon?.permite_un ?? row.empleados?.permite_un ?? false;
+    const permitePaq = row.reventa?.permite_paq ?? row.salon?.permite_paq ?? row.empleados?.permite_paq ?? false;
     const unidades: string[] = [];
     if (permiteGr) unidades.push('gr');
     if (permiteKg) unidades.push('kg');
@@ -690,6 +807,11 @@ export default function PreciosPage() {
       )
       .on(
         'postgres_changes',
+        { event: '*', schema: 'public', table: 'reventa_productos_empleados' },
+        () => void fetchPreciosEmpleados()
+      )
+      .on(
+        'postgres_changes',
         { event: '*', schema: 'public', table: 'promociones' },
         () => void fetchPromociones()
       )
@@ -698,7 +820,7 @@ export default function PreciosPage() {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon, fetchPromociones]);
+  }, [fetchPreciosVariedad, fetchPreciosReventa, fetchPreciosSalon, fetchPreciosEmpleados, fetchPromociones]);
 
   const crearPromocion = async () => {
     const producto = promoProducto.trim();
@@ -871,15 +993,24 @@ export default function PreciosPage() {
       setEditarPermiteKg(Boolean(target.permite_kg));
       setEditarPermiteUn(Boolean(target.permite_un));
       setEditarPermitePaq(Boolean(target.permite_paq));
-      if (target.reventaId && target.salonId) {
+      const tieneReventa = Boolean(target.reventaId);
+      const tieneSalon = Boolean(target.salonId);
+      const tieneEmpleados = Boolean(target.empleadosId);
+      if (tieneReventa && tieneSalon && tieneEmpleados) {
+        setEditarDestinoCatalogo('todos');
+        setNuevoPrecio(String(target.precioReventa ?? target.precioSalon ?? target.precioEmpleados ?? ''));
+      } else if (tieneReventa && tieneSalon) {
         setEditarDestinoCatalogo('ambos');
         setNuevoPrecio(String(target.precioReventa ?? target.precioSalon ?? ''));
-      } else if (target.reventaId) {
+      } else if (tieneReventa) {
         setEditarDestinoCatalogo('reventa');
         setNuevoPrecio(String(target.precioReventa ?? ''));
-      } else {
+      } else if (tieneSalon) {
         setEditarDestinoCatalogo('salon');
         setNuevoPrecio(String(target.precioSalon ?? ''));
+      } else {
+        setEditarDestinoCatalogo('empleados');
+        setNuevoPrecio(String(target.precioEmpleados ?? ''));
       }
     }
     setRenombrarCategoria(false);
@@ -897,6 +1028,7 @@ export default function PreciosPage() {
     setEditarPermiteGr(false);
     setEditarPermiteKg(false);
     setEditarPermiteUn(true);
+    setEditarPermitePaq(true);
     setEditarDestinoCatalogo('reventa');
     setRenombrarCategoria(false);
     setNuevoNombreCategoria('');
@@ -950,8 +1082,10 @@ export default function PreciosPage() {
         : Math.round(
           Number(
             editarDestinoCatalogo === 'salon'
-              ? editTarget.precioSalon ?? editTarget.precioReventa ?? 0
-              : editTarget.precioReventa ?? editTarget.precioSalon ?? 0
+              ? editTarget.precioSalon ?? editTarget.precioReventa ?? editTarget.precioEmpleados ?? 0
+              : editarDestinoCatalogo === 'empleados'
+                ? editTarget.precioEmpleados ?? editTarget.precioReventa ?? editTarget.precioSalon ?? 0
+                : editTarget.precioReventa ?? editTarget.precioSalon ?? editTarget.precioEmpleados ?? 0
           )
         );
     const precioCambio = precioNuevo !== precioAnterior;
@@ -966,7 +1100,9 @@ export default function PreciosPage() {
           ? 'fiestas'
           : editarDestinoCatalogo === 'salon'
             ? 'salon'
-            : 'reventa';
+            : editarDestinoCatalogo === 'empleados'
+              ? 'empleados'
+              : 'reventa';
       setConfirmCategoria({
         categoria: categoriaActual,
         destino,
@@ -1007,9 +1143,14 @@ export default function PreciosPage() {
         await fetchPreciosVariedad();
       } else if (editTarget.tipo === 'catalogo') {
         const aplicarReventa =
-          Boolean(editTarget.reventaId) && (editarDestinoCatalogo === 'reventa' || editarDestinoCatalogo === 'ambos');
+          Boolean(editTarget.reventaId) &&
+          (editarDestinoCatalogo === 'reventa' || editarDestinoCatalogo === 'ambos' || editarDestinoCatalogo === 'todos');
         const aplicarSalon =
-          Boolean(editTarget.salonId) && (editarDestinoCatalogo === 'salon' || editarDestinoCatalogo === 'ambos');
+          Boolean(editTarget.salonId) &&
+          (editarDestinoCatalogo === 'salon' || editarDestinoCatalogo === 'ambos' || editarDestinoCatalogo === 'todos');
+        const aplicarEmpleados =
+          Boolean(editTarget.empleadosId) &&
+          (editarDestinoCatalogo === 'empleados' || editarDestinoCatalogo === 'todos');
 
         if (renombrarCategoria && categoriaOriginal && categoriaProducto && categoriaOriginal !== categoriaProducto) {
           if (aplicarReventa) {
@@ -1022,6 +1163,13 @@ export default function PreciosPage() {
           if (aplicarSalon) {
             const { error: renameError } = await (supabase as any)
               .from('reventa_productos_salon')
+              .update({ categoria: categoriaProducto })
+              .eq('categoria', categoriaOriginal);
+            if (renameError) throw renameError;
+          }
+          if (aplicarEmpleados) {
+            const { error: renameError } = await (supabase as any)
+              .from('reventa_productos_empleados')
               .update({ categoria: categoriaProducto })
               .eq('categoria', categoriaOriginal);
             if (renameError) throw renameError;
@@ -1039,6 +1187,13 @@ export default function PreciosPage() {
           if (aplicarSalon) {
             const { error: categoriaError } = await (supabase as any)
               .from('reventa_productos_salon')
+              .update({ precio: precioNuevo })
+              .eq('categoria', categoriaProducto);
+            if (categoriaError) throw categoriaError;
+          }
+          if (aplicarEmpleados) {
+            const { error: categoriaError } = await (supabase as any)
+              .from('reventa_productos_empleados')
               .update({ precio: precioNuevo })
               .eq('categoria', categoriaProducto);
             if (categoriaError) throw categoriaError;
@@ -1077,7 +1232,23 @@ export default function PreciosPage() {
           if (error) throw error;
         }
 
-        await Promise.all([fetchPreciosReventa(), fetchPreciosSalon()]);
+        if (aplicarEmpleados && editTarget.empleadosId) {
+          const { error } = await (supabase as any)
+            .from('reventa_productos_empleados')
+            .update({
+              precio: precioNuevo,
+              nombre: nuevoNombreEditar.trim(),
+              categoria: categoriaProducto,
+              permite_gr: editarPermiteGr,
+              permite_kg: editarPermiteKg,
+              permite_un: editarPermiteUn,
+              permite_paq: editarPermitePaq,
+            })
+            .eq('id', editTarget.empleadosId);
+          if (error) throw error;
+        }
+
+        await Promise.all([fetchPreciosReventa(), fetchPreciosSalon(), fetchPreciosEmpleados()]);
       }
       showToast('Cambios guardados correctamente.', 'success');
       cerrarEdicion();
@@ -1146,6 +1317,25 @@ export default function PreciosPage() {
     }
   };
 
+  const doEliminarProductoEmpleados = async (producto: EmpleadoPrecio) => {
+    setSaving(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('reventa_productos_empleados')
+        .update({ activo: false })
+        .eq('id', producto.id);
+      if (error) throw error;
+      showToast('Producto eliminado del catalogo.', 'success');
+      await fetchPreciosEmpleados();
+    } catch (err) {
+      console.error('Error eliminando producto de empleados:', err);
+      showToast('No se pudo eliminar el producto.', 'error');
+    } finally {
+      setSaving(false);
+      setConfirmDelete(null);
+    }
+  };
+
   const crearProducto = async () => {
     const nombre = nuevoNombre.trim();
     const categoriaCatalogoFinal = usarCategoriaCatalogoNueva
@@ -1154,6 +1344,7 @@ export default function PreciosPage() {
     const precioPedidosNumber = destinoPedidos ? Number(nuevoPrecioPedidos) : null;
     const precioReventaNumber = destinoReventa ? Number(nuevoPrecioReventa) : null;
     const precioSalonNumber = destinoSalon ? Number(nuevoPrecioSalon) : null;
+    const precioEmpleadosNumber = destinoEmpleados ? Number(nuevoPrecioEmpleados) : null;
 
     if (!nombre) {
       showToast('Ingresa un nombre.', 'error');
@@ -1171,7 +1362,11 @@ export default function PreciosPage() {
       showToast('Ingresa un precio valido para salon.', 'error');
       return;
     }
-    if (!destinoPedidos && !destinoReventa && !destinoSalon) {
+    if (destinoEmpleados && (!Number.isFinite(precioEmpleadosNumber) || Number(precioEmpleadosNumber) <= 0)) {
+      showToast('Ingresa un precio valido para empleados.', 'error');
+      return;
+    }
+    if (!destinoPedidos && !destinoReventa && !destinoSalon && !destinoEmpleados) {
       showToast('Selecciona al menos un destino.', 'error');
       return;
     }
@@ -1179,11 +1374,17 @@ export default function PreciosPage() {
       showToast('Ingresa una categoria.', 'error');
       return;
     }
-    if ((destinoReventa || destinoSalon) && !categoriaCatalogoFinal) {
+    if ((destinoReventa || destinoSalon || destinoEmpleados) && !categoriaCatalogoFinal) {
       showToast('Ingresa una categoria.', 'error');
       return;
     }
-    if ((destinoReventa || destinoSalon) && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn && !nuevoPermitePaq) {
+    if (
+      (destinoReventa || destinoSalon || destinoEmpleados) &&
+      !nuevoPermiteGr &&
+      !nuevoPermiteKg &&
+      !nuevoPermiteUn &&
+      !nuevoPermitePaq
+    ) {
       showToast('Selecciona al menos una unidad de venta.', 'error');
       return;
     }
@@ -1281,6 +1482,41 @@ export default function PreciosPage() {
       }
     };
 
+    const upsertEmpleados = async () => {
+      const payload = {
+        nombre,
+        precio: Math.round(Number(precioEmpleadosNumber ?? 0)),
+        activo: true,
+        categoria: categoriaCatalogoFinal,
+        permite_gr: nuevoPermiteGr,
+        permite_kg: nuevoPermiteKg,
+        permite_un: nuevoPermiteUn,
+        permite_paq: nuevoPermitePaq,
+      };
+      const { error } = await (supabase as any)
+        .from('reventa_productos_empleados')
+        .upsert(payload, { onConflict: 'nombre' });
+      if (error && String(error?.message || '').toLowerCase().includes('activo')) {
+        const fallback = await (supabase as any)
+          .from('reventa_productos_empleados')
+          .upsert(
+            {
+              nombre,
+              precio: Math.round(Number(precioEmpleadosNumber ?? 0)),
+              categoria: categoriaCatalogoFinal,
+              permite_gr: nuevoPermiteGr,
+              permite_kg: nuevoPermiteKg,
+              permite_un: nuevoPermiteUn,
+              permite_paq: nuevoPermitePaq,
+            },
+            { onConflict: 'nombre' }
+          );
+        if (fallback.error) throw fallback.error;
+      } else if (error) {
+        throw error;
+      }
+    };
+
     setSaving(true);
     try {
       if (destinoPedidos) {
@@ -1292,20 +1528,25 @@ export default function PreciosPage() {
       if (destinoSalon) {
         await upsertSalon();
       }
+      if (destinoEmpleados) {
+        await upsertEmpleados();
+      }
       showToast('Producto agregado.', 'success');
       setNuevoNombre('');
       setNuevoPrecioPedidos('');
       setNuevoPrecioReventa('');
       setNuevoPrecioSalon('');
-      setNuevoDestino({ pedidos: true, reventa: false, salon: false });
+      setNuevoPrecioEmpleados('');
+      setNuevoDestino({ pedidos: true, reventa: false, salon: false, empleados: false });
       setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
       setNuevaCategoriaCatalogoNueva('');
       setUsarCategoriaCatalogoNueva(false);
       setNuevoPermiteGr(false);
       setNuevoPermiteKg(false);
       setNuevoPermiteUn(true);
+      setNuevoPermitePaq(true);
       setAddModalOpen(false);
-      await Promise.all([fetchPreciosVariedad(), fetchPreciosReventa(), fetchPreciosSalon()]);
+      await Promise.all([fetchPreciosVariedad(), fetchPreciosReventa(), fetchPreciosSalon(), fetchPreciosEmpleados()]);
     } catch (err) {
       console.error('Error creando producto:', err);
       const detail = (err as any)?.message ? ` Detalle: ${(err as any).message}` : '';
@@ -1333,10 +1574,18 @@ export default function PreciosPage() {
         fecha: item.cambiado_en || '',
       });
     });
+    historialEmpleados.forEach((item) => {
+      entradas.push({
+        tipo: 'Empleados',
+        etiqueta: item.reventa_productos_empleados?.nombre || item.producto_id,
+        precio: Number(item.precio ?? 0),
+        fecha: item.cambiado_en || '',
+      });
+    });
     return entradas
       .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))
       .slice(0, 14);
-  }, [historialReventa, historialVariedad]);
+  }, [historialReventa, historialVariedad, historialEmpleados]);
 
   if (!isAdmin) {
     return (
@@ -1392,9 +1641,11 @@ export default function PreciosPage() {
           preciosFiestas={preciosVariedad}
           preciosReventa={preciosReventa}
           preciosSalon={preciosSalon}
+          preciosEmpleados={preciosEmpleados}
           onAjustarFiestas={handleAjustarFiestas}
           onAjustarReventa={handleAjustarReventa}
           onAjustarSalon={handleAjustarSalon}
+          onAjustarEmpleados={handleAjustarEmpleados}
           onRenombrarCategoria={handleRenombrarCategoria}
           onShowToast={showToast}
           onOpenImportExport={() => setShowImportExport(true)}
@@ -1423,7 +1674,7 @@ export default function PreciosPage() {
                   </button>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-dark-text-secondary">
-                  Crea productos para fiestas, salón o reventa con categoría y precio.
+                  Crea productos para fiestas, salón, reventa o empleados con categoría y precio.
                 </p>
               </div>
               <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
@@ -1434,7 +1685,7 @@ export default function PreciosPage() {
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Filtro general</h3>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-dark-text-secondary mb-2">
-                  Aplica a fiestas, salón y reventa.
+                  Aplica a fiestas, salón, reventa y empleados.
                 </p>
                 <input
                   type="text"
@@ -1451,7 +1702,7 @@ export default function PreciosPage() {
             <div className="flex flex-wrap items-center gap-2">
               {[
                 { key: 'fiestas', label: 'Fiestas' },
-                { key: 'catalogo', label: 'Reventa / Salón' },
+                { key: 'catalogo', label: 'Reventa / Salón / Empleados' },
                 { key: 'promociones', label: 'Promociones' },
                 { key: 'historial', label: 'Historial' },
               ].map((item) => (
@@ -1596,7 +1847,9 @@ export default function PreciosPage() {
             <section className="card space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">Salón y reventa</p>
+                  <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
+                    Salón, reventa y empleados
+                  </p>
                   <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Lista de precios</h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -1624,7 +1877,7 @@ export default function PreciosPage() {
                 </div>
               </div>
 
-              {loadingReventa || loadingSalon ? (
+              {loadingReventa || loadingSalon || loadingEmpleados ? (
                 <div className="rounded-xl border border-primary/20 p-4 dark:border-dark-border">
                   <SkeletonLoader type="table" />
                 </div>
@@ -1655,6 +1908,7 @@ export default function PreciosPage() {
                               <th className="px-4 py-2 font-semibold">Producto</th>
                               <th className="px-4 py-2 font-semibold">Precio Reventa</th>
                               <th className="px-4 py-2 font-semibold">Precio Salón</th>
+                              <th className="px-4 py-2 font-semibold">Precio Empleados</th>
                               <th className="px-4 py-2 font-semibold">Unidades</th>
                               <th className="px-4 py-2 text-right">Acciones</th>
                             </tr>
@@ -1668,6 +1922,9 @@ export default function PreciosPage() {
                                 </td>
                                 <td className="px-4 py-2 text-slate-900 dark:text-white">
                                   {row.salon ? formatCurrency(row.salon.precio) : '-'}
+                                </td>
+                                <td className="px-4 py-2 text-slate-900 dark:text-white">
+                                  {row.empleados ? formatCurrency(row.empleados.precio) : '-'}
                                 </td>
                                 <td className="px-4 py-2">
                                   {(() => {
@@ -1703,15 +1960,22 @@ export default function PreciosPage() {
                                         categoria:
                                           (row.reventa?.categoria as VariedadCategoria | null) ??
                                           (row.salon?.categoria as VariedadCategoria | null) ??
+                                          (row.empleados?.categoria as VariedadCategoria | null) ??
                                           null,
                                         reventaId: row.reventa?.id,
                                         salonId: row.salon?.id,
+                                        empleadosId: row.empleados?.id,
                                         precioReventa: row.reventa?.precio ?? undefined,
                                         precioSalon: row.salon?.precio ?? undefined,
-                                        permite_gr: row.reventa?.permite_gr ?? row.salon?.permite_gr ?? null,
-                                        permite_kg: row.reventa?.permite_kg ?? row.salon?.permite_kg ?? null,
-                                        permite_un: row.reventa?.permite_un ?? row.salon?.permite_un ?? null,
-                                        permite_paq: row.reventa?.permite_paq ?? row.salon?.permite_paq ?? null,
+                                        precioEmpleados: row.empleados?.precio ?? undefined,
+                                        permite_gr:
+                                          row.reventa?.permite_gr ?? row.salon?.permite_gr ?? row.empleados?.permite_gr ?? null,
+                                        permite_kg:
+                                          row.reventa?.permite_kg ?? row.salon?.permite_kg ?? row.empleados?.permite_kg ?? null,
+                                        permite_un:
+                                          row.reventa?.permite_un ?? row.salon?.permite_un ?? row.empleados?.permite_un ?? null,
+                                        permite_paq:
+                                          row.reventa?.permite_paq ?? row.salon?.permite_paq ?? row.empleados?.permite_paq ?? null,
                                       })
                                     }
                                   >
@@ -1722,20 +1986,41 @@ export default function PreciosPage() {
                                     type="button"
                                     className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:border-red-600 hover:shadow-md hover:shadow-red-200/40 dark:border-red-500/70 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/30"
                                     onClick={() => {
-                                      const destinos: Array<'reventa' | 'salon'> = [];
+                                      const destinos: Array<'reventa' | 'salon' | 'empleados'> = [];
                                       if (row.reventa) destinos.push('reventa');
                                       if (row.salon) destinos.push('salon');
-                                      const defaultDestino = destinos.length === 2 ? 'ambos' : destinos[0] || 'reventa';
+                                      if (row.empleados) destinos.push('empleados');
+                                      const tieneReventa = destinos.includes('reventa');
+                                      const tieneSalon = destinos.includes('salon');
+                                      const tieneEmpleados = destinos.includes('empleados');
+                                      const defaultDestino =
+                                        tieneReventa && tieneSalon && tieneEmpleados
+                                          ? 'todos'
+                                          : tieneReventa && tieneSalon
+                                            ? 'ambos'
+                                            : destinos[0] || 'reventa';
                                       setDeleteDestinoCatalogo(defaultDestino);
                                       setConfirmDelete({
                                         label: row.nombre,
                                         destinos,
                                         onConfirm: async (destino) => {
-                                          if ((destino === 'reventa' || destino === 'ambos') && row.reventa) {
+                                          if (
+                                            (destino === 'reventa' || destino === 'ambos' || destino === 'todos') &&
+                                            row.reventa
+                                          ) {
                                             await doEliminarProductoReventa(row.reventa as ReventaPrecio);
                                           }
-                                          if ((destino === 'salon' || destino === 'ambos') && row.salon) {
+                                          if (
+                                            (destino === 'salon' || destino === 'ambos' || destino === 'todos') &&
+                                            row.salon
+                                          ) {
                                             await doEliminarProductoSalon(row.salon as SalonPrecio);
+                                          }
+                                          if (
+                                            (destino === 'empleados' || destino === 'todos') &&
+                                            row.empleados
+                                          ) {
+                                            await doEliminarProductoEmpleados(row.empleados as EmpleadoPrecio);
                                           }
                                         },
                                       });
@@ -2103,6 +2388,7 @@ export default function PreciosPage() {
                           { key: 'pedidos', label: 'Fiestas', checked: destinoPedidos },
                           { key: 'salon', label: 'Salón', checked: destinoSalon },
                           { key: 'reventa', label: 'Reventa', checked: destinoReventa },
+                          { key: 'empleados', label: 'Empleados', checked: destinoEmpleados },
                         ].map((destino) => (
                           <label
                             key={destino.key}
@@ -2142,6 +2428,15 @@ export default function PreciosPage() {
                                     setNuevoPrecioReventa('');
                                   }
                                 }
+                                if (destino.key === 'empleados') {
+                                  setNuevoDestino((prev) => ({ ...prev, empleados: checked }));
+                                  if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn && !nuevoPermitePaq) {
+                                    setNuevoPermiteUn(true);
+                                  }
+                                  if (!checked) {
+                                    setNuevoPrecioEmpleados('');
+                                  }
+                                }
                               }}
                             />
                             {destino.label}
@@ -2171,7 +2466,7 @@ export default function PreciosPage() {
                       )}
                       {destinoCatalogo && (
                         <div className="space-y-2">
-                          <label className="label-field">Categoría reventa/salón</label>
+                          <label className="label-field">Categoría reventa/salón/empleados</label>
                           <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
                             <label className="flex items-center gap-2">
                               <input
@@ -2238,7 +2533,9 @@ export default function PreciosPage() {
                               ? 'Producto de reventa'
                               : destinoSalon && !destinoPedidos
                                 ? 'Producto de salón'
-                                : 'Selecciona o escribe una variedad'
+                                : destinoEmpleados && !destinoPedidos
+                                  ? 'Producto de empleados'
+                                  : 'Selecciona o escribe una variedad'
                         }
                         list={destinoPedidos ? 'variedades-sugeridas' : undefined}
                       />
@@ -2302,7 +2599,7 @@ export default function PreciosPage() {
                         {destinoSalon && (
                           <div className="space-y-1">
                             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
-                              Salon
+                              Salón
                             </p>
                             <div className="relative">
                               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
@@ -2315,6 +2612,28 @@ export default function PreciosPage() {
                                 pattern="[0-9]*"
                                 value={formatNumberInput(nuevoPrecioSalon)}
                                 onChange={(e) => setNuevoPrecioSalon(stripNonDigits(e.target.value))}
+                                className="input-field pl-8"
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                        )}
+                        {destinoEmpleados && (
+                          <div className="space-y-1">
+                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                              Empleados
+                            </p>
+                            <div className="relative">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                                $
+                              </span>
+                              <input
+                                type="text"
+                                min={1}
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                value={formatNumberInput(nuevoPrecioEmpleados)}
+                                onChange={(e) => setNuevoPrecioEmpleados(stripNonDigits(e.target.value))}
                                 className="input-field pl-8"
                                 placeholder="0"
                               />
@@ -2408,7 +2727,7 @@ export default function PreciosPage() {
                     </button>
                   </div>
                   <p className="text-sm text-slate-700 dark:text-dark-text-secondary">
-                    Esta acción lo ocultará de futuros pedidos/reventas. Puedes volver a crearlo más adelante si lo necesitas.
+                    Esta acción lo ocultará de futuros pedidos/reventas/empleados. Puedes volver a crearlo más adelante si lo necesitas.
                   </p>
                   {confirmDelete.destinos.length > 1 && (
                     <div className="mt-4 space-y-2">
@@ -2435,10 +2754,21 @@ export default function PreciosPage() {
                               checked={deleteDestinoCatalogo === 'salon'}
                               onChange={() => setDeleteDestinoCatalogo('salon')}
                             />
-                            Salon
+                            Salón
                           </label>
                         )}
-                        {confirmDelete.destinos.length === 2 && (
+                        {confirmDelete.destinos.includes('empleados') && (
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="radio"
+                              name="destino-delete"
+                              checked={deleteDestinoCatalogo === 'empleados'}
+                              onChange={() => setDeleteDestinoCatalogo('empleados')}
+                            />
+                            Empleados
+                          </label>
+                        )}
+                        {confirmDelete.destinos.includes('reventa') && confirmDelete.destinos.includes('salon') && (
                           <label className="flex items-center gap-2">
                             <input
                               type="radio"
@@ -2447,6 +2777,17 @@ export default function PreciosPage() {
                               onChange={() => setDeleteDestinoCatalogo('ambos')}
                             />
                             Ambos
+                          </label>
+                        )}
+                        {confirmDelete.destinos.length === 3 && (
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="radio"
+                              name="destino-delete"
+                              checked={deleteDestinoCatalogo === 'todos'}
+                              onChange={() => setDeleteDestinoCatalogo('todos')}
+                            />
+                            Todos
                           </label>
                         )}
                       </div>
@@ -2508,7 +2849,9 @@ export default function PreciosPage() {
                           ? 'Fiestas'
                           : confirmCategoria.destino === 'salon'
                             ? 'Salón'
-                            : 'Reventa'}
+                            : confirmCategoria.destino === 'empleados'
+                              ? 'Empleados'
+                              : 'Reventa'}
                       </span>
                     </div>
                     <p>Podés aplicar el precio solo a este producto o a toda la categoria.</p>
@@ -2540,7 +2883,7 @@ export default function PreciosPage() {
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
                     <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                      {editTarget.tipo === 'variedad' ? editarVariedadCategoria : 'Reventa / Salón'}
+                      {editTarget.tipo === 'variedad' ? editarVariedadCategoria : 'Reventa / Salón / Empleados'}
                     </p>
                     <h4 className="text-lg font-semibold text-slate-900 dark:text-white">
                       {editTarget.tipo === 'variedad' ? editarVariedadNombre || editTarget.label : editTarget.label}
@@ -2651,7 +2994,18 @@ export default function PreciosPage() {
                                 checked={editarDestinoCatalogo === 'salon'}
                                 onChange={() => setEditarDestinoCatalogo('salon')}
                               />
-                              Salon
+                              Salón
+                            </label>
+                          )}
+                          {editTarget.empleadosId && (
+                            <label className="flex items-center gap-2">
+                              <input
+                                type="radio"
+                                name="destino-catalogo-edicion"
+                                checked={editarDestinoCatalogo === 'empleados'}
+                                onChange={() => setEditarDestinoCatalogo('empleados')}
+                              />
+                              Empleados
                             </label>
                           )}
                           {editTarget.reventaId && editTarget.salonId && (
@@ -2663,6 +3017,17 @@ export default function PreciosPage() {
                                 onChange={() => setEditarDestinoCatalogo('ambos')}
                               />
                               Ambos
+                            </label>
+                          )}
+                          {editTarget.reventaId && editTarget.salonId && editTarget.empleadosId && (
+                            <label className="flex items-center gap-2">
+                              <input
+                                type="radio"
+                                name="destino-catalogo-edicion"
+                                checked={editarDestinoCatalogo === 'todos'}
+                                onChange={() => setEditarDestinoCatalogo('todos')}
+                              />
+                              Todos
                             </label>
                           )}
                         </div>
@@ -2721,9 +3086,13 @@ export default function PreciosPage() {
                       {editTarget.tipo === 'catalogo'
                         ? editarDestinoCatalogo === 'ambos'
                           ? ' - Reventa y Salón'
-                          : editarDestinoCatalogo === 'salon'
-                            ? ' - Salón'
-                            : ' - Reventa'
+                          : editarDestinoCatalogo === 'todos'
+                            ? ' - Reventa, Salón y Empleados'
+                            : editarDestinoCatalogo === 'salon'
+                              ? ' - Salón'
+                              : editarDestinoCatalogo === 'empleados'
+                                ? ' - Empleados'
+                                : ' - Reventa'
                         : ''}
                     </label>
                     <div className="relative">

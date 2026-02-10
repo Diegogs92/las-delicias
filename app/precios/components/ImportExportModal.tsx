@@ -193,8 +193,8 @@ export function ImportExportModal({
             <p className="text-sm text-primary-dark dark:text-white">
               {tipoExport === 'catalogo' ? (
                 <>
-                  Se exportarán <strong>{productosCatalogo.length}</strong> productos con sus precios de Reventa y
-                  Salón.
+                  Se exportarán <strong>{productosCatalogo.length}</strong> productos con sus precios de Reventa,
+                  Salón y Empleados.
                 </>
               ) : (
                 <>
@@ -344,7 +344,7 @@ export function ImportExportModal({
                           <tr key={idx} className="border-t border-primary/10 dark:border-dark-border">
                             <td className="px-2 py-1.5 text-primary-dark dark:text-white">{row.nombre}</td>
                             <td className="px-2 py-1.5 text-right font-medium text-green-600 dark:text-green-400">
-                              {formatCurrency(row.precioReventa || row.precio)}
+                              {formatCurrency(row.precioReventa || row.precioEmpleados || row.precio)}
                             </td>
                             <td className="px-2 py-1.5 text-primary-dark/70 dark:text-dark-text-secondary">
                               {row.categoria || '-'}

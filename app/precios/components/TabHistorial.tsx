@@ -42,7 +42,7 @@ function formatearFecha(fecha: string | null): string {
 }
 
 export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
-  const [filtroTipo, setFiltroTipo] = useState<'todos' | 'fiestas' | 'reventa'>('todos');
+  const [filtroTipo, setFiltroTipo] = useState<'todos' | 'fiestas' | 'reventa' | 'empleados'>('todos');
 
   const historialFiltrado = useMemo(() => {
     let resultado = historial;
@@ -77,7 +77,7 @@ export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
 
       <div className="card">
         <div className="mb-4 flex gap-2">
-          {(['todos', 'fiestas', 'reventa'] as const).map((tipo) => (
+          {(['todos', 'fiestas', 'reventa', 'empleados'] as const).map((tipo) => (
             <button
               key={tipo}
               type="button"
@@ -88,7 +88,13 @@ export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
                   : 'bg-primary/10 text-primary-dark hover:bg-primary/20 dark:bg-dark-hover dark:text-white'
               }`}
             >
-              {tipo === 'todos' ? 'Todos' : tipo === 'fiestas' ? 'Fiestas' : 'Catálogo'}
+              {tipo === 'todos'
+                ? 'Todos'
+                : tipo === 'fiestas'
+                  ? 'Fiestas'
+                  : tipo === 'reventa'
+                    ? 'Reventa'
+                    : 'Empleados'}
               {tipo !== 'todos' && (
                 <span className="ml-1 opacity-70">
                   ({historial.filter((h) => h.tipo === tipo).length})
@@ -137,10 +143,12 @@ export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
                         className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium ${
                           cambio.tipo === 'fiestas'
                             ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
-                            : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+                            : cambio.tipo === 'reventa'
+                              ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+                              : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                         }`}
                       >
-                        {cambio.tipo === 'fiestas' ? 'Fiestas' : 'Catálogo'}
+                        {cambio.tipo === 'fiestas' ? 'Fiestas' : cambio.tipo === 'reventa' ? 'Reventa' : 'Empleados'}
                       </span>
                     </td>
                     <td className="px-4 py-3 font-medium text-primary-dark dark:text-white">

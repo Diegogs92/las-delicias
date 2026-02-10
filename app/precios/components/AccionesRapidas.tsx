@@ -16,9 +16,11 @@ interface AccionesRapidasProps {
   preciosFiestas: { variedad: string; precio: number; categoria?: string | null }[];
   preciosReventa: { nombre: string; precio: number; categoria?: string | null }[];
   preciosSalon: { nombre: string; precio: number; categoria?: string | null }[];
+  preciosEmpleados: { nombre: string; precio: number; categoria?: string | null }[];
   onAjustarFiestas: (categoria: string, porcentaje: number) => Promise<void>;
   onAjustarReventa: (categoria: string, porcentaje: number) => Promise<void>;
   onAjustarSalon: (categoria: string, porcentaje: number) => Promise<void>;
+  onAjustarEmpleados: (categoria: string, porcentaje: number) => Promise<void>;
   onRenombrarCategoria: (categoriaActual: string, categoriaNueva: string) => Promise<void>;
   onShowToast: (mensaje: string, tipo: 'success' | 'error') => void;
   onOpenImportExport?: () => void;
@@ -30,9 +32,11 @@ export function AccionesRapidas({
   preciosFiestas,
   preciosReventa,
   preciosSalon,
+  preciosEmpleados,
   onAjustarFiestas,
   onAjustarReventa,
   onAjustarSalon,
+  onAjustarEmpleados,
   onRenombrarCategoria,
   onShowToast,
   onOpenImportExport,
@@ -79,9 +83,11 @@ export function AccionesRapidas({
         preciosFiestas={preciosFiestas}
         preciosReventa={preciosReventa}
         preciosSalon={preciosSalon}
+        preciosEmpleados={preciosEmpleados}
         onAjustarFiestas={onAjustarFiestas}
         onAjustarReventa={onAjustarReventa}
         onAjustarSalon={onAjustarSalon}
+        onAjustarEmpleados={onAjustarEmpleados}
         onShowToast={onShowToast}
       />
 

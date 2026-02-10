@@ -7,6 +7,7 @@ export interface ParsedCSVRow {
   categoria?: string;
   precioReventa?: number;
   precioSalon?: number;
+  precioEmpleados?: number;
 }
 
 export interface ImportValidationResult {
@@ -17,12 +18,13 @@ export interface ImportValidationResult {
 }
 
 export function exportarCatalogoCSV(productos: ProductoUnificado[]): string {
-  const headers = ['Nombre', 'Categoría', 'Precio Reventa', 'Precio Salón', 'Diferencia %'];
+  const headers = ['Nombre', 'Categoría', 'Precio Reventa', 'Precio Salón', 'Precio Empleados', 'Diferencia %'];
   const rows = productos.map((p) => [
     escaparCSV(p.nombre),
     escaparCSV(p.categoria),
     p.reventa?.precio?.toString() ?? '',
     p.salon?.precio?.toString() ?? '',
+    p.empleados?.precio?.toString() ?? '',
     p.diferenciaPorcentual?.toString() ?? '',
   ]);
 
@@ -48,6 +50,7 @@ export function parsearCSV(contenido: string): ParsedCSVRow[] {
   const nombreIdx = headers.findIndex((h) => h.includes('nombre') || h.includes('variedad') || h.includes('producto'));
   const precioIdx = headers.findIndex((h) => h === 'precio' || h.includes('precio reventa'));
   const precioSalonIdx = headers.findIndex((h) => h.includes('precio salon') || h.includes('precio salón'));
+  const precioEmpleadosIdx = headers.findIndex((h) => h.includes('precio empleados'));
   const categoriaIdx = headers.findIndex((h) => h.includes('categor'));
 
   if (nombreIdx === -1) {
@@ -63,10 +66,12 @@ export function parsearCSV(contenido: string): ParsedCSVRow[] {
 
     const precioStr = precioIdx !== -1 ? valores[precioIdx]?.trim() : '';
     const precioSalonStr = precioSalonIdx !== -1 ? valores[precioSalonIdx]?.trim() : '';
+    const precioEmpleadosStr = precioEmpleadosIdx !== -1 ? valores[precioEmpleadosIdx]?.trim() : '';
     const categoria = categoriaIdx !== -1 ? valores[categoriaIdx]?.trim() : undefined;
 
     const precio = precioStr ? parseInt(precioStr.replace(/[^\d]/g, ''), 10) : 0;
     const precioSalon = precioSalonStr ? parseInt(precioSalonStr.replace(/[^\d]/g, ''), 10) : undefined;
+    const precioEmpleados = precioEmpleadosStr ? parseInt(precioEmpleadosStr.replace(/[^\d]/g, ''), 10) : undefined;
 
     rows.push({
       nombre,
@@ -74,6 +79,7 @@ export function parsearCSV(contenido: string): ParsedCSVRow[] {
       categoria: categoria || undefined,
       precioReventa: precio || undefined,
       precioSalon,
+      precioEmpleados,
     });
   }
 
@@ -98,12 +104,12 @@ export function validarImportacionCatalogo(
       return;
     }
 
-    if (!row.precioReventa && !row.precioSalon && !row.precio) {
+    if (!row.precioReventa && !row.precioSalon && !row.precioEmpleados && !row.precio) {
       errores.push({ fila, mensaje: `${row.nombre}: Sin precio` });
       return;
     }
 
-    const precio = row.precioReventa || row.precio || 0;
+    const precio = row.precioReventa || row.precioEmpleados || row.precio || 0;
     if (precio < 0) {
       errores.push({ fila, mensaje: `${row.nombre}: Precio negativo` });
       return;

@@ -5,7 +5,7 @@ import { AlertTriangle } from 'lucide-react';
 import { Modal } from './Modal';
 import { formatCurrency } from '@/lib/format';
 
-type Destino = 'reventa' | 'salon' | 'fiestas';
+type Destino = 'reventa' | 'salon' | 'empleados' | 'fiestas';
 
 interface Categoria {
   nombre: string;
@@ -26,9 +26,11 @@ interface AjusteMasivoModalProps {
   preciosFiestas: { variedad: string; precio: number; categoria?: string | null }[];
   preciosReventa: { nombre: string; precio: number; categoria?: string | null }[];
   preciosSalon: { nombre: string; precio: number; categoria?: string | null }[];
+  preciosEmpleados: { nombre: string; precio: number; categoria?: string | null }[];
   onAjustarFiestas: (categoria: string, porcentaje: number) => Promise<void>;
   onAjustarReventa: (categoria: string, porcentaje: number) => Promise<void>;
   onAjustarSalon: (categoria: string, porcentaje: number) => Promise<void>;
+  onAjustarEmpleados: (categoria: string, porcentaje: number) => Promise<void>;
   onShowToast: (mensaje: string, tipo: 'success' | 'error') => void;
 }
 
@@ -40,9 +42,11 @@ export function AjusteMasivoModal({
   preciosFiestas,
   preciosReventa,
   preciosSalon,
+  preciosEmpleados,
   onAjustarFiestas,
   onAjustarReventa,
   onAjustarSalon,
+  onAjustarEmpleados,
   onShowToast,
 }: AjusteMasivoModalProps) {
   const [destino, setDestino] = useState<Destino>('reventa');
@@ -67,6 +71,10 @@ export function AjusteMasivoModal({
         .map((p) => ({ nombre: p.variedad, precio: p.precio }));
     } else if (destino === 'reventa') {
       productos = preciosReventa
+        .filter((p) => (p.categoria ?? '') === categoria)
+        .map((p) => ({ nombre: p.nombre, precio: p.precio }));
+    } else if (destino === 'empleados') {
+      productos = preciosEmpleados
         .filter((p) => (p.categoria ?? '') === categoria)
         .map((p) => ({ nombre: p.nombre, precio: p.precio }));
     } else {
@@ -96,6 +104,8 @@ export function AjusteMasivoModal({
         await onAjustarFiestas(categoria, porcentajeNum);
       } else if (destino === 'reventa') {
         await onAjustarReventa(categoria, porcentajeNum);
+      } else if (destino === 'empleados') {
+        await onAjustarEmpleados(categoria, porcentajeNum);
       } else {
         await onAjustarSalon(categoria, porcentajeNum);
       }
@@ -159,7 +169,7 @@ export function AjusteMasivoModal({
               Destino
             </label>
             <div className="flex gap-2">
-              {(['reventa', 'salon', 'fiestas'] as const).map((d) => (
+              {(['reventa', 'salon', 'empleados', 'fiestas'] as const).map((d) => (
                 <button
                   key={d}
                   type="button"

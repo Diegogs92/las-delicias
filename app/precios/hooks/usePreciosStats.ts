@@ -2,12 +2,13 @@
 
 import { useMemo } from 'react';
 import type { VariedadPrecio } from './usePreciosFiestas';
-import type { ProductoUnificado, ReventaPrecio, SalonPrecio } from './usePreciosCatalogo';
+import type { ProductoUnificado, ReventaPrecio, SalonPrecio, EmpleadoPrecio } from './usePreciosCatalogo';
 
 export interface PreciosStats {
   totalFiestas: number;
   totalReventa: number;
   totalSalon: number;
+  totalEmpleados: number;
   promedioMargenSalon: number;
   actualizadosHoy: number;
   actualizadosSemana: number;
@@ -15,7 +16,7 @@ export interface PreciosStats {
   productosDesincronizados: ProductoUnificado[];
   preciosAtipicos: {
     producto: string;
-    tipo: 'fiestas' | 'reventa' | 'salon';
+    tipo: 'fiestas' | 'reventa' | 'salon' | 'empleados';
     precio: number;
     promedio: number;
     diferencia: number;
@@ -53,7 +54,7 @@ function esMasDe30Dias(fecha: string | null | undefined): boolean {
 
 function calcularPreciosAtipicos(
   productos: { nombre: string; precio: number; categoria: string }[],
-  tipo: 'fiestas' | 'reventa' | 'salon'
+  tipo: 'fiestas' | 'reventa' | 'salon' | 'empleados'
 ) {
   const porCategoria = new Map<string, number[]>();
 
@@ -92,12 +93,14 @@ export function usePreciosStats(
   preciosFiestas: VariedadPrecio[],
   preciosReventa: ReventaPrecio[],
   preciosSalon: SalonPrecio[],
+  preciosEmpleados: EmpleadoPrecio[],
   productosCatalogo: ProductoUnificado[]
 ): PreciosStats {
   return useMemo(() => {
     const totalFiestas = preciosFiestas.length;
     const totalReventa = preciosReventa.length;
     const totalSalon = preciosSalon.length;
+    const totalEmpleados = preciosEmpleados.length;
 
     const productosConMargen = productosCatalogo.filter(
       (p) => p.diferenciaPorcentual !== null && p.diferenciaPorcentual !== undefined
@@ -128,6 +131,11 @@ export function usePreciosStats(
       if (esEstaSemana(p.updated_at)) actualizadosSemana++;
     });
 
+    preciosEmpleados.forEach((p) => {
+      if (esHoy(p.updated_at)) actualizadosHoy++;
+      if (esEstaSemana(p.updated_at)) actualizadosSemana++;
+    });
+
     const sinActualizar30Dias = productosCatalogo.filter((p) => {
       const fechaReventa = p.reventa?.updated_at;
       const fechaSalon = p.salon?.updated_at;
@@ -153,12 +161,18 @@ export function usePreciosStats(
       'fiestas'
     );
 
-    const preciosAtipicos = [...atipicosReventa, ...atipicosSalon, ...atipicosFiestas];
+    const atipicosEmpleados = calcularPreciosAtipicos(
+      preciosEmpleados.map((p) => ({ nombre: p.nombre, precio: p.precio, categoria: p.categoria ?? 'Sin categoría' })),
+      'empleados'
+    );
+
+    const preciosAtipicos = [...atipicosReventa, ...atipicosSalon, ...atipicosFiestas, ...atipicosEmpleados];
 
     return {
       totalFiestas,
       totalReventa,
       totalSalon,
+      totalEmpleados,
       promedioMargenSalon,
       actualizadosHoy,
       actualizadosSemana,
@@ -166,5 +180,5 @@ export function usePreciosStats(
       productosDesincronizados,
       preciosAtipicos,
     };
-  }, [preciosFiestas, preciosReventa, preciosSalon, productosCatalogo]);
+  }, [preciosFiestas, preciosReventa, preciosSalon, preciosEmpleados, productosCatalogo]);
 }
