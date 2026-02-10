@@ -153,6 +153,13 @@ export default function Home() {
   const [cumplesHoy, setCumplesHoy] = useState<string[]>([]);
   const [showCumples, setShowCumples] = useState(true);
   const [egresosHoy, setEgresosHoy] = useState({ mercaderia: 0, adelantos: 0, total: 0 });
+  const [arqueoReventa, setArqueoReventa] = useState({
+    totalRendir: 0,
+    totalCobrado: 0,
+    totalEgresos: 0,
+    realizado: false,
+    sinMovimientos: false,
+  });
   const [navStats, setNavStats] = useState<NavStats>({
     empleados: { count: 0, faltasCount: 0 },
     stock: { totalItems: 0, lowStockCount: 0, totalValue: 0 },
@@ -217,6 +224,8 @@ export default function Home() {
         lastMonthRes,
         // Reventa egresos (adelantos + mercadería)
         reventaEgresosRes,
+        // Reventa arqueo (estado)
+        reventaArqueoRes,
       ] = await Promise.all([
         supabase
           .from('pedidos')
@@ -257,6 +266,13 @@ export default function Home() {
               .from('reventa_egresos')
               .select('cadete_id, monto, monto_entregado')
               .eq('fecha', hoyStr)
+          : Promise.resolve({ data: null, error: null }),
+        (isAdmin || isDeveloper)
+          ? (supabase as any)
+              .from('reventa_arqueos')
+              .select('id')
+              .eq('fecha', hoyStr)
+              .maybeSingle()
           : Promise.resolve({ data: null, error: null }),
       ]);
 
@@ -366,19 +382,45 @@ export default function Home() {
       if (isAdmin || isDeveloper) {
         let mercaderia = 0;
         let adelantos = 0;
+        let totalCobrado = 0;
+        let totalEgresos = 0;
+        let totalDevoluciones = 0;
+        const pedidosReventaHoy = reventaDiaRes && !reventaDiaRes.error && reventaDiaRes.data
+          ? (reventaDiaRes.data as any[])
+          : [];
+        totalCobrado = pedidosReventaHoy.reduce(
+          (acc: number, row: any) => acc + Number(row.monto_pagado ?? 0),
+          0
+        );
         if (reventaEgresosRes && !reventaEgresosRes.error && reventaEgresosRes.data) {
           (reventaEgresosRes.data as any[]).forEach((row) => {
             const isCadete = Boolean(row.cadete_id);
             const montoLocal = Number(row.monto ?? row.monto_entregado ?? 0);
             const montoEntregado = Number(row.monto_entregado ?? row.monto ?? 0);
+            const montoGastado = isCadete ? Number(row.monto ?? 0) : (Number(row.monto ?? 0) > 0 ? Number(row.monto ?? 0) : montoEntregado);
             if (isCadete) {
               adelantos += montoEntregado;
+              const diferencia = montoEntregado - Number(row.monto ?? 0);
+              if (diferencia > 0) {
+                totalDevoluciones += diferencia;
+              }
             } else {
               mercaderia += montoLocal;
             }
+            totalEgresos += montoGastado;
           });
         }
         setEgresosHoy({ mercaderia, adelantos, total: mercaderia + adelantos });
+        const hayCobros = pedidosReventaHoy.some((row: any) => Number(row.monto_pagado ?? 0) > 0);
+        const hayEgresos = totalEgresos > 0 || adelantos > 0 || mercaderia > 0;
+        const totalRendir = totalCobrado + totalDevoluciones - totalEgresos;
+        setArqueoReventa({
+          totalRendir,
+          totalCobrado,
+          totalEgresos,
+          realizado: Boolean(reventaArqueoRes && (reventaArqueoRes as any).data),
+          sinMovimientos: !hayCobros && !hayEgresos,
+        });
       }
     } finally {
       setLoading(false);
@@ -489,25 +531,34 @@ export default function Home() {
               </Link>
             )}
 
-            {/* Arqueo del Día */}
+            {/* Arqueo del Día (Reventa) */}
             {(() => {
-              const totalPendientes = resumenDia.pendientes + resumenReventa.pendientes;
-              const totalEntregas = resumenDia.pedidosTotales + resumenReventa.pedidosTotales;
-              const arqueoCompleto = totalEntregas > 0 && totalPendientes === 0;
+              const badgeLabel = arqueoReventa.realizado
+                ? 'Realizado'
+                : arqueoReventa.sinMovimientos
+                  ? 'Sin movimientos'
+                  : 'Pendiente';
+              const badgeClass = arqueoReventa.realizado
+                ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400'
+                : arqueoReventa.sinMovimientos
+                  ? 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-200'
+                  : 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400';
               return (
-                <Link href="/estadisticas" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+                <Link href="/reventa?tab=arqueos" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
                   <div className="flex items-start justify-between mb-6">
                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
                       <TrendingUp className="h-4.5 w-4.5 text-primary" />
                     </div>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${arqueoCompleto ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400'}`}>
-                      {arqueoCompleto ? 'Completo' : 'En curso'}
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>
+                      {badgeLabel}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Arqueo del Día</p>
-                  <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(resumenDia.totalIngresos + resumenReventa.totalCobrado)}</p>
+                  <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+                    {formatCurrency(arqueoReventa.totalRendir)}
+                  </p>
                   <p className="mt-0.5 text-xs text-slate-400">
-                    Pedidos {formatCurrency(resumenDia.totalIngresos)} · Reventa {formatCurrency(resumenReventa.totalCobrado)}
+                    Cobros {formatCurrency(arqueoReventa.totalCobrado)} · Egresos {formatCurrency(arqueoReventa.totalEgresos)}
                   </p>
                 </Link>
               );
