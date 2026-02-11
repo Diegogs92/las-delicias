@@ -410,13 +410,41 @@ export default function ReventaPage() {
             .select('id, fecha, cadete_id, monto')
             .not('cadete_id', 'is', null)
             .gte('fecha', semanaInicio)
-        .lte('fecha', semanaFin);
+            .lte('fecha', semanaFin);
           egresosError = fallback.error;
           egresosData = fallback.data;
         }
       }
 
       if (egresosError) throw egresosError;
+
+      if ((egresosData ?? []).length === 0) {
+        const createdStart = `${semanaInicio}T00:00:00`;
+        const createdEnd = `${semanaFin}T23:59:59`;
+        let { data: egresosCreatedData, error: egresosCreatedError } = await (supabase as any)
+          .from('reventa_egresos')
+          .select('id, fecha, cadete_id, monto, monto_entregado, created_at')
+          .not('cadete_id', 'is', null)
+          .gte('created_at', createdStart)
+          .lte('created_at', createdEnd);
+
+        if (egresosCreatedError) {
+          const message = (egresosCreatedError as any)?.message ?? '';
+          if (message.toLowerCase().includes('monto_entregado')) {
+            const fallback = await (supabase as any)
+              .from('reventa_egresos')
+              .select('id, fecha, cadete_id, monto, created_at')
+              .not('cadete_id', 'is', null)
+              .gte('created_at', createdStart)
+              .lte('created_at', createdEnd);
+            egresosCreatedError = fallback.error;
+            egresosCreatedData = fallback.data;
+          }
+        }
+
+        if (egresosCreatedError) throw egresosCreatedError;
+        egresosData = egresosCreatedData;
+      }
 
       const egresosCadetesMap = new Map<string, { total: number; movimientos: number }>();
       let egresosCadetes = 0;
