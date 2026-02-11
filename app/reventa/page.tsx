@@ -35,7 +35,8 @@ type ActiveTab =
   | 'cadetes'
   | 'egresos'
   | 'rendiciones'
-  | 'arqueos';
+  | 'arqueos'
+  | 'reportes';
 
 export default function ReventaPage() {
   const { isDeveloper, isAdmin } = useAuth();
@@ -66,6 +67,21 @@ export default function ReventaPage() {
     prearmadosHoy: 0,
     pedidosHoy: 0,
     entregadosHoy: 0,
+  });
+  const [reportesLoading, setReportesLoading] = useState(false);
+  const [reportesError, setReportesError] = useState<string | null>(null);
+  const [reportesSemana, setReportesSemana] = useState<{
+    ventasLocal: number;
+    ventasCadetes: number;
+    egresosCadetes: number;
+    ventasPorCadete: Array<{ id: string; nombre: string; total: number; pedidos: number }>;
+    egresosPorCadete: Array<{ id: string; nombre: string; total: number; movimientos: number }>;
+  }>({
+    ventasLocal: 0,
+    ventasCadetes: 0,
+    egresosCadetes: 0,
+    ventasPorCadete: [],
+    egresosPorCadete: [],
   });
   const [resumenDetalle, setResumenDetalle] = useState<
     | null
@@ -112,6 +128,13 @@ export default function ReventaPage() {
 
   const hoy = useMemo(() => formatDate(new Date()), []);
   const hoyDisplay = useMemo(() => formatDateDisplay(hoy), [hoy]);
+  const semanaInicio = useMemo(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - 6);
+    return formatDate(date);
+  }, []);
+  const semanaInicioDisplay = useMemo(() => formatDateDisplay(semanaInicio), [semanaInicio]);
+  const semanaFinDisplay = useMemo(() => formatDateDisplay(hoy), [hoy]);
   const hoyDiaSemana = useMemo(() => {
     const jsDay = new Date().getDay();
     return jsDay === 0 ? 7 : jsDay;
@@ -263,6 +286,158 @@ export default function ReventaPage() {
     () => clientesConDeuda.filter((cliente) => cliente.nombre.toUpperCase() !== 'PICHY').slice(0, 5),
     [clientesConDeuda],
   );
+  const topDeudasReporte = useMemo(
+    () => clientesConDeuda.filter((cliente) => cliente.nombre.toUpperCase() !== 'PICHY').slice(0, 10),
+    [clientesConDeuda],
+  );
+
+  const getCadeteNombre = useCallback(
+    (cadeteId?: string | null) => {
+      if (!cadeteId) return 'Local';
+      return cadetesHook.cadetes.find((cadete) => cadete.id === cadeteId)?.nombre ?? 'Cadete';
+    },
+    [cadetesHook.cadetes],
+  );
+
+  const calcularTotalPedido = useCallback((pedido: any) => {
+    const totalItems = (pedido.items ?? []).reduce(
+      (acc: number, item: any) =>
+        acc + Number(item.cantidad ?? 0) * Number(item.reventa_productos?.precio ?? 0),
+      0,
+    );
+    const totalPromos = (pedido.promos ?? []).reduce((acc: number, promo: any) => {
+      const cantidad = Number(promo.cantidad ?? 0);
+      const precioPromo = Number(promo.promocion?.precio ?? promo.promociones?.precio ?? 0);
+      return acc + cantidad * precioPromo;
+    }, 0);
+    return totalItems + totalPromos;
+  }, []);
+
+  const cargarReportesSemana = useCallback(async () => {
+    setReportesLoading(true);
+    setReportesError(null);
+    try {
+      const baseSelect =
+        'id, fecha_entrega, entregado, cadete_id, items:reventa_pedido_items(cantidad, reventa_productos(precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))';
+      const withPagosSelect =
+        'id, fecha_entrega, entregado, cadete_id, monto_pagado, items:reventa_pedido_items(cantidad, reventa_productos(precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))';
+
+      let { data: pedidosData, error: pedidosError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select(withPagosSelect)
+        .gte('fecha_entrega', semanaInicio)
+        .lte('fecha_entrega', hoy)
+        .eq('entregado', true);
+
+      if (pedidosError) {
+        const message = (pedidosError as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_pagado') || message.toLowerCase().includes('saldo_previo')) {
+          const fallback = await (supabase as any)
+            .from('reventa_pedidos_dia')
+            .select(baseSelect)
+            .gte('fecha_entrega', semanaInicio)
+            .lte('fecha_entrega', hoy)
+            .eq('entregado', true);
+          pedidosError = fallback.error;
+          pedidosData = fallback.data;
+        }
+      }
+
+      if (pedidosError) throw pedidosError;
+
+      const ventasCadetesMap = new Map<string, { total: number; pedidos: number }>();
+      let ventasLocal = 0;
+      let ventasCadetes = 0;
+
+      (pedidosData ?? []).forEach((pedido: any) => {
+        const totalPedido = calcularTotalPedido(pedido);
+        const montoPagadoRaw = pedido.monto_pagado;
+        const montoFinal =
+          montoPagadoRaw === null || montoPagadoRaw === undefined ? totalPedido : Number(montoPagadoRaw);
+
+        if (pedido.cadete_id) {
+          const current = ventasCadetesMap.get(pedido.cadete_id) ?? { total: 0, pedidos: 0 };
+          const next = {
+            total: current.total + montoFinal,
+            pedidos: current.pedidos + 1,
+          };
+          ventasCadetesMap.set(pedido.cadete_id, next);
+          ventasCadetes += montoFinal;
+        } else {
+          ventasLocal += montoFinal;
+        }
+      });
+
+      let { data: egresosData, error: egresosError } = await (supabase as any)
+        .from('reventa_egresos')
+        .select('id, fecha, cadete_id, monto, monto_entregado')
+        .not('cadete_id', 'is', null)
+        .gte('fecha', semanaInicio)
+        .lte('fecha', hoy);
+
+      if (egresosError) {
+        const message = (egresosError as any)?.message ?? '';
+        if (message.toLowerCase().includes('monto_entregado')) {
+          const fallback = await (supabase as any)
+            .from('reventa_egresos')
+            .select('id, fecha, cadete_id, monto')
+            .not('cadete_id', 'is', null)
+            .gte('fecha', semanaInicio)
+            .lte('fecha', hoy);
+          egresosError = fallback.error;
+          egresosData = fallback.data;
+        }
+      }
+
+      if (egresosError) throw egresosError;
+
+      const egresosCadetesMap = new Map<string, { total: number; movimientos: number }>();
+      let egresosCadetes = 0;
+
+      (egresosData ?? []).forEach((egreso: any) => {
+        if (!egreso.cadete_id) return;
+        const monto = Number(egreso.monto_entregado ?? egreso.monto ?? 0);
+        const current = egresosCadetesMap.get(egreso.cadete_id) ?? { total: 0, movimientos: 0 };
+        const next = {
+          total: current.total + monto,
+          movimientos: current.movimientos + 1,
+        };
+        egresosCadetesMap.set(egreso.cadete_id, next);
+        egresosCadetes += monto;
+      });
+
+      const ventasPorCadete = Array.from(ventasCadetesMap.entries())
+        .map(([id, info]) => ({
+          id,
+          nombre: getCadeteNombre(id),
+          total: info.total,
+          pedidos: info.pedidos,
+        }))
+        .sort((a, b) => b.total - a.total);
+
+      const egresosPorCadete = Array.from(egresosCadetesMap.entries())
+        .map(([id, info]) => ({
+          id,
+          nombre: getCadeteNombre(id),
+          total: info.total,
+          movimientos: info.movimientos,
+        }))
+        .sort((a, b) => b.total - a.total);
+
+      setReportesSemana({
+        ventasLocal,
+        ventasCadetes,
+        egresosCadetes,
+        ventasPorCadete,
+        egresosPorCadete,
+      });
+    } catch (err) {
+      console.error('Error cargando reportes semanales:', err);
+      setReportesError('No se pudieron cargar los reportes.');
+    } finally {
+      setReportesLoading(false);
+    }
+  }, [calcularTotalPedido, getCadeteNombre, hoy, semanaInicio]);
 
   const openDetallePrearmado = async (clienteId: string, nombre: string) => {
     setDetalleLoading(true);
@@ -369,10 +544,16 @@ export default function ReventaPage() {
   }, [activeTab, pendingClientesAction]);
 
   useEffect(() => {
+    if (activeTab !== 'reportes') return;
+    void cargarReportesSemana();
+  }, [activeTab, cargarReportesSemana]);
+
+  useEffect(() => {
     const tab = searchParams.get('tab')?.toLowerCase();
     if (!tab) return;
     const allowedTabs: ActiveTab[] = [
       'resumen',
+      'reportes',
       'clientes',
       'cantina',
       'fanzolato',
@@ -420,6 +601,7 @@ export default function ReventaPage() {
         <div className="flex flex-wrap gap-3 pt-2">
           {[
             { key: 'resumen', label: 'Resumen' },
+            { key: 'reportes', label: 'Reportes' },
             { key: 'clientes', label: 'Clientes' },
             { key: 'cantina', label: 'Cantina' },
             { key: 'fanzolato', label: 'Fanzolato' },
@@ -568,6 +750,176 @@ export default function ReventaPage() {
                 </table>
               )}
             </div>
+          </section>
+        )}
+        {activeTab === 'reportes' && (
+          <section className="card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
+                  Reportes
+                </p>
+                <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
+                  Ventas de la semana
+                </h2>
+              </div>
+              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                {semanaInicioDisplay} - {semanaFinDisplay}
+              </span>
+            </div>
+
+            {reportesError ? (
+              <p className="text-sm text-red-600 dark:text-red-300">{reportesError}</p>
+            ) : reportesLoading ? (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {[...Array(4)].map((_, index) => (
+                  <SkeletonLoader key={`reportes-skeleton-${index}`} type="metric" />
+                ))}
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
+                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                    Ventas en local
+                  </p>
+                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                    {formatCurrency(reportesSemana.ventasLocal)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
+                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                    Ventas por cadete
+                  </p>
+                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                    {formatCurrency(reportesSemana.ventasCadetes)}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+                    {reportesSemana.ventasPorCadete.length} cadetes con ventas
+                  </p>
+                </div>
+                <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
+                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                    Egresos cadetes
+                  </p>
+                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                    {formatCurrency(reportesSemana.egresosCadetes)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
+                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                    Deudores
+                  </p>
+                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                    {topDeudasReporte.length}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-slate-500 dark:text-dark-text-secondary">
+                    Total <span className="text-[10px] opacity-75">(excl. PICHY)</span>: <span className="text-red-600 dark:text-red-400">
+                      {formatCurrency(
+                        topDeudasReporte.reduce((acc, curr) => acc + Math.abs(curr.saldo), 0)
+                      )}
+                    </span>
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {!reportesLoading && !reportesError && (
+              <div className="grid gap-4 lg:grid-cols-3">
+                <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
+                  <div className="bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                    Ventas por cadete
+                  </div>
+                  {reportesSemana.ventasPorCadete.length === 0 ? (
+                    <p className="p-4 text-sm text-slate-500 dark:text-dark-text-secondary">
+                      No hay ventas por cadete esta semana.
+                    </p>
+                  ) : (
+                    <table className="min-w-full text-sm">
+                      <thead className="bg-primary/5 dark:bg-dark-hover">
+                        <tr className="text-left text-slate-700 dark:text-white">
+                          <th className="px-4 py-2 font-semibold">Cadete</th>
+                          <th className="px-4 py-2 font-semibold">Pedidos</th>
+                          <th className="px-4 py-2 text-right font-semibold">Ventas</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {reportesSemana.ventasPorCadete.map((cadete) => (
+                          <tr key={cadete.id} className="border-t border-primary/10 dark:border-dark-border">
+                            <td className="px-4 py-2 font-medium text-slate-700 dark:text-white">{cadete.nombre}</td>
+                            <td className="px-4 py-2 text-slate-600 dark:text-dark-text-secondary">{cadete.pedidos}</td>
+                            <td className="px-4 py-2 text-right font-semibold text-slate-700 dark:text-white">
+                              {formatCurrency(cadete.total)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
+                  <div className="bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                    Egresos por cadete
+                  </div>
+                  {reportesSemana.egresosPorCadete.length === 0 ? (
+                    <p className="p-4 text-sm text-slate-500 dark:text-dark-text-secondary">
+                      No hay egresos de cadetes esta semana.
+                    </p>
+                  ) : (
+                    <table className="min-w-full text-sm">
+                      <thead className="bg-primary/5 dark:bg-dark-hover">
+                        <tr className="text-left text-slate-700 dark:text-white">
+                          <th className="px-4 py-2 font-semibold">Cadete</th>
+                          <th className="px-4 py-2 font-semibold">Movimientos</th>
+                          <th className="px-4 py-2 text-right font-semibold">Egresos</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {reportesSemana.egresosPorCadete.map((cadete) => (
+                          <tr key={cadete.id} className="border-t border-primary/10 dark:border-dark-border">
+                            <td className="px-4 py-2 font-medium text-slate-700 dark:text-white">{cadete.nombre}</td>
+                            <td className="px-4 py-2 text-slate-600 dark:text-dark-text-secondary">{cadete.movimientos}</td>
+                            <td className="px-4 py-2 text-right font-semibold text-slate-700 dark:text-white">
+                              {formatCurrency(cadete.total)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
+                  <div className="bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                    Deudores
+                  </div>
+                  {topDeudasReporte.length === 0 ? (
+                    <p className="p-4 text-sm text-slate-500 dark:text-dark-text-secondary">
+                      No hay clientes con deuda registrada.
+                    </p>
+                  ) : (
+                    <table className="min-w-full text-sm">
+                      <thead className="bg-primary/5 dark:bg-dark-hover">
+                        <tr className="text-left text-slate-700 dark:text-white">
+                          <th className="px-4 py-2 font-semibold">Cliente</th>
+                          <th className="px-4 py-2 text-right font-semibold">Deuda</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {topDeudasReporte.map((cliente) => (
+                          <tr key={cliente.id} className="border-t border-primary/10 dark:border-dark-border">
+                            <td className="px-4 py-2 font-medium text-slate-700 dark:text-white">{cliente.nombre}</td>
+                            <td className="px-4 py-2 text-right font-semibold text-red-600 dark:text-red-300">
+                              {formatCurrency(Math.abs(cliente.saldo))}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
+            )}
           </section>
         )}
         {activeTab === 'clientes' && (

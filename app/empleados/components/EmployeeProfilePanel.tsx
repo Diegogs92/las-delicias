@@ -379,7 +379,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex items-center justify-between">
                         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                            Observaciones del periodo
+                            Observaciones
                         </p>
                         <button
                             type="button"
@@ -395,7 +395,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         value={planillaObservaciones}
                         onChange={(e) => setPlanillaObservaciones(e.target.value)}
                         className="mt-2 w-full rounded-lg border border-slate-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                        placeholder="Notas del periodo (opcional)"
                     />
                 </div>
 
