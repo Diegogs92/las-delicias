@@ -34,7 +34,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [showLateArrivalConfirm, setShowLateArrivalConfirm] = useState(false);
     const [showFeriadoModal, setShowFeriadoModal] = useState(false);
     const [feriadoFecha, setFeriadoFecha] = useState('');
-    const [feriadoObservaciones, setFeriadoObservaciones] = useState('');
     const [feriadoSaving, setFeriadoSaving] = useState(false);
 
     // Confirmation Modal state
@@ -47,6 +46,9 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         faltas: 0,
         llegadasTarde: 0,
     });
+    const [planillaId, setPlanillaId] = useState<string | null>(null);
+    const [planillaObservaciones, setPlanillaObservaciones] = useState('');
+    const [planillaSaving, setPlanillaSaving] = useState(false);
 
     const handleDataSuccess = () => {
         fetchHistory();
@@ -76,6 +78,20 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .select('id')
                 .eq('abierto', true)
                 .single();
+
+            if (periodoAbierto?.id) {
+                const { data: planillaData } = await (supabase as any)
+                    .from('empleados_planillas')
+                    .select('id, observaciones')
+                    .eq('empleado_id', empleado.id)
+                    .eq('periodo_id', periodoAbierto.id)
+                    .maybeSingle();
+                setPlanillaId(planillaData?.id ?? null);
+                setPlanillaObservaciones(planillaData?.observaciones ?? '');
+            } else {
+                setPlanillaId(null);
+                setPlanillaObservaciones('');
+            }
 
             const faltas = (planillaDias || []).filter((d: any) => d.trabajado === false);
             const llegadasTarde = (planillaDias || []).filter((d: any) => d.tipo === 'llegada_tarde');
@@ -125,7 +141,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     useEffect(() => {
         if (showFeriadoModal) {
             setFeriadoFecha(new Date().toISOString().split('T')[0]);
-            setFeriadoObservaciones('');
         }
     }, [showFeriadoModal]);
 
@@ -228,7 +243,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                     fecha: feriadoFecha,
                     tipo: 'feriado',
                     trabajado: true,
-                    observaciones: feriadoObservaciones?.trim() || null,
                     periodo_id: periodData.id,
                 }]);
 
@@ -241,6 +255,50 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             showToast(error.message || 'Error al registrar feriado', 'error');
         } finally {
             setFeriadoSaving(false);
+        }
+    };
+
+    const handleGuardarObservaciones = async () => {
+        setPlanillaSaving(true);
+        try {
+            const { data: periodData, error: periodError } = await (supabase as any)
+                .from('empleados_periodos')
+                .select('id')
+                .eq('abierto', true)
+                .single();
+
+            if (periodError || !periodData) {
+                throw new Error('No hay un periodo de liquidación abierto.');
+            }
+
+            const payload = {
+                empleado_id: empleado.id,
+                periodo_id: periodData.id,
+                observaciones: planillaObservaciones?.trim() || null,
+            };
+
+            if (planillaId) {
+                const { error } = await (supabase as any)
+                    .from('empleados_planillas')
+                    .update({ observaciones: payload.observaciones })
+                    .eq('id', planillaId);
+                if (error) throw error;
+            } else {
+                const { data, error } = await (supabase as any)
+                    .from('empleados_planillas')
+                    .insert([payload])
+                    .select('id')
+                    .single();
+                if (error) throw error;
+                setPlanillaId(data?.id ?? null);
+            }
+
+            showToast('Observaciones actualizadas', 'success');
+        } catch (error: any) {
+            console.error('Error saving observaciones:', error);
+            showToast(error.message || 'Error al guardar observaciones', 'error');
+        } finally {
+            setPlanillaSaving(false);
         }
     };
 
@@ -316,6 +374,29 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                     <span className="text-xs opacity-80">
                         {presentismoDetalle.faltas} faltas · {presentismoDetalle.llegadasTarde} llegadas tarde (mes)
                     </span>
+                </div>
+
+                <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-center justify-between">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                            Observaciones del periodo
+                        </p>
+                        <button
+                            type="button"
+                            onClick={handleGuardarObservaciones}
+                            disabled={planillaSaving}
+                            className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                        >
+                            {planillaSaving ? 'Guardando...' : 'Guardar'}
+                        </button>
+                    </div>
+                    <textarea
+                        rows={3}
+                        value={planillaObservaciones}
+                        onChange={(e) => setPlanillaObservaciones(e.target.value)}
+                        className="mt-2 w-full rounded-lg border border-slate-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        placeholder="Notas del periodo (opcional)"
+                    />
                 </div>
 
                 <div className="grid grid-cols-4 gap-2 mt-6">
@@ -555,18 +636,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                     value={feriadoFecha}
                                     onChange={(e) => setFeriadoFecha(e.target.value)}
                                     className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                />
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                    Observaciones
-                                </label>
-                                <textarea
-                                    rows={3}
-                                    value={feriadoObservaciones}
-                                    onChange={(e) => setFeriadoObservaciones(e.target.value)}
-                                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                    placeholder="Opcional"
                                 />
                             </div>
                         </div>

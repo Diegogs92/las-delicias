@@ -539,7 +539,7 @@ export default function Home() {
               const totalEntregados = resumenDia.entregados + resumenReventa.entregados;
               const totalPendientes = resumenDia.pendientes + resumenReventa.pendientes;
               return (
-                <Link href="/pedidos" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+                <Link href="/pedidos" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-sky-300 hover:bg-sky-50/30 hover:shadow-sky-200/50 dark:border-dark-border dark:bg-dark-card dark:hover:border-sky-700 dark:hover:bg-sky-950/20">
                   <div className="flex items-start justify-between mb-6">
                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700">
                       <Package className="h-4.5 w-4.5 text-slate-600 dark:text-slate-300" />
@@ -561,7 +561,11 @@ export default function Home() {
 
             {/* Alertas de Stock */}
             {(isAdmin || isDeveloper) ? (
-              <Link href="/stock" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+              <Link href="/stock" className={`rounded-2xl border bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg dark:bg-dark-card ${
+                navStats.stock.lowStockCount > 0
+                  ? 'border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 hover:shadow-rose-200/60 dark:border-dark-border dark:hover:border-rose-700 dark:hover:bg-rose-950/20'
+                  : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40 hover:shadow-emerald-200/60 dark:border-dark-border dark:hover:border-emerald-700 dark:hover:bg-emerald-950/20'
+              }`}>
                 <div className="flex items-start justify-between mb-6">
                   <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${navStats.stock.lowStockCount > 0 ? 'bg-rose-50 dark:bg-rose-900/30' : 'bg-emerald-50 dark:bg-emerald-900/30'}`}>
                     <AlertTriangle className={`h-4.5 w-4.5 ${navStats.stock.lowStockCount > 0 ? 'text-rose-500' : 'text-emerald-500'}`} />
@@ -593,7 +597,11 @@ export default function Home() {
 
             {/* Cadetes */}
             {(isAdmin || isDeveloper) && (
-              <Link href="/reventa?tab=cadetes" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+              <Link href="/reventa?tab=cadetes" className={`rounded-2xl border bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg dark:bg-dark-card ${
+                cadetesDashboard.libres > 0
+                  ? 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40 hover:shadow-emerald-200/60 dark:border-dark-border dark:hover:border-emerald-700 dark:hover:bg-emerald-950/20'
+                  : 'border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 hover:shadow-rose-200/60 dark:border-dark-border dark:hover:border-rose-700 dark:hover:bg-rose-950/20'
+              }`}>
                 <div className="flex items-start justify-between mb-6">
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700">
                     <Users className="h-4.5 w-4.5 text-slate-600 dark:text-slate-300" />
@@ -634,7 +642,13 @@ export default function Home() {
                   ? 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-200'
                   : 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400';
               return (
-                <Link href="/reventa?tab=arqueos" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+                <Link href="/reventa?tab=arqueos" className={`rounded-2xl border bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg dark:bg-dark-card ${
+                  arqueoReventa.realizado
+                    ? 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40 hover:shadow-emerald-200/60 dark:border-dark-border dark:hover:border-emerald-700 dark:hover:bg-emerald-950/20'
+                    : arqueoReventa.sinMovimientos
+                      ? 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/50 hover:shadow-slate-200/50 dark:border-dark-border dark:hover:border-slate-600 dark:hover:bg-slate-800/10'
+                      : 'border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 hover:shadow-amber-200/60 dark:border-dark-border dark:hover:border-amber-600 dark:hover:bg-amber-950/20'
+                }`}>
                   <div className="flex items-start justify-between mb-6">
                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
                       <TrendingUp className="h-4.5 w-4.5 text-primary" />
@@ -656,21 +670,21 @@ export default function Home() {
 
             {/* Egresos del Día */}
             {(isAdmin || isDeveloper) ? (
-              <Link href="/empleados" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card">
+              <Link href="/empleados" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-rose-300 hover:bg-rose-50/40 hover:shadow-rose-200/60 dark:border-dark-border dark:bg-dark-card dark:hover:border-rose-700 dark:hover:bg-rose-950/20">
                 <div className="flex items-start justify-between mb-6">
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-900/30">
                     <TrendingDown className="h-4.5 w-4.5 text-rose-500" />
                   </div>
                   {egresosHoy.total > 0 && (
                     <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-900/30 dark:text-rose-400">
-                      {egresosHoy.total > 0 ? `${(egresosHoy.adelantos > 0 ? 1 : 0) + (egresosHoy.mercaderia > 0 ? 1 : 0)} tipos` : ''}
+                      {`${(egresosHoy.adelantos > 0 ? 1 : 0) + (egresosHoy.mercaderia > 0 ? 1 : 0)} tipos`}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Egresos del Día</p>
                 <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(egresosHoy.total)}</p>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  {egresosHoy.mercaderia > 0 && `Mercadería ${formatCurrency(egresosHoy.mercaderia)}`}
+                  {egresosHoy.mercaderia > 0 && `Insumos ${formatCurrency(egresosHoy.mercaderia)}`}
                   {egresosHoy.mercaderia > 0 && egresosHoy.adelantos > 0 && ' · '}
                   {egresosHoy.adelantos > 0 && `Adelantos ${formatCurrency(egresosHoy.adelantos)}`}
                   {egresosHoy.total === 0 && 'Sin egresos registrados'}
