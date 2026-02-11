@@ -399,7 +399,6 @@ export default function ReventaPage() {
         .from('reventa_egresos')
         .select('id, fecha, cadete_id, monto, monto_entregado')
         .not('cadete_id', 'is', null)
-        .eq('egreso_realizado', true)
         .gte('fecha', semanaInicio)
         .lte('fecha', semanaFin);
 
@@ -410,7 +409,6 @@ export default function ReventaPage() {
             .from('reventa_egresos')
             .select('id, fecha, cadete_id, monto')
             .not('cadete_id', 'is', null)
-            .eq('egreso_realizado', true)
             .gte('fecha', semanaInicio)
             .lte('fecha', semanaFin);
           egresosError = fallback.error;
@@ -427,7 +425,6 @@ export default function ReventaPage() {
           .from('reventa_egresos')
           .select('id, fecha, cadete_id, monto, monto_entregado, created_at')
           .not('cadete_id', 'is', null)
-          .eq('egreso_realizado', true)
           .gte('created_at', createdStart)
           .lte('created_at', createdEnd);
 
@@ -438,7 +435,6 @@ export default function ReventaPage() {
               .from('reventa_egresos')
               .select('id, fecha, cadete_id, monto, created_at')
               .not('cadete_id', 'is', null)
-              .eq('egreso_realizado', true)
               .gte('created_at', createdStart)
               .lte('created_at', createdEnd);
             egresosCreatedError = fallback.error;
@@ -456,6 +452,8 @@ export default function ReventaPage() {
       (egresosData ?? []).forEach((egreso: any) => {
         if (!egreso.cadete_id) return;
         const monto = Number(egreso.monto ?? 0);
+        const realizado = egreso.egreso_realizado === true || (egreso.egreso_realizado == null && monto > 0);
+        if (!realizado) return;
         const current = egresosCadetesMap.get(egreso.cadete_id) ?? { total: 0, movimientos: 0 };
         const next = {
           total: current.total + monto,
