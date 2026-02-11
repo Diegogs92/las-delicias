@@ -128,13 +128,40 @@ export default function ReventaPage() {
 
   const hoy = useMemo(() => formatDate(new Date()), []);
   const hoyDisplay = useMemo(() => formatDateDisplay(hoy), [hoy]);
-  const semanaInicio = useMemo(() => {
-    const date = new Date();
-    date.setDate(date.getDate() - 6);
-    return formatDate(date);
-  }, []);
+  const buildWeekValue = (date: Date) => {
+    const target = new Date(date);
+    const day = (target.getDay() + 6) % 7;
+    target.setDate(target.getDate() - day + 3);
+    const firstThursday = new Date(target.getFullYear(), 0, 4);
+    const firstThursdayDay = (firstThursday.getDay() + 6) % 7;
+    firstThursday.setDate(firstThursday.getDate() - firstThursdayDay + 3);
+    const weekNumber = 1 + Math.round((target.getTime() - firstThursday.getTime()) / (7 * 24 * 60 * 60 * 1000));
+    return `${target.getFullYear()}-W${String(weekNumber).padStart(2, '0')}`;
+  };
+  const getRangeFromWeekValue = (weekValue: string) => {
+    const match = /^(\d{4})-W(\d{2})$/.exec(weekValue);
+    if (!match) return null;
+    const year = Number(match[1]);
+    const week = Number(match[2]);
+    if (!year || !week) return null;
+    const simple = new Date(year, 0, 1 + (week - 1) * 7);
+    const dayOfWeek = simple.getDay();
+    const isoMonday = new Date(simple);
+    const diff = dayOfWeek <= 4 ? 1 - dayOfWeek : 8 - dayOfWeek;
+    isoMonday.setDate(simple.getDate() + diff);
+    const isoSunday = new Date(isoMonday);
+    isoSunday.setDate(isoMonday.getDate() + 6);
+    return { desde: formatDate(isoMonday), hasta: formatDate(isoSunday) };
+  };
+  const [reportesSemanaSeleccion, setReportesSemanaSeleccion] = useState(() => buildWeekValue(new Date()));
+  const semanaRango = useMemo(
+    () => getRangeFromWeekValue(reportesSemanaSeleccion),
+    [reportesSemanaSeleccion],
+  );
+  const semanaInicio = semanaRango?.desde ?? hoy;
+  const semanaFin = semanaRango?.hasta ?? hoy;
   const semanaInicioDisplay = useMemo(() => formatDateDisplay(semanaInicio), [semanaInicio]);
-  const semanaFinDisplay = useMemo(() => formatDateDisplay(hoy), [hoy]);
+  const semanaFinDisplay = useMemo(() => formatDateDisplay(semanaFin), [semanaFin]);
   const hoyDiaSemana = useMemo(() => {
     const jsDay = new Date().getDay();
     return jsDay === 0 ? 7 : jsDay;
@@ -326,7 +353,7 @@ export default function ReventaPage() {
         .from('reventa_pedidos_dia')
         .select(withPagosSelect)
         .gte('fecha_entrega', semanaInicio)
-        .lte('fecha_entrega', hoy)
+        .lte('fecha_entrega', semanaFin)
         .eq('entregado', true);
 
       if (pedidosError) {
@@ -336,7 +363,7 @@ export default function ReventaPage() {
             .from('reventa_pedidos_dia')
             .select(baseSelect)
             .gte('fecha_entrega', semanaInicio)
-            .lte('fecha_entrega', hoy)
+        .lte('fecha_entrega', semanaFin)
             .eq('entregado', true);
           pedidosError = fallback.error;
           pedidosData = fallback.data;
@@ -373,7 +400,7 @@ export default function ReventaPage() {
         .select('id, fecha, cadete_id, monto, monto_entregado')
         .not('cadete_id', 'is', null)
         .gte('fecha', semanaInicio)
-        .lte('fecha', hoy);
+        .lte('fecha', semanaFin);
 
       if (egresosError) {
         const message = (egresosError as any)?.message ?? '';
@@ -383,7 +410,7 @@ export default function ReventaPage() {
             .select('id, fecha, cadete_id, monto')
             .not('cadete_id', 'is', null)
             .gte('fecha', semanaInicio)
-            .lte('fecha', hoy);
+        .lte('fecha', semanaFin);
           egresosError = fallback.error;
           egresosData = fallback.data;
         }
@@ -437,7 +464,7 @@ export default function ReventaPage() {
     } finally {
       setReportesLoading(false);
     }
-  }, [calcularTotalPedido, getCadeteNombre, hoy, semanaInicio]);
+  }, [calcularTotalPedido, getCadeteNombre, semanaFin, semanaInicio]);
 
   const openDetallePrearmado = async (clienteId: string, nombre: string) => {
     setDetalleLoading(true);
@@ -763,9 +790,16 @@ export default function ReventaPage() {
                   Ventas de la semana
                 </h2>
               </div>
-              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                {semanaInicioDisplay} - {semanaFinDisplay}
-              </span>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                <span>{semanaInicioDisplay} - {semanaFinDisplay}</span>
+                <input
+                  type="week"
+                  value={reportesSemanaSeleccion}
+                  onChange={(e) => setReportesSemanaSeleccion(e.target.value)}
+                  className="rounded-full border border-primary/30 bg-white px-3 py-1 text-xs font-semibold text-slate-600 transition focus:border-primary focus:outline-none dark:border-dark-border dark:bg-dark-card dark:text-white"
+                  aria-label="Seleccionar semana"
+                />
+              </div>
             </div>
 
             {reportesError ? (
