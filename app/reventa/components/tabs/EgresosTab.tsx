@@ -110,15 +110,23 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       return;
     }
 
+    const cadeteSeleccionado = cadetes.find((cadete) => cadete.id === cadeteId)
+      ?? cadetes.find((cadete) => cadete.nombre === cadeteId);
+    const cadeteIdFinal = cadeteSeleccionado?.id ?? cadeteId;
+    if (cadeteId && !cadeteIdFinal) {
+      showToast('Cadete invalido. Volve a seleccionar.', 'error');
+      return;
+    }
+
     const insertEgreso = async (
       conceptoValue: string,
       withObservaciones: boolean,
       observacionField: 'observaciones' | 'observacion'
     ) => {
-      const esLocal = !cadeteId;
+      const esLocal = !cadeteIdFinal;
       const payload: Record<string, any> = {
         fecha,
-        cadete_id: cadeteId || null,
+        cadete_id: cadeteIdFinal || null,
         concepto: conceptoValue,
         monto: esLocal ? montoEntregadoNum : 0,
         monto_entregado: montoEntregadoNum,
