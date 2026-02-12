@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -10,10 +10,8 @@ import {
   Package,
   ShoppingCart,
   Sparkles,
-  TrendingDown,
   TrendingUp,
   Users,
-  Wallet,
   X,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -152,7 +150,7 @@ export default function Home() {
   const [, setEntregasHoy] = useState<EntregaDashboard[]>([]);
   const [cumplesHoy, setCumplesHoy] = useState<string[]>([]);
   const [showCumples, setShowCumples] = useState(true);
-  const [egresosHoy, setEgresosHoy] = useState({ mercaderia: 0, adelantos: 0, total: 0 });
+  const [ausentesHoy, setAusentesHoy] = useState(0);
   const [arqueoReventa, setArqueoReventa] = useState({
     totalRendir: 0,
     totalCobrado: 0,
@@ -235,6 +233,7 @@ export default function Home() {
         // Cadetes (total + envíos en curso)
         reventaCadetesRes,
         enviosEnCursoRes,
+        ausentesHoyRes,
       ] = await Promise.all([
         supabase
           .from('pedidos')
@@ -293,6 +292,13 @@ export default function Home() {
               .not('cadete_id', 'is', null)
               .or('entregado.is.null,entregado.eq.false,monto_pagado.is.null,monto_pagado.eq.0')
           : Promise.resolve({ data: null, error: null }),
+        (isAdmin || isDeveloper)
+          ? (supabase as any)
+              .from('empleados_planilla_dias')
+              .select('id')
+              .eq('fecha', hoyStr)
+              .eq('trabajado', false)
+          : Promise.resolve({ data: [], error: null }),
       ]);
 
       // Resumen del día
@@ -358,6 +364,7 @@ export default function Home() {
       if (isAdmin && empleadosCountRes) {
         newNavStats.empleados.count = (empleadosCountRes as any).count || 0;
       }
+      setAusentesHoy(Array.isArray((ausentesHoyRes as any)?.data) ? (ausentesHoyRes as any).data.length : 0);
 
       // Faltas del periodo
       if (isAdmin && periodoRes && (periodoRes as any).data?.id) {
@@ -429,7 +436,6 @@ export default function Home() {
             totalEgresos += montoGastado;
           });
         }
-        setEgresosHoy({ mercaderia, adelantos, total: mercaderia + adelantos });
         const hayCobros = pedidosReventaHoy.some((row: any) => Number(row.monto_pagado ?? 0) > 0);
         const hayEgresos = totalEgresos > 0 || adelantos > 0 || mercaderia > 0;
         const totalRendir = totalCobrado + totalDevoluciones - totalEgresos;
@@ -519,7 +525,7 @@ export default function Home() {
       )}
 
       {/* KPI Cards */}
-      <section className="grid gap-4 grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
         {loading ? (
           [...Array(5)].map((_, i) => (
             <div key={i} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm animate-pulse dark:border-dark-border dark:bg-dark-card">
@@ -606,26 +612,26 @@ export default function Home() {
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700">
                     <Users className="h-4.5 w-4.5 text-slate-600 dark:text-slate-300" />
                   </div>
-                  {cadetesDashboard.enCurso > 0 && (
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
-                      {formatNumber(cadetesDashboard.enCurso)} en curso
-                    </span>
-                  )}
                 </div>
                 <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Cadetes</p>
-                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
-                  {formatNumber(cadetesDashboard.enCurso)}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-400">
-                  En curso · {formatNumber(cadetesDashboard.libres)} libres
-                </p>
-                {cadetesDashboard.libresNombres.length > 0 ? (
-                  <p className="mt-1 text-[11px] text-slate-500 dark:text-dark-text-secondary">
-                    Libres: {cadetesDashboard.libresNombres.join(', ')}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-[11px] text-slate-400">Libres: —</p>
-                )}
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-2 dark:border-amber-800/40 dark:bg-amber-900/20">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300">
+                      Ocupados
+                    </p>
+                    <p className="mt-0.5 text-lg font-bold text-amber-800 dark:text-amber-200">
+                      {formatNumber(cadetesDashboard.enCurso)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 dark:border-emerald-800/40 dark:bg-emerald-900/20">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
+                      Libres
+                    </p>
+                    <p className="mt-0.5 text-lg font-bold text-emerald-800 dark:text-emerald-200">
+                      {formatNumber(cadetesDashboard.libres)}
+                    </p>
+                  </div>
+                </div>
               </Link>
             )}
 
@@ -668,46 +674,42 @@ export default function Home() {
               );
             })()}
 
-            {/* Egresos del Día */}
+            {/* Empleados */}
             {(isAdmin || isDeveloper) ? (
-              <Link href="/empleados" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-rose-300 hover:bg-rose-50/40 hover:shadow-rose-200/60 dark:border-dark-border dark:bg-dark-card dark:hover:border-rose-700 dark:hover:bg-rose-950/20">
+              <Link href="/empleados" className={`rounded-2xl border bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg dark:bg-dark-card ${
+                ausentesHoy > 0
+                  ? 'border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 hover:shadow-rose-200/60 dark:border-dark-border dark:hover:border-rose-700 dark:hover:bg-rose-950/20'
+                  : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40 hover:shadow-emerald-200/60 dark:border-dark-border dark:hover:border-emerald-700 dark:hover:bg-emerald-950/20'
+              }`}>
                 <div className="flex items-start justify-between mb-6">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-900/30">
-                    <TrendingDown className="h-4.5 w-4.5 text-rose-500" />
+                  <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${ausentesHoy > 0 ? 'bg-rose-50 dark:bg-rose-900/30' : 'bg-emerald-50 dark:bg-emerald-900/30'}`}>
+                    <Users className={`h-4.5 w-4.5 ${ausentesHoy > 0 ? 'text-rose-500' : 'text-emerald-500'}`} />
                   </div>
-                  {egresosHoy.total > 0 && (
-                    <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-900/30 dark:text-rose-400">
-                      {`${(egresosHoy.adelantos > 0 ? 1 : 0) + (egresosHoy.mercaderia > 0 ? 1 : 0)} tipos`}
-                    </span>
-                  )}
                 </div>
-                <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Egresos del Día</p>
-                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(egresosHoy.total)}</p>
-                <p className="mt-0.5 text-xs text-slate-400">
-                  {egresosHoy.mercaderia > 0 && `Insumos ${formatCurrency(egresosHoy.mercaderia)}`}
-                  {egresosHoy.mercaderia > 0 && egresosHoy.adelantos > 0 && ' · '}
-                  {egresosHoy.adelantos > 0 && `Adelantos ${formatCurrency(egresosHoy.adelantos)}`}
-                  {egresosHoy.total === 0 && 'Sin egresos registrados'}
+                <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Empleados</p>
+                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(ausentesHoy)}</p>
+                <p className={`mt-0.5 text-xs font-medium ${ausentesHoy > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                  {ausentesHoy === 0 ? 'Sin ausencias hoy' : `${formatNumber(ausentesHoy)} ausentes hoy`}
                 </p>
               </Link>
             ) : (
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-dark-border dark:bg-dark-card">
                 <div className="flex items-start justify-between mb-6">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-900/30">
-                    <Wallet className="h-4.5 w-4.5 text-rose-500" />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700">
+                    <Users className="h-4.5 w-4.5 text-slate-600 dark:text-slate-300" />
                   </div>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Egresos del Día</p>
+                <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Empleados</p>
                 <p className="mt-1 text-2xl font-bold text-slate-300 dark:text-slate-600">—</p>
                 <p className="mt-0.5 text-xs text-slate-400">Solo visible para admin</p>
               </div>
             )}
           </>
         )}
-      </section>
+      </div>
 
       {/* Navigation Cards (2x2 grid, reference-inspired) */}
-      <section className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         {loading ? (
           [...Array(4)].map((_, i) => <SkeletonLoader key={`nav-${i}`} type="card" />)
         ) : (
@@ -783,10 +785,13 @@ export default function Home() {
             )}
           </>
         )}
-      </section>
+      </div>
 
       {/* Resumen Caja */}
       <ResumenCaja />
     </div>
   );
 }
+
+
+
