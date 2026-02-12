@@ -1,44 +1,52 @@
 'use client';
 
-import Link from 'next/link';
 import Image from 'next/image';
+import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import {
-  Package,
-  Sun,
-  Moon,
-  Menu,
-  X,
-  PlusCircle,
-  UserCheck,
-  LogOut,
-  Clock8,
-  ChefHat,
-  Repeat,
-  BadgeDollarSign,
-  Users,
-  Settings,
-  BookOpen,
-  ChevronDown,
   BarChart3,
-  CalendarDays,
+  BookOpen,
+  Package,
+  ChevronDown,
+  LogOut,
+  Menu,
+  Moon,
+  Repeat,
+  Settings,
+  Sun,
+  Users,
+  X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
-import { useState } from 'react';
+import { useTheme } from '@/hooks/useTheme';
 import { getSeasonalLogo } from '@/lib/seasonalAssets';
 
 const VISTAS_SIN_CHROME = new Set(['tablet', 'tv']);
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  enabled: boolean;
+};
 
 export default function Navigation() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isDark, toggleTheme } = useTheme();
   const { isAdmin, isDeveloper, role, logout, userName } = useAuth();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isSessionOpen, setIsSessionOpen] = useState(false);
+  const [isConfigOpen, setIsConfigOpen] = useState(false);
+
+  const vistaActual = searchParams.get('vista')?.toLowerCase();
+  if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
+
   const roleLabel =
-    role === 'admin' ? 'Administrador' : role === 'user' ? 'Empleado' : role === 'developer' ? 'Desarrollador' : null;
-  const displayName = userName || roleLabel;
+    role === 'admin' ? 'Administrador' : role === 'developer' ? 'Desarrollador' : role === 'user' ? 'Empleado' : '';
+  const displayName = userName || roleLabel || 'Operador';
   const manualPath =
     role === 'admin'
       ? '/manuales/manual-administrador.pdf'
@@ -47,255 +55,115 @@ export default function Navigation() {
         : role === 'user'
           ? '/manuales/manual-empleado.pdf'
           : '/manuales/manual-general.pdf';
-  const manualLabel =
-    role === 'admin'
-      ? 'Manual Administrador'
-      : role === 'developer'
-        ? 'Manual Desarrollador'
-        : role === 'user'
-          ? 'Manual Empleado'
-          : 'Manual General';
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isConfigOpen, setIsConfigOpen] = useState(false);
-  const [isSessionOpen, setIsSessionOpen] = useState(false);
-  const vistaActual = searchParams.get('vista')?.toLowerCase();
-  const hideChrome = vistaActual ? VISTAS_SIN_CHROME.has(vistaActual) : false;
-  const closeMenu = () => {
+
+  const navItems: NavItem[] = [
+    { href: '/pedidos', label: 'Pedidos', icon: Package, enabled: true },
+    { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: isAdmin || isDeveloper },
+    { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
+    { href: '/empleados', label: 'Empleados', icon: Users, enabled: isAdmin },
+    { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: isAdmin },
+  ];
+
+  const configItems = [
+    { href: '/precios', label: 'Precios', enabled: isAdmin },
+    { href: '/clientes', label: 'Clientes', enabled: isAdmin },
+    { href: '/usuarios', label: 'Usuarios', enabled: isAdmin },
+  ].filter((item) => item.enabled);
+
+  const visibleNav = navItems.filter((item) => item.enabled);
+
+  const closeMenus = () => {
     setIsMenuOpen(false);
-    setIsConfigOpen(false);
     setIsSessionOpen(false);
+    setIsConfigOpen(false);
   };
 
-  const renderLabel = (label: string, variant: 'desktop' | 'mobile') => (
-    <span className={`flex items-center gap-1 ${variant === 'mobile' ? 'text-base' : 'text-sm'}`}>
-      <span>{label}</span>
-    </span>
-  );
-
-  const navLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
-    { href: '/pedidos', label: 'Pedidos', icon: Package },
-    ...((isAdmin || isDeveloper) ? [{ href: '/reventa', label: 'Reventa', icon: Repeat }] : []),
-    ...(isDeveloper ? [{ href: '/stock', label: 'Stock', icon: Package }] : []),
-    ...(isAdmin ? [{ href: '/empleados', label: 'Empleados', icon: Users }] : []),
-    ...(isAdmin ? [{ href: '/estadisticas', label: 'Estadísticas', icon: BarChart3 }] : []),
-  ];
-  const configLinks: Array<{ href: string; label: string; icon: LucideIcon }> = [
-    ...(isAdmin ? [{ href: '/precios', label: 'Precios', icon: BadgeDollarSign }] : []),
-    ...(isAdmin ? [{ href: '/clientes', label: 'Clientes', icon: Users }] : []),
-    ...(isAdmin ? [{ href: '/usuarios', label: 'Usuarios', icon: UserCheck }] : []),
-  ];
-  const tabParam = searchParams.get('tab') ?? '';
-  const isConfigRoute = configLinks.some((link) => {
-    if (link.href === pathname) return true;
-    if (link.href.startsWith('/reventa?tab=')) {
-      const tabValue = link.href.split('tab=')[1] ?? '';
-      return pathname === '/reventa' && tabValue === tabParam;
-    }
-    return false;
-  });
-  const isActive = (path: string) => pathname === path && !isConfigRoute;
-
-  const sessionLabel = displayName || roleLabel;
-
-  if (hideChrome) {
-    return null;
-  }
-
   return (
-    <nav className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200 dark:bg-slate-900/80 dark:border-slate-800 transition-colors">
-      <div className="mx-auto w-full max-w-screen-2xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          <Link
-            href="/"
-            className="group flex items-center gap-2 md:gap-3"
-            onClick={closeMenu}
-          >
-            <div className="relative">
-              <Image
-                src={getSeasonalLogo()}
-                alt="Las Delicias Logo"
-                width={40}
-                height={40}
-                className="h-10 w-10 transition-transform duration-200 group-hover:scale-105"
-              />
+    <header className="sticky top-0 z-40 border-b border-[var(--color-border)]/80 bg-[var(--color-surface)]/90 backdrop-blur-xl dark:border-[#4f3e31] dark:bg-[#261d17]/90">
+      <div className="mx-auto flex w-full max-w-screen-2xl flex-col px-3 sm:px-5 lg:px-8">
+        <div className="flex h-14 items-center justify-between">
+          <Link href="/" className="flex items-center gap-3" onClick={closeMenus}>
+            <Image src={getSeasonalLogo()} alt="Las Delicias" width={34} height={34} className="h-8 w-8" />
+            <div className="hidden sm:block">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-[var(--color-text-secondary)] dark:text-[#cab8a6]">
+                Las Delicias
+              </p>
+              <p className="text-sm font-bold text-[var(--color-text)] dark:text-[#f6efe3]">Panel Operativo</p>
             </div>
-            <span className="hidden font-bold text-slate-900 dark:text-white sm:block">Las Delicias</span>
           </Link>
 
-          <div className="hidden flex-1 items-center justify-center gap-1 lg:flex">
-            {navLinks.map(({ href, label, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive(href)
-                  ? 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-light'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+          <nav className="hidden items-center gap-1 lg:flex">
+            {visibleNav.map(({ href, label, icon: Icon }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${
+                    active
+                      ? 'bg-primary text-white shadow-sm'
+                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-[#cab8a6] dark:hover:bg-[#33281f] dark:hover:text-[#f6efe3]'
                   }`}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </Link>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="relative rounded-xl border border-site-200 bg-white px-3 py-1.5 text-slate-700 shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white">
-              {sessionLabel && (
-                <button
-                  type="button"
-                  onClick={() => setIsSessionOpen((prev) => !prev)}
-                  className="flex items-center gap-3 rounded-lg px-2 py-1 transition hover:bg-primary/10 dark:hover:bg-dark-hover"
                 >
-                  <div className="leading-tight text-left">
-                    <p className="text-[10px] uppercase tracking-[0.35em] text-slate-500 dark:text-white/50">Sesión</p>
-                    <p className="text-sm font-semibold">{displayName || roleLabel}</p>
-                  </div>
-                  <ChevronDown className="h-4 w-4 text-primary-dark/60 dark:text-white/60" />
-                </button>
-              )}
-              {isSessionOpen && (
-                <div className="absolute right-2 top-full z-50 mt-2 w-48 rounded-xl border border-primary-darker/70 bg-white p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
-                  <a
-                    href={manualPath}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <BookOpen className="h-4 w-4" />
-                    {manualLabel}
-                  </a>
-                  {sessionLabel && (
-                    <button
-                      onClick={logout}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      Salir
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-            {configLinks.length > 0 && (
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-[#4f3e31] dark:bg-[#2f241c] dark:text-[#cab8a6] dark:hover:text-[#f6efe3]"
+              aria-label={isDark ? 'Modo claro' : 'Modo oscuro'}
+              title={isDark ? 'Modo claro' : 'Modo oscuro'}
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            {configItems.length > 0 && (
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setIsConfigOpen((prev) => !prev)}
-                  className={`rounded-full border border-primary-darker/70 bg-white p-2 text-primary-dark shadow-sm transition hover:bg-primary/10 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white dark:hover:bg-dark-hover ${isConfigRoute ? 'ring-2 ring-primary/30' : ''}`}
-                  title="Configuración"
-                  aria-label="Configuración"
+                  className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-[#4f3e31] dark:bg-[#2f241c] dark:text-[#cab8a6] dark:hover:text-[#f6efe3]"
+                  aria-label="Configuracion"
                 >
                   <Settings className="h-4 w-4" />
                 </button>
                 {isConfigOpen && (
-                  <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-primary-darker/70 bg-white p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
-                    {configLinks.map(({ href, label, icon: Icon }) => (
+                  <div className="absolute right-0 top-full z-50 mt-2 w-44 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg dark:border-[#4f3e31] dark:bg-[#2f241c]">
+                    {configItems.map((item) => (
                       <Link
-                        key={href}
-                        href={href}
-                        onClick={() => setIsConfigOpen(false)}
-                        className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive(href)
-                          ? 'bg-primary/10 text-primary-dark dark:bg-primary/20 dark:text-white'
-                          : 'text-slate-600 hover:bg-primary/10 hover:text-primary-dark dark:text-white/70 dark:hover:bg-dark-hover dark:hover:text-white'
-                          }`}
+                        key={item.href}
+                        href={item.href}
+                        onClick={closeMenus}
+                        className="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-[#cab8a6] dark:hover:bg-[#3a2d23] dark:hover:text-[#f6efe3]"
                       >
-                        <Icon className="h-4 w-4" />
-                        {label}
+                        {item.label}
                       </Link>
                     ))}
                   </div>
                 )}
               </div>
             )}
-            <button
-              onClick={toggleTheme}
-              className="rounded-full border border-primary-darker/70 bg-white p-2 text-primary-dark shadow-sm transition hover:bg-primary/10 hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white dark:hover:bg-dark-hover"
-              title={isDark ? 'Modo claro' : 'Modo oscuro'}
-            >
-              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-          </div>
-        </div>
 
-        <div className="flex flex-1 items-center justify-end gap-2 lg:hidden">
-          <Link
-            href="/nuevos-pedidos"
-            className="rounded-full border border-primary/30 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-white"
-          >
-            Nuevo
-          </Link>
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-sm dark:border-dark-border dark:bg-dark-card dark:text-white">
-            {displayName || roleLabel}
-          </span>
-          <button
-            onClick={() => setIsMenuOpen((prev) => !prev)}
-            className="rounded-full border border-primary-darker/70 bg-white p-2 text-primary-dark shadow-sm transition hover:shadow-md dark:border-dark-border dark:bg-dark-card dark:text-white"
-          >
-            {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-      </div>
-
-      {isMenuOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 pb-6 pt-4 dark:border-slate-800 dark:bg-slate-900 lg:hidden">
-          <div className="flex flex-col gap-2">
-            {navLinks.map(({ href, label, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                onClick={closeMenu}
-                className={`flex items-center gap-3 rounded-lg px-4 py-3 transition-colors ${isActive(href)
-                  ? 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-light'
-                  : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'
-                  }`}
+            <div className="relative hidden sm:block">
+              <button
+                type="button"
+                onClick={() => setIsSessionOpen((prev) => !prev)}
+                className="flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--color-text)] transition hover:-translate-y-0.5 dark:border-[#4f3e31] dark:bg-[#2f241c] dark:text-[#f6efe3]"
               >
-                <Icon className="h-5 w-5" />
-                {renderLabel(label, 'mobile')}
-              </Link>
-            ))}
-
-            <hr className="my-2 border-slate-200 dark:border-slate-800" />
-
-            {(isAdmin || isDeveloper) && configLinks.map(({ href, label, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                onClick={closeMenu}
-                className={`flex items-center gap-3 rounded-lg px-4 py-3 transition-colors ${isActive(href)
-                  ? 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-light'
-                  : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'
-                  }`}
-              >
-                <Icon className="h-5 w-5" />
-                {renderLabel(label, 'mobile')}
-              </Link>
-            ))}
-
-            <Link
-              href="/nuevos-pedidos"
-              onClick={closeMenu}
-              className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-base font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98"
-            >
-              <PlusCircle className="h-5 w-5" />
-              Nuevo pedido
-            </Link>
-
-            {sessionLabel && (
-              <div className="mt-4 rounded-xl bg-slate-50 p-4 dark:bg-slate-800">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="h-10 w-10 rounded-full bg-white dark:bg-slate-700 flex items-center justify-center text-primary font-bold shadow-sm">
-                    {displayName?.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">{displayName}</p>
-                    <p className="text-xs text-slate-500 capitalize">{roleLabel}</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
+                {displayName}
+                <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-secondary)] dark:text-[#cab8a6]" />
+              </button>
+              {isSessionOpen && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg dark:border-[#4f3e31] dark:bg-[#2f241c]">
                   <a
                     href={manualPath}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-white p-2 text-sm font-medium text-slate-600 shadow-sm dark:bg-slate-700 dark:text-slate-300"
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-[#cab8a6] dark:hover:bg-[#3a2d23] dark:hover:text-[#f6efe3]"
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -303,28 +171,67 @@ export default function Navigation() {
                     Manual
                   </a>
                   <button
-                    onClick={toggleTheme}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-white p-2 text-sm font-medium text-slate-600 shadow-sm dark:bg-slate-700 dark:text-slate-300"
+                    type="button"
+                    onClick={logout}
+                    className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/20"
                   >
-                    {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                    Tema
+                    <LogOut className="h-4 w-4" />
+                    Cerrar sesion
                   </button>
                 </div>
-                <button
-                  onClick={() => {
-                    closeMenu();
-                    logout();
-                  }}
-                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white p-2 text-sm font-medium text-red-600 shadow-sm dark:border-red-900/30 dark:bg-slate-700 dark:text-red-400"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Cerrar Sesión
-                </button>
-              </div>
-            )}
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition lg:hidden dark:border-[#4f3e31] dark:bg-[#2f241c] dark:text-[#cab8a6]"
+              aria-label="Menu"
+            >
+              {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
         </div>
-      )}
-    </nav>
+
+        {isMenuOpen && (
+          <div className="space-y-2 border-t border-[var(--color-border)] py-3 lg:hidden dark:border-[#4f3e31]">
+            {visibleNav.map((item) => {
+              const active = pathname === item.href;
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={closeMenus}
+                  className={`inline-flex w-full items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                    active
+                      ? 'bg-primary text-white'
+                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-[#cab8a6] dark:hover:bg-[#33281f] dark:hover:text-[#f6efe3]'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              );
+            })}
+            <a
+              href={manualPath}
+              target="_blank"
+              rel="noreferrer"
+              className="block rounded-xl border border-[var(--color-border)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:border-[#4f3e31] dark:text-[#cab8a6] dark:hover:bg-[#33281f] dark:hover:text-[#f6efe3]"
+            >
+              Manual
+            </a>
+            <button
+              type="button"
+              onClick={logout}
+              className="block w-full rounded-xl border border-red-200 px-4 py-2.5 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50 dark:border-red-900/40 dark:text-red-300 dark:hover:bg-red-900/20"
+            >
+              Cerrar sesion
+            </button>
+          </div>
+        )}
+      </div>
+    </header>
   );
 }

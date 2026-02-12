@@ -186,7 +186,7 @@ export default function ClientesPage() {
 
   if (!isAdmin) {
     return (
-      <div className="card max-w-3xl mx-auto text-center space-y-4">
+      <div className="app-module module-clientes card max-w-3xl mx-auto text-center space-y-4">
         <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Acceso restringido</h1>
         <p className="text-slate-600 dark:text-dark-text-secondary">
           Sólo los administradores pueden administrar la base de clientes.
@@ -196,11 +196,17 @@ export default function ClientesPage() {
   }
 
   return (
-    <div className="max-w-screen-2xl mx-auto">
-      <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text mb-8">Clientes</h1>
+    <div className="app-module module-clientes max-w-screen-2xl mx-auto space-y-6">
+      <header className="module-hero">
+        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">Clientes</p>
+        <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text">Clientes</h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-dark-text-secondary">
+          Gestiona contactos, historial de pedidos y datos de comunicación.
+        </p>
+      </header>
 
       {/* Buscador */}
-      <div className="card mb-8">
+      <div className="card">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 dark:text-dark-text-secondary w-5 h-5" />
           <input
@@ -288,14 +294,14 @@ export default function ClientesPage() {
                             <div className="flex gap-2 pt-3">
                               <button
                                 onClick={handleSaveEdit}
-                                className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-green-600 text-white rounded-lg transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 hover:bg-green-700 hover:shadow-lg hover:shadow-green-400/30 dark:bg-green-700 dark:hover:bg-green-800"
+                                className="btn-primary flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm"
                               >
                                 <Save className="w-4 h-4" />
                                 Guardar
                               </button>
                               <button
                                 onClick={handleCancelEdit}
-                                className="flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-gray-500 text-white rounded-lg transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 hover:bg-gray-600 hover:shadow-lg hover:shadow-gray-400/30 dark:bg-gray-600 dark:hover:bg-gray-700"
+                                className="btn-secondary flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm"
                               >
                                 <X className="w-4 h-4" />
                                 Cancelar
@@ -304,7 +310,7 @@ export default function ClientesPage() {
                             {isAdmin && (
                               <button
                                 onClick={() => setDeleteTarget(cliente)}
-                                className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 hover:bg-red-600 hover:shadow-lg hover:shadow-red-400/30"
+                                className="btn-danger mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm"
                               >
                                 <Trash2 className="w-4 h-4" />
                                 Eliminar cliente

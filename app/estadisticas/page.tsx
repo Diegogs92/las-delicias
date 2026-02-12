@@ -122,7 +122,7 @@ const SerieChart = ({
   const activePoint = activeIndex !== null ? points[activeIndex] : null;
 
   return (
-    <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+    <div className="module-kpi">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
         {activePoint && (
@@ -176,7 +176,7 @@ const BarChart = ({
 }) => {
   const maxValue = Math.max(...items.map((item) => item.value), 1);
   return (
-    <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+    <div className="module-kpi">
       <h3 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
       <div className="mt-3 space-y-3">
         {items.map((item) => (
@@ -485,7 +485,7 @@ export default function EstadisticasPage() {
 
   if (!isAdmin) {
     return (
-      <div className="card max-w-3xl mx-auto text-center space-y-4">
+      <div className="app-module module-estadisticas card max-w-3xl mx-auto text-center space-y-4">
         <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Acceso restringido</h1>
         <p className="text-slate-600 dark:text-dark-text-secondary">
           Solo administradores pueden ver las estadísticas.
@@ -495,8 +495,8 @@ export default function EstadisticasPage() {
   }
 
   return (
-    <div className="mx-auto max-w-screen-2xl space-y-6">
-      <header className="card flex flex-wrap items-center justify-between gap-4">
+    <div className="app-module module-estadisticas mx-auto max-w-screen-2xl space-y-6">
+      <header className="module-hero flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
             Estadísticas
@@ -520,16 +520,16 @@ export default function EstadisticasPage() {
                   setDateTo(toISODate(end));
                   setDateFrom(toISODate(addDays(end, -(days - 1))));
                 }}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md ${rangeDays === days
-                  ? 'bg-primary text-white shadow-md'
-                  : 'border border-primary/20 text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover'
+                className={`module-tab ${rangeDays === days
+                  ? 'module-tab-active'
+                  : ''
                   }`}
               >
                 {label}
               </button>
             );
           })}
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/15 bg-white px-3 py-2 text-sm font-semibold text-primary-dark dark:border-dark-border dark:bg-dark-card dark:text-white">
+          <div className="module-kpi flex flex-wrap items-center gap-3 px-3 py-2 text-sm font-semibold text-primary-dark dark:text-white">
             <div className="flex items-center gap-2">
               <span>Desde</span>
               <input
@@ -549,7 +549,7 @@ export default function EstadisticasPage() {
               />
             </div>
           </div>
-          <label className="flex items-center gap-2 rounded-full border border-primary/20 px-4 py-2 text-xs font-semibold text-primary-dark dark:border-dark-border dark:text-white">
+          <label className="module-tab flex items-center gap-2 text-xs">
             <input
               type="checkbox"
               className="h-4 w-4 accent-primary"
@@ -592,7 +592,7 @@ export default function EstadisticasPage() {
       ) : (
         <>
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Pedidos
@@ -615,7 +615,7 @@ export default function EstadisticasPage() {
                 </span>
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Ingresos
@@ -638,7 +638,7 @@ export default function EstadisticasPage() {
                 </span>
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Productos
               </p>
@@ -649,7 +649,7 @@ export default function EstadisticasPage() {
                 Promedio: {formatNumber(Math.round(statsRegular.promedioProductos))} por pedido
               </p>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Clientes
@@ -663,7 +663,7 @@ export default function EstadisticasPage() {
                 Pedidos señados: {formatNumber(statsRegular.pedidosSenados)}
               </p>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Ticket promedio
               </p>
@@ -674,7 +674,7 @@ export default function EstadisticasPage() {
                 Pagados: {formatNumber(statsRegular.pedidosPagados)} pedidos
               </p>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Ingreso por producto
@@ -707,7 +707,7 @@ export default function EstadisticasPage() {
           </section>
 
           <section className="grid gap-4 lg:grid-cols-3">
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+            <div className="module-kpi lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Top productos</h3>
               <div className="mt-3 space-y-2">
                 {statsRegular.topProductos.map((item) => (
@@ -720,7 +720,7 @@ export default function EstadisticasPage() {
                 ))}
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+            <div className="module-kpi lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Pedidos por cliente</h3>
               <div className="mt-3 space-y-2">
                 {statsRegular.topClientes.map((item) => (
@@ -733,7 +733,7 @@ export default function EstadisticasPage() {
                 ))}
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+            <div className="module-kpi lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estacionalidad</h3>
               {(() => {
                 const maxValue = Math.max(...statsRegular.estacionalidad.map((item) => item.cantidad), 1);
@@ -778,7 +778,7 @@ export default function EstadisticasPage() {
             />
           </section>
 
-          <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+          <section className="module-kpi">
             <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estado de pedidos</h3>
             <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {statsRegular.estados.map((estado) => (
@@ -811,7 +811,7 @@ export default function EstadisticasPage() {
           </section>
 
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Pedidos
@@ -834,7 +834,7 @@ export default function EstadisticasPage() {
                 </span>
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Ingresos
@@ -857,7 +857,7 @@ export default function EstadisticasPage() {
                 </span>
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Productos
               </p>
@@ -868,7 +868,7 @@ export default function EstadisticasPage() {
                 Promedio: {formatNumber(Math.round(statsHoliday.promedioProductos))} por pedido
               </p>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Clientes
@@ -882,7 +882,7 @@ export default function EstadisticasPage() {
                 Pedidos señados: {formatNumber(statsHoliday.pedidosSenados)}
               </p>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Ticket promedio
               </p>
@@ -893,7 +893,7 @@ export default function EstadisticasPage() {
                 Pagados: {formatNumber(statsHoliday.pedidosPagados)} pedidos
               </p>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+            <div className="module-kpi">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Ingreso por producto
@@ -926,7 +926,7 @@ export default function EstadisticasPage() {
           </section>
 
           <section className="grid gap-4 lg:grid-cols-3">
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+            <div className="module-kpi lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Top productos</h3>
               <div className="mt-3 space-y-2">
                 {statsHoliday.topProductos.map((item) => (
@@ -939,7 +939,7 @@ export default function EstadisticasPage() {
                 ))}
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+            <div className="module-kpi lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Pedidos por cliente</h3>
               <div className="mt-3 space-y-2">
                 {statsHoliday.topClientes.map((item) => (
@@ -952,7 +952,7 @@ export default function EstadisticasPage() {
                 ))}
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card lg:col-span-1">
+            <div className="module-kpi lg:col-span-1">
               <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estacionalidad</h3>
               {(() => {
                 const maxValue = Math.max(...statsHoliday.estacionalidad.map((item) => item.cantidad), 1);
@@ -997,7 +997,7 @@ export default function EstadisticasPage() {
             />
           </section>
 
-          <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+          <section className="module-kpi">
             <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estado de pedidos</h3>
             <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {statsHoliday.estados.map((estado) => (
@@ -1013,7 +1013,7 @@ export default function EstadisticasPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-primary/15 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50 dark:hover:border-dark-border/70 dark:border-dark-border dark:bg-dark-card">
+          <section className="module-kpi">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -1039,3 +1039,4 @@ export default function EstadisticasPage() {
     </div>
   );
 }
+

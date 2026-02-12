@@ -10,7 +10,8 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-manrope)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
         primary: {
@@ -34,13 +35,13 @@ const config: Config = {
           900: '#0F172A',
         },
         dark: {
-          bg: '#0F172A',      // Slate 900
-          card: '#1E293B',    // Slate 800
-          border: '#334155',  // Slate 700
-          hover: '#334155',   // Slate 700
-          text: '#F8FAFC',    // Slate 50
-          'text-secondary': '#94A3B8', // Slate 400
-          accent: '#C77A1F',  // Keeping brand accent
+          bg: '#1F1812',
+          card: '#2A211A',
+          border: '#4F3E31',
+          hover: '#3A2D23',
+          text: '#F6EFE3',
+          'text-secondary': '#CAB8A6',
+          accent: '#D9A452',
         },
       },
       borderRadius: {

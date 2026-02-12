@@ -161,11 +161,11 @@ function EmpleadosPageContent() {
   };
 
   return (
-    <div className="max-w-screen-2xl mx-auto space-y-6">
+    <div className="app-module module-empleados max-w-screen-2xl mx-auto space-y-6">
       <ToastContainer />
 
       {/* Header */}
-      <header>
+      <header className="module-hero">
         <div className="flex items-center gap-2 text-primary mb-2">
           <Briefcase className="h-6 w-6" />
           <p className="font-bold uppercase tracking-widest text-primary/80 text-xs">Capital Humano</p>
@@ -217,7 +217,7 @@ function EmpleadosPageContent() {
                 </h2>
                 <button
                   onClick={() => { setFormOpen(false); setFotoFile(null); }}
-                  className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="btn-secondary rounded-full p-2"
                 >
                   <X className="h-5 w-5 text-slate-500" />
                 </button>
@@ -232,7 +232,7 @@ function EmpleadosPageContent() {
                       value={formData.nombre || ''}
                       onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
                       placeholder="Ej. Juan"
-                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:bg-slate-950 dark:border-slate-700 dark:text-white"
+                      className="input-field"
                     />
                   </div>
                   <div>
@@ -241,7 +241,7 @@ function EmpleadosPageContent() {
                       value={formData.apellido || ''}
                       onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
                       placeholder="Ej. Pérez"
-                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:bg-slate-950 dark:border-slate-700 dark:text-white"
+                      className="input-field"
                     />
                   </div>
                 </div>
@@ -252,7 +252,7 @@ function EmpleadosPageContent() {
                     <input
                       readOnly
                       value={formData.id ? (formData.legajo || '') : 'Se genera automáticamente'}
-                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm bg-slate-50 text-slate-500 cursor-not-allowed dark:bg-slate-950 dark:border-slate-700 dark:text-slate-400"
+                      className="input-field cursor-not-allowed bg-slate-50 text-slate-500 dark:text-slate-400"
                     />
                   </div>
                   <div>
@@ -261,7 +261,7 @@ function EmpleadosPageContent() {
                       value={formData.dni || ''}
                       onChange={(e) => setFormData({ ...formData, dni: e.target.value })}
                       placeholder="Ej. 12345678"
-                      className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:bg-slate-950 dark:border-slate-700 dark:text-white"
+                      className="input-field"
                     />
                   </div>
                 </div>
@@ -272,7 +272,7 @@ function EmpleadosPageContent() {
                     value={formData.lugar_trabajo || ''}
                     onChange={(e) => setFormData({ ...formData, lugar_trabajo: e.target.value })}
                     placeholder="Ej. Cocina, Caja, Salón..."
-                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:bg-slate-950 dark:border-slate-700 dark:text-white"
+                    className="input-field"
                   />
                 </div>
 
@@ -314,3 +314,4 @@ function EmpleadosPageContent() {
 export default function EmpleadosPage() {
   return <EmpleadosPageContent />;
 }
+

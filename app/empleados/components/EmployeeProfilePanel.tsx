@@ -45,12 +45,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [itemToDelete, setItemToDelete] = useState<any>(null);
 
     const [editingItem, setEditingItem] = useState<any>(null);
-    const [presentismoStatus, setPresentismoStatus] = useState<'con' | 'sin'>('con');
-    const [presentismoDetalle, setPresentismoDetalle] = useState<{ faltas: number; llegadasTarde: number }>({
-        faltas: 0,
-        llegadasTarde: 0,
-    });
-    const [planillaId, setPlanillaId] = useState<string | null>(null);
+    const [presentismoStatus, setPresentismoStatus] = useState<'con' | 'sin'>('con');    const [planillaId, setPlanillaId] = useState<string | null>(null);
     const [planillaObservaciones, setPlanillaObservaciones] = useState('');
     const [planillaSaving, setPlanillaSaving] = useState(false);
 
@@ -118,11 +113,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             const llegadasTardePeriodo = planillaPeriodo.filter((d: any) => d.tipo === 'llegada_tarde');
             const sinPresentismo = faltasPeriodo.length >= 1 || llegadasTardePeriodo.length >= 3;
             setPresentismoStatus(sinPresentismo ? 'sin' : 'con');
-            setPresentismoDetalle({
-                faltas: faltasPeriodo.length,
-                llegadasTarde: llegadasTardePeriodo.length,
-            });
-
             const combined = [
                 ...(consumos || []).map((c: any) => ({ ...c, type: 'consumo' })),
                 ...(vales || []).map((v: any) => ({ ...v, type: 'adelanto' })),
@@ -210,7 +200,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidación abierto.');
+                throw new Error('No hay un periodo de liquidaciÃƒÆ’Ã‚Â³n abierto.');
             }
 
             const { error } = await (supabase as any)
@@ -247,7 +237,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidación abierto.');
+                throw new Error('No hay un periodo de liquidaciÃƒÆ’Ã‚Â³n abierto.');
             }
 
             const { error } = await (supabase as any)
@@ -292,7 +282,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidación abierto.');
+                throw new Error('No hay un periodo de liquidaciÃƒÆ’Ã‚Â³n abierto.');
             }
 
             const start = new Date(`${vacacionesDesde}T00:00:00`);
@@ -340,7 +330,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidación abierto.');
+                throw new Error('No hay un periodo de liquidaciÃƒÆ’Ã‚Â³n abierto.');
             }
 
             const payload = {
@@ -392,6 +382,25 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     }, [filteredHistory]);
 
     const totalDescontar = totalMercaderia + totalAdelantos;
+    const totalFaltasPeriodo = useMemo(() => {
+        return filteredHistory.filter((i) => i.type === 'falta').length;
+    }, [filteredHistory]);
+    const totalLlegadasTardePeriodo = useMemo(() => {
+        return filteredHistory.filter((i) => i.type === 'llegada_tarde').length;
+    }, [filteredHistory]);
+    const totalFeriadosPeriodo = useMemo(() => {
+        return filteredHistory.filter((i) => i.type === 'feriado').length;
+    }, [filteredHistory]);
+    const totalVacacionesPeriodo = useMemo(() => {
+        return filteredHistory.filter((i) => i.type === 'vacaciones').length;
+    }, [filteredHistory]);
+    const mostrarResumenPeriodo =
+        totalMercaderia > 0 ||
+        totalAdelantos > 0 ||
+        totalFaltasPeriodo > 0 ||
+        totalLlegadasTardePeriodo > 0 ||
+        totalFeriadosPeriodo > 0 ||
+        totalVacacionesPeriodo > 0;
 
     return (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:sticky lg:top-6">
@@ -435,18 +444,14 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                     </div>
                 </div>
 
-                <div className={`mt-4 flex items-center justify-between rounded-xl border px-3 py-2 text-sm ${
+                <div className={`mt-4 flex items-center justify-center rounded-xl border px-3 py-2 text-sm ${
                     presentismoStatus === 'sin'
                         ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200'
                         : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200'
                 }`}>
                     <span className="font-semibold">
                         {presentismoStatus === 'sin' ? 'Sin presentismo' : 'Con presentismo'}
-                    </span>
-                    <span className="text-xs opacity-80">
-                        {presentismoDetalle.faltas} faltas · {presentismoDetalle.llegadasTarde} llegadas tarde (mes)
-                    </span>
-                </div>
+                    </span></div>
 
                 <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex items-center justify-between">
@@ -470,47 +475,47 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                     />
                 </div>
 
-                <div className="grid grid-cols-4 gap-2 mt-6">
+                <div className="mt-6 grid grid-cols-3 gap-2 lg:grid-cols-6">
                     <button
                         onClick={() => setShowConsumption(true)}
-                        className="flex flex-col items-center justify-center gap-1 rounded-xl bg-orange-50 p-3 text-orange-700 hover:bg-orange-100 transition-colors border border-orange-100 dark:bg-orange-900/20 dark:border-orange-900/30 dark:text-orange-300"
+                        className="group flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white p-3 text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/80"
                     >
-                        <Pizza className="h-5 w-5" />
-                        <span className="text-xs font-semibold">Mercadería</span>
+                        <Pizza className="h-5 w-5 text-slate-500 transition-colors group-hover:text-orange-600 dark:text-slate-400 dark:group-hover:text-orange-300" />
+                        <span className="text-xs font-semibold">Mercaderia</span>
                     </button>
                     <button
                         onClick={() => setShowAdvance(true)}
-                        className="flex flex-col items-center justify-center gap-1 rounded-xl bg-emerald-50 p-3 text-emerald-700 hover:bg-emerald-100 transition-colors border border-emerald-100 dark:bg-emerald-900/20 dark:border-emerald-900/30 dark:text-emerald-300"
+                        className="group flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white p-3 text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/80"
                     >
-                        <Wallet className="h-5 w-5" />
+                        <Wallet className="h-5 w-5 text-slate-500 transition-colors group-hover:text-emerald-600 dark:text-slate-400 dark:group-hover:text-emerald-300" />
                         <span className="text-xs font-semibold">Adelanto</span>
                     </button>
                     <button
                         onClick={() => setShowAbsence(true)}
-                        className="flex flex-col items-center justify-center gap-1 rounded-xl bg-red-50 p-3 text-red-700 hover:bg-red-100 transition-colors border border-red-100 dark:bg-red-900/20 dark:border-red-900/30 dark:text-red-300"
+                        className="group flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white p-3 text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/80"
                     >
-                        <AlertCircle className="h-5 w-5" />
+                        <AlertCircle className="h-5 w-5 text-slate-500 transition-colors group-hover:text-red-600 dark:text-slate-400 dark:group-hover:text-red-300" />
                         <span className="text-xs font-semibold">Falta</span>
                     </button>
                     <button
                         onClick={() => setShowLateArrivalConfirm(true)}
-                        className="flex flex-col items-center justify-center gap-1 rounded-xl bg-blue-50 p-3 text-blue-700 hover:bg-blue-100 transition-colors border border-blue-100 dark:bg-blue-900/20 dark:border-blue-900/30 dark:text-blue-300"
+                        className="group flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white p-3 text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/80"
                     >
-                        <Clock className="h-5 w-5" />
+                        <Clock className="h-5 w-5 text-slate-500 transition-colors group-hover:text-blue-600 dark:text-slate-400 dark:group-hover:text-blue-300" />
                         <span className="text-xs font-semibold">Llegada tarde</span>
                     </button>
                     <button
                         onClick={() => setShowFeriadoModal(true)}
-                        className="flex flex-col items-center justify-center gap-1 rounded-xl bg-purple-50 p-3 text-purple-700 hover:bg-purple-100 transition-colors border border-purple-100 dark:bg-purple-900/20 dark:border-purple-900/30 dark:text-purple-300"
+                        className="group flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white p-3 text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/80"
                     >
-                        <PartyPopper className="h-5 w-5" />
+                        <PartyPopper className="h-5 w-5 text-slate-500 transition-colors group-hover:text-purple-600 dark:text-slate-400 dark:group-hover:text-purple-300" />
                         <span className="text-xs font-semibold">Trabaja en feriado</span>
                     </button>
                     <button
                         onClick={() => setShowVacacionesModal(true)}
-                        className="flex flex-col items-center justify-center gap-1 rounded-xl bg-amber-50 p-3 text-amber-700 hover:bg-amber-100 transition-colors border border-amber-100 dark:bg-amber-900/20 dark:border-amber-900/30 dark:text-amber-300"
+                        className="group flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white p-3 text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/80"
                     >
-                        <Sun className="h-5 w-5" />
+                        <Sun className="h-5 w-5 text-slate-500 transition-colors group-hover:text-amber-600 dark:text-slate-400 dark:group-hover:text-amber-300" />
                         <span className="text-xs font-semibold">Vacaciones</span>
                     </button>
                 </div>
@@ -521,7 +526,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 <div className="flex gap-1.5">
                         {([
                             { key: 'all', label: 'Todos', color: 'slate' },
-                            { key: 'consumo', label: 'Mercadería', color: 'orange' },
+                            { key: 'consumo', label: 'Mercaderia', color: 'orange' },
                             { key: 'adelanto', label: 'Adelanto', color: 'emerald' },
                             { key: 'falta', label: 'Falta', color: 'red' },
                             { key: 'llegada_tarde', label: 'Llegada tarde', color: 'blue' },
@@ -577,21 +582,47 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             </div>
 
             {/* Totals */}
-            {(totalMercaderia > 0 || totalAdelantos > 0) && (
+            {mostrarResumenPeriodo && (
                 <div className="px-4 pt-3 space-y-2">
-                    <div className="flex gap-3">
+                    <div className="grid grid-cols-2 gap-3">
                         {totalMercaderia > 0 && (
-                            <div className="flex-1 rounded-lg bg-orange-50 border border-orange-100 p-2.5 dark:bg-orange-900/20 dark:border-orange-900/30">
-                                <p className="text-[10px] uppercase font-bold text-orange-500 dark:text-orange-400">Mercadería</p>
-                                <p className="text-sm font-bold text-orange-700 dark:text-orange-300">{formatCurrency(totalMercaderia)}</p>
+                            <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                                <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Mercaderia</p>
+                                <p className="text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(totalMercaderia)}</p>
                             </div>
                         )}
                         {totalAdelantos > 0 && (
-                            <div className="flex-1 rounded-lg bg-emerald-50 border border-emerald-100 p-2.5 dark:bg-emerald-900/20 dark:border-emerald-900/30">
-                                <p className="text-[10px] uppercase font-bold text-emerald-500 dark:text-emerald-400">Adelantos</p>
-                                <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">{formatCurrency(totalAdelantos)}</p>
+                            <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                                <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Adelantos</p>
+                                <p className="text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(totalAdelantos)}</p>
                             </div>
                         )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Faltas</p>
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                                {totalFaltasPeriodo} {totalFaltasPeriodo === 1 ? 'falta' : 'faltas'}
+                            </p>
+                        </div>
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Llegadas tarde</p>
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                                {totalLlegadasTardePeriodo} {totalLlegadasTardePeriodo === 1 ? 'llegada' : 'llegadas'}
+                            </p>
+                        </div>
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Feriados trabajados</p>
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                                {totalFeriadosPeriodo} {totalFeriadosPeriodo === 1 ? 'dia' : 'dias'}
+                            </p>
+                        </div>
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Vacaciones tomadas</p>
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                                {totalVacacionesPeriodo} {totalVacacionesPeriodo === 1 ? 'dia' : 'dias'}
+                            </p>
+                        </div>
                     </div>
                     <div className="rounded-lg bg-slate-800 p-2.5 dark:bg-slate-700">
                         <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-300">Total a descontar</p>
@@ -605,7 +636,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 {loading ? (
                     <div className="text-center py-8 text-slate-500">Cargando historial...</div>
                 ) : filteredHistory.length === 0 ? (
-                    <div className="text-center py-8 text-slate-500 text-sm">No hay movimientos registrados en este período.</div>
+                    <div className="text-center py-8 text-slate-500 text-sm">No hay movimientos registrados en este perÃƒÆ’Ã‚Â­odo.</div>
                 ) : (
                     filteredHistory.map((item) => (
                         <div key={`${item.type}-${item.id}`} className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-white shadow-sm dark:bg-slate-800 dark:border-slate-700">
@@ -628,7 +659,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                             <div className="flex-1 min-w-0">
                                 <div className="flex justify-between items-start">
                                     <p className="font-semibold text-sm text-slate-900 dark:text-white">
-                                        {item.type === 'consumo' ? 'Mercadería'
+                                        {item.type === 'consumo' ? 'Mercaderia'
                                             : item.type === 'adelanto' ? 'Adelanto'
                                             : item.type === 'llegada_tarde' ? 'Llegada tarde'
                                                 : item.type === 'feriado' ? 'Feriado trabajado'
@@ -693,7 +724,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 onClose={() => setShowLateArrivalConfirm(false)}
                 onConfirm={handleConfirmLateArrival}
                 title="Registrar Llegada Tarde"
-                message={`¿Registrar llegada tarde para ${formatNombreCompleto(empleado)} en el día de hoy?`}
+                message={`Ãƒâ€šÃ‚Â¿Registrar llegada tarde para ${formatNombreCompleto(empleado)} en el dia de hoy?`}
                 confirmText="Registrar"
                 cancelText="Cancelar"
             />
@@ -807,8 +838,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 isOpen={showDeleteConfirm}
                 onClose={() => setShowDeleteConfirm(false)}
                 onConfirm={handleConfirmDelete}
-                title="¿Eliminar registro?"
-                message="Esta acción no se puede deshacer."
+                title="Ãƒâ€šÃ‚Â¿Eliminar registro?"
+                message="Esta acciÃƒÆ’Ã‚Â³n no se puede deshacer."
                 confirmText="Eliminar"
                 cancelText="Cancelar"
                 isDangerous={true}

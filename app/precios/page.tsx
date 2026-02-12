@@ -1642,7 +1642,7 @@ export default function PreciosPage() {
 
   if (!isAdmin) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className="app-module module-precios mx-auto max-w-3xl space-y-4">
         <div className="card flex items-center gap-3">
           <ShieldAlert className="h-8 w-8 text-red-500" />
           <div>
@@ -1657,8 +1657,8 @@ export default function PreciosPage() {
   }
 
   return (
-    <div className="mx-auto max-w-screen-2xl space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <div className="app-module module-precios mx-auto max-w-screen-2xl space-y-6">
+      <header className="module-hero flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">Productos</p>
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Productos y Precios</h1>
@@ -1669,7 +1669,7 @@ export default function PreciosPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50 dark:border-dark-border dark:bg-dark-card dark:text-white"
+            className="module-tab inline-flex h-10 items-center gap-2"
             onClick={() => setListaActiva('promociones')}
           >
             <Clock3 className="h-4 w-4" />
@@ -1677,7 +1677,7 @@ export default function PreciosPage() {
           </button>
           <button
             type="button"
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-primary-dark"
+            className="btn-primary inline-flex h-10 items-center gap-2 px-4 text-sm"
             onClick={() => setAddModalOpen(true)}
           >
             <BadgeDollarSign className="h-4 w-4" />
@@ -1752,7 +1752,7 @@ export default function PreciosPage() {
           </div>
 
           <div className="card">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="module-subnav flex flex-wrap items-center gap-2">
               {[
                 { key: 'fiestas', label: 'Fiestas' },
                 { key: 'catalogo', label: 'Reventa / Salón / Empleados' },
@@ -1763,10 +1763,7 @@ export default function PreciosPage() {
                   key={item.key}
                   type="button"
                   onClick={() => setListaActiva(item.key as typeof listaActiva)}
-                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${listaActiva === item.key
-                    ? 'border-primary bg-primary/10 text-slate-900 shadow-sm dark:border-dark-accent dark:text-dark-text'
-                    : 'border-primary/25 text-slate-600 hover:border-primary/50 dark:border-dark-border dark:text-dark-text-secondary'
-                    }`}
+                  className={`module-tab ${listaActiva === item.key ? 'module-tab-active' : ''}`}
                 >
                   {item.label}
                 </button>

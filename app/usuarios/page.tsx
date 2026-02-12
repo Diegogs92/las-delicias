@@ -221,7 +221,7 @@ export default function UsuariosPage() {
 
   if (!isAdmin) {
     return (
-      <div className="max-w-3xl mx-auto py-12">
+      <div className="app-module module-usuarios max-w-3xl mx-auto py-12">
         <div className="card text-center animate-fade-in">
           <UserCheck className="w-12 h-12 mx-auto text-primary mb-4" />
           <h1 className="text-3xl font-bold text-slate-900 dark:text-dark-text mb-2">
@@ -236,8 +236,8 @@ export default function UsuariosPage() {
   }
 
   return (
-    <div className="max-w-screen-2xl mx-auto space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="app-module module-usuarios max-w-screen-2xl mx-auto space-y-8">
+      <div className="module-hero flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <ShieldCheck className="w-10 h-10 text-primary dark:text-dark-accent" />
           <div>

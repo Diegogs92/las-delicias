@@ -6,7 +6,7 @@ import { MEDIOS_PAGO, type SandwichInput } from '@/lib/pedidos/form-constants';
 import type { MedioPago, Pedido } from '@/types/database';
 
 interface FormularioPagoProps {
-  // Pago de seña
+  // Pago de seÃ±a
   montoSena: number;
   onMontoSenaChange: (monto: number) => void;
   medioPagoSena: MedioPago;
@@ -141,7 +141,7 @@ export default function FormularioPago({
         </div>
 
         <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
-          La fecha de pago se registrará automáticamente al guardar.
+          La fecha de pago se registrarÃ¡ automÃ¡ticamente al guardar.
         </p>
       </div>
     );
@@ -149,65 +149,63 @@ export default function FormularioPago({
 
   // Modo normal: formulario completo de pago
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      {/* Pago de seña */}
-      <div className="card space-y-4">
-        <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Detalle del pago</h3>
+    <div className="card space-y-5">
+      <h3 className="text-2xl font-semibold text-slate-900 dark:text-white">Detalle del pago</h3>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div>
-            <label className="label-field">Monto de seña</label>
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              value={montoSena === 0 ? '' : formatNumberInput(montoSena)}
-              onChange={(e) => {
-                const valor = stripNonDigits(e.target.value);
-                manejarCambioMontoSena(valor || '0');
-              }}
-              onFocus={(e) => {
-                if (montoSena === 0) {
-                  e.target.value = '';
-                } else {
-                  e.target.select();
-                }
-              }}
-              onBlur={(e) => {
-                if (e.target.value === '') {
-                  manejarCambioMontoSena('0');
-                }
-              }}
-              disabled={disabled}
-              className="input-field"
-              placeholder="0"
-              required
-            />
-          </div>
-          <div>
-            <label className="label-field">Medio de pago</label>
-            <select
-              value={medioPagoSena}
-              onChange={(e) => onMedioPagoSenaChange(e.target.value as MedioPago)}
-              disabled={disabled}
-              className="input-field"
-              required
-            >
-              {MEDIOS_PAGO.map((medio) => (
-                <option key={medio} value={medio}>
-                  {medio}
-                </option>
-              ))}
-            </select>
-          </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <label className="label-field">Monto de seña</label>
+          <input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={montoSena === 0 ? '' : formatNumberInput(montoSena)}
+            onChange={(e) => {
+              const valor = stripNonDigits(e.target.value);
+              manejarCambioMontoSena(valor || '0');
+            }}
+            onFocus={(e) => {
+              if (montoSena === 0) {
+                e.target.value = '';
+              } else {
+                e.target.select();
+              }
+            }}
+            onBlur={(e) => {
+              if (e.target.value === '') {
+                manejarCambioMontoSena('0');
+              }
+            }}
+            disabled={disabled}
+            className="input-field"
+            placeholder="0"
+            required
+          />
+        </div>
+        <div>
+          <label className="label-field">Medio de pago</label>
+          <select
+            value={medioPagoSena}
+            onChange={(e) => onMedioPagoSenaChange(e.target.value as MedioPago)}
+            disabled={disabled}
+            className="input-field"
+            required
+          >
+            {MEDIOS_PAGO.map((medio) => (
+              <option key={medio} value={medio}>
+                {medio}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
-      {/* Pago de saldo restante */}
-      <div className="card space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Pago de saldo restante</h2>
-          <label className="flex items-center gap-2 font-semibold text-primary-dark dark:text-dark-text">
+      <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-bg">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h4 className="text-xl font-semibold leading-tight text-primary-dark dark:text-white">
+            Pago de saldo restante
+          </h4>
+          <label className="flex shrink-0 items-center gap-2 font-semibold text-primary-dark dark:text-dark-text">
             <input
               type="checkbox"
               checked={saldoRestantePagado}
@@ -220,7 +218,7 @@ export default function FormularioPago({
         </div>
 
         {saldoRestantePagado && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label className="label-field">Fecha de pago</label>
               <input

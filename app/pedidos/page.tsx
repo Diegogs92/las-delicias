@@ -1170,11 +1170,12 @@ export default function PedidosPage() {
 
   return (
     <>
-      <div className="max-w-screen-2xl mx-auto space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4">
+      <div className="app-module module-pedidos max-w-screen-2xl mx-auto space-y-6">
+        <header className="module-hero flex flex-wrap items-center justify-between gap-4">
           <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">Pedidos</p>
             <h1 className="text-3xl font-bold text-slate-900 dark:text-dark-text sm:text-4xl">Gestion de Pedidos</h1>
-            <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+            <p className="mt-1 text-sm text-slate-500 dark:text-dark-text-secondary">
               Administra pedidos entrantes y flujo de cocina.
             </p>
           </div>
@@ -1213,48 +1214,45 @@ export default function PedidosPage() {
           </div>
         </header>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="module-subnav gap-3">
           <Link
             href="/nuevos-pedidos"
-            className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 hover:text-primary"
+            className="module-tab"
           >
             Nuevo Pedido
           </Link>
-          <span className="text-slate-300">|</span>
           <Link
             href="/pedidos"
-            className="text-xs font-semibold uppercase tracking-[0.25em] text-primary"
+            className="module-tab module-tab-active"
           >
             Lista de pedidos
           </Link>
-          <span className="text-slate-300">|</span>
           <Link
             href="/cocina"
-            className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 hover:text-primary"
+            className="module-tab"
           >
             Cocina
           </Link>
-          <span className="text-slate-300">|</span>
           <Link
             href="/pedidos-en-espera"
-            className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 hover:text-primary"
+            className="module-tab"
           >
             Pedidos en espera
           </Link>
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <div className="module-kpi">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Pedidos hoy</p>
             <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosHoyCount)}</p>
             <p className="text-xs text-slate-500 dark:text-dark-text-secondary">{formatNumber(pedidosPendientesPrep)} pendientes de preparacion</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <div className="module-kpi">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Pendientes de prep.</p>
             <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosPendientesPrep)}</p>
             <p className="text-xs text-slate-500 dark:text-dark-text-secondary">En cocina ahora</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <div className="module-kpi">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Ingresos totales</p>
             <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(ingresosHoy)}</p>
             <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Cobros del dia</p>
@@ -1366,10 +1364,7 @@ export default function PedidosPage() {
                   type="button"
                   key={chip.value}
                   onClick={() => setActiveEstado(chip.value)}
-                  className={`flex items-center gap-3 rounded-full border px-6 py-4 text-lg font-medium transition-all hover:-translate-y-0.5 hover:shadow-lg ${isActive
-                    ? 'bg-primary text-white border-primary shadow-md'
-                    : 'bg-white border-primary/40 text-primary-dark hover:bg-primary-light/40'
-                    }`}
+                  className={`module-tab flex items-center gap-3 px-6 py-3 text-base ${isActive ? 'module-tab-active' : ''}`}
                 >
                   <span>{chip.label}</span>
                   <span

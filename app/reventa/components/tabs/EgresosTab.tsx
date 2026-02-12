@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatDateDisplay } from '../../lib/dates';
@@ -61,6 +62,12 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const [gastoTarget, setGastoTarget] = useState<Egreso | null>(null);
   const [gastoMonto, setGastoMonto] = useState('');
   const [gastoSaving, setGastoSaving] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
+
+  useEffect(() => {
+    setPortalReady(true);
+    return () => setPortalReady(false);
+  }, []);
 
   const cargarEgresos = useCallback(async () => {
     setLoading(true);
@@ -485,7 +492,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
         )}
       </div>
 
-      {gastoModalOpen && gastoTarget && (
+      {gastoModalOpen && gastoTarget && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between">
@@ -583,10 +590,11 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {eliminarTarget && (
+      {eliminarTarget && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between">
@@ -623,10 +631,11 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {mostrarModal && (
+      {mostrarModal && portalReady && createPortal(
         <div
           className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
           onClick={() => setMostrarModal(false)}
@@ -737,7 +746,8 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

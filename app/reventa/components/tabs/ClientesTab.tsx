@@ -3179,7 +3179,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <button
           type="button"
           onClick={() => void openHistorialCliente(cliente)}
-          className="btn-secondary text-xs"
+          className="btn-secondary h-10 px-4 text-sm"
         >
           Historial
         </button>
@@ -4011,14 +4011,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          className="btn-secondary text-xs"
+                          className="btn-secondary h-10 px-4 text-sm"
                           onClick={() => abrirSalonPedido(cliente)}
                         >
                           Pedido del dia
                         </button>
                         <button
                           type="button"
-                          className="btn-secondary text-xs"
+                          className="btn-secondary h-10 px-4 text-sm"
                           onClick={() => abrirSalonPago(cliente)}
                         >
                           {salonPagosMap[cliente.id] > 0 ? 'Registrar otro pago' : 'Registrar pago mensual'}
@@ -4049,38 +4049,40 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 Administrar cuentas, ver saldos y rastrear historial de pedidos.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {allowBuscarCliente && (
-                <input
-                  type="text"
-                  placeholder="Buscar cliente"
-                  className="input-field"
-                  ref={searchInputRef}
-                  value={searchClientes}
-                  onChange={(e) => setSearchClientes(e.target.value)}
-                />
-              )}
-              {allowCrearCliente && (
-                <>
+            {(allowBuscarCliente || allowCrearCliente) && (
+              <div className="w-full max-w-2xl space-y-2 rounded-xl border border-primary/15 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-hover">
+                {allowBuscarCliente && (
                   <input
                     type="text"
-                    placeholder="Nombre del nuevo cliente"
+                    placeholder="Buscar cliente"
                     className="input-field"
-                    value={nuevoNombre}
-                    onChange={(e) => setNuevoNombre(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && void handleCrearCliente()}
+                    ref={searchInputRef}
+                    value={searchClientes}
+                    onChange={(e) => setSearchClientes(e.target.value)}
                   />
-                  <button
-                    type="button"
-                    className="btn-primary flex items-center gap-2"
-                    onClick={() => void handleCrearCliente()}
-                  >
-                    <Plus size={16} />
-                    Nuevo cliente
-                  </button>
-                </>
-              )}
-            </div>
+                )}
+                {allowCrearCliente && (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <input
+                      type="text"
+                      placeholder="Nombre del nuevo cliente"
+                      className="input-field sm:flex-1"
+                      value={nuevoNombre}
+                      onChange={(e) => setNuevoNombre(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && void handleCrearCliente()}
+                    />
+                    <button
+                      type="button"
+                      className="btn-primary inline-flex h-11 items-center justify-center gap-2 px-5 sm:shrink-0"
+                      onClick={() => void handleCrearCliente()}
+                    >
+                      <Plus size={16} />
+                      Nuevo cliente
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -4282,7 +4284,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         />
       )}
 
-      {devolucionModalOpen && devolucionCliente && (
+      {devolucionModalOpen && devolucionCliente && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-3xl rounded-2xl bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -4335,7 +4337,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 {isFanzolato(devolucionCliente.nombre) ? (
                   <>
                     <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
-                      <table className="min-w-full text-xs">
+                      <table className="min-w-full text-sm">
                         <thead className="bg-primary/5 dark:bg-dark-hover">
                           <tr className="text-left text-slate-700 dark:text-white">
                             <th className="px-3 py-1.5 font-semibold w-[45%]">Producto</th>
@@ -4417,7 +4419,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     <div className="mt-2 flex justify-end">
                       <button
                         type="button"
-                        className="btn-primary text-xs inline-flex items-center gap-2"
+                        className="btn-primary inline-flex h-10 items-center gap-2 px-4 text-sm"
                         onClick={addDevolucionSeleccionItem}
                       >
                         <Plus className="h-4 w-4" />
@@ -4428,7 +4430,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 ) : (
                   <>
                     <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
-                      <table className="min-w-full text-xs">
+                      <table className="min-w-full text-sm">
                         <thead className="bg-primary/5 dark:bg-dark-hover">
                           <tr className="text-left text-slate-700 dark:text-white">
                             <th className="px-3 py-1.5 font-semibold">Producto</th>
@@ -4521,7 +4523,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <div className="mt-3">
                   <label className="label-field">Observaciones</label>
                   <textarea
-                    className="input-field min-h-[70px]"
+                    className="input-field min-h-[96px]"
                     value={devolucionObservaciones}
                     onChange={(e) => setDevolucionObservaciones(e.target.value)}
                     placeholder="Observaciones para la devolución..."
@@ -4529,12 +4531,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 </div>
 
                 <div className="mt-3 flex justify-end gap-2">
-                  <button type="button" className="btn-secondary text-xs" onClick={closeDevolucionModal} disabled={devolucionSaving}>
+                  <button type="button" className="btn-secondary h-10 px-4 text-sm" onClick={closeDevolucionModal} disabled={devolucionSaving}>
                     Cancelar
                   </button>
                   <button
                     type="button"
-                    className="btn-primary text-xs"
+                    className="btn-primary h-10 px-5 text-sm"
                     onClick={() => void handleConfirmarDevolucion()}
                     disabled={devolucionSaving || (mostrarPreciosDevolucion ? devolucionTotal <= 0 : (isFanzolato(devolucionCliente.nombre) ? !devolucionTieneItemsSeleccion : !devolucionTieneItems))}
                   >
@@ -4544,7 +4546,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {confirmEliminarPrearmadoOpen && prearmCliente && (
@@ -4783,7 +4786,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             <div className="text-right space-y-2">
                               <button
                                 type="button"
-                                className="btn-secondary text-xs"
+                                className="btn-secondary h-10 px-4 text-sm"
                                 onClick={() => handleImprimirHistorialPedido(pedido, historialCliente.nombre)}
                               >
                                 Imprimir
@@ -5013,7 +5016,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               Cliente: {saldoEditTarget.nombre}
             </p>
             <div className="mt-4 space-y-1">
-              <label className="text-xs font-semibold text-slate-700 dark:text-white">
+              <label className="text-sm font-semibold text-slate-700 dark:text-white">
                 Saldo final (usar negativo para deuda)
               </label>
               <input
@@ -5056,10 +5059,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div
             ref={prearmModalRef}
-            className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-3 shadow-xl dark:bg-dark-card"
+            className="w-full max-w-[min(1280px,96vw)] max-h-[92vh] overflow-y-auto rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card"
           >
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-dark-text">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-dark-text">
                 Pedido prearmado - {prearmCliente?.nombre ?? 'Cliente'}
               </h3>
               <button
@@ -5079,7 +5082,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   Se guardara el mismo pedido para los dias seleccionados.
                 </p>
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-                  <table className="min-w-full text-xs">
+                  <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-slate-700 dark:text-white">
                         <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
@@ -5190,7 +5193,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <div className="mt-2 flex justify-end gap-2">
                   <button
                     type="button"
-                    className="btn-primary text-xs inline-flex items-center gap-2"
+                    className="btn-primary inline-flex h-10 items-center gap-2 px-4 text-sm"
                     onClick={addPrearmItem}
                   >
                     <Plus className="h-4 w-4" />
@@ -5206,7 +5209,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   </button>
                 </div>
                 <div className="mt-3 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-                  <table className="min-w-full text-xs">
+                  <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
                       <tr className="text-left text-slate-700 dark:text-white">
                         <th className="px-3 py-1.5 font-semibold w-[45%]">Promoción</th>
@@ -5287,7 +5290,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <div className="mt-2">
                   <label className="label-field">Observaciones</label>
                   <textarea
-                    className="input-field min-h-[70px]"
+                    className="input-field min-h-[96px]"
                     value={prearmObservaciones}
                     onChange={(e) => setPrearmObservaciones(e.target.value)}
                     placeholder="Observaciones generales para este pedido..."
@@ -5301,7 +5304,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     {prearmCliente && prearmadoMap[prearmCliente.id] && (
                       <button
                         type="button"
-                        className="btn-secondary text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
+                        className="btn-secondary h-10 px-4 text-sm border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
                         onClick={() => void handleEliminarPrearmado()}
                         disabled={prearmSaving}
                       >
@@ -5309,13 +5312,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       </button>
                     )}
                   </div>
-                  <button type="button" className="btn-secondary text-xs" onClick={handleImprimirPrearmado} disabled={prearmSaving}>
+                  <button type="button" className="btn-secondary h-10 px-4 text-sm" onClick={handleImprimirPrearmado} disabled={prearmSaving}>
                     Imprimir pedido
                   </button>
-                  <button type="button" className="btn-secondary text-xs" onClick={closePrearmModal} disabled={prearmSaving}>
+                  <button type="button" className="btn-secondary h-10 px-4 text-sm" onClick={closePrearmModal} disabled={prearmSaving}>
                     Cancelar
                   </button>
-                  <button type="button" className="btn-primary text-xs" onClick={() => void handleGuardarPrearmado()} disabled={prearmSaving}>
+                  <button type="button" className="btn-primary h-10 px-5 text-sm" onClick={() => void handleGuardarPrearmado()} disabled={prearmSaving}>
                     {prearmSaving ? 'Guardando...' : 'Guardar pedido'}
                   </button>
                 </div>
@@ -5398,7 +5401,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       {salonAgregarOpen && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 Agregar cliente salón
@@ -5442,20 +5445,20 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         </div>
       )}
 
-      {salonPedidoOpen && salonPedidoCliente && (
+      {salonPedidoOpen && salonPedidoCliente && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div
             ref={salonModalRef}
-            className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-3 shadow-xl dark:bg-dark-card"
+            className="w-full max-w-[min(1280px,96vw)] max-h-[92vh] overflow-y-auto rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card"
           >
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-dark-text">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-dark-text">
                 Pedido del día - {salonPedidoCliente.nombre}
               </h3>
               <div className="flex items-center gap-2">
                 <input
                   type="date"
-                  className="input-field h-8 w-[140px] text-xs"
+                  className="input-field h-10 w-[170px] text-sm"
                   value={salonPedidoFecha}
                   onChange={(e) => setSalonPedidoFecha(e.target.value)}
                 />
@@ -5469,19 +5472,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </div>
             </div>
 
-            <p className="mb-2 text-xs text-slate-500 dark:text-dark-text-secondary">
+            <p className="mb-2 text-[11px] text-slate-500 dark:text-dark-text-secondary">
               Se guardara el pedido para el dia seleccionado.
             </p>
 
-            <div className="mb-2 flex justify-end">
-              <button type="button" className="btn-primary text-xs inline-flex items-center gap-2" onClick={addSalonPedidoItem}>
-                <Plus className="h-4 w-4" />
-                Agregar producto
-              </button>
-            </div>
-
-            <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
-              <table className="min-w-full text-xs">
+            <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <table className="min-w-full text-sm">
                 <thead className="bg-primary/5 dark:bg-dark-hover">
                   <tr className="text-left text-slate-700 dark:text-white">
                     <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
@@ -5590,33 +5586,94 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </table>
             </div>
 
-            <div className="mt-3">
+            <div className="mt-2 flex justify-end gap-2">
+              <button type="button" className="btn-primary inline-flex h-10 items-center gap-2 px-4 text-sm" onClick={addSalonPedidoItem}>
+                <Plus className="h-4 w-4" />
+                Agregar producto
+              </button>
+              <button
+                type="button"
+                className="btn-secondary inline-flex h-10 items-center gap-2 px-4 text-sm"
+                disabled
+                title="Las promociones no estan habilitadas para clientes mensuales"
+              >
+                <Star className="h-4 w-4" />
+                Agregar promoción
+              </button>
+            </div>
+
+            <div className="mt-3 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <table className="min-w-full text-sm">
+                <thead className="bg-primary/5 dark:bg-dark-hover">
+                  <tr className="text-left text-slate-700 dark:text-white">
+                    <th className="px-3 py-1.5 font-semibold w-[45%]">Promoción</th>
+                    <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
+                    <th className="px-3 py-1.5 font-semibold w-[15%]">Precio</th>
+                    <th className="px-3 py-1.5 font-semibold w-[15%]">Subtotal</th>
+                    <th className="px-3 py-1.5 font-semibold text-right w-[10%]">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={5}>
+                      Sin promociones cargadas.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-2">
               <label className="label-field">Observaciones</label>
               <textarea
-                className="input-field min-h-[70px]"
+                className="input-field min-h-[96px]"
                 value={salonPedidoObservaciones}
                 onChange={(e) => setSalonPedidoObservaciones(e.target.value)}
                 placeholder="Observaciones generales para este pedido..."
               />
             </div>
 
-            <div className="mt-3 flex flex-wrap justify-end gap-2">
-              <div className="mr-auto flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-white">
+            <div className="mt-3 flex justify-end gap-2">
+              <div className="mr-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
                 <span>Total:</span>
                 <span>{formatCurrency(totalSalonPedido)}</span>
+                {salonPedidoActual?.id && (
+                  <button
+                    type="button"
+                    className="btn-secondary h-10 px-4 text-sm border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
+                    onClick={() => void handleEliminarSalonPedido(salonPedidoCliente.id, salonPedidoFecha)}
+                  >
+                    Eliminar pedido
+                  </button>
+                )}
               </div>
-              {salonPedidoActual?.id && (
-                <button
-                  type="button"
-                  className="btn-secondary text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
-                  onClick={() => void handleEliminarSalonPedido(salonPedidoCliente.id, salonPedidoFecha)}
-                >
-                  Eliminar pedido del dia
-                </button>
-              )}
               <button
                 type="button"
-                className="btn-secondary text-xs"
+                className="btn-secondary h-10 px-4 text-sm"
+                onClick={() =>
+                  handleImprimirSalonPedido(
+                    {
+                      id: salonPedidoActual?.id ?? `${salonPedidoCliente.id}-${salonPedidoFecha}`,
+                      salonClienteId: salonPedidoCliente.id,
+                      fecha: salonPedidoFecha,
+                      items: salonPedidoItems.map((item) => ({
+                        variedad: item.variedad,
+                        cantidad: item.cantidad,
+                        unidad: item.unidad,
+                        precio: Number(item.precio ?? 0),
+                      })),
+                      observaciones: salonPedidoObservaciones || null,
+                    },
+                    salonPedidoCliente.nombre,
+                  )
+                }
+                disabled={!salonPedidoItems.some((item) => item.variedad && Number(item.cantidad || 0) > 0)}
+              >
+                Imprimir pedido
+              </button>
+              <button
+                type="button"
+                className="btn-secondary h-10 px-4 text-sm"
                 onClick={() => setSalonPedidoOpen(false)}
                 disabled={salonPedidoSaving}
               >
@@ -5624,7 +5681,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
               <button
                 type="button"
-                className="btn-primary text-xs"
+                className="btn-primary h-10 px-5 text-sm"
                 onClick={() => void handleGuardarSalonPedido()}
                 disabled={salonPedidoSaving}
               >
@@ -5632,12 +5689,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {salonPagoOpen && salonPagoCliente && (
+      {salonPagoOpen && salonPagoCliente && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 Registrar pago mensual
@@ -5713,12 +5771,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {salonHistorialCliente && (
+      {salonHistorialCliente && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-6xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-5 shadow-xl dark:bg-dark-card">
+          <div className="w-full max-w-[min(1360px,96vw)] max-h-[92vh] overflow-y-auto rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
                 <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
@@ -5746,7 +5805,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     Total por producto — {formatMonthLabel(salonMonth)}
                   </p>
                   <div className="overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
-                    <table className="min-w-full text-xs">
+                    <table className="min-w-full text-sm">
                       <thead className="bg-primary/5 dark:bg-dark-hover">
                         <tr className="text-left text-slate-700 dark:text-white">
                           <th className="px-3 py-1.5 font-semibold">Producto</th>
@@ -5808,14 +5867,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             </span>
                             <button
                               type="button"
-                              className="btn-secondary text-xs"
+                              className="btn-secondary h-10 px-4 text-sm"
                               onClick={() => handleImprimirSalonPedido(pedido, salonHistorialCliente.nombre)}
                             >
                               Imprimir
                             </button>
                             <button
                               type="button"
-                              className="btn-secondary text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
+                              className="btn-secondary h-10 px-4 text-sm border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
                               onClick={() => void handleEliminarSalonPedido(salonHistorialCliente.id, pedido.fecha)}
                             >
                               Eliminar
@@ -5823,7 +5882,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           </div>
                         </div>
                         <div className="mt-2 overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
-                      <table className="min-w-full text-xs">
+                      <table className="min-w-full text-sm">
                         <thead className="bg-primary/5 dark:bg-dark-hover">
                           <tr className="text-left text-slate-700 dark:text-white">
                             <th className="px-3 py-1.5 font-semibold">Producto</th>
@@ -5896,7 +5955,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           </div>
                           <button
                             type="button"
-                            className="btn-secondary text-xs"
+                            className="btn-secondary h-10 px-4 text-sm"
                             onClick={() => {
                               setSalonPagoEditTarget(pago);
                               setSalonPagoEditMonto(String(pago.monto ?? ''));
@@ -5906,7 +5965,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           </button>
                           <button
                             type="button"
-                            className="btn-secondary text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
+                            className="btn-secondary h-10 px-4 text-sm border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:text-red-200 dark:hover:bg-red-900/30"
                             onClick={() => setSalonPagoDeleteTarget(pago)}
                           >
                             Eliminar
@@ -5919,14 +5978,15 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {salonPagoEditTarget && (
+      {salonPagoEditTarget && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 Editar pago mensual
               </h3>
               <button
@@ -5938,7 +5998,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
 
-            <div className="space-y-2 text-xs text-slate-600 dark:text-dark-text-secondary">
+            <div className="space-y-2 text-sm text-slate-600 dark:text-dark-text-secondary">
               <div className="flex justify-between">
                 <span className="font-semibold text-slate-900 dark:text-white">Fecha:</span>
                 <span>
@@ -5955,8 +6015,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </div>
             </div>
 
-            <div className="mt-3">
-              <label className="mb-1 block text-xs font-medium text-slate-900 dark:text-white">
+            <div className="mt-4">
+              <label className="mb-1 block text-sm font-medium text-slate-900 dark:text-white">
                 Monto recibido
               </label>
               <input
@@ -5971,7 +6031,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               />
             </div>
 
-            <div className="mt-3 flex justify-end gap-2">
+            <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 className="btn-secondary text-sm"
@@ -5990,14 +6050,15 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {salonPagoDeleteTarget && (
+      {salonPagoDeleteTarget && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 Eliminar pago
               </h3>
               <button
@@ -6008,10 +6069,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 X
               </button>
             </div>
-            <p className="text-xs text-slate-600 dark:text-dark-text-secondary">
+            <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
               Se eliminara este pago del mes.
             </p>
-            <div className="mt-3 flex justify-end gap-2">
+            <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 className="btn-secondary text-sm"
@@ -6030,11 +6091,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
 });
+
 
 
 

@@ -629,7 +629,7 @@ export default function ReventaPage() {
   // Solo desarrolladores y admins pueden acceder
   if (!isDeveloper && !isAdmin) {
     return (
-      <div className="max-w-3xl mx-auto py-12">
+      <div className="app-module module-reventa max-w-3xl mx-auto py-12">
         <div className="card text-center animate-fade-in">
           <X className="w-12 h-12 mx-auto text-primary mb-4" />
           <h1 className="text-3xl font-bold text-slate-900 dark:text-dark-text mb-2">
@@ -644,10 +644,10 @@ export default function ReventaPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
+    <div className="app-module module-reventa mx-auto max-w-7xl space-y-8">
       <ToastContainer />
       {/* Header con pestañas */}
-      <div className="card space-y-3">
+      <div className="module-hero space-y-3">
         <p className="text-sm uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
           Reventa
         </p>
@@ -655,7 +655,7 @@ export default function ReventaPage() {
           Gestión de clientes revendedores
         </h1>
 
-        <div className="flex flex-wrap gap-3 pt-2">
+        <div className="module-subnav pt-2">
           {[
             { key: 'resumen', label: 'Resumen' },
             { key: 'reportes', label: 'Reportes' },
@@ -673,9 +673,9 @@ export default function ReventaPage() {
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key as ActiveTab)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md ${activeTab === tab.key
-                ? 'bg-primary text-white shadow'
-                : 'border border-primary/30 text-slate-600 hover:bg-primary/10 dark:text-white'
+              className={`module-tab ${activeTab === tab.key
+                ? 'module-tab-active'
+                : ''
                 }`}
             >
               {tab.label}
