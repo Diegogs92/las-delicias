@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper } from 'lucide-react';
+import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
@@ -23,7 +23,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [loading, setLoading] = useState(false);
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
-    const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'falta' | 'llegada_tarde' | 'feriado'>('all');
+    const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'falta' | 'llegada_tarde' | 'feriado' | 'vacaciones'>('all');
 
     // Modals state
     const [showConsumption, setShowConsumption] = useState(false);
@@ -35,6 +35,10 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [showFeriadoModal, setShowFeriadoModal] = useState(false);
     const [feriadoFecha, setFeriadoFecha] = useState('');
     const [feriadoSaving, setFeriadoSaving] = useState(false);
+    const [showVacacionesModal, setShowVacacionesModal] = useState(false);
+    const [vacacionesDesde, setVacacionesDesde] = useState('');
+    const [vacacionesHasta, setVacacionesHasta] = useState('');
+    const [vacacionesSaving, setVacacionesSaving] = useState(false);
 
     // Confirmation Modal state
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -96,6 +100,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             const faltas = (planillaDias || []).filter((d: any) => d.trabajado === false);
             const llegadasTarde = (planillaDias || []).filter((d: any) => d.tipo === 'llegada_tarde');
             const feriados = (planillaDias || []).filter((d: any) => d.tipo === 'feriado');
+            const vacaciones = (planillaDias || []).filter((d: any) => d.tipo === 'vacaciones');
 
             const planillaPeriodo = (planillaDias || []).filter((d: any) => {
                 if (periodoAbierto?.id) {
@@ -124,6 +129,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 ...faltas.map((f: any) => ({ ...f, type: 'falta' })),
                 ...llegadasTarde.map((lt: any) => ({ ...lt, type: 'llegada_tarde' })),
                 ...feriados.map((f: any) => ({ ...f, type: 'feriado' })),
+                ...vacaciones.map((v: any) => ({ ...v, type: 'vacaciones' })),
             ].sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
 
             setHistory(combined);
@@ -144,6 +150,14 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         }
     }, [showFeriadoModal]);
 
+    useEffect(() => {
+        if (showVacacionesModal) {
+            const today = new Date().toISOString().split('T')[0];
+            setVacacionesDesde(today);
+            setVacacionesHasta(today);
+        }
+    }, [showVacacionesModal]);
+
     const handleDeleteClick = (item: any) => {
         setItemToDelete(item);
         setShowDeleteConfirm(true);
@@ -155,7 +169,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         let table = '';
         if (itemToDelete.type === 'consumo') table = 'empleados_consumos';
         else if (itemToDelete.type === 'adelanto') table = 'empleados_vales';
-        else if (itemToDelete.type === 'falta' || itemToDelete.type === 'llegada_tarde' || itemToDelete.type === 'feriado') {
+        else if (itemToDelete.type === 'falta' || itemToDelete.type === 'llegada_tarde' || itemToDelete.type === 'feriado' || itemToDelete.type === 'vacaciones') {
             table = 'empleados_planilla_dias';
         }
 
@@ -255,6 +269,64 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             showToast(error.message || 'Error al registrar feriado', 'error');
         } finally {
             setFeriadoSaving(false);
+        }
+    };
+
+    const handleRegistrarVacaciones = async () => {
+        if (!vacacionesDesde || !vacacionesHasta) {
+            showToast('Selecciona el rango de fechas', 'error');
+            return;
+        }
+
+        if (vacacionesDesde > vacacionesHasta) {
+            showToast('La fecha desde no puede ser mayor que la fecha hasta', 'error');
+            return;
+        }
+
+        setVacacionesSaving(true);
+        try {
+            const { data: periodData, error: periodError } = await (supabase as any)
+                .from('empleados_periodos')
+                .select('id')
+                .eq('abierto', true)
+                .single();
+
+            if (periodError || !periodData) {
+                throw new Error('No hay un periodo de liquidación abierto.');
+            }
+
+            const start = new Date(`${vacacionesDesde}T00:00:00`);
+            const end = new Date(`${vacacionesHasta}T00:00:00`);
+            const fechas: string[] = [];
+            const cursor = new Date(start);
+
+            while (cursor <= end) {
+                fechas.push(cursor.toISOString().split('T')[0]);
+                cursor.setDate(cursor.getDate() + 1);
+            }
+
+            const payload = fechas.map((fecha) => ({
+                empleado_id: empleado.id,
+                fecha,
+                tipo: 'vacaciones',
+                trabajado: true,
+                periodo_id: periodData.id,
+            }));
+
+            const { error } = await (supabase as any)
+                .from('empleados_planilla_dias')
+                .insert(payload);
+
+            if (error) throw error;
+
+            showToast('Vacaciones registradas', 'success');
+            setShowVacacionesModal(false);
+            handleDataSuccess();
+        } catch (error: any) {
+            console.error('Error registering vacaciones:', error);
+            showToast(error.message || 'Error al registrar vacaciones', 'error');
+        } finally {
+            setVacacionesSaving(false);
         }
     };
 
@@ -434,20 +506,28 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         <PartyPopper className="h-5 w-5" />
                         <span className="text-xs font-semibold">Trabaja en feriado</span>
                     </button>
+                    <button
+                        onClick={() => setShowVacacionesModal(true)}
+                        className="flex flex-col items-center justify-center gap-1 rounded-xl bg-amber-50 p-3 text-amber-700 hover:bg-amber-100 transition-colors border border-amber-100 dark:bg-amber-900/20 dark:border-amber-900/30 dark:text-amber-300"
+                    >
+                        <Sun className="h-5 w-5" />
+                        <span className="text-xs font-semibold">Vacaciones</span>
+                    </button>
                 </div>
             </div>
 
             {/* Filters */}
             <div className="p-4 bg-slate-50 border-b border-slate-100 dark:bg-slate-800/50 dark:border-slate-800 space-y-3">
                 <div className="flex gap-1.5">
-                    {([
-                        { key: 'all', label: 'Todos', color: 'slate' },
-                        { key: 'consumo', label: 'Mercadería', color: 'orange' },
-                        { key: 'adelanto', label: 'Adelanto', color: 'emerald' },
-                        { key: 'falta', label: 'Falta', color: 'red' },
-                        { key: 'llegada_tarde', label: 'Llegada tarde', color: 'blue' },
-                        { key: 'feriado', label: 'Feriado', color: 'purple' },
-                    ] as const).map(({ key, label, color }) => (
+                        {([
+                            { key: 'all', label: 'Todos', color: 'slate' },
+                            { key: 'consumo', label: 'Mercadería', color: 'orange' },
+                            { key: 'adelanto', label: 'Adelanto', color: 'emerald' },
+                            { key: 'falta', label: 'Falta', color: 'red' },
+                            { key: 'llegada_tarde', label: 'Llegada tarde', color: 'blue' },
+                            { key: 'feriado', label: 'Feriado', color: 'purple' },
+                            { key: 'vacaciones', label: 'Vacaciones', color: 'amber' },
+                        ] as const).map(({ key, label, color }) => (
                         <button
                             key={key}
                             type="button"
@@ -455,15 +535,17 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                             className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
                                 typeFilter === key
                                     ? color === 'slate'
-                                        ? 'bg-slate-700 text-white dark:bg-slate-200 dark:text-slate-900'
-                                        : color === 'orange'
-                                            ? 'bg-orange-500 text-white'
-                                            : color === 'emerald'
-                                                ? 'bg-emerald-500 text-white'
-                                                : color === 'blue'
-                                                    ? 'bg-blue-500 text-white'
-                                                    : color === 'purple'
-                                                        ? 'bg-purple-500 text-white'
+                                    ? 'bg-slate-700 text-white dark:bg-slate-200 dark:text-slate-900'
+                                    : color === 'orange'
+                                        ? 'bg-orange-500 text-white'
+                                        : color === 'emerald'
+                                            ? 'bg-emerald-500 text-white'
+                                            : color === 'blue'
+                                                ? 'bg-blue-500 text-white'
+                                                : color === 'purple'
+                                                    ? 'bg-purple-500 text-white'
+                                                    : color === 'amber'
+                                                        ? 'bg-amber-500 text-white'
                                                         : 'bg-red-500 text-white'
                                     : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'
                             }`}
@@ -534,12 +616,14 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 ${item.type === 'falta' ? 'bg-red-100 text-red-600' : ''}
                 ${item.type === 'llegada_tarde' ? 'bg-blue-100 text-blue-600' : ''}
                 ${item.type === 'feriado' ? 'bg-purple-100 text-purple-600' : ''}
+                ${item.type === 'vacaciones' ? 'bg-amber-100 text-amber-600' : ''}
               `}>
                                 {item.type === 'consumo' && <Pizza className="h-5 w-5" />}
                                 {item.type === 'adelanto' && <Wallet className="h-5 w-5" />}
                                 {item.type === 'falta' && <AlertCircle className="h-5 w-5" />}
                                 {item.type === 'llegada_tarde' && <Clock className="h-5 w-5" />}
                                 {item.type === 'feriado' && <PartyPopper className="h-5 w-5" />}
+                                {item.type === 'vacaciones' && <Sun className="h-5 w-5" />}
                             </div>
                             <div className="flex-1 min-w-0">
                                 <div className="flex justify-between items-start">
@@ -548,13 +632,14 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                             : item.type === 'adelanto' ? 'Adelanto'
                                             : item.type === 'llegada_tarde' ? 'Llegada tarde'
                                                 : item.type === 'feriado' ? 'Feriado trabajado'
+                                                : item.type === 'vacaciones' ? 'Vacaciones'
                                             : item.type === 'falta'
                                                 ? (item.tipo === 'falta_con_cert' ? 'Falta con certificado' : item.tipo === 'falta_sin_aviso' ? 'Falta sin aviso' : 'Falta')
                                                 : item.type}
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <span className="text-xs text-slate-400 font-mono">{formatDateDisplay(item.fecha)}</span>
-                                        {item.type !== 'llegada_tarde' && item.type !== 'feriado' && (
+                                        {item.type !== 'llegada_tarde' && item.type !== 'feriado' && item.type !== 'vacaciones' && (
                                             <button onClick={() => handleEditItem(item)} className="p-1 text-slate-400 hover:text-primary transition-colors" title="Editar">
                                                 <Pencil className="h-3.5 w-3.5" />
                                             </button>
@@ -653,6 +738,65 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
                             >
                                 {feriadoSaving ? 'Guardando...' : 'Registrar'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {showVacacionesModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                        <div className="mb-6 flex items-center justify-between">
+                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Registrar vacaciones</h2>
+                            <button
+                                onClick={() => setShowVacacionesModal(false)}
+                                className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
+                            >
+                                <X className="h-5 w-5 text-slate-500" />
+                            </button>
+                        </div>
+                        <div className="space-y-4">
+                            <div className="grid gap-3 md:grid-cols-2">
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Desde
+                                    </label>
+                                    <input
+                                        type="date"
+                                        value={vacacionesDesde}
+                                        onChange={(e) => setVacacionesDesde(e.target.value)}
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Hasta
+                                    </label>
+                                    <input
+                                        type="date"
+                                        value={vacacionesHasta}
+                                        onChange={(e) => setVacacionesHasta(e.target.value)}
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                        <div className="mt-6 flex justify-end gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setShowVacacionesModal(false)}
+                                className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleRegistrarVacaciones}
+                                disabled={vacacionesSaving}
+                                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
+                            >
+                                {vacacionesSaving ? 'Guardando...' : 'Registrar'}
                             </button>
                         </div>
                     </div>
