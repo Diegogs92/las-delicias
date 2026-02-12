@@ -108,8 +108,9 @@ export default function ListaEsperaGlobal() {
 
   useEffect(() => {
     const interval = setInterval(() => {
+      if (document.hidden) return;
       void fetchPedidosEnEspera({ silent: true });
-    }, 4000);
+    }, 15000);
     return () => clearInterval(interval);
   }, [fetchPedidosEnEspera]);
 

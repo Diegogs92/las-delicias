@@ -19,8 +19,6 @@ import { formatCurrency, formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 import ResumenCaja from '@/components/ResumenCaja';
 import SkeletonLoader from '@/components/SkeletonLoader';
-import { formatCodigoDisplay } from '@/lib/pedidos/utils';
-import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 
 interface ResumenPedidos {
   pedidosTotales: number;
@@ -35,18 +33,6 @@ interface ResumenReventa {
   entregados: number;
   pendientes: number;
   totalCobrado: number;
-}
-
-interface EntregaDashboard {
-  id: string;
-  cliente: string;
-  codigo: string;
-  items: string;
-  hora: string;
-  estado: string;
-  estadoClass: string;
-  origen: 'pedidos' | 'reventa';
-  origenClass: string;
 }
 
 interface CumpleEmpleado {
@@ -106,48 +92,12 @@ function calcularIngresos(pedidos: any[]): number {
   }, 0);
 }
 
-const buildItemsLabel = (sandwiches: Array<{ cantidad?: number | null; variedad?: string | null }> = []) => {
-  if (!sandwiches.length) return '-';
-  return sandwiches
-    .map((item) => `${formatNumber(Number(item.cantidad ?? 0))}x ${item.variedad ?? 'Variedad'}`)
-    .join(', ');
-};
-
-const buildItemsLabelReventa = (
-  items: Array<{ cantidad?: number | null; reventa_productos?: { nombre?: string | null } | null }> = [],
-) => {
-  if (!items.length) return '-';
-  return items
-    .map((item) => `${formatNumber(Number(item.cantidad ?? 0))}x ${item.reventa_productos?.nombre ?? 'Producto'}`)
-    .join(', ');
-};
-
-const formatHoraEntrega = (hora?: string | null) => {
-  return formatHoraRetiroDisplay(hora ?? null) || 'Sin hora';
-};
-
-const getEstadoBadge = (estado?: string | null) => {
-  const normalized = (estado ?? '').toLowerCase();
-  if (normalized.includes('listo') || normalized.includes('entregado'))
-    return { label: estado ?? 'Listo', className: 'bg-emerald-100 text-emerald-700' };
-  if (normalized.includes('preparacion') || normalized.includes('cocina') || normalized.includes('horneando'))
-    return { label: estado ?? 'En proceso', className: 'bg-amber-100 text-amber-700' };
-  if (normalized.includes('cancelado'))
-    return { label: estado ?? 'Cancelado', className: 'bg-rose-100 text-rose-700' };
-  return { label: estado ?? 'Pendiente', className: 'bg-slate-100 text-slate-600' };
-};
-
-const getEstadoBadgeReventa = (entregado?: boolean | null) => {
-  if (entregado) return { label: 'Entregado', className: 'bg-emerald-100 text-emerald-700' };
-  return { label: 'Pendiente', className: 'bg-amber-100 text-amber-700' };
-};
 
 export default function Home() {
   const { isAdmin, isDeveloper, userName } = useAuth();
   const [resumenDia, setResumenDia] = useState<ResumenPedidos>(resumenInicial);
   const [resumenReventa, setResumenReventa] = useState<ResumenReventa>(resumenReventaInicial);
   const [loading, setLoading] = useState(true);
-  const [, setEntregasHoy] = useState<EntregaDashboard[]>([]);
   const [cumplesHoy, setCumplesHoy] = useState<string[]>([]);
   const [showCumples, setShowCumples] = useState(true);
   const [ausentesHoy, setAusentesHoy] = useState(0);
@@ -218,7 +168,6 @@ export default function Home() {
     try {
       const [
         pedidosDiaRes,
-        pedidosHoyRes,
         reventaDiaRes,
         // Nav card data (conditional)
         empleadosCountRes,
@@ -240,13 +189,8 @@ export default function Home() {
           .select('id, estado_pedido, saldo_restante_pagado, precio_total, sena, sandwiches(cantidad)')
           .eq('fecha_retiro', hoyStr),
         supabase
-          .from('pedidos')
-          .select('id, codigo, estado_pedido, hora_retiro, created_at, cliente:clientes(apellido_nombre), sandwiches(cantidad, variedad)')
-          .eq('fecha_retiro', hoyStr)
-          .order('hora_retiro', { ascending: true, nullsFirst: true }),
-        supabase
           .from('reventa_pedidos_dia')
-          .select('id, pedido_reventa, entregado, monto_pagado, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(nombre))')
+          .select('id, entregado, monto_pagado')
           .eq('fecha_entrega', hoyStr),
         // Empleados count
         isAdmin
@@ -308,27 +252,7 @@ export default function Home() {
         setResumenDia({ ...resumenInicial });
       }
 
-      // Entregas de hoy (pedidos)
-      const entregasPedidos: EntregaDashboard[] = [];
-      if (!pedidosHoyRes.error && pedidosHoyRes.data) {
-        (pedidosHoyRes.data as any[]).forEach((pedido) => {
-          const badge = getEstadoBadge(pedido.estado_pedido);
-          entregasPedidos.push({
-            id: pedido.id,
-            cliente: pedido.cliente?.apellido_nombre ?? 'Cliente',
-            codigo: formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4)),
-            items: buildItemsLabel(pedido.sandwiches ?? []),
-            hora: formatHoraEntrega(pedido.hora_retiro),
-            estado: badge.label,
-            estadoClass: badge.className,
-            origen: 'pedidos',
-            origenClass: 'bg-slate-100 text-slate-700',
-          });
-        });
-      }
-
       // Entregas de hoy (reventa) + resumen reventa
-      const entregasReventa: EntregaDashboard[] = [];
       if (!reventaDiaRes.error && reventaDiaRes.data) {
         const pedidosReventa = reventaDiaRes.data as any[];
         const pedidosTotales = pedidosReventa.length;
@@ -336,26 +260,9 @@ export default function Home() {
         const pendientes = pedidosTotales - entregados;
         const totalCobrado = pedidosReventa.reduce((acc, r) => acc + Number(r.monto_pagado ?? 0), 0);
         setResumenReventa({ pedidosTotales, entregados, pendientes, totalCobrado });
-
-        pedidosReventa.forEach((pedido) => {
-          const badge = getEstadoBadgeReventa(pedido.entregado);
-          entregasReventa.push({
-            id: pedido.id,
-            cliente: pedido.cliente?.nombre ?? 'Cliente',
-            codigo: pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : pedido.id.slice(0, 6).toUpperCase(),
-            items: buildItemsLabelReventa(pedido.items ?? []),
-            hora: 'Sin hora',
-            estado: badge.label,
-            estadoClass: badge.className,
-            origen: 'reventa',
-            origenClass: 'bg-amber-100 text-amber-700',
-          });
-        });
       } else {
         setResumenReventa({ ...resumenReventaInicial });
       }
-
-      setEntregasHoy([...entregasPedidos, ...entregasReventa]);
 
       // === Nav card stats ===
       const newNavStats = { ...navStats };
