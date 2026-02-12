@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
@@ -8,6 +8,7 @@ import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
 import ConfirmationModal from '@/components/ConfirmationModal';
+import ModalPortal from '@/components/ModalPortal';
 
 interface EmployeeProfilePanelProps {
     empleado: any;
@@ -200,7 +201,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidaciÃƒÆ’Ã‚Â³n abierto.');
+                throw new Error('No hay un periodo de liquidación abierto.');
             }
 
             const { error } = await (supabase as any)
@@ -237,7 +238,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidaciÃƒÆ’Ã‚Â³n abierto.');
+                throw new Error('No hay un periodo de liquidación abierto.');
             }
 
             const { error } = await (supabase as any)
@@ -282,7 +283,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidaciÃƒÆ’Ã‚Â³n abierto.');
+                throw new Error('No hay un periodo de liquidación abierto.');
             }
 
             const start = new Date(`${vacacionesDesde}T00:00:00`);
@@ -330,7 +331,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidaciÃƒÆ’Ã‚Â³n abierto.');
+                throw new Error('No hay un periodo de liquidación abierto.');
             }
 
             const payload = {
@@ -636,7 +637,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 {loading ? (
                     <div className="text-center py-8 text-slate-500">Cargando historial...</div>
                 ) : filteredHistory.length === 0 ? (
-                    <div className="text-center py-8 text-slate-500 text-sm">No hay movimientos registrados en este perÃƒÆ’Ã‚Â­odo.</div>
+                    <div className="text-center py-8 text-slate-500 text-sm">No hay movimientos registrados en este período.</div>
                 ) : (
                     filteredHistory.map((item) => (
                         <div key={`${item.type}-${item.id}`} className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-white shadow-sm dark:bg-slate-800 dark:border-slate-700">
@@ -724,14 +725,15 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 onClose={() => setShowLateArrivalConfirm(false)}
                 onConfirm={handleConfirmLateArrival}
                 title="Registrar Llegada Tarde"
-                message={`Ãƒâ€šÃ‚Â¿Registrar llegada tarde para ${formatNombreCompleto(empleado)} en el dia de hoy?`}
+                message={`¿Registrar llegada tarde para ${formatNombreCompleto(empleado)} en el día de hoy?`}
                 confirmText="Registrar"
                 cancelText="Cancelar"
             />
 
             {showFeriadoModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                <ModalPortal>
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
                         <div className="mb-6 flex items-center justify-between">
                             <h2 className="text-xl font-bold text-slate-900 dark:text-white">Trabaja en feriado</h2>
                             <button
@@ -773,11 +775,13 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {showVacacionesModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                <ModalPortal>
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
                         <div className="mb-6 flex items-center justify-between">
                             <h2 className="text-xl font-bold text-slate-900 dark:text-white">Registrar vacaciones</h2>
                             <button
@@ -832,14 +836,15 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             <ConfirmationModal
                 isOpen={showDeleteConfirm}
                 onClose={() => setShowDeleteConfirm(false)}
                 onConfirm={handleConfirmDelete}
-                title="Ãƒâ€šÃ‚Â¿Eliminar registro?"
-                message="Esta acciÃƒÆ’Ã‚Â³n no se puede deshacer."
+                title="¿Eliminar registro?"
+                message="Esta acción no se puede deshacer."
                 confirmText="Eliminar"
                 cancelText="Cancelar"
                 isDangerous={true}
@@ -847,3 +852,4 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         </div>
     );
 }
+
