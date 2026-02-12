@@ -79,16 +79,16 @@ export default function Navigation() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--color-border)]/80 bg-[var(--color-surface)]/90 backdrop-blur-xl dark:border-[#4f3e31] dark:bg-[#261d17]/90">
+    <header className="sticky top-0 z-40 border-b border-[var(--color-border)]/80 bg-[var(--color-surface)]/90 backdrop-blur-xl dark:border-dark-border dark:bg-dark-bg/95">
       <div className="mx-auto flex w-full max-w-screen-2xl flex-col px-3 sm:px-5 lg:px-8">
         <div className="flex h-14 items-center justify-between">
           <Link href="/" className="flex items-center gap-3" onClick={closeMenus}>
             <Image src={getSeasonalLogo()} alt="Las Delicias" width={34} height={34} className="h-8 w-8" />
             <div className="hidden sm:block">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-[var(--color-text-secondary)] dark:text-[#cab8a6]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-[var(--color-text-secondary)] dark:text-dark-text-secondary">
                 Las Delicias
               </p>
-              <p className="text-sm font-bold text-[var(--color-text)] dark:text-[#f6efe3]">Panel Operativo</p>
+              <p className="text-sm font-bold text-[var(--color-text)] dark:text-dark-text">Panel Operativo</p>
             </div>
           </Link>
 
@@ -102,7 +102,7 @@ export default function Navigation() {
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${
                     active
                       ? 'bg-primary text-white shadow-sm'
-                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-[#cab8a6] dark:hover:bg-[#33281f] dark:hover:text-[#f6efe3]'
+                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-dark-text-secondary dark:hover:bg-dark-hover dark:hover:text-dark-text'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -116,7 +116,7 @@ export default function Navigation() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-[#4f3e31] dark:bg-[#2f241c] dark:text-[#cab8a6] dark:hover:text-[#f6efe3]"
+              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
               aria-label={isDark ? 'Modo claro' : 'Modo oscuro'}
               title={isDark ? 'Modo claro' : 'Modo oscuro'}
             >
@@ -128,19 +128,19 @@ export default function Navigation() {
                 <button
                   type="button"
                   onClick={() => setIsConfigOpen((prev) => !prev)}
-                  className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-[#4f3e31] dark:bg-[#2f241c] dark:text-[#cab8a6] dark:hover:text-[#f6efe3]"
+                  className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
                   aria-label="Configuracion"
                 >
                   <Settings className="h-4 w-4" />
                 </button>
                 {isConfigOpen && (
-                  <div className="absolute right-0 top-full z-50 mt-2 w-44 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg dark:border-[#4f3e31] dark:bg-[#2f241c]">
+                  <div className="absolute right-0 top-full z-50 mt-2 w-44 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
                     {configItems.map((item) => (
                       <Link
                         key={item.href}
                         href={item.href}
                         onClick={closeMenus}
-                        className="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-[#cab8a6] dark:hover:bg-[#3a2d23] dark:hover:text-[#f6efe3]"
+                        className="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-dark-text-secondary dark:hover:bg-dark-hover dark:hover:text-dark-text"
                       >
                         {item.label}
                       </Link>
@@ -154,16 +154,16 @@ export default function Navigation() {
               <button
                 type="button"
                 onClick={() => setIsSessionOpen((prev) => !prev)}
-                className="flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--color-text)] transition hover:-translate-y-0.5 dark:border-[#4f3e31] dark:bg-[#2f241c] dark:text-[#f6efe3]"
+                className="flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--color-text)] transition hover:-translate-y-0.5 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
               >
                 {displayName}
-                <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-secondary)] dark:text-[#cab8a6]" />
+                <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-secondary)] dark:text-dark-text-secondary" />
               </button>
               {isSessionOpen && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg dark:border-[#4f3e31] dark:bg-[#2f241c]">
+                <div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
                   <a
                     href={manualPath}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-[#cab8a6] dark:hover:bg-[#3a2d23] dark:hover:text-[#f6efe3]"
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-dark-text-secondary dark:hover:bg-dark-hover dark:hover:text-dark-text"
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -185,7 +185,7 @@ export default function Navigation() {
             <button
               type="button"
               onClick={() => setIsMenuOpen((prev) => !prev)}
-              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition lg:hidden dark:border-[#4f3e31] dark:bg-[#2f241c] dark:text-[#cab8a6]"
+              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition lg:hidden dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary"
               aria-label="Menu"
             >
               {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -194,7 +194,7 @@ export default function Navigation() {
         </div>
 
         {isMenuOpen && (
-          <div className="space-y-2 border-t border-[var(--color-border)] py-3 lg:hidden dark:border-[#4f3e31]">
+          <div className="space-y-2 border-t border-[var(--color-border)] py-3 lg:hidden dark:border-dark-border">
             {visibleNav.map((item) => {
               const active = pathname === item.href;
               const Icon = item.icon;
@@ -206,7 +206,7 @@ export default function Navigation() {
                   className={`inline-flex w-full items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
                     active
                       ? 'bg-primary text-white'
-                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-[#cab8a6] dark:hover:bg-[#33281f] dark:hover:text-[#f6efe3]'
+                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-dark-text-secondary dark:hover:bg-dark-hover dark:hover:text-dark-text'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -218,7 +218,7 @@ export default function Navigation() {
               href={manualPath}
               target="_blank"
               rel="noreferrer"
-              className="block rounded-xl border border-[var(--color-border)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:border-[#4f3e31] dark:text-[#cab8a6] dark:hover:bg-[#33281f] dark:hover:text-[#f6efe3]"
+              className="block rounded-xl border border-[var(--color-border)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:border-dark-border dark:text-dark-text-secondary dark:hover:bg-dark-hover dark:hover:text-dark-text"
             >
               Manual
             </a>

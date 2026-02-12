@@ -105,6 +105,7 @@ export default function RecordatoriosFloating() {
       return aTime - bTime;
     });
   }, [recordatorios]);
+  const hayRecordatorios = recordatorios.length > 0;
 
   const guardar = useCallback(async () => {
     if (!titulo.trim()) return;
@@ -206,7 +207,10 @@ export default function RecordatoriosFloating() {
         ) : (
           <button
             type="button"
-            className="pointer-events-auto inline-flex h-12 w-12 items-center justify-center rounded-full border border-amber-200 bg-amber-50/95 text-amber-700 shadow-lg backdrop-blur-xl transition hover:bg-amber-100 dark:border-amber-900/40 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40"
+            className={`pointer-events-auto inline-flex h-12 w-12 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl transition ${hayRecordatorios
+              ? 'border-amber-300/80 bg-amber-50/95 text-amber-700 hover:bg-amber-100 dark:border-amber-700/50 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40'
+              : 'border-slate-300/70 bg-white/58 text-slate-500 hover:border-amber-300/80 hover:bg-amber-50/85 hover:text-amber-700 dark:border-white/20 dark:bg-white/10 dark:text-slate-200 dark:hover:border-amber-500/50 dark:hover:bg-amber-900/30 dark:hover:text-amber-200'
+              }`}
             onClick={() => setCrearExpandido(true)}
             aria-label="Abrir recordatorios"
           >
@@ -284,7 +288,10 @@ export default function RecordatoriosFloating() {
         ) : (
           <button
             type="button"
-            className="pointer-events-auto inline-flex h-12 w-12 flex-col items-center justify-center rounded-full border border-emerald-200 bg-emerald-50/95 text-[10px] font-semibold text-emerald-700 shadow-lg backdrop-blur-xl transition hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
+            className={`pointer-events-auto inline-flex h-12 w-12 flex-col items-center justify-center rounded-full border text-[10px] font-semibold shadow-lg backdrop-blur-xl transition ${hayRecordatorios
+              ? 'border-emerald-300/80 bg-emerald-50/95 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700/50 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40'
+              : 'border-slate-300/70 bg-white/58 text-slate-500 hover:border-emerald-300/80 hover:bg-emerald-50/85 hover:text-emerald-700 dark:border-white/20 dark:bg-white/10 dark:text-slate-200 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-200'
+              }`}
             onClick={() => setListaExpandida(true)}
             aria-label="Abrir recordatorios activos"
           >

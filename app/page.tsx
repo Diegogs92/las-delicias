@@ -149,7 +149,7 @@ export default function Home() {
   const [resumenDia, setResumenDia] = useState<ResumenPedidos>(resumenInicial);
   const [resumenReventa, setResumenReventa] = useState<ResumenReventa>(resumenReventaInicial);
   const [loading, setLoading] = useState(true);
-  const [entregasHoy, setEntregasHoy] = useState<EntregaDashboard[]>([]);
+  const [, setEntregasHoy] = useState<EntregaDashboard[]>([]);
   const [cumplesHoy, setCumplesHoy] = useState<string[]>([]);
   const [showCumples, setShowCumples] = useState(true);
   const [egresosHoy, setEgresosHoy] = useState({ mercaderia: 0, adelantos: 0, total: 0 });
@@ -782,56 +782,6 @@ export default function Home() {
               </Link>
             )}
           </>
-        )}
-      </section>
-
-      {/* Entregas de Hoy */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Entregas de Hoy</h2>
-          <div className="flex items-center gap-3 text-xs font-semibold text-primary">
-            <Link href="/pedidos" className="hover:underline">Pedidos</Link>
-            <span className="text-slate-300 dark:text-slate-600">|</span>
-            <Link href="/reventa" className="hover:underline">Reventa</Link>
-          </div>
-        </div>
-
-        {loading ? (
-          <SkeletonLoader type="list" />
-        ) : entregasHoy.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-400 dark:border-dark-border dark:bg-dark-bg">
-            No hay entregas programadas para hoy.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {entregasHoy.map((entrega) => (
-              <div key={entrega.id} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 dark:border-dark-border dark:bg-dark-bg/50">
-                <div className={`h-2 w-2 shrink-0 rounded-full ${
-                  entrega.estado.toLowerCase().includes('entregado') || entrega.estado.toLowerCase().includes('listo')
-                    ? 'bg-emerald-500'
-                    : entrega.estado.toLowerCase().includes('cancelado')
-                      ? 'bg-rose-500'
-                      : 'bg-amber-500'
-                }`} />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-900 dark:text-white truncate">{entrega.cliente}</span>
-                    <span className="text-xs text-slate-400 dark:text-dark-text-secondary shrink-0">{entrega.codigo}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold shrink-0 ${entrega.origenClass}`}>
-                      {entrega.origen === 'reventa' ? 'Reventa' : 'Pedido'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-dark-text-secondary">{entrega.items}</p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-xs font-medium text-slate-700 dark:text-dark-text">{entrega.hora}</p>
-                  <span className={`inline-block mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ${entrega.estadoClass}`}>
-                    {entrega.estado}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
         )}
       </section>
 

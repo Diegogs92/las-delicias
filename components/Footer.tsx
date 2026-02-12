@@ -107,13 +107,13 @@ export default function Footer() {
   };
 
   return (
-    <footer className="mt-auto border-t border-[var(--color-border)] bg-[var(--color-surface)]/85 text-[var(--color-text-secondary)] backdrop-blur-sm dark:border-[#4f3e31] dark:bg-[#261d17]/90 dark:text-[#cab8a6]">
+    <footer className="mt-auto border-t border-[var(--color-border)] bg-[var(--color-surface)]/85 text-[var(--color-text-secondary)] backdrop-blur-sm dark:border-dark-border dark:bg-dark-bg/95 dark:text-dark-text-secondary">
       <div className="container relative mx-auto flex max-w-screen-2xl flex-col gap-4 px-4 py-5 text-sm sm:px-6 lg:px-8">
         <div className="grid gap-4 text-center sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           <div className="flex justify-center sm:justify-start">
             <button
               onClick={openCommentForm}
-              className="group flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-all hover:-translate-y-0.5 hover:border-primary hover:text-primary dark:border-[#4f3e31] dark:bg-[#2f241c] dark:hover:border-[#d9a452] dark:hover:text-[#f6efe3]"
+              className="group flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-all hover:-translate-y-0.5 hover:border-primary hover:text-primary dark:border-dark-border dark:bg-dark-card dark:hover:border-[#d9a452] dark:hover:text-dark-text"
             >
               <span className="group-hover:underline">Deja tu comentario</span>
             </button>
@@ -123,7 +123,7 @@ export default function Footer() {
             <span>Creado con</span>
             <Heart className="h-3.5 w-3.5 text-rose-500 fill-rose-500" />
             <span>por</span>
-            <a href="https://dgssolutions.com" target="_blank" rel="noopener noreferrer" className="font-bold text-[var(--color-text)] transition-colors hover:text-primary dark:text-[#f6efe3] dark:hover:text-[#d9a452]">
+            <a href="https://dgssolutions.com" target="_blank" rel="noopener noreferrer" className="font-bold text-[var(--color-text)] transition-colors hover:text-primary dark:text-dark-text dark:hover:text-[#d9a452]">
               DGS Solutions
             </a>
           </div>
@@ -141,7 +141,7 @@ export default function Footer() {
               onClick={closeCommentForm}
               className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             />
-            <div className="relative w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-[var(--color-text)] shadow-xl dark:border-[#4f3e31] dark:bg-[#2a211a] dark:text-[#f6efe3]">
+            <div className="relative w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-[var(--color-text)] shadow-xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
               <div className="mb-3 flex items-center justify-between text-base font-semibold">
                 <span>Comparte tu comentario</span>
                 <button
