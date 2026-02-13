@@ -53,8 +53,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [carryoverPendiente, setCarryoverPendiente] = useState(0);
     const [planillaSaving, setPlanillaSaving] = useState(false);
 
-    const handleDataSuccess = () => {
-        fetchHistory();
+    const handleDataSuccess = async () => {
+        await fetchHistory();
         onDataChange?.();
     };
 
@@ -391,14 +391,29 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             }
 
             const deltaDescontado = descontadoValue - descuentoAplicadoGuardado;
-            if (deltaDescontado > 0) {
+            const { data: descuentosRegistrados, error: descuentosRegistradosError } = await (supabase as any)
+                .from('empleados_vales')
+                .select('monto')
+                .eq('empleado_id', empleado.id)
+                .eq('periodo_id', periodData.id)
+                .ilike('tipo', '%descuento%');
+            if (descuentosRegistradosError) throw descuentosRegistradosError;
+
+            const totalDescuentosRegistrados = (descuentosRegistrados || [])
+                .reduce((acc: number, row: any) => acc + (Number(row?.monto) || 0), 0);
+            const montoDescuentoARegistrar =
+                deltaDescontado > 0
+                    ? deltaDescontado
+                    : (descontadoValue > 0 && totalDescuentosRegistrados <= 0 ? descontadoValue : 0);
+
+            if (montoDescuentoARegistrar > 0) {
                 const { error: descuentoError } = await (supabase as any)
                     .from('empleados_vales')
                     .insert([{
                         empleado_id: empleado.id,
                         periodo_id: periodData.id,
                         fecha: new Date().toISOString().split('T')[0],
-                        monto: deltaDescontado,
+                        monto: montoDescuentoARegistrar,
                         tipo: 'Descuento',
                         descripcion: `Descuento aplicado ${new Date().toLocaleDateString('es-AR')}`,
                     }]);
@@ -406,8 +421,9 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             }
 
             setDescuentoAplicadoGuardado(descontadoValue);
+            await fetchHistory();
+            onDataChange?.();
             showToast('descontado con éxito', 'success');
-            handleDataSuccess();
         } catch (error: any) {
             console.error('Error applying descuento:', error);
             showToast(error.message || 'Error al descontar', 'error');
