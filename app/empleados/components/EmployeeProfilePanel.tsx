@@ -409,8 +409,9 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                     ? deltaDescontado
                     : (descontadoValue > 0 && totalDescuentosRegistrados <= 0 ? descontadoValue : 0);
 
+            let descuentoInsertado: any = null;
             if (montoDescuentoARegistrar > 0) {
-                const { error: descuentoError } = await (supabase as any)
+                const { data: descuentoData, error: descuentoError } = await (supabase as any)
                     .from('empleados_vales')
                     .insert([{
                         empleado_id: empleado.id,
@@ -419,11 +420,24 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         monto: montoDescuentoARegistrar,
                         tipo: 'Descuento',
                         descripcion: `Descuento aplicado ${new Date().toLocaleDateString('es-AR')}`,
-                    }]);
+                    }])
+                    .select('*')
+                    .single();
                 if (descuentoError) throw descuentoError;
+                descuentoInsertado = descuentoData;
             }
 
             setDescuentoAplicadoGuardado(descontadoValue);
+            if (descuentoInsertado?.id) {
+                setHistory((prev) => {
+                    const exists = prev.some((item) => item.id === descuentoInsertado.id && item.type === 'descuento');
+                    if (exists) return prev;
+                    return [{ ...descuentoInsertado, type: 'descuento' }, ...prev];
+                });
+            }
+            setTypeFilter('all');
+            setDateFrom('');
+            setDateTo('');
             await fetchHistory();
             onDataChange?.();
             showToast('descontado con éxito', 'success');
