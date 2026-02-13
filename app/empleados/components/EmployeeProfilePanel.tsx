@@ -65,17 +65,20 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             const { data: consumos } = await (supabase as any)
                 .from('empleados_consumos')
                 .select('*')
-                .eq('empleado_id', empleado.id);
+                .eq('empleado_id', empleado.id)
+                .order('created_at', { ascending: false });
 
             const { data: vales } = await (supabase as any)
                 .from('empleados_vales')
                 .select('*')
-                .eq('empleado_id', empleado.id);
+                .eq('empleado_id', empleado.id)
+                .order('created_at', { ascending: false });
 
             const { data: planillaDias } = await (supabase as any)
                 .from('empleados_planilla_dias')
                 .select('*')
-                .eq('empleado_id', empleado.id);
+                .eq('empleado_id', empleado.id)
+                .order('fecha', { ascending: false });
 
             const { data: periodoAbierto } = await (supabase as any)
                 .from('empleados_periodos')
@@ -144,6 +147,12 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             const llegadasTardePeriodo = planillaPeriodo.filter((d: any) => d.tipo === 'llegada_tarde');
             const sinPresentismo = faltasPeriodo.length >= 1 || llegadasTardePeriodo.length >= 3;
             setPresentismoStatus(sinPresentismo ? 'sin' : 'con');
+            const sortTimestamp = (item: any) => {
+                if (item?.created_at) return new Date(item.created_at).getTime();
+                if (item?.fecha) return new Date(item.fecha).getTime();
+                return 0;
+            };
+
             const combined = [
                 ...(consumos || []).map((c: any) => ({ ...c, type: 'consumo' })),
                 ...(vales || []).map((v: any) => ({
@@ -154,7 +163,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 ...llegadasTarde.map((lt: any) => ({ ...lt, type: 'llegada_tarde' })),
                 ...feriados.map((f: any) => ({ ...f, type: 'feriado' })),
                 ...vacaciones.map((v: any) => ({ ...v, type: 'vacaciones' })),
-            ].sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+            ].sort((a, b) => sortTimestamp(b) - sortTimestamp(a));
 
             setHistory(combined);
         } catch (error) {
@@ -362,10 +371,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 throw new Error('Ingresa un monto de descuento mayor a 0.');
             }
 
-            if (montoDescuento > pendienteDescontar) {
-                throw new Error('El descuento no puede superar el pendiente de descontar.');
-            }
-
             const { data: periodData, error: periodError } = await (supabase as any)
                 .from('empleados_periodos')
                 .select('id')
@@ -376,7 +381,24 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 throw new Error('No hay un periodo de liquidación abierto.');
             }
 
-            const nuevoDescuentoAplicado = descuentoAplicadoTotal + montoDescuento;
+            const { data: descuentosRegistrados, error: descuentosRegistradosError } = await (supabase as any)
+                .from('empleados_vales')
+                .select('monto')
+                .eq('empleado_id', empleado.id)
+                .eq('periodo_id', periodData.id)
+                .ilike('tipo', '%descuento%');
+            if (descuentosRegistradosError) throw descuentosRegistradosError;
+
+            const totalDescuentosRegistrados = (descuentosRegistrados || [])
+                .reduce((acc: number, row: any) => acc + (Number(row?.monto) || 0), 0);
+            const descuentoAplicadoActual = Math.max(descuentoAplicadoGuardado, totalDescuentosRegistrados);
+            const pendienteActual = Math.max(totalDescontar - descuentoAplicadoActual, 0);
+
+            if (montoDescuento > pendienteActual) {
+                throw new Error('El descuento no puede superar el pendiente de descontar.');
+            }
+
+            const nuevoDescuentoAplicado = descuentoAplicadoActual + montoDescuento;
             const nuevoPendiente = Math.max(totalDescontar - nuevoDescuentoAplicado, 0);
             const payload = {
                 empleado_id: empleado.id,
