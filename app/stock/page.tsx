@@ -11,6 +11,8 @@ import StockAdjustment from './components/StockAdjustment';
 import MovementHistory from './components/MovementHistory';
 import CategoryManager from './components/CategoryManager';
 import StockDashboard from './components/StockDashboard';
+import SuppliersManager from './components/SuppliersManager';
+import PurchaseOrdersManager from './components/PurchaseOrdersManager';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import ModalPortal from '@/components/ModalPortal';
 
@@ -22,6 +24,7 @@ export default function StockPage() {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string>('');
+    const [activeSection, setActiveSection] = useState<'inventory' | 'orders' | 'suppliers'>('inventory');
 
     // Modals
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -184,29 +187,62 @@ export default function StockPage() {
                     <div>
                         <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Stock de Materia Prima</h1>
                         <p className="text-slate-500 dark:text-slate-400 mt-1">Gestión simplificada de insumos.</p>
-                    </div>
-                    <div className="flex gap-2">
-                        <button
-                            onClick={() => setIsCategoryManagerOpen(true)}
-                            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                        >
-                            <Settings className="h-4 w-4" />
-                            Categorías
-                        </button>
-                        <button
-                            onClick={() => handleOpenModal()}
-                            className="flex items-center gap-2 bg-primary text-white px-4 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all hover:scale-105 active:scale-95"
-                        >
-                            <Plus className="h-4 w-4" />
-                            Nuevo Material
-                        </button>
-                    </div>
+                    </div>                    {activeSection === 'inventory' && (
+                        <div className="flex gap-2">
+                            <button
+                                onClick={() => setIsCategoryManagerOpen(true)}
+                                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                            >
+                                <Settings className="h-4 w-4" />
+                                Categor�as
+                            </button>
+                            <button
+                                onClick={() => handleOpenModal()}
+                                className="flex items-center gap-2 bg-primary text-white px-4 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all hover:scale-105 active:scale-95"
+                            >
+                                <Plus className="h-4 w-4" />
+                                Nuevo Material
+                            </button>
+                        </div>
+                    )}
                 </div>
             </header>
 
             {/* Dashboard */}
             <StockDashboard materials={materials} />
 
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                <button
+                    onClick={() => setActiveSection('inventory')}
+                    className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${activeSection === 'inventory'
+                        ? 'border-primary bg-primary text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                        }`}
+                >
+                    Inventario
+                </button>
+                <button
+                    onClick={() => setActiveSection('orders')}
+                    className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${activeSection === 'orders'
+                        ? 'border-primary bg-primary text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                        }`}
+                >
+                    Órdenes de compra
+                </button>
+                <button
+                    onClick={() => setActiveSection('suppliers')}
+                    className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${activeSection === 'suppliers'
+                        ? 'border-primary bg-primary text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                        }`}
+                >
+                    Proveedores
+                </button>
+            </div>
+
+            {activeSection === 'inventory' && (
+            <>
             {/* Search & Filters */}
             <div className="flex flex-col gap-4 sm:flex-row">
                 <div className="relative flex-1">
@@ -334,6 +370,20 @@ export default function StockPage() {
                         </tbody>
                     </table>
                 </div>
+            )}
+            </>
+            )}
+
+            {activeSection === 'orders' && (
+                <PurchaseOrdersManager
+                    materials={materials}
+                    onStockUpdated={fetchMaterials}
+                    onError={(msg) => showToast(msg, 'error')}
+                />
+            )}
+
+            {activeSection === 'suppliers' && (
+                <SuppliersManager onError={(msg) => showToast(msg, 'error')} />
             )}
 
             {/* Edit/Create Modal */}
@@ -520,3 +570,4 @@ export default function StockPage() {
         </div>
     );
 }
+
