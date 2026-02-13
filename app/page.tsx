@@ -432,7 +432,7 @@ export default function Home() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {loading ? (
           [...Array(5)].map((_, i) => (
             <div key={i} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm animate-pulse dark:border-dark-border dark:bg-dark-card">

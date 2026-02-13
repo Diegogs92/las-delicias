@@ -40,6 +40,7 @@ body {
   font-feature-settings: "cv05", "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
   transition: background-color var(--motion-duration-base) var(--motion-ease-standard),
     color var(--motion-duration-base) var(--motion-ease-standard);
 }
@@ -603,6 +604,30 @@ h1, h2, h3, h4, h5, h6 {
     background-color: #274a3c !important;
     border-color: #61aa87 !important;
     color: #d3f5e4 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-page {
+    border-radius: 14px;
+    padding: 0.85rem;
+  }
+
+  .module-subnav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .module-subnav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .module-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 }
 

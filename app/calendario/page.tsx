@@ -344,6 +344,8 @@ export default function CalendarioPage() {
 
       {/* Grid - unchanged logic but keeping here for context replacement if needed, but I will modify range to only target bottom part */}
       <section className="rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-dark-border dark:bg-dark-card">
+        <div className="overflow-x-auto">
+          <div className="min-w-[760px]">
         {/* ... Grid Content ... (Keeping existing grid code) */}
         <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/50 dark:border-dark-border dark:bg-white/5">
           {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((day) => (
@@ -482,6 +484,8 @@ export default function CalendarioPage() {
             })}
           </div>
         )}
+          </div>
+        </div>
       </section>
 
       <ToastContainer />
