@@ -200,6 +200,7 @@ function EmpleadosPageContent() {
             onEdit={handleEdit}
             onDelete={handleDelete}
             onDataChange={triggerDashboardRefresh}
+            onShowToast={showToast}
           />
         ) : (
           <EmptyProfileState />

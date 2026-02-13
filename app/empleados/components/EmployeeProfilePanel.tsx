@@ -2,7 +2,6 @@
 import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
-import { useToast } from '@/hooks/useToast';
 import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
@@ -16,10 +15,11 @@ interface EmployeeProfilePanelProps {
     onEdit?: (empleado: any) => void;
     onDelete?: (id: string) => void;
     onDataChange?: () => void;
+    onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
-export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDelete, onDataChange }: EmployeeProfilePanelProps) {
-    const { showToast } = useToast();
+export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDelete, onDataChange, onShowToast }: EmployeeProfilePanelProps) {
+    const showToast = onShowToast ?? (() => undefined);
     const [history, setHistory] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [dateFrom, setDateFrom] = useState('');
@@ -51,6 +51,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [descuentoAplicadoGuardado, setDescuentoAplicadoGuardado] = useState(0);
     const [descontadoInput, setDescontadoInput] = useState('');
     const [carryoverPendiente, setCarryoverPendiente] = useState(0);
+    const [periodoAbiertoId, setPeriodoAbiertoId] = useState<string | null>(null);
     const [planillaSaving, setPlanillaSaving] = useState(false);
 
     const handleDataSuccess = async () => {
@@ -83,6 +84,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodoAbierto?.id) {
+                setPeriodoAbiertoId(periodoAbierto.id);
                 const { data: planillaData } = await (supabase as any)
                     .from('empleados_planillas')
                     .select('id, descuento_aplicado')
@@ -114,6 +116,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                     setCarryoverPendiente(0);
                 }
             } else {
+                setPeriodoAbiertoId(null);
                 setPlanillaId(null);
                 setDescuentoAplicadoGuardado(0);
                 setDescontadoInput('');
@@ -441,13 +444,18 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         });
     }, [history, dateFrom, dateTo, typeFilter]);
 
+    const periodHistory = useMemo(() => {
+        if (!periodoAbiertoId) return history;
+        return history.filter((item) => item.periodo_id === periodoAbiertoId);
+    }, [history, periodoAbiertoId]);
+
     const totalMercaderia = useMemo(() => {
-        return filteredHistory.filter(i => i.type === 'consumo').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
-    }, [filteredHistory]);
+        return periodHistory.filter(i => i.type === 'consumo').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
+    }, [periodHistory]);
 
     const totalAdelantos = useMemo(() => {
-        return filteredHistory.filter(i => i.type === 'adelanto').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
-    }, [filteredHistory]);
+        return periodHistory.filter(i => i.type === 'adelanto').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
+    }, [periodHistory]);
 
     const totalDescontar = totalMercaderia + totalAdelantos + carryoverPendiente;
     const descontadoValue = useMemo(() => {
@@ -460,17 +468,17 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         [totalDescontar, descontadoValue]
     );
     const totalFaltasPeriodo = useMemo(() => {
-        return filteredHistory.filter((i) => i.type === 'falta').length;
-    }, [filteredHistory]);
+        return periodHistory.filter((i) => i.type === 'falta').length;
+    }, [periodHistory]);
     const totalLlegadasTardePeriodo = useMemo(() => {
-        return filteredHistory.filter((i) => i.type === 'llegada_tarde').length;
-    }, [filteredHistory]);
+        return periodHistory.filter((i) => i.type === 'llegada_tarde').length;
+    }, [periodHistory]);
     const totalFeriadosPeriodo = useMemo(() => {
-        return filteredHistory.filter((i) => i.type === 'feriado').length;
-    }, [filteredHistory]);
+        return periodHistory.filter((i) => i.type === 'feriado').length;
+    }, [periodHistory]);
     const totalVacacionesPeriodo = useMemo(() => {
-        return filteredHistory.filter((i) => i.type === 'vacaciones').length;
-    }, [filteredHistory]);
+        return periodHistory.filter((i) => i.type === 'vacaciones').length;
+    }, [periodHistory]);
     const mostrarResumenPeriodo =
         totalMercaderia > 0 ||
         totalAdelantos > 0 ||
