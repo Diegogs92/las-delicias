@@ -24,7 +24,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [loading, setLoading] = useState(false);
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
-    const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'falta' | 'llegada_tarde' | 'feriado' | 'vacaciones'>('all');
+    const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'descuento' | 'falta' | 'llegada_tarde' | 'feriado' | 'vacaciones'>('all');
 
     // Modals state
     const [showConsumption, setShowConsumption] = useState(false);
@@ -48,8 +48,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [editingItem, setEditingItem] = useState<any>(null);
     const [presentismoStatus, setPresentismoStatus] = useState<'con' | 'sin'>('con');
     const [planillaId, setPlanillaId] = useState<string | null>(null);
-    const [planillaObservaciones, setPlanillaObservaciones] = useState('');
-    const [descontadoInput, setDescontadoInput] = useState('0');
+    const [descuentoAplicadoGuardado, setDescuentoAplicadoGuardado] = useState(0);
+    const [descontadoInput, setDescontadoInput] = useState('');
     const [carryoverPendiente, setCarryoverPendiente] = useState(0);
     const [planillaSaving, setPlanillaSaving] = useState(false);
 
@@ -85,13 +85,14 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             if (periodoAbierto?.id) {
                 const { data: planillaData } = await (supabase as any)
                     .from('empleados_planillas')
-                    .select('id, observaciones, descuento_aplicado')
+                    .select('id, descuento_aplicado')
                     .eq('empleado_id', empleado.id)
                     .eq('periodo_id', periodoAbierto.id)
                     .maybeSingle();
                 setPlanillaId(planillaData?.id ?? null);
-                setPlanillaObservaciones(planillaData?.observaciones ?? '');
-                setDescontadoInput(String(Number(planillaData?.descuento_aplicado || 0)));
+                const descuentoAplicado = Number(planillaData?.descuento_aplicado || 0);
+                setDescuentoAplicadoGuardado(descuentoAplicado);
+                setDescontadoInput(descuentoAplicado > 0 ? String(descuentoAplicado) : '');
 
                 const { data: periodoAnterior } = await (supabase as any)
                     .from('empleados_periodos')
@@ -114,8 +115,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 }
             } else {
                 setPlanillaId(null);
-                setPlanillaObservaciones('');
-                setDescontadoInput('0');
+                setDescuentoAplicadoGuardado(0);
+                setDescontadoInput('');
                 setCarryoverPendiente(0);
             }
 
@@ -142,7 +143,10 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             setPresentismoStatus(sinPresentismo ? 'sin' : 'con');
             const combined = [
                 ...(consumos || []).map((c: any) => ({ ...c, type: 'consumo' })),
-                ...(vales || []).map((v: any) => ({ ...v, type: 'adelanto' })),
+                ...(vales || []).map((v: any) => ({
+                    ...v,
+                    type: String(v.tipo || '').toLowerCase().includes('descuento') ? 'descuento' : 'adelanto'
+                })),
                 ...faltas.map((f: any) => ({ ...f, type: 'falta' })),
                 ...llegadasTarde.map((lt: any) => ({ ...lt, type: 'llegada_tarde' })),
                 ...feriados.map((f: any) => ({ ...f, type: 'feriado' })),
@@ -185,7 +189,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
 
         let table = '';
         if (itemToDelete.type === 'consumo') table = 'empleados_consumos';
-        else if (itemToDelete.type === 'adelanto') table = 'empleados_vales';
+        else if (itemToDelete.type === 'adelanto' || itemToDelete.type === 'descuento') table = 'empleados_vales';
         else if (itemToDelete.type === 'falta' || itemToDelete.type === 'llegada_tarde' || itemToDelete.type === 'feriado' || itemToDelete.type === 'vacaciones') {
             table = 'empleados_planilla_dias';
         }
@@ -347,7 +351,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         }
     };
 
-    const handleGuardarObservaciones = async () => {
+    const handleDescontar = async () => {
         setPlanillaSaving(true);
         try {
             const { data: periodData, error: periodError } = await (supabase as any)
@@ -363,7 +367,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             const payload = {
                 empleado_id: empleado.id,
                 periodo_id: periodData.id,
-                observaciones: planillaObservaciones?.trim() || null,
                 descuento_aplicado: descontadoValue,
                 deuda_final: pendienteDescontar,
             };
@@ -372,7 +375,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 const { error } = await (supabase as any)
                     .from('empleados_planillas')
                     .update({
-                        observaciones: payload.observaciones,
                         descuento_aplicado: payload.descuento_aplicado,
                         deuda_final: payload.deuda_final,
                     })
@@ -388,10 +390,27 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 setPlanillaId(data?.id ?? null);
             }
 
-            showToast('Planilla actualizada', 'success');
+            const deltaDescontado = descontadoValue - descuentoAplicadoGuardado;
+            if (deltaDescontado > 0) {
+                const { error: descuentoError } = await (supabase as any)
+                    .from('empleados_vales')
+                    .insert([{
+                        empleado_id: empleado.id,
+                        periodo_id: periodData.id,
+                        fecha: new Date().toISOString().split('T')[0],
+                        monto: deltaDescontado,
+                        tipo: 'Descuento',
+                        descripcion: `Descuento aplicado ${new Date().toLocaleDateString('es-AR')}`,
+                    }]);
+                if (descuentoError) throw descuentoError;
+            }
+
+            setDescuentoAplicadoGuardado(descontadoValue);
+            showToast('descontado con éxito', 'success');
+            handleDataSuccess();
         } catch (error: any) {
-            console.error('Error saving observaciones:', error);
-            showToast(error.message || 'Error al guardar observaciones', 'error');
+            console.error('Error applying descuento:', error);
+            showToast(error.message || 'Error al descontar', 'error');
         } finally {
             setPlanillaSaving(false);
         }
@@ -496,28 +515,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         {presentismoStatus === 'sin' ? 'Sin presentismo' : 'Con presentismo'}
                     </span></div>
 
-                <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div className="flex items-center justify-between">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                            Observaciones
-                        </p>
-                        <button
-                            type="button"
-                            onClick={handleGuardarObservaciones}
-                            disabled={planillaSaving}
-                            className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                        >
-                            {planillaSaving ? 'Guardando...' : 'Guardar planilla'}
-                        </button>
-                    </div>
-                    <textarea
-                        rows={3}
-                        value={planillaObservaciones}
-                        onChange={(e) => setPlanillaObservaciones(e.target.value)}
-                        className="mt-2 w-full rounded-lg border border-slate-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    />
-                </div>
-
                 <div className="mt-6 grid grid-cols-3 gap-2 lg:grid-cols-6">
                     <button
                         onClick={() => setShowConsumption(true)}
@@ -571,6 +568,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                             { key: 'all', label: 'Todos', color: 'slate' },
                             { key: 'consumo', label: 'Mercaderia', color: 'orange' },
                             { key: 'adelanto', label: 'Adelanto', color: 'emerald' },
+                            { key: 'descuento', label: 'Descuento', color: 'indigo' },
                             { key: 'falta', label: 'Falta', color: 'red' },
                             { key: 'llegada_tarde', label: 'Llegada tarde', color: 'blue' },
                             { key: 'feriado', label: 'Feriado', color: 'purple' },
@@ -592,6 +590,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                 ? 'bg-blue-500 text-white'
                                                 : color === 'purple'
                                                     ? 'bg-purple-500 text-white'
+                                                    : color === 'indigo'
+                                                        ? 'bg-indigo-500 text-white'
                                                     : color === 'amber'
                                                         ? 'bg-amber-500 text-white'
                                                         : 'bg-red-500 text-white'
@@ -692,11 +692,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                             </div>
                             <button
                                 type="button"
-                                onClick={handleGuardarObservaciones}
+                                onClick={handleDescontar}
                                 disabled={planillaSaving}
                                 className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                             >
-                                {planillaSaving ? 'Guardando...' : 'Guardar descuento'}
+                                {planillaSaving ? 'Guardando...' : 'Descontar'}
                             </button>
                         </div>
                         <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 dark:border-amber-800/40 dark:bg-amber-900/20">
@@ -720,6 +720,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 h-10 w-10 rounded-full flex items-center justify-center shrink-0
                 ${item.type === 'consumo' ? 'bg-orange-100 text-orange-600' : ''}
                 ${item.type === 'adelanto' ? 'bg-emerald-100 text-emerald-600' : ''}
+                ${item.type === 'descuento' ? 'bg-indigo-100 text-indigo-600' : ''}
                 ${item.type === 'falta' ? 'bg-red-100 text-red-600' : ''}
                 ${item.type === 'llegada_tarde' ? 'bg-blue-100 text-blue-600' : ''}
                 ${item.type === 'feriado' ? 'bg-purple-100 text-purple-600' : ''}
@@ -727,6 +728,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
               `}>
                                 {item.type === 'consumo' && <Pizza className="h-5 w-5" />}
                                 {item.type === 'adelanto' && <Wallet className="h-5 w-5" />}
+                                {item.type === 'descuento' && <Wallet className="h-5 w-5" />}
                                 {item.type === 'falta' && <AlertCircle className="h-5 w-5" />}
                                 {item.type === 'llegada_tarde' && <Clock className="h-5 w-5" />}
                                 {item.type === 'feriado' && <PartyPopper className="h-5 w-5" />}
@@ -737,6 +739,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                     <p className="font-semibold text-sm text-slate-900 dark:text-white">
                                         {item.type === 'consumo' ? 'Mercaderia'
                                             : item.type === 'adelanto' ? 'Adelanto'
+                                            : item.type === 'descuento' ? 'Descuento'
                                             : item.type === 'llegada_tarde' ? 'Llegada tarde'
                                                 : item.type === 'feriado' ? 'Feriado trabajado'
                                                 : item.type === 'vacaciones' ? 'Vacaciones'
@@ -746,7 +749,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <span className="text-xs text-slate-400 font-mono">{formatDateDisplay(item.fecha)}</span>
-                                        {item.type !== 'llegada_tarde' && item.type !== 'feriado' && item.type !== 'vacaciones' && (
+                                        {item.type !== 'llegada_tarde' && item.type !== 'feriado' && item.type !== 'vacaciones' && item.type !== 'descuento' && (
                                             <button onClick={() => handleEditItem(item)} className="p-1 text-slate-400 hover:text-primary transition-colors" title="Editar">
                                                 <Pencil className="h-3.5 w-3.5" />
                                             </button>
@@ -764,7 +767,9 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                         }
                                     </p>
                                     {item.monto !== undefined && (
-                                        <span className="font-bold text-sm text-slate-700 dark:text-slate-300">{formatCurrency(item.monto)}</span>
+                                        <span className={`font-bold text-sm ${item.type === 'descuento' ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-300'}`}>
+                                            {item.type === 'descuento' ? `-${formatCurrency(item.monto)}` : formatCurrency(item.monto)}
+                                        </span>
                                     )}
                                 </div>
                             </div>
