@@ -10,7 +10,6 @@ import RecordatoriosFloating from "@/components/RecordatoriosFloating";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { getSeasonalLogo } from "@/lib/seasonalAssets";
 import { EmployeePanelProvider } from "@/contexts/EmployeePanelContext";
-import PageFrame from "@/components/PageFrame";
 import ActionButtonNormalizer from "@/components/ActionButtonNormalizer";
 import ModalStyleNormalizer from "@/components/ModalStyleNormalizer";
 
@@ -59,7 +58,7 @@ export default function RootLayout({
                 <div className="relative z-10 flex min-h-screen flex-col">
                   <Navigation />
                   <main className="flex-1 w-full px-3 pb-10 pt-4 sm:px-5 sm:pt-6 lg:px-8">
-                    <PageFrame>{children}</PageFrame>
+                    {children}
                   </main>
                   <Footer />
                 </div>

@@ -149,17 +149,17 @@ h1, h2, h3, h4, h5, h6 {
 
 @layer components {
   .app-page {
-    @apply mx-auto w-full max-w-screen-2xl rounded-[18px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[0_16px_42px_-30px_rgba(65,40,18,0.5)] backdrop-blur-sm sm:p-6 lg:p-8 dark:border-[#26282d] dark:bg-[#0f1013] dark:shadow-[0_24px_48px_-34px_rgba(0,0,0,0.9)];
+    @apply mx-auto w-full max-w-screen-2xl rounded-[18px] bg-[var(--color-surface)] p-4 shadow-[0_16px_42px_-30px_rgba(65,40,18,0.5)] backdrop-blur-sm sm:p-6 lg:p-8 dark:bg-[#0f1013] dark:shadow-[0_24px_48px_-34px_rgba(0,0,0,0.9)];
     animation: pageEnter var(--motion-duration-slow) var(--motion-ease-emphasis);
   }
 
   .app-section {
-    @apply rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5 dark:border-[#26282d] dark:bg-[#101114];
+    @apply rounded-[14px] bg-[var(--color-surface)] p-4 sm:p-5 dark:bg-[#101114];
   }
 
   .app-page > section,
   .app-page > div > section {
-    @apply rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-6 dark:border-[#26282d] dark:bg-[#101114];
+    @apply rounded-2xl bg-[var(--color-surface)] p-4 shadow-sm sm:p-6 dark:bg-[#101114];
   }
 
   .app-page [class*="rounded-2xl border border-slate-200 bg-white"],
@@ -346,7 +346,7 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   .module-hero {
-    @apply rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm sm:p-6 dark:border-[#2b2d33] dark:bg-[#111318];
+    @apply p-1 sm:p-2;
   }
 
   .module-kpi {
@@ -355,7 +355,7 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   .module-subnav {
-    @apply flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-2 dark:border-[#2b2d33] dark:bg-[#15171b];
+    @apply flex flex-wrap items-center gap-2;
   }
 
   .module-tab {
