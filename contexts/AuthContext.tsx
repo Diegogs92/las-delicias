@@ -11,6 +11,7 @@ import React, {
 import { compare } from 'bcryptjs';
 import { supabase } from '@/lib/supabase';
 import type { Empleado } from '@/types/database';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 
 type UserRole = 'admin' | 'user' | 'developer';
 
@@ -19,6 +20,15 @@ interface AuthSession {
   name?: string | null;
   username?: string | null;
   employeeId?: string | null;
+}
+
+export interface OnlineUserPresence {
+  key: string;
+  username: string;
+  name: string;
+  role: UserRole;
+  onlineAt: string;
+  connections: number;
 }
 
 interface AuthContextType {
@@ -30,6 +40,8 @@ interface AuthContextType {
   userName: string | null;
   username: string | null;
   employeeId: string | null;
+  onlineUsers: OnlineUserPresence[];
+  onlineCount: number;
   login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
 }
@@ -43,6 +55,7 @@ const AUTH_STORAGE_KEY = 'lasdelicias-auth';
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [onlineUsers, setOnlineUsers] = useState<OnlineUserPresence[]>([]);
 
   useEffect(() => {
     try {
@@ -141,6 +154,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     persistSession(null);
   }, [persistSession]);
 
+  useEffect(() => {
+    if (!session) {
+      setOnlineUsers([]);
+      return;
+    }
+
+    const presenceKey = session.employeeId || session.username || `anon-${Date.now()}`;
+    const channel: RealtimeChannel = supabase.channel('lasdelicias-online-users', {
+      config: { presence: { key: presenceKey } },
+    });
+
+    const syncPresence = () => {
+      const state = channel.presenceState() as Record<
+        string,
+        Array<{ username?: string; name?: string; role?: UserRole; online_at?: string }>
+      >;
+
+      const users: OnlineUserPresence[] = Object.entries(state).map(([key, metas]) => {
+        const latest = metas
+          .slice()
+          .sort((a, b) => (b.online_at || '').localeCompare(a.online_at || ''))[0] || {};
+        return {
+          key,
+          username: latest.username || key,
+          name: latest.name || latest.username || key,
+          role: latest.role === 'admin' || latest.role === 'developer' || latest.role === 'user' ? latest.role : 'user',
+          onlineAt: latest.online_at || '',
+          connections: metas.length,
+        };
+      });
+
+      users.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+      setOnlineUsers(users);
+    };
+
+    channel
+      .on('presence', { event: 'sync' }, syncPresence)
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await channel.track({
+            username: session.username || presenceKey,
+            name: session.name || session.username || 'Usuario',
+            role: session.role,
+            online_at: new Date().toISOString(),
+          });
+        }
+      });
+
+    return () => {
+      void channel.untrack();
+      void supabase.removeChannel(channel);
+    };
+  }, [session]);
+
   const contextValue = useMemo<AuthContextType>(() => {
     const rawRole = session?.role ?? null;
     const role = session?.username === 'dgarcias' ? 'developer' : rawRole;
@@ -153,10 +220,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       userName: session?.name ?? null,
       username: session?.username ?? null,
       employeeId: session?.employeeId ?? null,
+      onlineUsers,
+      onlineCount: onlineUsers.length,
       login,
       logout,
     };
-  }, [session, isLoading, login, logout]);
+  }, [session, isLoading, onlineUsers, login, logout]);
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 }

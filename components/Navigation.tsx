@@ -9,6 +9,7 @@ import {
   BookOpen,
   Package,
   ChevronDown,
+  Circle,
   LogOut,
   Menu,
   Moon,
@@ -36,10 +37,11 @@ export default function Navigation() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isDark, toggleTheme } = useTheme();
-  const { isAdmin, isDeveloper, role, logout, userName } = useAuth();
+  const { isAdmin, isDeveloper, role, logout, userName, onlineUsers, onlineCount } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSessionOpen, setIsSessionOpen] = useState(false);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
+  const [isOnlineOpen, setIsOnlineOpen] = useState(false);
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
@@ -76,6 +78,7 @@ export default function Navigation() {
     setIsMenuOpen(false);
     setIsSessionOpen(false);
     setIsConfigOpen(false);
+    setIsOnlineOpen(false);
   };
 
   return (
@@ -145,6 +148,61 @@ export default function Navigation() {
                         {item.label}
                       </Link>
                     ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {isDeveloper && (
+              <div className="relative hidden sm:block">
+                <button
+                  type="button"
+                  onClick={() => setIsOnlineOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
+                  aria-label="Usuarios en línea"
+                  title="Usuarios en línea"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  <span>{onlineCount}</span>
+                </button>
+                {isOnlineOpen && (
+                  <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
+                    <div className="mb-2 flex items-center justify-between px-2 py-1">
+                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)] dark:text-dark-text-secondary">
+                        En línea
+                      </p>
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                        {onlineCount}
+                      </span>
+                    </div>
+                    <div className="max-h-72 overflow-y-auto">
+                      {onlineUsers.length === 0 ? (
+                        <p className="px-2 py-2 text-sm text-[var(--color-text-secondary)] dark:text-dark-text-secondary">
+                          Sin usuarios conectados.
+                        </p>
+                      ) : (
+                        <ul className="space-y-1">
+                          {onlineUsers.map((user) => (
+                            <li key={user.key} className="flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-[var(--color-surface-muted)] dark:hover:bg-dark-hover">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-[var(--color-text)] dark:text-dark-text">
+                                  {user.name}
+                                </p>
+                                <p className="truncate text-[11px] text-[var(--color-text-secondary)] dark:text-dark-text-secondary">
+                                  @{user.username}
+                                </p>
+                              </div>
+                              <div className="ml-2 flex items-center gap-1 text-emerald-600 dark:text-emerald-300">
+                                <Circle className="h-2.5 w-2.5 fill-current" />
+                                {user.connections > 1 && (
+                                  <span className="text-[10px] font-semibold">x{user.connections}</span>
+                                )}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
