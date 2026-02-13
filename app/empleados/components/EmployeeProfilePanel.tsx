@@ -679,14 +679,25 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         </div>
                         <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
                             <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Descontado</p>
-                            <input
-                                type="number"
-                                min={0}
-                                step="0.01"
-                                value={descontadoInput}
-                                onChange={(e) => setDescontadoInput(e.target.value)}
-                                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-900 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                            />
+                            <div className="relative mt-1">
+                                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">$</span>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    value={descontadoInput}
+                                    onChange={(e) => setDescontadoInput(e.target.value)}
+                                    className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-6 pr-2.5 text-sm font-semibold text-slate-900 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                />
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleGuardarObservaciones}
+                                disabled={planillaSaving}
+                                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            >
+                                {planillaSaving ? 'Guardando...' : 'Guardar descuento'}
+                            </button>
                         </div>
                         <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 dark:border-amber-800/40 dark:bg-amber-900/20">
                             <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-amber-700 dark:text-amber-300">Pendiente de descontar</p>
