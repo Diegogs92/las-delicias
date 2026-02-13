@@ -94,7 +94,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 setPlanillaId(planillaData?.id ?? null);
                 const descuentoAplicado = Number(planillaData?.descuento_aplicado || 0);
                 setDescuentoAplicadoGuardado(descuentoAplicado);
-                setDescontadoInput(descuentoAplicado > 0 ? String(descuentoAplicado) : '');
+                setDescontadoInput('');
 
                 const { data: periodoAnterior } = await (supabase as any)
                     .from('empleados_periodos')
@@ -357,6 +357,15 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const handleDescontar = async () => {
         setPlanillaSaving(true);
         try {
+            const montoDescuento = descontadoValue;
+            if (montoDescuento <= 0) {
+                throw new Error('Ingresa un monto de descuento mayor a 0.');
+            }
+
+            if (montoDescuento > pendienteDescontar) {
+                throw new Error('El descuento no puede superar el pendiente de descontar.');
+            }
+
             const { data: periodData, error: periodError } = await (supabase as any)
                 .from('empleados_periodos')
                 .select('id')
@@ -367,11 +376,13 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 throw new Error('No hay un periodo de liquidación abierto.');
             }
 
+            const nuevoDescuentoAplicado = descuentoAplicadoTotal + montoDescuento;
+            const nuevoPendiente = Math.max(totalDescontar - nuevoDescuentoAplicado, 0);
             const payload = {
                 empleado_id: empleado.id,
                 periodo_id: periodData.id,
-                descuento_aplicado: descontadoValue,
-                deuda_final: pendienteDescontar,
+                descuento_aplicado: nuevoDescuentoAplicado,
+                deuda_final: nuevoPendiente,
             };
 
             if (planillaId) {
@@ -393,41 +404,24 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 setPlanillaId(data?.id ?? null);
             }
 
-            const deltaDescontado = descontadoValue - descuentoAplicadoGuardado;
-            const { data: descuentosRegistrados, error: descuentosRegistradosError } = await (supabase as any)
-                .from('empleados_vales')
-                .select('monto')
-                .eq('empleado_id', empleado.id)
-                .eq('periodo_id', periodData.id)
-                .ilike('tipo', '%descuento%');
-            if (descuentosRegistradosError) throw descuentosRegistradosError;
-
-            const totalDescuentosRegistrados = (descuentosRegistrados || [])
-                .reduce((acc: number, row: any) => acc + (Number(row?.monto) || 0), 0);
-            const montoDescuentoARegistrar =
-                deltaDescontado > 0
-                    ? deltaDescontado
-                    : (descontadoValue > 0 && totalDescuentosRegistrados <= 0 ? descontadoValue : 0);
-
             let descuentoInsertado: any = null;
-            if (montoDescuentoARegistrar > 0) {
-                const { data: descuentoData, error: descuentoError } = await (supabase as any)
-                    .from('empleados_vales')
-                    .insert([{
-                        empleado_id: empleado.id,
-                        periodo_id: periodData.id,
-                        fecha: new Date().toISOString().split('T')[0],
-                        monto: montoDescuentoARegistrar,
-                        tipo: 'Descuento',
-                        descripcion: `Descuento aplicado ${new Date().toLocaleDateString('es-AR')}`,
-                    }])
-                    .select('*')
-                    .single();
-                if (descuentoError) throw descuentoError;
-                descuentoInsertado = descuentoData;
-            }
+            const { data: descuentoData, error: descuentoError } = await (supabase as any)
+                .from('empleados_vales')
+                .insert([{
+                    empleado_id: empleado.id,
+                    periodo_id: periodData.id,
+                    fecha: new Date().toISOString().split('T')[0],
+                    monto: montoDescuento,
+                    tipo: 'Descuento',
+                    descripcion: `Descuento aplicado ${new Date().toLocaleDateString('es-AR')}`,
+                }])
+                .select('*')
+                .single();
+            if (descuentoError) throw descuentoError;
+            descuentoInsertado = descuentoData;
 
-            setDescuentoAplicadoGuardado(descontadoValue);
+            setDescuentoAplicadoGuardado(nuevoDescuentoAplicado);
+            setDescontadoInput('');
             if (descuentoInsertado?.id) {
                 setHistory((prev) => {
                     const exists = prev.some((item) => item.id === descuentoInsertado.id && item.type === 'descuento');
@@ -470,16 +464,20 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const totalAdelantos = useMemo(() => {
         return periodHistory.filter(i => i.type === 'adelanto').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
     }, [periodHistory]);
+    const totalDescuentosPeriodo = useMemo(() => {
+        return periodHistory.filter(i => i.type === 'descuento').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
+    }, [periodHistory]);
 
     const totalDescontar = totalMercaderia + totalAdelantos + carryoverPendiente;
+    const descuentoAplicadoTotal = Math.max(descuentoAplicadoGuardado, totalDescuentosPeriodo);
     const descontadoValue = useMemo(() => {
         const value = Number((descontadoInput || '0').replace(',', '.'));
         if (!Number.isFinite(value) || value < 0) return 0;
         return value;
     }, [descontadoInput]);
     const pendienteDescontar = useMemo(
-        () => Math.max(totalDescontar - descontadoValue, 0),
-        [totalDescontar, descontadoValue]
+        () => Math.max(totalDescontar - descuentoAplicadoTotal, 0),
+        [totalDescontar, descuentoAplicadoTotal]
     );
     const totalFaltasPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'falta').length;
