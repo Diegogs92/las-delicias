@@ -186,15 +186,16 @@ export default function StockPage() {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Stock de Materia Prima</h1>
-                        <p className="text-slate-500 dark:text-slate-400 mt-1">Gestión simplificada de insumos.</p>
-                    </div>                    {activeSection === 'inventory' && (
+                        <p className="text-slate-500 dark:text-slate-400 mt-1">{"Gesti\u00f3n simplificada de insumos."}</p>
+                    </div>
+                    {activeSection === 'inventory' && (
                         <div className="flex gap-2">
                             <button
                                 onClick={() => setIsCategoryManagerOpen(true)}
                                 className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                             >
                                 <Settings className="h-4 w-4" />
-                                Categor�as
+                                {"Categor\u00edas"}
                             </button>
                             <button
                                 onClick={() => handleOpenModal()}
@@ -228,7 +229,7 @@ export default function StockPage() {
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
                         }`}
                 >
-                    Órdenes de compra
+                    {"\u00d3rdenes de compra"}
                 </button>
                 <button
                     onClick={() => setActiveSection('suppliers')}
@@ -291,7 +292,7 @@ export default function StockPage() {
                         <thead className="bg-slate-50 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
                             <tr>
                                 <th className="px-6 py-4 font-medium">Nombre</th>
-                                <th className="px-6 py-4 font-medium">Categoría</th>
+                                <th className="px-6 py-4 font-medium">{"Categor\u00eda"}</th>
                                 <th className="px-6 py-4 font-medium">Cantidad</th>
                                 <th className="px-6 py-4 font-medium">Costo</th>
                                 <th className="px-6 py-4 font-medium">Estado</th>
@@ -420,7 +421,7 @@ export default function StockPage() {
 
                                 <div>
                                     <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                        Categoría
+                                        {"Categor\u00eda"}
                                     </label>
                                     <select
                                         value={formData.category || 'General'}
@@ -448,7 +449,7 @@ export default function StockPage() {
                                             placeholder="0"
                                             disabled={!!editingMaterial}
                                         />
-                                        {editingMaterial && <p className="text-xs text-slate-500 mt-1">Usa el botón de ajuste para cambiar stock</p>}
+                                        {editingMaterial && <p className="text-xs text-slate-500 mt-1">{"Usa el bot\u00f3n de ajuste para cambiar stock"}</p>}
                                     </div>
                                     <div>
                                         <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -472,7 +473,7 @@ export default function StockPage() {
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                            Stock Mínimo
+                                            {"Stock M\u00ednimo"}
                                         </label>
                                         <input
                                             type="number"

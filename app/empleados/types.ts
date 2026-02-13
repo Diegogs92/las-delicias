@@ -12,6 +12,7 @@ export interface PlanillaPeriodo {
     vacaciones: number;
     feriados: number;
     anticipos_vales: number;
+    descuento_aplicado?: number;
     observaciones: string | null;
     deuda_final: number | null;
     bloqueado: boolean;

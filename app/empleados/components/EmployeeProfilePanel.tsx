@@ -46,8 +46,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [itemToDelete, setItemToDelete] = useState<any>(null);
 
     const [editingItem, setEditingItem] = useState<any>(null);
-    const [presentismoStatus, setPresentismoStatus] = useState<'con' | 'sin'>('con');    const [planillaId, setPlanillaId] = useState<string | null>(null);
+    const [presentismoStatus, setPresentismoStatus] = useState<'con' | 'sin'>('con');
+    const [planillaId, setPlanillaId] = useState<string | null>(null);
     const [planillaObservaciones, setPlanillaObservaciones] = useState('');
+    const [descontadoInput, setDescontadoInput] = useState('0');
+    const [carryoverPendiente, setCarryoverPendiente] = useState(0);
     const [planillaSaving, setPlanillaSaving] = useState(false);
 
     const handleDataSuccess = () => {
@@ -75,22 +78,45 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
 
             const { data: periodoAbierto } = await (supabase as any)
                 .from('empleados_periodos')
-                .select('id')
+                .select('id, fecha_inicio')
                 .eq('abierto', true)
                 .single();
 
             if (periodoAbierto?.id) {
                 const { data: planillaData } = await (supabase as any)
                     .from('empleados_planillas')
-                    .select('id, observaciones')
+                    .select('id, observaciones, descuento_aplicado')
                     .eq('empleado_id', empleado.id)
                     .eq('periodo_id', periodoAbierto.id)
                     .maybeSingle();
                 setPlanillaId(planillaData?.id ?? null);
                 setPlanillaObservaciones(planillaData?.observaciones ?? '');
+                setDescontadoInput(String(Number(planillaData?.descuento_aplicado || 0)));
+
+                const { data: periodoAnterior } = await (supabase as any)
+                    .from('empleados_periodos')
+                    .select('id')
+                    .lt('fecha_fin', periodoAbierto.fecha_inicio)
+                    .order('fecha_fin', { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+
+                if (periodoAnterior?.id) {
+                    const { data: planillaAnterior } = await (supabase as any)
+                        .from('empleados_planillas')
+                        .select('deuda_final')
+                        .eq('empleado_id', empleado.id)
+                        .eq('periodo_id', periodoAnterior.id)
+                        .maybeSingle();
+                    setCarryoverPendiente(Math.max(Number(planillaAnterior?.deuda_final || 0), 0));
+                } else {
+                    setCarryoverPendiente(0);
+                }
             } else {
                 setPlanillaId(null);
                 setPlanillaObservaciones('');
+                setDescontadoInput('0');
+                setCarryoverPendiente(0);
             }
 
             const faltas = (planillaDias || []).filter((d: any) => d.trabajado === false);
@@ -338,12 +364,18 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 empleado_id: empleado.id,
                 periodo_id: periodData.id,
                 observaciones: planillaObservaciones?.trim() || null,
+                descuento_aplicado: descontadoValue,
+                deuda_final: pendienteDescontar,
             };
 
             if (planillaId) {
                 const { error } = await (supabase as any)
                     .from('empleados_planillas')
-                    .update({ observaciones: payload.observaciones })
+                    .update({
+                        observaciones: payload.observaciones,
+                        descuento_aplicado: payload.descuento_aplicado,
+                        deuda_final: payload.deuda_final,
+                    })
                     .eq('id', planillaId);
                 if (error) throw error;
             } else {
@@ -356,7 +388,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 setPlanillaId(data?.id ?? null);
             }
 
-            showToast('Observaciones actualizadas', 'success');
+            showToast('Planilla actualizada', 'success');
         } catch (error: any) {
             console.error('Error saving observaciones:', error);
             showToast(error.message || 'Error al guardar observaciones', 'error');
@@ -382,7 +414,16 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         return filteredHistory.filter(i => i.type === 'adelanto').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
     }, [filteredHistory]);
 
-    const totalDescontar = totalMercaderia + totalAdelantos;
+    const totalDescontar = totalMercaderia + totalAdelantos + carryoverPendiente;
+    const descontadoValue = useMemo(() => {
+        const value = Number((descontadoInput || '0').replace(',', '.'));
+        if (!Number.isFinite(value) || value < 0) return 0;
+        return value;
+    }, [descontadoInput]);
+    const pendienteDescontar = useMemo(
+        () => Math.max(totalDescontar - descontadoValue, 0),
+        [totalDescontar, descontadoValue]
+    );
     const totalFaltasPeriodo = useMemo(() => {
         return filteredHistory.filter((i) => i.type === 'falta').length;
     }, [filteredHistory]);
@@ -401,7 +442,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         totalFaltasPeriodo > 0 ||
         totalLlegadasTardePeriodo > 0 ||
         totalFeriadosPeriodo > 0 ||
-        totalVacacionesPeriodo > 0;
+        totalVacacionesPeriodo > 0 ||
+        carryoverPendiente > 0;
 
     return (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:sticky lg:top-6">
@@ -465,7 +507,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                             disabled={planillaSaving}
                             className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                         >
-                            {planillaSaving ? 'Guardando...' : 'Guardar'}
+                            {planillaSaving ? 'Guardando...' : 'Guardar planilla'}
                         </button>
                     </div>
                     <textarea
@@ -625,9 +667,31 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                             </p>
                         </div>
                     </div>
-                    <div className="rounded-lg bg-slate-800 p-2.5 dark:bg-slate-700">
-                        <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-300">Total a descontar</p>
-                        <p className="text-sm font-bold text-white">{formatCurrency(totalDescontar)}</p>
+                    <div className="grid gap-3 md:grid-cols-3">
+                        <div className="rounded-lg bg-slate-800 p-2.5 dark:bg-slate-700">
+                            <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-300">Total a descontar</p>
+                            <p className="text-sm font-bold text-white">{formatCurrency(totalDescontar)}</p>
+                            {carryoverPendiente > 0 && (
+                                <p className="mt-1 text-[10px] font-semibold text-slate-300">
+                                    Incluye arrastre: {formatCurrency(carryoverPendiente)}
+                                </p>
+                            )}
+                        </div>
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Descontado</p>
+                            <input
+                                type="number"
+                                min={0}
+                                step="0.01"
+                                value={descontadoInput}
+                                onChange={(e) => setDescontadoInput(e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-900 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                            />
+                        </div>
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 dark:border-amber-800/40 dark:bg-amber-900/20">
+                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-amber-700 dark:text-amber-300">Pendiente de descontar</p>
+                            <p className="text-sm font-bold text-amber-800 dark:text-amber-200">{formatCurrency(pendienteDescontar)}</p>
+                        </div>
                     </div>
                 </div>
             )}
