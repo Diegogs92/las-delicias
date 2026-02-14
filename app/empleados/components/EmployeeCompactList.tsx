@@ -23,24 +23,28 @@ export default function EmployeeCompactList({
   onSearchChange,
 }: EmployeeCompactListProps) {
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:sticky lg:top-6 max-h-[calc(100vh-120px)] overflow-hidden">
+    <aside className="w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col xl:w-[calc(100%-6rem)] 2xl:w-[calc(100%-7rem)] xl:mx-auto">
       {/* Toolbar */}
       <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Buscar por nombre, legajo..."
+            name="buscar_empleado"
+            autoComplete="off"
+            placeholder="Buscar por nombre, legajo…"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-2.5 text-sm focus:border-primary focus:ring-1 focus:ring-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            aria-label="Buscar empleado"
           />
         </div>
         <button
           onClick={onNewEmployee}
-          className="flex items-center gap-2 bg-primary text-white px-4 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all hover:scale-105 active:scale-95 shrink-0"
+          className="flex items-center gap-2 bg-primary text-white px-4 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-primary/20 hover:bg-primary-dark transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.98] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          aria-label="Crear nuevo empleado"
         >
-          <UserPlus className="h-4 w-4" />
+          <UserPlus aria-hidden="true" className="h-4 w-4" />
           <span className="hidden xl:inline">Nuevo Empleado</span>
           <span className="xl:hidden">Nuevo</span>
         </button>
@@ -54,12 +58,12 @@ export default function EmployeeCompactList({
       </div>
 
       {/* Count */}
-      <div className="px-4 py-1.5 border-b border-slate-50 dark:border-slate-800/50">
+      <div className="px-4 py-2 border-b border-slate-50 dark:border-slate-800/50">
         <span className="text-xs text-slate-400">{empleados.length} empleados</span>
       </div>
 
       {/* Scrollable rows */}
-      <div className="flex-1 overflow-y-auto">
+      <div>
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-primary" />
@@ -75,7 +79,7 @@ export default function EmployeeCompactList({
                   key={empleado.id}
                   onClick={() => onSelect(empleado)}
                   className={`
-                    w-full grid grid-cols-[1fr_auto_auto] items-center px-4 py-3 text-left transition-all gap-4
+                    w-full grid grid-cols-[1fr_auto_auto] items-center px-4 py-3 text-left transition-colors duration-150 gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
                     ${isSelected
                       ? 'bg-primary/5 border-l-[3px] border-l-primary dark:bg-primary/10'
                       : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 border-l-[3px] border-l-transparent'
@@ -113,6 +117,6 @@ export default function EmployeeCompactList({
           </div>
         )}
       </div>
-    </div>
+    </aside>
   );
 }

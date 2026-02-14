@@ -19,9 +19,32 @@ interface DashboardStats {
   periodoLabel: string;
 }
 
-interface FaltaRow { id: string; tipo: string; fecha: string; empleado_nombre: string; empleado_apellido: string | null; observaciones?: string }
-interface ConsumoRow { id: string; fecha: string; monto: number; descripcion: string; empleado_nombre: string; empleado_apellido: string | null }
-interface AdelantoRow { id: string; fecha: string; monto: number; descripcion: string; empleado_nombre: string; empleado_apellido: string | null }
+interface FaltaRow {
+  id: string;
+  tipo: string;
+  fecha: string;
+  empleado_nombre: string;
+  empleado_apellido: string | null;
+  observaciones?: string;
+}
+
+interface ConsumoRow {
+  id: string;
+  fecha: string;
+  monto: number;
+  descripcion: string;
+  empleado_nombre: string;
+  empleado_apellido: string | null;
+}
+
+interface AdelantoRow {
+  id: string;
+  fecha: string;
+  monto: number;
+  descripcion: string;
+  empleado_nombre: string;
+  empleado_apellido: string | null;
+}
 
 type ModalType = 'faltas' | 'consumos' | 'adelantos' | null;
 
@@ -33,22 +56,36 @@ const TIPO_LABELS: Record<string, string> = {
   falta_sin_cert: 'Falta sin certificado',
   vacaciones: 'Vacaciones',
   feriado: 'Feriado trabajado',
-  inhabil: 'Día inhábil trabajado',
+  inhabil: 'Dia inhabil trabajado',
 };
 
 function formatEmpleadoName(nombre: string, apellido: string | null) {
   return apellido ? `${apellido}, ${nombre}` : nombre;
 }
 
-export default function EmpleadosDashboard({ empleadosCount, refreshTrigger = 0 }: { empleadosCount: number; refreshTrigger?: number }) {
+function getAmountStats(rows: Array<{ monto: number }>) {
+  if (!rows.length) return { total: 0, avg: 0, max: 0 };
+  const total = rows.reduce((sum, row) => sum + Number(row.monto || 0), 0);
+  const avg = total / rows.length;
+  const max = Math.max(...rows.map((row) => Number(row.monto || 0)));
+  return { total, avg, max };
+}
+
+export default function EmpleadosDashboard({
+  empleadosCount,
+  refreshTrigger = 0,
+  compact = false,
+}: {
+  empleadosCount: number;
+  refreshTrigger?: number;
+  compact?: boolean;
+}) {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Raw data for modals
   const [faltasData, setFaltasData] = useState<FaltaRow[]>([]);
   const [consumosData, setConsumosData] = useState<ConsumoRow[]>([]);
   const [adelantosData, setAdelantosData] = useState<AdelantoRow[]>([]);
-
   const [activeModal, setActiveModal] = useState<ModalType>(null);
 
   useEffect(() => {
@@ -127,12 +164,15 @@ export default function EmpleadosDashboard({ empleadosCount, refreshTrigger = 0 
 
   if (loading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className={compact ? 'grid grid-cols-2 gap-2' : 'grid gap-4 md:grid-cols-2 xl:grid-cols-4'}>
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-dark-border dark:bg-dark-card animate-pulse">
-            <div className="h-4 w-24 bg-slate-200 rounded dark:bg-slate-700" />
-            <div className="h-8 w-16 bg-slate-200 rounded mt-3 dark:bg-slate-700" />
-            <div className="h-3 w-32 bg-slate-100 rounded mt-2 dark:bg-slate-800" />
+          <div
+            key={i}
+            className={`${compact ? 'rounded-xl p-3' : 'rounded-2xl p-5'} animate-pulse border border-slate-200 bg-white dark:border-dark-border dark:bg-dark-card`}
+          >
+            <div className="h-4 w-24 rounded bg-slate-200 dark:bg-slate-700" />
+            <div className="mt-3 h-8 w-16 rounded bg-slate-200 dark:bg-slate-700" />
+            <div className="mt-2 h-3 w-32 rounded bg-slate-100 dark:bg-slate-800" />
           </div>
         ))}
       </div>
@@ -141,132 +181,184 @@ export default function EmpleadosDashboard({ empleadosCount, refreshTrigger = 0 
 
   if (!stats) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center text-sm text-slate-500 dark:border-dark-border dark:bg-dark-card">
+      <div className={`${compact ? 'rounded-xl p-3 text-xs' : 'rounded-2xl p-5 text-sm'} border border-slate-200 bg-white text-center text-slate-500 dark:border-dark-border dark:bg-dark-card`}>
         No hay periodo activo.
       </div>
     );
   }
 
+  const consumosStats = getAmountStats(consumosData);
+  const adelantosStats = getAmountStats(adelantosData);
+
+  const dashboardCards = compact ? (
+    <div className="grid grid-cols-2 gap-3 sm:max-w-[620px]">
+      <button onClick={() => setActiveModal('faltas')} className="min-h-[116px] rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition-shadow hover:shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Faltas</p>
+        <p className="mt-1 text-[2rem] font-bold leading-none text-slate-900 dark:text-white">{stats.totalFaltas}</p>
+        <p className="mt-2 text-xs text-slate-500">{stats.faltasSinCert} sin certificado / {stats.faltasConCert} con certificado</p>
+      </button>
+      <button onClick={() => setActiveModal('consumos')} className="min-h-[116px] rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition-shadow hover:shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Consumo de mercaderia</p>
+        <p className="mt-1 text-[2rem] font-bold leading-none text-slate-900 dark:text-white">{formatCurrency(stats.totalConsumos)}</p>
+        <p className="mt-2 text-xs text-slate-500">{stats.consumosCount} movimientos</p>
+      </button>
+      <button onClick={() => setActiveModal('adelantos')} className="min-h-[116px] rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition-shadow hover:shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Adelantos</p>
+        <p className="mt-1 text-[2rem] font-bold leading-none text-slate-900 dark:text-white">{formatCurrency(stats.totalAdelantos)}</p>
+        <p className="mt-2 text-xs text-slate-500">{stats.adelantosCount} movimientos</p>
+      </button>
+      <div className="min-h-[116px] rounded-xl border border-slate-200 bg-white px-5 py-4 text-left dark:border-slate-800 dark:bg-slate-900">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Empleados</p>
+        <p className="mt-1 text-[2rem] font-bold leading-none text-slate-900 dark:text-white">{empleadosCount}</p>
+        <p className="mt-2 text-xs text-slate-500">Dotacion activa</p>
+      </div>
+    </div>
+  ) : (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <DashboardKpi
+        label="Faltas"
+        value={String(stats.totalFaltas)}
+        meta={`${stats.faltasSinCert} sin certificado, ${stats.faltasConCert} con certificado`}
+        icon={AlertCircle}
+        accent="rose"
+        onClick={() => setActiveModal('faltas')}
+      />
+      <DashboardKpi
+        label="Consumo de mercaderia"
+        value={formatCurrency(stats.totalConsumos)}
+        meta={`${stats.consumosCount} registros`}
+        icon={Pizza}
+        accent="amber"
+        onClick={() => setActiveModal('consumos')}
+      />
+      <DashboardKpi
+        label="Adelantos"
+        value={formatCurrency(stats.totalAdelantos)}
+        meta={`${stats.adelantosCount} registros`}
+        icon={Wallet}
+        accent="emerald"
+        onClick={() => setActiveModal('adelantos')}
+      />
+      <DashboardKpi label="Empleados" value={String(empleadosCount)} meta={stats.periodoLabel} icon={Users} />
+    </div>
+  );
+
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <DashboardKpi
-          label="Faltas"
-          value={String(stats.totalFaltas)}
-          meta={`${stats.faltasSinCert} sin cert, ${stats.faltasConCert} con cert`}
-          icon={AlertCircle}
-          accent="rose"
-          onClick={() => setActiveModal('faltas')}
-        />
-        <DashboardKpi
-          label="Mercadería"
-          value={formatCurrency(stats.totalConsumos)}
-          meta={`${stats.consumosCount} registros`}
-          icon={Pizza}
-          accent="amber"
-          onClick={() => setActiveModal('consumos')}
-        />
-        <DashboardKpi
-          label="Adelantos"
-          value={formatCurrency(stats.totalAdelantos)}
-          meta={`${stats.adelantosCount} registros`}
-          icon={Wallet}
-          accent="emerald"
-          onClick={() => setActiveModal('adelantos')}
-        />
-        <DashboardKpi
-          label="Empleados"
-          value={String(empleadosCount)}
-          meta={stats.periodoLabel}
-          icon={Users}
-        />
-      </div>
+      {dashboardCards}
 
-      {/* Detail Modals */}
       {activeModal && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setActiveModal(null)}>
-            <div className="w-full max-w-2xl max-h-[80vh] rounded-2xl bg-white shadow-xl dark:bg-slate-900 flex flex-col" onClick={(e) => e.stopPropagation()}>
-              {/* Modal Header */}
-              <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between border-b border-slate-100 p-6 dark:border-slate-800">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                    {activeModal === 'faltas' && 'Faltas del Periodo'}
-                    {activeModal === 'consumos' && 'Mercadería del Periodo'}
-                    {activeModal === 'adelantos' && 'Adelantos del Periodo'}
+                    {activeModal === 'faltas' && 'Faltas del periodo'}
+                    {activeModal === 'consumos' && 'Consumo de mercaderia del periodo'}
+                    {activeModal === 'adelantos' && 'Adelantos del periodo'}
                   </h2>
-                  <p className="text-sm text-slate-500 mt-0.5">{stats.periodoLabel}</p>
+                  <p className="mt-0.5 text-sm text-slate-500">{stats.periodoLabel}</p>
                 </div>
                 <button onClick={() => setActiveModal(null)} className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800">
                   <X className="h-5 w-5 text-slate-500" />
                 </button>
               </div>
 
-              {/* Modal Body */}
               <div className="flex-1 overflow-y-auto p-6">
                 {activeModal === 'faltas' && (
                   faltasData.length === 0 ? (
-                    <p className="text-center text-sm text-slate-500 py-8">No hay faltas registradas en este periodo.</p>
+                    <p className="py-8 text-center text-sm text-slate-500">No hay faltas registradas en este periodo.</p>
                   ) : (
-                    <table className="w-full text-left">
-                      <thead>
-                        <tr className="border-b border-slate-100 dark:border-slate-800">
-                          <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Empleado</th>
-                          <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</th>
-                          <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
-                        {faltasData.map((f) => (
-                          <tr key={f.id}>
-                            <td className="py-3 text-sm font-medium text-slate-900 dark:text-white">
-                              {formatEmpleadoName(f.empleado_nombre, f.empleado_apellido)}
-                            </td>
-                            <td className="py-3 text-sm text-slate-500 font-mono">{formatDateDisplay(f.fecha)}</td>
-                            <td className="py-3">
-                              <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${
-                                f.tipo === 'falta_sin_cert' ? 'bg-red-100 text-red-700' :
-                                f.tipo === 'falta_con_cert' ? 'bg-amber-100 text-amber-700' :
-                                'bg-slate-100 text-slate-600'
-                              }`}>
-                                {TIPO_LABELS[f.tipo] || f.tipo?.replace(/_/g, ' ') || 'Falta'}
-                              </span>
-                            </td>
+                    <>
+                      <div className="mb-4 grid gap-2 sm:grid-cols-3">
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                          <p className="text-[11px] font-semibold text-slate-500">Total</p>
+                          <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{stats.totalFaltas}</p>
+                        </div>
+                        <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 dark:border-rose-900/50 dark:bg-rose-900/20">
+                          <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300">Sin certificado</p>
+                          <p className="mt-1 text-xl font-bold text-rose-800 dark:text-rose-200">{stats.faltasSinCert}</p>
+                        </div>
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/50 dark:bg-amber-900/20">
+                          <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Con certificado</p>
+                          <p className="mt-1 text-xl font-bold text-amber-800 dark:text-amber-200">{stats.faltasConCert}</p>
+                        </div>
+                      </div>
+                      <table className="w-full text-left">
+                        <thead>
+                          <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Empleado</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Fecha</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Tipo</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
+                          {faltasData.map((f) => (
+                            <tr key={f.id}>
+                              <td className="py-3 text-sm font-medium text-slate-900 dark:text-white">{formatEmpleadoName(f.empleado_nombre, f.empleado_apellido)}</td>
+                              <td className="py-3 font-mono text-sm text-slate-500">{formatDateDisplay(f.fecha)}</td>
+                              <td className="py-3">
+                                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${
+                                  f.tipo === 'falta_sin_cert' ? 'bg-red-100 text-red-700' :
+                                  f.tipo === 'falta_con_cert' ? 'bg-amber-100 text-amber-700' :
+                                  'bg-slate-100 text-slate-600'
+                                }`}>
+                                  {TIPO_LABELS[f.tipo] || f.tipo?.replace(/_/g, ' ') || 'Falta'}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </>
                   )
                 )}
 
                 {activeModal === 'consumos' && (
                   consumosData.length === 0 ? (
-                    <p className="text-center text-sm text-slate-500 py-8">No hay mercadería registrada en este periodo.</p>
+                    <p className="py-8 text-center text-sm text-slate-500">No hay consumo de mercaderia registrado en este periodo.</p>
                   ) : (
                     <>
+                      <div className="mb-4 grid gap-2 sm:grid-cols-4">
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                          <p className="text-[11px] font-semibold text-slate-500">Total</p>
+                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(consumosStats.total)}</p>
+                        </div>
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                          <p className="text-[11px] font-semibold text-slate-500">Registros</p>
+                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{consumosData.length}</p>
+                        </div>
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                          <p className="text-[11px] font-semibold text-slate-500">Promedio</p>
+                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(consumosStats.avg)}</p>
+                        </div>
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                          <p className="text-[11px] font-semibold text-slate-500">Maximo</p>
+                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(consumosStats.max)}</p>
+                        </div>
+                      </div>
                       <table className="w-full text-left">
                         <thead>
-                          <tr className="border-b border-slate-100 dark:border-slate-800">
-                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Empleado</th>
-                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</th>
-                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Descripción</th>
-                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Monto</th>
+                          <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Empleado</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Fecha</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Descripcion</th>
+                            <th className="px-3 py-2 text-right text-xs font-semibold text-slate-500">Monto</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
                           {consumosData.map((c) => (
                             <tr key={c.id}>
-                              <td className="py-3 text-sm font-medium text-slate-900 dark:text-white">
-                                {formatEmpleadoName(c.empleado_nombre, c.empleado_apellido)}
-                              </td>
-                              <td className="py-3 text-sm text-slate-500 font-mono">{formatDateDisplay(c.fecha)}</td>
+                              <td className="py-3 text-sm font-medium text-slate-900 dark:text-white">{formatEmpleadoName(c.empleado_nombre, c.empleado_apellido)}</td>
+                              <td className="py-3 font-mono text-sm text-slate-500">{formatDateDisplay(c.fecha)}</td>
                               <td className="py-3 text-sm text-slate-600 dark:text-slate-400">{c.descripcion || '-'}</td>
-                              <td className="py-3 text-sm font-semibold text-slate-900 dark:text-white text-right">{formatCurrency(c.monto)}</td>
+                              <td className="py-3 text-right text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(c.monto)}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                      <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
                         <span className="text-sm text-slate-500">{consumosData.length} registros</span>
                         <span className="text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(stats.totalConsumos)}</span>
                       </div>
@@ -276,32 +368,48 @@ export default function EmpleadosDashboard({ empleadosCount, refreshTrigger = 0 
 
                 {activeModal === 'adelantos' && (
                   adelantosData.length === 0 ? (
-                    <p className="text-center text-sm text-slate-500 py-8">No hay adelantos registrados en este periodo.</p>
+                    <p className="py-8 text-center text-sm text-slate-500">No hay adelantos registrados en este periodo.</p>
                   ) : (
                     <>
+                      <div className="mb-4 grid gap-2 sm:grid-cols-4">
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                          <p className="text-[11px] font-semibold text-slate-500">Total</p>
+                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(adelantosStats.total)}</p>
+                        </div>
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                          <p className="text-[11px] font-semibold text-slate-500">Registros</p>
+                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{adelantosData.length}</p>
+                        </div>
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                          <p className="text-[11px] font-semibold text-slate-500">Promedio</p>
+                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(adelantosStats.avg)}</p>
+                        </div>
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                          <p className="text-[11px] font-semibold text-slate-500">Maximo</p>
+                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(adelantosStats.max)}</p>
+                        </div>
+                      </div>
                       <table className="w-full text-left">
                         <thead>
-                          <tr className="border-b border-slate-100 dark:border-slate-800">
-                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Empleado</th>
-                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</th>
-                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Descripción</th>
-                            <th className="pb-3 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Monto</th>
+                          <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Empleado</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Fecha</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Descripcion</th>
+                            <th className="px-3 py-2 text-right text-xs font-semibold text-slate-500">Monto</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
                           {adelantosData.map((a) => (
                             <tr key={a.id}>
-                              <td className="py-3 text-sm font-medium text-slate-900 dark:text-white">
-                                {formatEmpleadoName(a.empleado_nombre, a.empleado_apellido)}
-                              </td>
-                              <td className="py-3 text-sm text-slate-500 font-mono">{formatDateDisplay(a.fecha)}</td>
+                              <td className="py-3 text-sm font-medium text-slate-900 dark:text-white">{formatEmpleadoName(a.empleado_nombre, a.empleado_apellido)}</td>
+                              <td className="py-3 font-mono text-sm text-slate-500">{formatDateDisplay(a.fecha)}</td>
                               <td className="py-3 text-sm text-slate-600 dark:text-slate-400">{a.descripcion || '-'}</td>
-                              <td className="py-3 text-sm font-semibold text-slate-900 dark:text-white text-right">{formatCurrency(a.monto)}</td>
+                              <td className="py-3 text-right text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(a.monto)}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                      <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
                         <span className="text-sm text-slate-500">{adelantosData.length} registros</span>
                         <span className="text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(stats.totalAdelantos)}</span>
                       </div>

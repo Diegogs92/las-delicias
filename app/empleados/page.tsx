@@ -2,13 +2,13 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { Briefcase } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { hash } from 'bcryptjs';
 import { useToast } from '@/hooks/useToast';
 import EmployeeProfilePanel from './components/EmployeeProfilePanel';
 import EmployeeCompactList from './components/EmployeeCompactList';
 import EmpleadosDashboard from './components/EmpleadosDashboard';
-import EmptyProfileState from './components/EmptyProfileState';
 import ModalPortal from '@/components/ModalPortal';
 import { X } from 'lucide-react';
 
@@ -28,6 +28,9 @@ interface Empleado {
 
 function EmpleadosPageContent() {
   const { showToast, ToastContainer } = useToast();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
@@ -62,6 +65,27 @@ function EmpleadosPageContent() {
   useEffect(() => {
     fetchEmpleados();
   }, []);
+
+  useEffect(() => {
+    const selectedId = searchParams.get('empleado');
+    if (!selectedId) {
+      setSelectedEmpleado(null);
+      return;
+    }
+    const match = empleados.find((e) => e.id === selectedId) ?? null;
+    setSelectedEmpleado(match);
+  }, [empleados, searchParams]);
+
+  useEffect(() => {
+    if (!selectedEmpleado) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        handleSelectEmpleado(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedEmpleado]);
 
   const filteredEmpleados = useMemo(() => {
     const s = search.toLowerCase();
@@ -151,7 +175,7 @@ function EmpleadosPageContent() {
     else {
       showToast('Empleado eliminado', 'success');
       fetchEmpleados();
-      if (selectedEmpleado?.id === id) setSelectedEmpleado(null);
+      if (selectedEmpleado?.id === id) handleSelectEmpleado(null);
     }
   };
 
@@ -160,52 +184,66 @@ function EmpleadosPageContent() {
     setFormOpen(true);
   };
 
+  const handleSelectEmpleado = (emp: Empleado | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (emp?.id) params.set('empleado', emp.id);
+    else params.delete('empleado');
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
   return (
     <div className="app-module module-empleados max-w-screen-2xl mx-auto space-y-6">
       <ToastContainer />
 
       {/* Header */}
       <header className="module-hero">
-        <div className="flex items-center gap-2 text-primary mb-2">
+        <div className="mb-2 flex items-center gap-2 text-primary">
           <Briefcase className="h-6 w-6" />
-          <p className="font-bold uppercase tracking-widest text-primary/80 text-xs">Capital Humano</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-primary/80">Capital Humano</p>
         </div>
         <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Gestión de Personal</h1>
-        <p className="text-slate-500 dark:text-slate-400 mt-1">
-          Administración simplificada de empleados.
+        <p className="mt-1 text-slate-500 dark:text-slate-400">
+          Operación diaria de personal con foco en liquidación, descuentos e incidencias.
         </p>
       </header>
 
-      {/* Dashboard KPIs */}
-      <EmpleadosDashboard empleadosCount={empleados.length} refreshTrigger={dashboardRefresh} />
-
-      {/* Master-Detail Grid */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr] items-start">
-        {/* LEFT: Compact List */}
-        <EmployeeCompactList
-          empleados={filteredEmpleados}
-          loading={loading}
-          selectedId={selectedEmpleado?.id ?? null}
-          onSelect={setSelectedEmpleado}
-          onNewEmployee={() => { setFormData({}); setFormOpen(true); }}
-          search={search}
-          onSearchChange={setSearch}
-        />
-
-        {/* RIGHT: Profile or Empty State */}
-        {selectedEmpleado ? (
-          <EmployeeProfilePanel
-            empleado={selectedEmpleado}
-            onClose={() => setSelectedEmpleado(null)}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onDataChange={triggerDashboardRefresh}
-            onShowToast={showToast}
-          />
-        ) : (
-          <EmptyProfileState />
-        )}
+      <div className="w-full xl:w-[calc(100%-6rem)] 2xl:w-[calc(100%-7rem)] xl:mx-auto">
+        <EmpleadosDashboard empleadosCount={empleados.length} refreshTrigger={dashboardRefresh} />
       </div>
+
+      <EmployeeCompactList
+        empleados={filteredEmpleados}
+        loading={loading}
+        selectedId={selectedEmpleado?.id ?? null}
+        onSelect={handleSelectEmpleado}
+        onNewEmployee={() => { setFormData({}); setFormOpen(true); }}
+        search={search}
+        onSearchChange={setSearch}
+      />
+
+      {selectedEmpleado && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 backdrop-blur-md sm:p-6"
+            onClick={() => handleSelectEmpleado(null)}
+          >
+            <div
+              className="w-full max-w-5xl max-h-[88vh] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <EmployeeProfilePanel
+                empleado={selectedEmpleado}
+                onClose={() => handleSelectEmpleado(null)}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onDataChange={triggerDashboardRefresh}
+                onShowToast={showToast}
+              />
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {/* Employee Form Modal */}
       {formOpen && (
@@ -217,6 +255,7 @@ function EmpleadosPageContent() {
                   {formData.id ? 'Editar Empleado' : 'Nuevo Empleado'}
                 </h2>
                 <button
+                  aria-label="Cerrar formulario de empleado"
                   onClick={() => { setFormOpen(false); setFotoFile(null); }}
                   className="btn-secondary rounded-full p-2"
                 >
@@ -229,6 +268,8 @@ function EmpleadosPageContent() {
                   <div>
                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nombre</label>
                     <input
+                      name="nombre"
+                      autoComplete="given-name"
                       required
                       value={formData.nombre || ''}
                       onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
@@ -239,6 +280,8 @@ function EmpleadosPageContent() {
                   <div>
                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Apellido</label>
                     <input
+                      name="apellido"
+                      autoComplete="family-name"
                       value={formData.apellido || ''}
                       onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
                       placeholder="Ej. Pérez"
@@ -251,6 +294,8 @@ function EmpleadosPageContent() {
                   <div>
                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Legajo</label>
                     <input
+                      name="legajo"
+                      autoComplete="off"
                       readOnly
                       value={formData.id ? (formData.legajo || '') : 'Se genera automáticamente'}
                       className="input-field cursor-not-allowed bg-slate-50 text-slate-500 dark:text-slate-400"
@@ -259,6 +304,8 @@ function EmpleadosPageContent() {
                   <div>
                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">DNI</label>
                     <input
+                      name="dni"
+                      autoComplete="off"
                       value={formData.dni || ''}
                       onChange={(e) => setFormData({ ...formData, dni: e.target.value })}
                       placeholder="Ej. 12345678"
@@ -270,6 +317,8 @@ function EmpleadosPageContent() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Puesto / Lugar</label>
                   <input
+                    name="lugar_trabajo"
+                    autoComplete="organization-title"
                     value={formData.lugar_trabajo || ''}
                     onChange={(e) => setFormData({ ...formData, lugar_trabajo: e.target.value })}
                     placeholder="Ej. Cocina, Caja, Salón..."
@@ -280,6 +329,7 @@ function EmpleadosPageContent() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Foto</label>
                   <input
+                    name="foto_empleado"
                     type="file"
                     accept="image/*"
                     onChange={(e) => setFotoFile(e.target.files?.[0] || null)}
