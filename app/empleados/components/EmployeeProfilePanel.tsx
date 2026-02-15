@@ -54,6 +54,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [carryoverPendiente, setCarryoverPendiente] = useState(0);
     const [periodoAbiertoId, setPeriodoAbiertoId] = useState<string | null>(null);
     const [planillaSaving, setPlanillaSaving] = useState(false);
+    const [descuentoFeedback, setDescuentoFeedback] = useState<null | {
+        type: 'success' | 'error';
+        title: string;
+        message: string;
+    }>(null);
 
     const handleDataSuccess = async () => {
         await fetchHistory();
@@ -365,12 +370,20 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     };
 
     const handleDescontar = async () => {
-        setPlanillaSaving(true);
         try {
             const montoDescuento = descontadoValue;
             if (montoDescuento <= 0) {
-                throw new Error('Ingresa un monto entero mayor a 0.');
+                const message = 'Ingresa un monto entero mayor a 0.';
+                setDescuentoFeedback({ type: 'error', title: 'No se pudo descontar', message });
+                return;
             }
+
+            if (montoDescuento > pendienteDescontar) {
+                const message = 'No es posible descontar un monto mayor al pendiente a descontar.';
+                setDescuentoFeedback({ type: 'error', title: 'No se pudo descontar', message });
+                return;
+            }
+            setPlanillaSaving(true);
 
             const { data: periodData, error: periodError } = await (supabase as any)
                 .from('empleados_periodos')
@@ -457,10 +470,16 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             setDateTo('');
             await fetchHistory();
             onDataChange?.();
-            showToast('descontado con Ã©xito', 'success');
+            const successMessage = 'Descuento realizado con exito.';
+            setDescuentoFeedback({
+                type: 'success',
+                title: 'Descuento realizado',
+                message: successMessage,
+            });
         } catch (error: any) {
             console.error('Error applying descuento:', error);
-            showToast(error.message || 'Error al descontar', 'error');
+            const message = error.message || 'Error al descontar';
+            setDescuentoFeedback({ type: 'error', title: 'No se pudo descontar', message });
         } finally {
             setPlanillaSaving(false);
         }
@@ -1005,6 +1024,27 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 cancelText="Cancelar"
                 isDangerous={true}
             />
+            {descuentoFeedback && (
+                <ModalPortal>
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                        <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800">
+                            <h3 className={`text-lg font-bold ${descuentoFeedback.type === 'success' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
+                                {descuentoFeedback.title}
+                            </h3>
+                            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{descuentoFeedback.message}</p>
+                            <div className="mt-5 flex justify-end">
+                                <button
+                                    type="button"
+                                    onClick={() => setDescuentoFeedback(null)}
+                                    className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                                >
+                                    Aceptar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </ModalPortal>
+            )}
         </div>
     );
 }
