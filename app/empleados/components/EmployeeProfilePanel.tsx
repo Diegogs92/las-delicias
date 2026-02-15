@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
@@ -40,7 +40,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [vacacionesDesde, setVacacionesDesde] = useState('');
     const [vacacionesHasta, setVacacionesHasta] = useState('');
     const [vacacionesSaving, setVacacionesSaving] = useState(false);
-    const [showMoreActions, setShowMoreActions] = useState(false);
     const [showTimelineModal, setShowTimelineModal] = useState(false);
 
     // Confirmation Modal state
@@ -245,7 +244,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidación abierto.');
+                throw new Error('No hay un periodo de liquidaciÃ³n abierto.');
             }
 
             const { error } = await (supabase as any)
@@ -282,7 +281,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidación abierto.');
+                throw new Error('No hay un periodo de liquidaciÃ³n abierto.');
             }
 
             const { error } = await (supabase as any)
@@ -327,7 +326,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidación abierto.');
+                throw new Error('No hay un periodo de liquidaciÃ³n abierto.');
             }
 
             const start = new Date(`${vacacionesDesde}T00:00:00`);
@@ -380,7 +379,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidación abierto.');
+                throw new Error('No hay un periodo de liquidaciÃ³n abierto.');
             }
 
             const { data: descuentosRegistrados, error: descuentosRegistradosError } = await (supabase as any)
@@ -458,7 +457,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             setDateTo('');
             await fetchHistory();
             onDataChange?.();
-            showToast('descontado con éxito', 'success');
+            showToast('descontado con Ã©xito', 'success');
         } catch (error: any) {
             console.error('Error applying descuento:', error);
             showToast(error.message || 'Error al descontar', 'error');
@@ -515,6 +514,21 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const totalVacacionesPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'vacaciones').length;
     }, [periodHistory]);
+    const previewHistory = useMemo(() => history.slice(0, 6), [history]);
+    const getHistoryItemLabel = (item: any) => {
+        if (item.type === 'consumo') return 'Consumo de mercaderia';
+        if (item.type === 'adelanto') return 'Adelanto';
+        if (item.type === 'descuento') return 'Descuento';
+        if (item.type === 'llegada_tarde') return 'Llegada tarde';
+        if (item.type === 'feriado') return 'Feriado trabajado';
+        if (item.type === 'vacaciones') return 'Vacaciones';
+        if (item.type === 'falta') {
+            if (item.tipo === 'falta_con_cert') return 'Falta con certificado';
+            if (item.tipo === 'falta_sin_aviso') return 'Falta sin aviso';
+            return 'Falta';
+        }
+        return 'Movimiento';
+    };
     return (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex max-h-[88vh] flex-col overflow-hidden">
             {/* Header */}
@@ -537,297 +551,137 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         </button>
                     </div>
                 </div>
+                <div className="mt-1 grid gap-3 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-stretch">
+                    <div className="space-y-4">
+                        <div className="flex items-center gap-4">
+                            <div className="h-24 w-24 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden text-xl font-bold text-slate-500 border-2 border-white shadow-sm">
+                                {empleado.foto_url ? (
+                                    <img src={empleado.foto_url} alt="Avatar" className="h-full w-full object-cover" />
+                                ) : (
+                                    getInitials(formatNombreCompleto(empleado))
+                                )}
+                            </div>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h3 className="text-xl font-bold text-slate-900 dark:text-white">{formatNombreCompleto(empleado)}</h3>
+                                    <span className={`inline-flex w-fit items-center rounded-full border px-3 py-1 text-xs font-semibold ${presentismoStatus === 'sin' ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200'}`}>
+                                        {presentismoStatus === 'sin' ? 'Sin presentismo' : 'Con presentismo'}
+                                    </span>
+                                </div>
+                                <div className="flex flex-col text-sm text-slate-500 space-y-0.5">
+                                    <span>Legajo: {empleado.legajo || '-'}</span>
+                                    <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-600 dark:bg-white/10 w-fit mt-1">
+                                        {empleado.lugar_trabajo || 'Sin Asignar'}
+                                    </span>
+                                    <div className="mt-3 w-full max-w-md rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900/70">
+                                        <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Registrar descuento</p>
+                                        <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center">
+                                            <div className="relative w-full">
+                                                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">$</span>
+                                                <input
+                                                    type="number"
+                                                    min={0}
+                                                    step="1"
+                                                    inputMode="numeric"
+                                                    pattern="[0-9]*"
+                                                    value={descontadoInput}
+                                                    onChange={(e) => {
+                                                        const raw = e.target.value;
+                                                        if (!raw) {
+                                                            setDescontadoInput('');
+                                                            return;
+                                                        }
+                                                        const next = Math.max(0, Math.trunc(Number(raw)));
+                                                        if (Number.isNaN(next)) return;
+                                                        setDescontadoInput(String(next));
+                                                    }}
+                                                    className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-6 pr-2.5 text-sm font-semibold text-slate-900 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                                    placeholder="Monto de descuento"
+                                                    aria-label="Monto a descontar"
+                                                />
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={handleDescontar}
+                                                disabled={planillaSaving || pendienteDescontar <= 0}
+                                                className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
+                                            >
+                                                {planillaSaving ? 'Guardando...' : 'Descontar'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
-                <div className="mt-1 grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(360px,520px)] xl:items-start">
-                    <div className="flex items-center gap-4">
-                        <div className="h-16 w-16 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden text-xl font-bold text-slate-500 border-2 border-white shadow-sm">
-                            {empleado.foto_url ? (
-                                <img src={empleado.foto_url} alt="Avatar" className="h-full w-full object-cover" />
+                        <div className="rounded-xl border border-slate-100 bg-slate-50/40 p-3 space-y-3 dark:border-slate-800 dark:bg-slate-800/20">
+                            <div className="space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Liquidacion actual</p>
+                                    {carryoverPendiente > 0 && (
+                                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Arrastre: {formatCurrency(carryoverPendiente)}</p>
+                                    )}
+                                </div>
+                                <div className="grid gap-1.5 sm:grid-cols-3">
+                                    <div className="rounded-lg bg-slate-900 px-2.5 py-2 dark:bg-slate-700">
+                                        <p className="text-[10px] uppercase font-bold tracking-[0.08em] text-slate-300">Total a descontar</p>
+                                        <p className="mt-1 text-base font-bold text-white">{formatCurrency(totalDescontar)}</p>
+                                    </div>
+                                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 dark:border-emerald-800/40 dark:bg-emerald-900/20">
+                                        <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-emerald-700 dark:text-emerald-300">Descontado acumulado</p>
+                                        <p className="mt-1 text-base font-bold text-emerald-800 dark:text-emerald-200">{formatCurrency(descuentoAplicadoTotal)}</p>
+                                    </div>
+                                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 dark:border-amber-800/40 dark:bg-amber-900/20">
+                                        <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-amber-700 dark:text-amber-300">Pendiente de descontar</p>
+                                        <p className="mt-1 text-base font-bold text-amber-800 dark:text-amber-200">{formatCurrency(pendienteDescontar)}</p>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                                    <div className="relative rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Consumo de mercaderia</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(totalMercaderia)}</p><button type="button" onClick={() => setShowConsumption(true)} aria-label="Agregar consumo de mercaderia" className="group absolute right-2 bottom-1 rounded-md px-1 text-2xl leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
+                                    <div className="relative rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Adelantos</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(totalAdelantos)}</p><button type="button" onClick={() => setShowAdvance(true)} aria-label="Agregar adelanto" className="group absolute right-2 bottom-1 rounded-md px-1 text-2xl leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
+                                    <div className="relative rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Faltas</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{totalFaltasPeriodo}</p><button type="button" onClick={() => setShowAbsence(true)} aria-label="Agregar falta" className="group absolute right-2 bottom-1 rounded-md px-1 text-2xl leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
+                                    <div className="relative rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Llegadas tarde</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{totalLlegadasTardePeriodo}</p><button type="button" onClick={() => setShowLateArrivalConfirm(true)} aria-label="Agregar llegada tarde" className="group absolute right-2 bottom-1 rounded-md px-1 text-2xl leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
+                                    <div className="relative rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Feriados</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{totalFeriadosPeriodo}</p><button type="button" onClick={() => setShowFeriadoModal(true)} aria-label="Agregar feriado" className="group absolute right-2 bottom-1 rounded-md px-1 text-2xl leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
+                                    <div className="relative rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Vacaciones</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{totalVacacionesPeriodo}</p><button type="button" onClick={() => setShowVacacionesModal(true)} aria-label="Agregar vacaciones" className="group absolute right-2 bottom-1 rounded-md px-1 text-2xl leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex h-full min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
+                        <div className="mb-2 flex items-center justify-between">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Historial</p>
+                            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">{history.length}</span>
+                        </div>
+                        <div className="flex-1 space-y-2 overflow-y-auto pr-1">
+                            {loading ? (
+                                <p className="text-sm text-slate-500 dark:text-slate-400">Cargando movimientos...</p>
+                            ) : previewHistory.length === 0 ? (
+                                <p className="text-sm text-slate-500 dark:text-slate-400">Sin movimientos registrados.</p>
                             ) : (
-                                getInitials(formatNombreCompleto(empleado))
+                                previewHistory.map((item) => (
+                                    <div key={`header-preview-${item.type}-${item.id}`} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900">
+                                        <div className="min-w-0">
+                                            <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{getHistoryItemLabel(item)}</p>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400">{formatDateDisplay(item.fecha)}</p>
+                                        </div>
+                                        {item.monto !== undefined ? (
+                                            <span className={`text-sm font-semibold ${item.type === 'descuento' ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-300'}`}>
+                                                {item.type === 'descuento' ? `-${formatCurrency(item.monto)}` : formatCurrency(item.monto)}
+                                            </span>
+                                        ) : (
+                                            <span className="text-xs font-medium text-slate-400">-</span>
+                                        )}
+                                    </div>
+                                ))
                             )}
                         </div>
-                        <div>
-                            <h3 className="text-xl font-bold text-slate-900 dark:text-white">{formatNombreCompleto(empleado)}</h3>
-                            <div className="flex flex-col text-sm text-slate-500 space-y-0.5">
-                                <span>Legajo: {empleado.legajo || '-'}</span>
-                                <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-600 dark:bg-white/10 w-fit mt-1">
-                                    {empleado.lugar_trabajo || 'Sin Asignar'}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-2.5 dark:border-slate-700 dark:bg-slate-800/50">
-                        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Acciones rapidas</p>
-                        <div className="grid grid-cols-2 gap-2">
-                            <button
-                                onClick={() => setShowConsumption(true)}
-                                className="group inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700/80"
-                            >
-                                <Pizza className="h-4 w-4 text-slate-500 transition-colors group-hover:text-orange-600 dark:text-slate-400 dark:group-hover:text-orange-300" />
-                                Mercaderia
-                            </button>
-                            <button
-                                onClick={() => setShowAdvance(true)}
-                                className="group inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700/80"
-                            >
-                                <Wallet className="h-4 w-4 text-slate-500 transition-colors group-hover:text-emerald-600 dark:text-slate-400 dark:group-hover:text-emerald-300" />
-                                Adelanto
-                            </button>
-                            <button
-                                onClick={() => setShowAbsence(true)}
-                                className="group inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700/80"
-                            >
-                                <AlertCircle className="h-4 w-4 text-slate-500 transition-colors group-hover:text-red-600 dark:text-slate-400 dark:group-hover:text-red-300" />
-                                Falta
-                            </button>
-                            <button
-                                onClick={() => setShowLateArrivalConfirm(true)}
-                                className="group inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700/80"
-                            >
-                                <Clock className="h-4 w-4 text-slate-500 transition-colors group-hover:text-blue-600 dark:text-slate-400 dark:group-hover:text-blue-300" />
-                                Llegada tarde
-                            </button>
-                        </div>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setShowMoreActions((prev) => !prev)}
-                                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
-                            >
-                                {showMoreActions ? 'Ocultar acciones extra' : 'Mas acciones'}
-                            </button>
-                            {showMoreActions && (
-                                <>
-                                    <button
-                                        onClick={() => setShowFeriadoModal(true)}
-                                        className="group inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
-                                    >
-                                        <PartyPopper className="h-4 w-4 text-slate-500 transition-colors group-hover:text-purple-600 dark:text-slate-400 dark:group-hover:text-purple-300" />
-                                        Trabaja en feriado
-                                    </button>
-                                    <button
-                                        onClick={() => setShowVacacionesModal(true)}
-                                        className="group inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
-                                    >
-                                        <Sun className="h-4 w-4 text-slate-500 transition-colors group-hover:text-amber-600 dark:text-slate-400 dark:group-hover:text-amber-300" />
-                                        Vacaciones
-                                    </button>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                <div className={`mt-3 flex items-center justify-center rounded-xl border px-3 py-2 text-sm ${
-                    presentismoStatus === 'sin'
-                        ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200'
-                        : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200'
-                }`}>
-                    <span className="font-semibold">
-                        {presentismoStatus === 'sin' ? 'Sin presentismo' : 'Con presentismo'}
-                    </span></div>
-
-            </div>
-
-            <div className="min-h-0 flex-1 grid gap-0 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-                <div className="min-h-0 overflow-hidden border-b border-slate-100 bg-slate-50/40 p-3 space-y-3 dark:border-slate-800 dark:bg-slate-800/20 lg:border-b-0 lg:border-r">
-            {/* Totals */}
-                <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Liquidacion actual</p>
-                        {carryoverPendiente > 0 && (
-                            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                                Arrastre: {formatCurrency(carryoverPendiente)}
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="grid gap-1.5 sm:grid-cols-3">
-                        <div className="rounded-lg bg-slate-900 px-2.5 py-2 dark:bg-slate-700">
-                            <p className="text-[10px] uppercase font-bold tracking-[0.08em] text-slate-300">Total a descontar</p>
-                            <p className="mt-1 text-base font-bold text-white">{formatCurrency(totalDescontar)}</p>
-                        </div>
-                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 dark:border-emerald-800/40 dark:bg-emerald-900/20">
-                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-emerald-700 dark:text-emerald-300">Descontado acumulado</p>
-                            <p className="mt-1 text-base font-bold text-emerald-800 dark:text-emerald-200">{formatCurrency(descuentoAplicadoTotal)}</p>
-                        </div>
-                        <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 dark:border-amber-800/40 dark:bg-amber-900/20">
-                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-amber-700 dark:text-amber-300">Pendiente de descontar</p>
-                            <p className="mt-1 text-base font-bold text-amber-800 dark:text-amber-200">{formatCurrency(pendienteDescontar)}</p>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800/60">
-                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Mercaderia</p>
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(totalMercaderia)}</p>
-                        </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800/60">
-                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Adelantos</p>
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(totalAdelantos)}</p>
-                        </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800/60">
-                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Faltas</p>
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white">{totalFaltasPeriodo}</p>
-                        </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800/60">
-                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Llegadas tarde</p>
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white">{totalLlegadasTardePeriodo}</p>
-                        </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800/60">
-                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Feriados</p>
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white">{totalFeriadosPeriodo}</p>
-                        </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800/60">
-                            <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Vacaciones</p>
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white">{totalVacacionesPeriodo}</p>
-                        </div>
-                    </div>
-
-                    <div className="rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900/70">
-                        <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Registrar descuento</p>
-                        <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center">
-                            <div className="relative w-full">
-                                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">$</span>
-                                <input
-                                    type="number"
-                                    min={0}
-                                    step="1"
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
-                                    value={descontadoInput}
-                                    onChange={(e) => {
-                                        const raw = e.target.value;
-                                        if (!raw) {
-                                            setDescontadoInput('');
-                                            return;
-                                        }
-                                        const next = Math.max(0, Math.trunc(Number(raw)));
-                                        if (Number.isNaN(next)) return;
-                                        setDescontadoInput(String(next));
-                                    }}
-                                    className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-6 pr-2.5 text-sm font-semibold text-slate-900 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                    placeholder="Monto de descuento"
-                                    aria-label="Monto a descontar"
-                                />
-                            </div>
-                            <button
-                                type="button"
-                                onClick={handleDescontar}
-                                disabled={planillaSaving || pendienteDescontar <= 0}
-                                className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                {planillaSaving ? 'Guardando...' : 'Descontar'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                </div>
-
-                <div className="min-h-0 flex flex-col bg-white dark:bg-slate-900">
-            {/* Filters */}
-            <div className="border-b border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Filtro de historial</p>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setTypeFilter('all');
-                            setDateFrom('');
-                            setDateTo('');
-                        }}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                    >
-                        Limpiar
-                    </button>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                    {([
-                        { key: 'all', label: 'Todos', color: 'slate' },
-                        { key: 'consumo', label: 'Mercaderia', color: 'orange' },
-                        { key: 'adelanto', label: 'Adelanto', color: 'emerald' },
-                        { key: 'descuento', label: 'Descuento', color: 'indigo' },
-                        { key: 'falta', label: 'Falta', color: 'red' },
-                        { key: 'llegada_tarde', label: 'Llegada tarde', color: 'blue' },
-                        { key: 'feriado', label: 'Feriado', color: 'purple' },
-                        { key: 'vacaciones', label: 'Vacaciones', color: 'amber' },
-                    ] as const).map(({ key, label, color }) => (
-                        <button
-                            key={key}
-                            type="button"
-                            onClick={() => setTypeFilter(key)}
-                            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-                                typeFilter === key
-                                    ? color === 'slate'
-                                        ? 'bg-slate-700 text-white dark:bg-slate-200 dark:text-slate-900'
-                                        : color === 'orange'
-                                            ? 'bg-orange-500 text-white'
-                                            : color === 'emerald'
-                                                ? 'bg-emerald-500 text-white'
-                                                : color === 'blue'
-                                                    ? 'bg-blue-500 text-white'
-                                                    : color === 'purple'
-                                                        ? 'bg-purple-500 text-white'
-                                                        : color === 'indigo'
-                                                            ? 'bg-indigo-500 text-white'
-                                                            : color === 'amber'
-                                                                ? 'bg-amber-500 text-white'
-                                                                : 'bg-red-500 text-white'
-                                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'
-                            }`}
-                        >
-                            {label}
+                        <button type="button" onClick={() => setShowTimelineModal(true)} className="mt-auto pt-3 w-full rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700">
+                            {"Ver m\u00E1s"}
                         </button>
-                    ))}
-                </div>
-                <div className="flex gap-2">
-                    <div className="flex-1">
-                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Desde</label>
-                        <input
-                            type="date"
-                            value={dateFrom}
-                            onChange={(e) => setDateFrom(e.target.value)}
-                            className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-                        />
-                    </div>
-                    <div className="flex-1">
-                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Hasta</label>
-                        <input
-                            type="date"
-                            value={dateTo}
-                            onChange={(e) => setDateTo(e.target.value)}
-                            className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-                        />
                     </div>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Estos filtros solo afectan el listado, no los totales de liquidacion.
-                </p>
-            </div>
 
-            {/* Timeline Trigger */}
-            <div className="p-4">
-                <button
-                    type="button"
-                    onClick={() => setShowTimelineModal(true)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
-                >
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Timeline de movimientos</p>
-                            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                                {loading ? "Cargando registros..." : filteredHistory.length === 0 ? "Sin movimientos para este filtro" : "Ver registros filtrados"}
-                            </p>
-                        </div>
-                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">
-                            {filteredHistory.length}
-                        </span>
-                    </div>
-                </button>
-            </div>
-                </div>
             </div>
 
             {/* Modals */}
@@ -857,7 +711,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 onClose={() => setShowLateArrivalConfirm(false)}
                 onConfirm={handleConfirmLateArrival}
                 title="Registrar Llegada Tarde"
-                message={`¿Registrar llegada tarde para ${formatNombreCompleto(empleado)} en el día de hoy?`}
+                message={`Â¿Registrar llegada tarde para ${formatNombreCompleto(empleado)} en el dÃ­a de hoy?`}
                 confirmText="Registrar"
                 cancelText="Cancelar"
             />
@@ -869,12 +723,90 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         <div className="flex max-h-[80vh] w-full max-w-4xl flex-col rounded-2xl bg-white shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center justify-between border-b border-slate-100 p-6 dark:border-slate-800">
                                 <div>
-                                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">Timeline de movimientos</h2>
+                                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">Historial</h2>
                                     <p className="mt-0.5 text-sm text-slate-500">{filteredHistory.length} registros segun filtros</p>
                                 </div>
                                 <button aria-label="Cerrar timeline" onClick={() => setShowTimelineModal(false)} className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800">
                                     <X className="h-5 w-5 text-slate-500" />
                                 </button>
+                            </div>
+                            <div className="border-b border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50 space-y-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Filtro de historial</p>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setTypeFilter('all');
+                                            setDateFrom('');
+                                            setDateTo('');
+                                        }}
+                                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                                    >
+                                        Limpiar
+                                    </button>
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {([
+                                        { key: 'all', label: 'Todos', color: 'slate' },
+                                        { key: 'consumo', label: 'Mercaderia', color: 'orange' },
+                                        { key: 'adelanto', label: 'Adelanto', color: 'emerald' },
+                                        { key: 'descuento', label: 'Descuento', color: 'indigo' },
+                                        { key: 'falta', label: 'Falta', color: 'red' },
+                                        { key: 'llegada_tarde', label: 'Llegada tarde', color: 'blue' },
+                                        { key: 'feriado', label: 'Feriado', color: 'purple' },
+                                        { key: 'vacaciones', label: 'Vacaciones', color: 'amber' },
+                                    ] as const).map(({ key, label, color }) => (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            onClick={() => setTypeFilter(key)}
+                                            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                                                typeFilter === key
+                                                    ? color === 'slate'
+                                                        ? 'bg-slate-700 text-white dark:bg-slate-200 dark:text-slate-900'
+                                                        : color === 'orange'
+                                                            ? 'bg-orange-500 text-white'
+                                                            : color === 'emerald'
+                                                                ? 'bg-emerald-500 text-white'
+                                                                : color === 'blue'
+                                                                    ? 'bg-blue-500 text-white'
+                                                                    : color === 'purple'
+                                                                        ? 'bg-purple-500 text-white'
+                                                                        : color === 'indigo'
+                                                                            ? 'bg-indigo-500 text-white'
+                                                                            : color === 'amber'
+                                                                                ? 'bg-amber-500 text-white'
+                                                                                : 'bg-red-500 text-white'
+                                                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'
+                                            }`}
+                                        >
+                                            {label}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    <div>
+                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Desde</label>
+                                        <input
+                                            type="date"
+                                            value={dateFrom}
+                                            onChange={(e) => setDateFrom(e.target.value)}
+                                            className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Hasta</label>
+                                        <input
+                                            type="date"
+                                            value={dateTo}
+                                            onChange={(e) => setDateTo(e.target.value)}
+                                            className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                                        />
+                                    </div>
+                                </div>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Estos filtros solo afectan el listado, no los totales de liquidacion.
+                                </p>
                             </div>
                             <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-2">
                                 {loading ? (
@@ -1067,8 +999,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 isOpen={showDeleteConfirm}
                 onClose={() => setShowDeleteConfirm(false)}
                 onConfirm={handleConfirmDelete}
-                title="¿Eliminar registro?"
-                message="Esta acción no se puede deshacer."
+                title="Â¿Eliminar registro?"
+                message="Esta acciÃ³n no se puede deshacer."
                 confirmText="Eliminar"
                 cancelText="Cancelar"
                 isDangerous={true}
@@ -1076,5 +1008,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         </div>
     );
 }
+
+
+
 
 
