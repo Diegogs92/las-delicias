@@ -718,7 +718,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 </div>
                                 <div className="grid gap-1.5 sm:grid-cols-3">
                                     <div className="rounded-lg bg-slate-900 px-2.5 py-2 dark:bg-slate-700">
-                                        <p className="text-[10px] uppercase font-bold tracking-[0.08em] text-slate-300">Total generado</p>
+                                        <p className="text-[10px] uppercase font-bold tracking-[0.08em] text-slate-300">Total a descontar</p>
                                         <p className="mt-1 text-base font-bold text-white">{formatCurrency(totalDescontar)}</p>
                                         <p className="mt-1 text-[10px] font-medium text-slate-300">
                                             {pendienteDescontar <= 0 ? 'Sin saldo pendiente' : 'Mercaderia + adelantos + arrastre'}
