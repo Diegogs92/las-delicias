@@ -127,12 +127,12 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
 
             if (error) throw error;
 
-            showToast(initialData ? 'MercaderÃ­a actualizada' : 'MercaderÃ­a registrada', 'success');
+            showToast(initialData ? 'Mercadería actualizada' : 'Mercadería registrada', 'success');
             onSuccess();
             onClose();
         } catch (error: any) {
             console.error('Error process consumption:', error);
-            showToast(error.message || 'Error al procesar mercaderÃ­a', 'error');
+            showToast(error.message || 'Error al procesar mercadería', 'error');
         } finally {
             setLoading(false);
         }
@@ -144,7 +144,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                 <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
                     <div className="mb-6 flex items-center justify-between">
                         <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                            {initialData ? 'Editar MercaderÃ­a' : 'Registrar MercaderÃ­a'}
+                            {initialData ? 'Editar Mercadería' : 'Registrar Mercadería'}
                         </h2>
                         <button
                             onClick={onClose}
@@ -159,7 +159,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                             <>
                                 <div>
                                     <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                        DescripciÃ³n
+                                        Descripción
                                     </label>
                                     <input
                                         type="text"

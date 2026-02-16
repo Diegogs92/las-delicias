@@ -96,7 +96,7 @@ export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoI
                                 onChange={(e) => setObservaciones(e.target.value)}
                                 className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 rows={3}
-                                placeholder="Ej: LlegÃ³ 30 minutos tarde..."
+                                placeholder="Ej: Llegó 30 minutos tarde..."
                             />
                         </div>
 

@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
-import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun } from 'lucide-react';
+import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
@@ -575,6 +575,15 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const liquidacionYaRealizada = useMemo(() => {
         return periodHistory.some((i) => i.type === 'descuento');
     }, [periodHistory]);
+    const descuentosDelPeriodo = useMemo(() => {
+        return periodHistory
+            .filter((i) => i.type === 'descuento')
+            .sort((a, b) => new Date(b.fecha || b.created_at || 0).getTime() - new Date(a.fecha || a.created_at || 0).getTime());
+    }, [periodHistory]);
+    const ultimaLiquidacion = descuentosDelPeriodo[0] ?? null;
+    const montoLiquidadoPeriodo = useMemo(() => {
+        return descuentosDelPeriodo.reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
+    }, [descuentosDelPeriodo]);
     const pendientePostLiquidacion = useMemo(() => {
         return Math.max(totalDescontar - (descuentoAplicadoTotal + descontadoValue), 0);
     }, [totalDescontar, descuentoAplicadoTotal, descontadoValue]);
@@ -638,6 +647,27 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                         {empleado.lugar_trabajo || 'Sin Asignar'}
                                     </span>
                                     <div className="mt-3 w-full max-w-md rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900/70">
+                                        <div className={`mb-2 flex items-start gap-2 rounded-lg border px-2.5 py-2 ${
+                                            liquidacionYaRealizada
+                                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200'
+                                                : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-200'
+                                        }`}>
+                                            {liquidacionYaRealizada ? (
+                                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                                            ) : (
+                                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                            )}
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-bold">
+                                                    {liquidacionYaRealizada ? 'Liquidacion del mes realizada' : 'Liquidacion del mes pendiente'}
+                                                </p>
+                                                <p className="mt-0.5 text-[11px] font-medium">
+                                                    {liquidacionYaRealizada
+                                                        ? `Ultima: ${formatDateDisplay(ultimaLiquidacion?.fecha)} · Total liquidado: ${formatCurrency(montoLiquidadoPeriodo)}`
+                                                        : 'Aun no se registro una liquidacion para este mes.'}
+                                                </p>
+                                            </div>
+                                        </div>
                                         <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Registrar liquidacion</p>
                                         <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center">
                                             <div className="relative w-full">
@@ -661,7 +691,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                     }}
                                                     className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-6 pr-2.5 text-sm font-semibold text-slate-900 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                                     placeholder="Monto a descontar"
-                                                    aria-label="Monto a liquidar"
+                                                    aria-label="Monto a descontar"
                                                 />
                                             </div>
                                             <button
@@ -670,14 +700,9 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                 disabled={planillaSaving || pendienteDescontar <= 0 || liquidacionYaRealizada}
                                                 className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
                                             >
-                                                {planillaSaving ? 'Liquidando...' : 'Liquidar'}
+                                                {planillaSaving ? 'Liquidando...' : liquidacionYaRealizada ? 'Liquidado' : 'Liquidar'}
                                             </button>
                                         </div>
-                                        {liquidacionYaRealizada && (
-                                            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-                                                Ya se realizo una liquidacion en este periodo.
-                                            </p>
-                                        )}
                                     </div>
                                 </div>
                             </div>

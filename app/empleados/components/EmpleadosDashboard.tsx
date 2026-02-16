@@ -71,6 +71,13 @@ function getAmountStats(rows: Array<{ monto: number }>) {
   return { total, avg, max };
 }
 
+function toLocalIsoDate(date: Date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export default function EmpleadosDashboard({
   empleadosCount,
   refreshTrigger = 0,
@@ -82,6 +89,9 @@ export default function EmpleadosDashboard({
 }) {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const today = new Date();
+  const [dateFrom, setDateFrom] = useState(toLocalIsoDate(new Date(today.getFullYear(), today.getMonth(), 1)));
+  const [dateTo, setDateTo] = useState(toLocalIsoDate(new Date(today.getFullYear(), today.getMonth() + 1, 0)));
 
   const [faltasData, setFaltasData] = useState<FaltaRow[]>([]);
   const [consumosData, setConsumosData] = useState<ConsumoRow[]>([]);
@@ -90,19 +100,24 @@ export default function EmpleadosDashboard({
 
   useEffect(() => {
     fetchStats();
-  }, [refreshTrigger]);
+  }, [refreshTrigger, dateFrom, dateTo]);
 
   const fetchStats = async () => {
     try {
-      const { data: period } = await supabaseAny
-        .from('empleados_periodos')
-        .select('id, fecha_inicio, fecha_fin')
-        .eq('abierto', true)
-        .single();
-
-      if (!period) {
-        setStats(null);
-        setLoading(false);
+      if (dateFrom && dateTo && dateFrom > dateTo) {
+        setStats({
+          totalFaltas: 0,
+          faltasSinCert: 0,
+          faltasConCert: 0,
+          totalConsumos: 0,
+          consumosCount: 0,
+          totalAdelantos: 0,
+          adelantosCount: 0,
+          periodoLabel: `${formatDateDisplay(dateFrom)} - ${formatDateDisplay(dateTo)}`,
+        });
+        setFaltasData([]);
+        setConsumosData([]);
+        setAdelantosData([]);
         return;
       }
 
@@ -110,18 +125,21 @@ export default function EmpleadosDashboard({
         supabaseAny
           .from('empleados_planilla_dias')
           .select('id, tipo, fecha, observaciones, empleado:empleados(nombre, apellido)')
-          .eq('periodo_id', period.id)
           .eq('trabajado', false)
+          .gte('fecha', dateFrom)
+          .lte('fecha', dateTo)
           .order('fecha', { ascending: false }),
         supabaseAny
           .from('empleados_consumos')
           .select('id, fecha, monto, descripcion, empleado:empleados(nombre, apellido)')
-          .eq('periodo_id', period.id)
+          .gte('fecha', dateFrom)
+          .lte('fecha', dateTo)
           .order('fecha', { ascending: false }),
         supabaseAny
           .from('empleados_vales')
           .select('id, fecha, monto, descripcion, empleado:empleados(nombre, apellido)')
-          .eq('periodo_id', period.id)
+          .gte('fecha', dateFrom)
+          .lte('fecha', dateTo)
           .order('fecha', { ascending: false }),
       ]);
 
@@ -147,13 +165,13 @@ export default function EmpleadosDashboard({
 
       setStats({
         totalFaltas: faltas.length,
-        faltasSinCert: faltas.filter((f: any) => f.tipo === 'falta_sin_cert').length,
+        faltasSinCert: faltas.filter((f: any) => f.tipo === 'falta_sin_cert' || f.tipo === 'falta_sin_aviso').length,
         faltasConCert: faltas.filter((f: any) => f.tipo === 'falta_con_cert').length,
         totalConsumos: consumos.reduce((sum: number, c: any) => sum + Number(c.monto ?? 0), 0),
         consumosCount: consumos.length,
         totalAdelantos: vales.reduce((sum: number, v: any) => sum + Number(v.monto ?? 0), 0),
         adelantosCount: vales.length,
-        periodoLabel: `${formatDateDisplay(period.fecha_inicio)} - ${formatDateDisplay(period.fecha_fin)}`,
+        periodoLabel: `${formatDateDisplay(dateFrom)} - ${formatDateDisplay(dateTo)}`,
       });
     } catch (error) {
       console.error('Error fetching dashboard stats:', error);
@@ -182,7 +200,7 @@ export default function EmpleadosDashboard({
   if (!stats) {
     return (
       <div className={`${compact ? 'rounded-xl p-3 text-xs' : 'rounded-2xl p-5 text-sm'} border border-slate-200 bg-white text-center text-slate-500 dark:border-dark-border dark:bg-dark-card`}>
-        No hay periodo activo.
+        Sin datos para el rango seleccionado.
       </div>
     );
   }
@@ -245,6 +263,41 @@ export default function EmpleadosDashboard({
 
   return (
     <>
+      <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-500">Desde</label>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-500">Hasta</label>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </div>
+          <div className="flex items-end">
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                setDateFrom(toLocalIsoDate(new Date(now.getFullYear(), now.getMonth(), 1)));
+                setDateTo(toLocalIsoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
+              }}
+              className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              Mes actual
+            </button>
+          </div>
+        </div>
+      </div>
       {dashboardCards}
 
       {activeModal && (

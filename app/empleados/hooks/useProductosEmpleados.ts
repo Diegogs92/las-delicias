@@ -1,5 +1,5 @@
 /**
- * Hook para gestiÃ³n de productos de empleados (mercaderÃ­a)
+ * Hook para gestión de productos de empleados (mercadería)
  */
 
 import { useCallback, useEffect, useState } from 'react';
