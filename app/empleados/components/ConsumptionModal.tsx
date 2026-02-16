@@ -1,7 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
+﻿import { useState, useEffect, useMemo } from 'react';
 import { X } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
+import { getOrCreateOpenPeriodo } from '@/lib/empleadosPeriodos';
 import ModalPortal from '@/components/ModalPortal';
 import { ProductCombobox } from '@/components/inputs/ProductCombobox';
 import { useProductosEmpleados, type EmpleadoProducto } from '@/app/empleados/hooks/useProductosEmpleados';
@@ -110,15 +111,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                 }).eq('id', initialData.id);
                 error = updateError;
             } else {
-                const { data: periodData, error: periodError } = await (supabase as any)
-                    .from('empleados_periodos')
-                    .select('id')
-                    .eq('abierto', true)
-                    .single();
-
-                if (periodError || !periodData) {
-                    throw new Error('No hay un periodo de liquidación abierto.');
-                }
+                const periodData = await getOrCreateOpenPeriodo();
 
                 const { error: insertError } = await (supabase as any).from('empleados_consumos').insert([
                     {
@@ -134,12 +127,12 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
 
             if (error) throw error;
 
-            showToast(initialData ? 'Mercadería actualizada' : 'Mercadería registrada', 'success');
+            showToast(initialData ? 'MercaderÃ­a actualizada' : 'MercaderÃ­a registrada', 'success');
             onSuccess();
             onClose();
         } catch (error: any) {
             console.error('Error process consumption:', error);
-            showToast(error.message || 'Error al procesar mercadería', 'error');
+            showToast(error.message || 'Error al procesar mercaderÃ­a', 'error');
         } finally {
             setLoading(false);
         }
@@ -151,7 +144,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                 <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
                     <div className="mb-6 flex items-center justify-between">
                         <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                            {initialData ? 'Editar Mercadería' : 'Registrar Mercadería'}
+                            {initialData ? 'Editar MercaderÃ­a' : 'Registrar MercaderÃ­a'}
                         </h2>
                         <button
                             onClick={onClose}
@@ -166,7 +159,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                             <>
                                 <div>
                                     <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                        Descripción
+                                        DescripciÃ³n
                                     </label>
                                     <input
                                         type="text"

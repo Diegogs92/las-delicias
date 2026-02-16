@@ -54,6 +54,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [carryoverPendiente, setCarryoverPendiente] = useState(0);
     const [periodoAbiertoId, setPeriodoAbiertoId] = useState<string | null>(null);
     const [planillaSaving, setPlanillaSaving] = useState(false);
+    const [showLiquidarConfirm, setShowLiquidarConfirm] = useState(false);
     const [descuentoFeedback, setDescuentoFeedback] = useState<null | {
         type: 'success' | 'error';
         title: string;
@@ -249,7 +250,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidaciÃ³n abierto.');
+                throw new Error('No hay un periodo de liquidacion abierto.');
             }
 
             const { error } = await (supabase as any)
@@ -286,7 +287,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidaciÃ³n abierto.');
+                throw new Error('No hay un periodo de liquidacion abierto.');
             }
 
             const { error } = await (supabase as any)
@@ -331,7 +332,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidaciÃ³n abierto.');
+                throw new Error('No hay un periodo de liquidacion abierto.');
             }
 
             const start = new Date(`${vacacionesDesde}T00:00:00`);
@@ -374,13 +375,19 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             const montoDescuento = descontadoValue;
             if (montoDescuento <= 0) {
                 const message = 'Ingresa un monto entero mayor a 0.';
-                setDescuentoFeedback({ type: 'error', title: 'No se pudo descontar', message });
+                setDescuentoFeedback({ type: 'error', title: 'No se pudo liquidar', message });
+                return;
+            }
+
+            if (liquidacionYaRealizada) {
+                const message = 'La liquidacion de este periodo ya fue realizada.';
+                setDescuentoFeedback({ type: 'error', title: 'No se pudo liquidar', message });
                 return;
             }
 
             if (montoDescuento > pendienteDescontar) {
                 const message = 'No es posible descontar un monto mayor al pendiente a descontar.';
-                setDescuentoFeedback({ type: 'error', title: 'No se pudo descontar', message });
+                setDescuentoFeedback({ type: 'error', title: 'No se pudo liquidar', message });
                 return;
             }
             setPlanillaSaving(true);
@@ -392,7 +399,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 .single();
 
             if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidaciÃ³n abierto.');
+                throw new Error('No hay un periodo de liquidacion abierto.');
             }
 
             const { data: descuentosRegistrados, error: descuentosRegistradosError } = await (supabase as any)
@@ -405,6 +412,9 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
 
             const totalDescuentosRegistrados = (descuentosRegistrados || [])
                 .reduce((acc: number, row: any) => acc + (Number(row?.monto) || 0), 0);
+            if ((descuentosRegistrados || []).length > 0) {
+                throw new Error('La liquidacion de este periodo ya fue realizada.');
+            }
             const descuentoAplicadoActual = Math.max(descuentoAplicadoGuardado, totalDescuentosRegistrados);
             const pendienteActual = Math.max(totalDescontar - descuentoAplicadoActual, 0);
 
@@ -470,19 +480,48 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             setDateTo('');
             await fetchHistory();
             onDataChange?.();
-            const successMessage = 'Descuento realizado con exito.';
+            const successMessage = 'Liquidacion realizada con exito.';
             setDescuentoFeedback({
                 type: 'success',
-                title: 'Descuento realizado',
+                title: 'Liquidacion realizada',
                 message: successMessage,
             });
         } catch (error: any) {
             console.error('Error applying descuento:', error);
-            const message = error.message || 'Error al descontar';
-            setDescuentoFeedback({ type: 'error', title: 'No se pudo descontar', message });
+            const message = error.message || 'Error al liquidar';
+            setDescuentoFeedback({ type: 'error', title: 'No se pudo liquidar', message });
         } finally {
             setPlanillaSaving(false);
         }
+    };
+
+    const handleOpenLiquidarConfirm = () => {
+        if (planillaSaving) return;
+        if (descontadoValue <= 0) {
+            setDescuentoFeedback({
+                type: 'error',
+                title: 'No se pudo liquidar',
+                message: 'Ingresa un monto entero mayor a 0.',
+            });
+            return;
+        }
+        if (liquidacionYaRealizada) {
+            setDescuentoFeedback({
+                type: 'error',
+                title: 'No se pudo liquidar',
+                message: 'La liquidacion de este periodo ya fue realizada.',
+            });
+            return;
+        }
+        if (descontadoValue > pendienteDescontar) {
+            setDescuentoFeedback({
+                type: 'error',
+                title: 'No se pudo liquidar',
+                message: 'No es posible descontar un monto mayor al pendiente a descontar.',
+            });
+            return;
+        }
+        setShowLiquidarConfirm(true);
     };
 
     const filteredHistory = useMemo(() => {
@@ -533,7 +572,13 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const totalVacacionesPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'vacaciones').length;
     }, [periodHistory]);
-    const previewHistory = useMemo(() => history.slice(0, 6), [history]);
+    const liquidacionYaRealizada = useMemo(() => {
+        return periodHistory.some((i) => i.type === 'descuento');
+    }, [periodHistory]);
+    const pendientePostLiquidacion = useMemo(() => {
+        return Math.max(totalDescontar - (descuentoAplicadoTotal + descontadoValue), 0);
+    }, [totalDescontar, descuentoAplicadoTotal, descontadoValue]);
+    const previewHistory = useMemo(() => filteredHistory.slice(0, 6), [filteredHistory]);
     const getHistoryItemLabel = (item: any) => {
         if (item.type === 'consumo') return 'Consumo de mercaderia';
         if (item.type === 'adelanto') return 'Adelanto';
@@ -593,7 +638,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                         {empleado.lugar_trabajo || 'Sin Asignar'}
                                     </span>
                                     <div className="mt-3 w-full max-w-md rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900/70">
-                                        <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Registrar descuento</p>
+                                        <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Registrar liquidacion</p>
                                         <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center">
                                             <div className="relative w-full">
                                                 <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">$</span>
@@ -615,19 +660,24 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                         setDescontadoInput(String(next));
                                                     }}
                                                     className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-6 pr-2.5 text-sm font-semibold text-slate-900 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                                    placeholder="Monto de descuento"
-                                                    aria-label="Monto a descontar"
+                                                    placeholder="Monto a descontar"
+                                                    aria-label="Monto a liquidar"
                                                 />
                                             </div>
                                             <button
                                                 type="button"
-                                                onClick={handleDescontar}
-                                                disabled={planillaSaving || pendienteDescontar <= 0}
+                                                onClick={handleOpenLiquidarConfirm}
+                                                disabled={planillaSaving || pendienteDescontar <= 0 || liquidacionYaRealizada}
                                                 className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
                                             >
-                                                {planillaSaving ? 'Guardando...' : 'Descontar'}
+                                                {planillaSaving ? 'Liquidando...' : 'Liquidar'}
                                             </button>
                                         </div>
+                                        {liquidacionYaRealizada && (
+                                            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                                                Ya se realizo una liquidacion en este periodo.
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -643,8 +693,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 </div>
                                 <div className="grid gap-1.5 sm:grid-cols-3">
                                     <div className="rounded-lg bg-slate-900 px-2.5 py-2 dark:bg-slate-700">
-                                        <p className="text-[10px] uppercase font-bold tracking-[0.08em] text-slate-300">Total a descontar</p>
+                                        <p className="text-[10px] uppercase font-bold tracking-[0.08em] text-slate-300">Total generado</p>
                                         <p className="mt-1 text-base font-bold text-white">{formatCurrency(totalDescontar)}</p>
+                                        <p className="mt-1 text-[10px] font-medium text-slate-300">
+                                            {pendienteDescontar <= 0 ? 'Sin saldo pendiente' : 'Mercaderia + adelantos + arrastre'}
+                                        </p>
                                     </div>
                                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 dark:border-emerald-800/40 dark:bg-emerald-900/20">
                                         <p className="text-[10px] uppercase font-semibold tracking-[0.08em] text-emerald-700 dark:text-emerald-300">Descontado acumulado</p>
@@ -670,7 +723,27 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                     <div className="flex h-full min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
                         <div className="mb-2 flex items-center justify-between">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Historial</p>
-                            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">{history.length}</span>
+                            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">{filteredHistory.length}</span>
+                        </div>
+                        <div className="mb-2 grid gap-2 sm:grid-cols-2">
+                            <div>
+                                <label className="mb-1 ml-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Desde</label>
+                                <input
+                                    type="date"
+                                    value={dateFrom}
+                                    onChange={(e) => setDateFrom(e.target.value)}
+                                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1 ml-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Hasta</label>
+                                <input
+                                    type="date"
+                                    value={dateTo}
+                                    onChange={(e) => setDateTo(e.target.value)}
+                                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                                />
+                            </div>
                         </div>
                         <div className="flex-1 space-y-2 overflow-y-auto pr-1">
                             {loading ? (
@@ -730,7 +803,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 onClose={() => setShowLateArrivalConfirm(false)}
                 onConfirm={handleConfirmLateArrival}
                 title="Registrar Llegada Tarde"
-                message={`Â¿Registrar llegada tarde para ${formatNombreCompleto(empleado)} en el dÃ­a de hoy?`}
+                message={`Registrar llegada tarde para ${formatNombreCompleto(empleado)} en el dia de hoy?`}
                 confirmText="Registrar"
                 cancelText="Cancelar"
             />
@@ -1018,12 +1091,55 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 isOpen={showDeleteConfirm}
                 onClose={() => setShowDeleteConfirm(false)}
                 onConfirm={handleConfirmDelete}
-                title="Â¿Eliminar registro?"
-                message="Esta acciÃ³n no se puede deshacer."
+                title="Eliminar registro?"
+                message="Esta accion no se puede deshacer."
                 confirmText="Eliminar"
                 cancelText="Cancelar"
                 isDangerous={true}
             />
+            {showLiquidarConfirm && (
+                <ModalPortal>
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800">
+                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Confirmar liquidacion</h3>
+                            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                                Se aplicara una unica liquidacion para este periodo.
+                            </p>
+                            <div className="mt-4 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60">
+                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Consumo de mercaderia</span><span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalMercaderia)}</span></div>
+                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Adelantos</span><span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalAdelantos)}</span></div>
+                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Arrastre</span><span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(carryoverPendiente)}</span></div>
+                                <div className="my-1 h-px bg-slate-200 dark:bg-slate-700" />
+                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Total generado</span><span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalDescontar)}</span></div>
+                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Monto a liquidar</span><span className="font-semibold text-emerald-700 dark:text-emerald-300">{formatCurrency(descontadoValue)}</span></div>
+                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Pendiente luego de liquidar</span><span className="font-semibold text-amber-700 dark:text-amber-300">{formatCurrency(pendientePostLiquidacion)}</span></div>
+                            </div>
+                            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                                Si queda saldo pendiente, se arrastra automaticamente al proximo periodo.
+                            </p>
+                            <div className="mt-5 flex justify-end gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowLiquidarConfirm(false)}
+                                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={async () => {
+                                        setShowLiquidarConfirm(false);
+                                        await handleDescontar();
+                                    }}
+                                    className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+                                >
+                                    Continuar liquidacion
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </ModalPortal>
+            )}
             {descuentoFeedback && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">

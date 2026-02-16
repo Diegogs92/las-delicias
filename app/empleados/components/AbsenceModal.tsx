@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { X, Upload } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
+import { getOrCreateOpenPeriodo } from '@/lib/empleadosPeriodos';
 import ModalPortal from '@/components/ModalPortal';
 
 interface AbsenceModalProps {
@@ -84,16 +85,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                 const { error: updateError } = await (supabase as any).from('empleados_planilla_dias').update(payload).eq('id', initialData.id);
                 error = updateError;
             } else {
-                // 1. Get active period
-                const { data: periodData, error: periodError } = await (supabase as any)
-                    .from('empleados_periodos')
-                    .select('id')
-                    .eq('abierto', true)
-                    .single();
-
-                if (periodError || !periodData) {
-                    throw new Error('No hay un periodo de liquidación abierto.');
-                }
+                const periodData = await getOrCreateOpenPeriodo();
 
                 payload.empleado_id = empleadoId;
                 payload.fecha = new Date().toISOString().split('T')[0];

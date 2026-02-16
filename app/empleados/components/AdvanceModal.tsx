@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
+import { getOrCreateOpenPeriodo } from '@/lib/empleadosPeriodos';
 import ModalPortal from '@/components/ModalPortal';
 
 interface AdvanceModalProps {
@@ -17,9 +18,8 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
     const [loading, setLoading] = useState(false);
     const [monto, setMonto] = useState('');
 
-    // Month/Year selectors
     const currentDate = new Date();
-    const [mes, setMes] = useState(currentDate.getMonth() + 1); // 1-12
+    const [mes, setMes] = useState(currentDate.getMonth() + 1);
     const [anio, setAnio] = useState(currentDate.getFullYear());
 
     useEffect(() => {
@@ -45,32 +45,26 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
             let error;
 
             if (initialData?.id) {
-                const { error: updateError } = await (supabase as any).from('empleados_vales').update({
-                    monto: parseFloat(monto)
-                }).eq('id', initialData.id);
+                const { error: updateError } = await (supabase as any)
+                    .from('empleados_vales')
+                    .update({ monto: parseFloat(monto) })
+                    .eq('id', initialData.id);
                 error = updateError;
             } else {
-                // 1. Get active period
-                const { data: periodData, error: periodError } = await (supabase as any)
-                    .from('empleados_periodos')
-                    .select('id')
-                    .eq('abierto', true)
-                    .single();
+                const periodData = await getOrCreateOpenPeriodo();
 
-                if (periodError || !periodData) {
-                    throw new Error('No hay un periodo de liquidación abierto.');
-                }
-
-                const { error: insertError } = await (supabase as any).from('empleados_vales').insert([
-                    {
-                        empleado_id: empleadoId,
-                        fecha: new Date().toISOString().split('T')[0],
-                        monto: parseFloat(monto),
-                        tipo: 'Adelanto',
-                        periodo_id: periodData.id,
-                        descripcion: `Adelanto ${mes}/${anio}`,
-                    },
-                ]);
+                const { error: insertError } = await (supabase as any)
+                    .from('empleados_vales')
+                    .insert([
+                        {
+                            empleado_id: empleadoId,
+                            fecha: new Date().toISOString().split('T')[0],
+                            monto: parseFloat(monto),
+                            tipo: 'Adelanto',
+                            periodo_id: periodData.id,
+                            descripcion: `Adelanto ${mes}/${anio}`,
+                        },
+                    ]);
                 error = insertError;
             }
 
@@ -89,7 +83,7 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
 
     const meses = [
         'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
     ];
 
     return (
@@ -135,7 +129,7 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                             <div className="grid grid-cols-2 gap-3">
                                 <select
                                     value={mes}
-                                    onChange={(e) => setMes(parseInt(e.target.value))}
+                                    onChange={(e) => setMes(parseInt(e.target.value, 10))}
                                     className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 >
                                     {meses.map((nombre, index) => (
@@ -147,7 +141,7 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     min="2020"
                                     max="2099"
                                     value={anio}
-                                    onChange={(e) => setAnio(parseInt(e.target.value))}
+                                    onChange={(e) => setAnio(parseInt(e.target.value, 10))}
                                     className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                     placeholder="2026"
                                 />

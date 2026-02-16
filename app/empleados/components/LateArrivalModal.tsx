@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
+import { getOrCreateOpenPeriodo } from '@/lib/empleadosPeriodos';
 import ModalPortal from '@/components/ModalPortal';
 
 interface LateArrivalModalProps {
@@ -41,15 +42,7 @@ export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoI
                     .eq('id', initialData.id);
                 error = updateError;
             } else {
-                const { data: periodData, error: periodError } = await (supabase as any)
-                    .from('empleados_periodos')
-                    .select('id')
-                    .eq('abierto', true)
-                    .single();
-
-                if (periodError || !periodData) {
-                    throw new Error('No hay un periodo de liquidación abierto.');
-                }
+                const periodData = await getOrCreateOpenPeriodo();
 
                 const { error: insertError } = await (supabase as any)
                     .from('empleados_planilla_dias')
@@ -103,7 +96,7 @@ export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoI
                                 onChange={(e) => setObservaciones(e.target.value)}
                                 className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 rows={3}
-                                placeholder="Ej: Llegó 30 minutos tarde..."
+                                placeholder="Ej: LlegÃ³ 30 minutos tarde..."
                             />
                         </div>
 
