@@ -83,6 +83,7 @@ export const PLANILLA_TIPOS: Array<{ value: string; label: string; icon: LucideI
     { value: 'llegada_tarde', label: 'Llegada tarde', icon: AlertTriangle, tone: 'text-amber-600 bg-amber-50 border-amber-200' },
     { value: 'falta_con_cert', label: 'Falta con certificado', icon: BadgeCheck, tone: 'text-emerald-600 bg-emerald-50 border-emerald-200' },
     { value: 'falta_sin_cert', label: 'Falta sin certificado', icon: AlertTriangle, tone: 'text-rose-600 bg-rose-50 border-rose-200' },
+    { value: 'falta_art', label: 'Falta ART', icon: AlertTriangle, tone: 'text-cyan-600 bg-cyan-50 border-cyan-200' },
     { value: 'vacaciones', label: 'Vacaciones', icon: Sun, tone: 'text-sky-600 bg-sky-50 border-sky-200' },
     { value: 'feriado', label: 'Feriado trabajado', icon: PartyPopper, tone: 'text-purple-600 bg-purple-50 border-purple-200' },
     { value: 'inhabil', label: 'Día inhábil trabajado', icon: X, tone: 'text-slate-600 bg-slate-50 border-slate-200' },

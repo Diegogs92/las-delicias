@@ -602,6 +602,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         if (item.type === 'falta') {
             if (item.tipo === 'falta_con_cert') return 'Falta con certificado';
             if (item.tipo === 'falta_sin_aviso') return 'Falta sin aviso';
+            if (item.tipo === 'falta_art') return 'Falta ART';
             return 'Falta';
         }
         return 'Movimiento';
@@ -1159,7 +1160,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                                 : item.type === 'feriado' ? 'Feriado trabajado'
                                                                 : item.type === 'vacaciones' ? 'Vacaciones'
                                                             : item.type === 'falta'
-                                                                ? (item.tipo === 'falta_con_cert' ? 'Falta con certificado' : item.tipo === 'falta_sin_aviso' ? 'Falta sin aviso' : 'Falta')
+                                                                ? (item.tipo === 'falta_con_cert' ? 'Falta con certificado' : item.tipo === 'falta_sin_aviso' ? 'Falta sin aviso' : item.tipo === 'falta_art' ? 'Falta ART' : 'Falta')
                                                                 : item.type}
                                                         </p>
                                                         <p className="mt-0.5 truncate pr-2 text-xs text-slate-500">

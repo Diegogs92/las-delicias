@@ -12,6 +12,7 @@ interface DashboardStats {
   totalFaltas: number;
   faltasSinCert: number;
   faltasConCert: number;
+  faltasArt: number;
   totalConsumos: number;
   consumosCount: number;
   totalAdelantos: number;
@@ -54,6 +55,8 @@ const TIPO_LABELS: Record<string, string> = {
   llegada_tarde: 'Llegada tarde',
   falta_con_cert: 'Falta con certificado',
   falta_sin_cert: 'Falta sin certificado',
+  falta_sin_aviso: 'Falta sin aviso',
+  falta_art: 'Falta ART',
   vacaciones: 'Vacaciones',
   feriado: 'Feriado trabajado',
   inhabil: 'Dia inhabil trabajado',
@@ -109,6 +112,7 @@ export default function EmpleadosDashboard({
           totalFaltas: 0,
           faltasSinCert: 0,
           faltasConCert: 0,
+          faltasArt: 0,
           totalConsumos: 0,
           consumosCount: 0,
           totalAdelantos: 0,
@@ -167,6 +171,7 @@ export default function EmpleadosDashboard({
         totalFaltas: faltas.length,
         faltasSinCert: faltas.filter((f: any) => f.tipo === 'falta_sin_cert' || f.tipo === 'falta_sin_aviso').length,
         faltasConCert: faltas.filter((f: any) => f.tipo === 'falta_con_cert').length,
+        faltasArt: faltas.filter((f: any) => f.tipo === 'falta_art').length,
         totalConsumos: consumos.reduce((sum: number, c: any) => sum + Number(c.monto ?? 0), 0),
         consumosCount: consumos.length,
         totalAdelantos: vales.reduce((sum: number, v: any) => sum + Number(v.monto ?? 0), 0),
@@ -213,7 +218,7 @@ export default function EmpleadosDashboard({
       <button onClick={() => setActiveModal('faltas')} className="min-h-[116px] rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition-shadow hover:shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Faltas</p>
         <p className="mt-1 text-[2rem] font-bold leading-none text-slate-900 dark:text-white">{stats.totalFaltas}</p>
-        <p className="mt-2 text-xs text-slate-500">{stats.faltasSinCert} sin certificado / {stats.faltasConCert} con certificado</p>
+        <p className="mt-2 text-xs text-slate-500">{stats.faltasSinCert} sin certificado / {stats.faltasConCert} con certificado / {stats.faltasArt} ART</p>
       </button>
       <button onClick={() => setActiveModal('consumos')} className="min-h-[116px] rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition-shadow hover:shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Consumo de mercaderia</p>
@@ -236,7 +241,7 @@ export default function EmpleadosDashboard({
       <DashboardKpi
         label="Faltas"
         value={String(stats.totalFaltas)}
-        meta={`${stats.faltasSinCert} sin certificado, ${stats.faltasConCert} con certificado`}
+        meta={`${stats.faltasSinCert} sin certificado, ${stats.faltasConCert} con certificado, ${stats.faltasArt} ART`}
         icon={AlertCircle}
         accent="rose"
         onClick={() => setActiveModal('faltas')}
@@ -406,7 +411,7 @@ export default function EmpleadosDashboard({
                     <p className="py-8 text-center text-sm text-slate-500">No hay faltas registradas en este periodo.</p>
                   ) : (
                     <>
-                      <div className="mb-4 grid gap-2 sm:grid-cols-3">
+                      <div className="mb-4 grid gap-2 sm:grid-cols-4">
                         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
                           <p className="text-[11px] font-semibold text-slate-500">Total</p>
                           <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{stats.totalFaltas}</p>
@@ -418,6 +423,10 @@ export default function EmpleadosDashboard({
                         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/50 dark:bg-amber-900/20">
                           <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Con certificado</p>
                           <p className="mt-1 text-xl font-bold text-amber-800 dark:text-amber-200">{stats.faltasConCert}</p>
+                        </div>
+                        <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-3 dark:border-cyan-900/50 dark:bg-cyan-900/20">
+                          <p className="text-[11px] font-semibold text-cyan-700 dark:text-cyan-300">ART</p>
+                          <p className="mt-1 text-xl font-bold text-cyan-800 dark:text-cyan-200">{stats.faltasArt}</p>
                         </div>
                       </div>
                       <table className="w-full text-left">
@@ -435,8 +444,9 @@ export default function EmpleadosDashboard({
                               <td className="py-3 font-mono text-sm text-slate-500">{formatDateDisplay(f.fecha)}</td>
                               <td className="py-3">
                                 <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${
-                                  f.tipo === 'falta_sin_cert' ? 'bg-red-100 text-red-700' :
+                                  f.tipo === 'falta_sin_cert' || f.tipo === 'falta_sin_aviso' ? 'bg-red-100 text-red-700' :
                                   f.tipo === 'falta_con_cert' ? 'bg-amber-100 text-amber-700' :
+                                  f.tipo === 'falta_art' ? 'bg-cyan-100 text-cyan-700' :
                                   'bg-slate-100 text-slate-600'
                                 }`}>
                                   {TIPO_LABELS[f.tipo] || f.tipo?.replace(/_/g, ' ') || 'Falta'}
