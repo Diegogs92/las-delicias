@@ -300,7 +300,9 @@ export default function EmpleadosDashboard({
     table{width:100%;border-collapse:collapse;margin-top:16px}
     th,td{border:1px solid #e2e8f0;padding:8px;text-align:left;font-size:12px;vertical-align:top}
     th{background:#f8fafc;font-weight:700}.amt{text-align:right;font-weight:700;white-space:nowrap}
-    .footer{margin-top:10px;font-size:11px;color:#64748b}@media print{body{padding:16px}}
+    tfoot th,tfoot td{background:#f1f5f9}
+    @page{margin:12mm}
+    @media print{body{padding:0}}
   </style>`;
 
   const handlePrintModal = () => {
@@ -317,7 +319,6 @@ export default function EmpleadosDashboard({
         <h1>Faltas del periodo</h1>
         <div class="meta">Periodo: ${escapeHtml(periodo)} | Generado: ${escapeHtml(generado)} | ${faltasData.length} registros</div>
         <table><thead><tr><th>Empleado</th><th>Fecha</th><th>Tipo</th></tr></thead><tbody>${rows}</tbody></table>
-        <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
       </body></html>`);
     }
 
@@ -330,7 +331,6 @@ export default function EmpleadosDashboard({
         <h1>Consumo de mercadería del periodo</h1>
         <div class="meta">Periodo: ${escapeHtml(periodo)} | Generado: ${escapeHtml(generado)} | ${consumosData.length} registros | Total: ${escapeHtml(formatCurrency(stats.totalConsumos))}</div>
         <table><thead><tr><th>Empleado</th><th>Fecha</th><th>Descripción</th><th>Monto</th></tr></thead><tbody>${rows}</tbody></table>
-        <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
       </body></html>`);
     }
 
@@ -343,7 +343,6 @@ export default function EmpleadosDashboard({
         <h1>Adelantos del periodo</h1>
         <div class="meta">Periodo: ${escapeHtml(periodo)} | Generado: ${escapeHtml(generado)} | ${adelantosData.length} registros | Total: ${escapeHtml(formatCurrency(stats.totalAdelantos))}</div>
         <table><thead><tr><th>Empleado</th><th>Fecha</th><th>Descripción</th><th>Monto</th></tr></thead><tbody>${rows}</tbody></table>
-        <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
       </body></html>`);
     }
   };
@@ -546,7 +545,6 @@ export default function EmpleadosDashboard({
             </tr>
           </tfoot>
         </table>
-        <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
       </body></html>`);
       setShowPrintReportModal(false);
     } catch (error) {
