@@ -48,6 +48,7 @@ interface AdelantoRow {
 }
 
 type ModalType = 'faltas' | 'consumos' | 'adelantos' | null;
+type ReportScope = 'all' | 'selected';
 
 const supabaseAny = supabase as any;
 
@@ -105,6 +106,9 @@ export default function EmpleadosDashboard({
   const [reportFrom, setReportFrom] = useState(dateFrom);
   const [reportTo, setReportTo] = useState(dateTo);
   const [reportError, setReportError] = useState('');
+  const [reportScope, setReportScope] = useState<ReportScope>('all');
+  const [reportEmployees, setReportEmployees] = useState<Array<{ id: string; nombre: string; apellido: string | null }>>([]);
+  const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
 
   useEffect(() => {
     fetchStats();
@@ -343,7 +347,7 @@ export default function EmpleadosDashboard({
     }
   };
 
-  const handlePrintReporteGeneral = async (from: string, to: string) => {
+  const handlePrintReporteGeneral = async (from: string, to: string, scope: ReportScope, selectedIds: string[]) => {
     if (!stats || printingReport) return;
     if (!from || !to) {
       setReportError('Debes completar desde y hasta.');
@@ -353,31 +357,65 @@ export default function EmpleadosDashboard({
       setReportError('La fecha desde no puede ser mayor que la fecha hasta.');
       return;
     }
+    if (scope === 'selected' && selectedIds.length === 0) {
+      setReportError('Selecciona al menos un empleado.');
+      return;
+    }
 
     setPrintingReport(true);
     setReportError('');
     try {
+      const employeeIdsFilter = scope === 'selected' ? selectedIds : [];
+
       const [empleadosRes, consumosRes, valesRes, planillaRes] = await Promise.all([
-        supabaseAny
-          .from('empleados')
-          .select('id, nombre, apellido')
-          .order('apellido', { ascending: true })
-          .order('nombre', { ascending: true }),
-        supabaseAny
-          .from('empleados_consumos')
-          .select('empleado_id, monto')
-          .gte('fecha', from)
-          .lte('fecha', to),
-        supabaseAny
-          .from('empleados_vales')
-          .select('empleado_id, monto, tipo')
-          .gte('fecha', from)
-          .lte('fecha', to),
-        supabaseAny
-          .from('empleados_planilla_dias')
-          .select('empleado_id, tipo')
-          .gte('fecha', from)
-          .lte('fecha', to),
+        (scope === 'selected'
+          ? supabaseAny
+              .from('empleados')
+              .select('id, nombre, apellido')
+              .in('id', employeeIdsFilter)
+              .order('apellido', { ascending: true })
+              .order('nombre', { ascending: true })
+          : supabaseAny
+              .from('empleados')
+              .select('id, nombre, apellido')
+              .order('apellido', { ascending: true })
+              .order('nombre', { ascending: true })),
+        (scope === 'selected'
+          ? supabaseAny
+              .from('empleados_consumos')
+              .select('empleado_id, monto')
+              .gte('fecha', from)
+              .lte('fecha', to)
+              .in('empleado_id', employeeIdsFilter)
+          : supabaseAny
+              .from('empleados_consumos')
+              .select('empleado_id, monto')
+              .gte('fecha', from)
+              .lte('fecha', to)),
+        (scope === 'selected'
+          ? supabaseAny
+              .from('empleados_vales')
+              .select('empleado_id, monto, tipo')
+              .gte('fecha', from)
+              .lte('fecha', to)
+              .in('empleado_id', employeeIdsFilter)
+          : supabaseAny
+              .from('empleados_vales')
+              .select('empleado_id, monto, tipo')
+              .gte('fecha', from)
+              .lte('fecha', to)),
+        (scope === 'selected'
+          ? supabaseAny
+              .from('empleados_planilla_dias')
+              .select('empleado_id, tipo')
+              .gte('fecha', from)
+              .lte('fecha', to)
+              .in('empleado_id', employeeIdsFilter)
+          : supabaseAny
+              .from('empleados_planilla_dias')
+              .select('empleado_id, tipo')
+              .gte('fecha', from)
+              .lte('fecha', to)),
       ]);
 
       if (empleadosRes.error) throw empleadosRes.error;
@@ -517,6 +555,27 @@ export default function EmpleadosDashboard({
     }
   };
 
+  const loadReportEmployees = async () => {
+    try {
+      const { data, error } = await supabaseAny
+        .from('empleados')
+        .select('id, nombre, apellido')
+        .order('apellido', { ascending: true })
+        .order('nombre', { ascending: true });
+      if (error) throw error;
+      setReportEmployees(data || []);
+    } catch (error) {
+      console.error('Error loading empleados for report:', error);
+      setReportEmployees([]);
+    }
+  };
+
+  const toggleEmployeeSelection = (employeeId: string) => {
+    setSelectedEmployeeIds((prev) =>
+      prev.includes(employeeId) ? prev.filter((id) => id !== employeeId) : [...prev, employeeId]
+    );
+  };
+
   return (
     <>
       <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
@@ -557,7 +616,10 @@ export default function EmpleadosDashboard({
                 setReportFrom(dateFrom);
                 setReportTo(dateTo);
                 setReportError('');
+                setReportScope('all');
+                setSelectedEmployeeIds([]);
                 setShowPrintReportModal(true);
+                loadReportEmployees();
               }}
               disabled={printingReport}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -604,6 +666,68 @@ export default function EmpleadosDashboard({
                   />
                 </div>
               </div>
+              <div className="mt-4">
+                <p className="mb-2 text-xs font-semibold text-slate-500">Empleados</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
+                    <input
+                      type="radio"
+                      name="report-scope"
+                      checked={reportScope === 'all'}
+                      onChange={() => setReportScope('all')}
+                    />
+                    Todos los empleados
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
+                    <input
+                      type="radio"
+                      name="report-scope"
+                      checked={reportScope === 'selected'}
+                      onChange={() => setReportScope('selected')}
+                    />
+                    Seleccionar empleados
+                  </label>
+                </div>
+              </div>
+              {reportScope === 'selected' && (
+                <div className="mt-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-xs font-semibold text-slate-500">Seleccionados: {selectedEmployeeIds.length}</p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedEmployeeIds(reportEmployees.map((e) => e.id))}
+                        className="text-xs font-semibold text-primary hover:underline"
+                      >
+                        Todos
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedEmployeeIds([])}
+                        className="text-xs font-semibold text-slate-500 hover:underline"
+                      >
+                        Ninguno
+                      </button>
+                    </div>
+                  </div>
+                  <div className="max-h-44 overflow-y-auto space-y-1 pr-1">
+                    {reportEmployees.map((emp) => {
+                      const fullName = formatEmpleadoName(emp.nombre || '', emp.apellido || null);
+                      const checked = selectedEmployeeIds.includes(emp.id);
+                      return (
+                        <label key={emp.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/40">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleEmployeeSelection(emp.id)}
+                          />
+                          <span className="truncate">{fullName}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               {reportError && (
                 <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200">
                   {reportError}
@@ -622,7 +746,7 @@ export default function EmpleadosDashboard({
                 </button>
                 <button
                   type="button"
-                  onClick={() => handlePrintReporteGeneral(reportFrom, reportTo)}
+                  onClick={() => handlePrintReporteGeneral(reportFrom, reportTo, reportScope, selectedEmployeeIds)}
                   disabled={printingReport}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
                 >
