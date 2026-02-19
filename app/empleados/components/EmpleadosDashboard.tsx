@@ -301,7 +301,7 @@ export default function EmpleadosDashboard({
     th,td{border:1px solid #e2e8f0;padding:8px;text-align:left;font-size:12px;vertical-align:top}
     th{background:#f8fafc;font-weight:700}.amt{text-align:right;font-weight:700;white-space:nowrap}
     tfoot th,tfoot td{background:#f1f5f9}
-    @page{margin:12mm}
+    @page{size:landscape;margin:12mm}
     @media print{body{padding:0}}
   </style>`;
 
