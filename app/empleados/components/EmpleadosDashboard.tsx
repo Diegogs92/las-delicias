@@ -109,6 +109,7 @@ export default function EmpleadosDashboard({
   const [reportScope, setReportScope] = useState<ReportScope>('all');
   const [reportEmployees, setReportEmployees] = useState<Array<{ id: string; nombre: string; apellido: string | null }>>([]);
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
+  const [reportEmployeeQuery, setReportEmployeeQuery] = useState('');
 
   useEffect(() => {
     fetchStats();
@@ -618,6 +619,7 @@ export default function EmpleadosDashboard({
                 setReportError('');
                 setReportScope('all');
                 setSelectedEmployeeIds([]);
+                setReportEmployeeQuery('');
                 setShowPrintReportModal(true);
                 loadReportEmployees();
               }}
@@ -710,8 +712,20 @@ export default function EmpleadosDashboard({
                       </button>
                     </div>
                   </div>
+                  <input
+                    type="text"
+                    value={reportEmployeeQuery}
+                    onChange={(e) => setReportEmployeeQuery(e.target.value)}
+                    placeholder="Buscar empleado..."
+                    className="mb-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
                   <div className="max-h-44 overflow-y-auto space-y-1 pr-1">
-                    {reportEmployees.map((emp) => {
+                    {reportEmployees
+                      .filter((emp) => {
+                        const fullName = formatEmpleadoName(emp.nombre || '', emp.apellido || null).toLowerCase();
+                        return fullName.includes(reportEmployeeQuery.trim().toLowerCase());
+                      })
+                      .map((emp) => {
                       const fullName = formatEmpleadoName(emp.nombre || '', emp.apellido || null);
                       const checked = selectedEmployeeIds.includes(emp.id);
                       return (
