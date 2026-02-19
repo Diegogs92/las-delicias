@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
-import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun, CheckCircle2 } from 'lucide-react';
+import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun, CheckCircle2, Printer } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
@@ -602,6 +602,184 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         }
         return 'Movimiento';
     };
+
+    const escapeHtml = (value: string) =>
+        value
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
+    const handlePrintHistoryPdf = () => {
+        if (typeof window === 'undefined') return;
+        if (filteredHistory.length === 0) {
+            showToast('No hay registros para imprimir.', 'info');
+            return;
+        }
+
+        const empleadoNombre = formatNombreCompleto(empleado);
+        const generatedLabel = new Date().toLocaleString('es-AR');
+        const typeLabelMap: Record<string, string> = {
+            all: 'Todos',
+            consumo: 'Mercaderia',
+            adelanto: 'Adelanto',
+            descuento: 'Descuento',
+            falta: 'Falta',
+            llegada_tarde: 'Llegada tarde',
+            feriado: 'Feriado',
+            vacaciones: 'Vacaciones',
+        };
+        const filtersLabel = [
+            typeFilter !== 'all' ? `Tipo: ${typeLabelMap[typeFilter] ?? typeFilter}` : null,
+            dateFrom ? `Desde: ${formatDateDisplay(dateFrom)}` : null,
+            dateTo ? `Hasta: ${formatDateDisplay(dateTo)}` : null,
+        ]
+            .filter(Boolean)
+            .join(' | ');
+
+        const rowsHtml = filteredHistory
+            .map((item) => {
+                const tipo = getHistoryItemLabel(item);
+                const descripcion =
+                    item.type === 'falta' && item.certificado_url
+                        ? 'Certificado adjunto'
+                        : (item.descripcion || item.observaciones || (item.type === 'falta' ? 'Sin observaciones' : '-'));
+                const monto =
+                    item.monto !== undefined
+                        ? item.type === 'descuento'
+                            ? `-${formatCurrency(item.monto)}`
+                            : formatCurrency(item.monto)
+                        : '-';
+
+                return `
+                    <tr>
+                      <td>${escapeHtml(formatDateDisplay(item.fecha || item.created_at || ''))}</td>
+                      <td>${escapeHtml(tipo)}</td>
+                      <td>${escapeHtml(String(descripcion))}</td>
+                      <td class="amount">${escapeHtml(monto)}</td>
+                    </tr>
+                `;
+            })
+            .join('');
+
+        const html = `
+            <!doctype html>
+            <html lang="es">
+              <head>
+                <meta charset="utf-8" />
+                <title>Historial Empleado - ${escapeHtml(empleadoNombre)}</title>
+                <style>
+                  * { box-sizing: border-box; }
+                  body {
+                    margin: 0;
+                    padding: 24px;
+                    font-family: Arial, Helvetica, sans-serif;
+                    color: #0f172a;
+                    background: #fff;
+                  }
+                  h1 {
+                    margin: 0;
+                    font-size: 20px;
+                  }
+                  .meta {
+                    margin-top: 6px;
+                    color: #475569;
+                    font-size: 12px;
+                  }
+                  .filters {
+                    margin-top: 8px;
+                    color: #334155;
+                    font-size: 12px;
+                  }
+                  table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 16px;
+                  }
+                  th, td {
+                    border: 1px solid #e2e8f0;
+                    padding: 8px;
+                    text-align: left;
+                    font-size: 12px;
+                    vertical-align: top;
+                  }
+                  th {
+                    background: #f8fafc;
+                    font-weight: 700;
+                  }
+                  .amount {
+                    text-align: right;
+                    white-space: nowrap;
+                    font-weight: 700;
+                  }
+                  .footer {
+                    margin-top: 10px;
+                    font-size: 11px;
+                    color: #64748b;
+                  }
+                  @media print {
+                    body { padding: 16px; }
+                  }
+                </style>
+              </head>
+              <body>
+                <h1>Historial de ${escapeHtml(empleadoNombre)}</h1>
+                <div class="meta">Generado: ${escapeHtml(generatedLabel)} | Registros: ${filteredHistory.length}</div>
+                ${filtersLabel ? `<div class="filters">Filtros aplicados: ${escapeHtml(filtersLabel)}</div>` : '<div class="filters">Filtros aplicados: ninguno</div>'}
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Tipo</th>
+                      <th>Descripcion</th>
+                      <th>Monto</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+                <div class="footer">Documento para impresion/exportacion en PDF desde el navegador.</div>
+              </body>
+            </html>
+        `;
+
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        iframe.style.opacity = '0';
+        iframe.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(iframe);
+
+        const iframeWindow = iframe.contentWindow;
+        if (!iframeWindow) {
+            document.body.removeChild(iframe);
+            showToast('No se pudo preparar la impresion.', 'error');
+            return;
+        }
+
+        const iframeDoc = iframeWindow.document;
+        iframeDoc.open();
+        iframeDoc.write(html);
+        iframeDoc.close();
+
+        let printed = false;
+        const cleanup = () => {
+            if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        };
+        const doPrint = () => {
+            if (printed) return;
+            printed = true;
+            iframeWindow.focus();
+            iframeWindow.print();
+            window.setTimeout(cleanup, 1000);
+        };
+        iframe.addEventListener('load', doPrint);
+        window.setTimeout(doPrint, 0);
+    };
     return (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex max-h-[88vh] flex-col overflow-hidden">
             {/* Header */}
@@ -843,9 +1021,19 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                     <h2 className="text-xl font-bold text-slate-900 dark:text-white">Historial</h2>
                                     <p className="mt-0.5 text-sm text-slate-500">{filteredHistory.length} registros segun filtros</p>
                                 </div>
-                                <button aria-label="Cerrar timeline" onClick={() => setShowTimelineModal(false)} className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800">
-                                    <X className="h-5 w-5 text-slate-500" />
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={handlePrintHistoryPdf}
+                                        className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                                    >
+                                        <Printer className="h-3.5 w-3.5" />
+                                        Imprimir PDF
+                                    </button>
+                                    <button aria-label="Cerrar timeline" onClick={() => setShowTimelineModal(false)} className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+                                        <X className="h-5 w-5 text-slate-500" />
+                                    </button>
+                                </div>
                             </div>
                             <div className="border-b border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50 space-y-3">
                                 <div className="flex items-center justify-between gap-2">
