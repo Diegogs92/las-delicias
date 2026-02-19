@@ -526,13 +526,17 @@ export default function EmpleadosDashboard({
 
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `reporte-personal-${from}-${to}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      const opened = window.open(url, '_blank');
+      if (!opened) {
+        // Fallback when popup blocker prevents opening a new tab.
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `reporte-personal-${from}-${to}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
       setShowPrintReportModal(false);
     } catch (error) {
       console.error('Error printing reporte general:', error);
