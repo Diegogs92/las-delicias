@@ -59,7 +59,7 @@ export default function MovementHistory({ materialId, materialName, onClose }: M
     return (
         <ModalPortal>
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 max-h-[80vh] flex flex-col">
+            <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900 max-h-[80vh] flex flex-col">
                 <div className="mb-6 flex items-center justify-between">
                     <div>
                         <h2 className="text-xl font-bold text-slate-900 dark:text-white">Historial de Movimientos</h2>

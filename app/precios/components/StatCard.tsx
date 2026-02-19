@@ -32,7 +32,7 @@ export function StatCard({ label, value, icon, trend, subtitle, variant = 'defau
   return (
     <div
       onClick={onClick}
-      className={`rounded-2xl border bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-dark-border dark:bg-dark-card ${variantStyles[variant]} ${onClick ? 'cursor-pointer' : ''}`}
+      className={`rounded-lg border bg-white p-4 shadow-sm transition-colors duration-150 dark:border-dark-border dark:bg-dark-card ${variantStyles[variant]} ${onClick ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-center justify-between">
         <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
@@ -40,7 +40,7 @@ export function StatCard({ label, value, icon, trend, subtitle, variant = 'defau
         </p>
         {icon && <div className="text-primary">{icon}</div>}
       </div>
-      <p className="mt-3 text-2xl font-bold text-primary-dark break-words tabular-nums sm:text-3xl dark:text-white">
+      <p className="mt-1 text-xl font-bold text-slate-900 break-words tabular-nums dark:text-white">
         {value}
       </p>
       {(trend || subtitle) && (

@@ -266,8 +266,8 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
                     </h3>
                 </div>
                 <div className="flex gap-3">
-                    <button onClick={onCancel} className="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100 rounded-xl transition-colors">Cancelar</button>
-                    <button onClick={() => onSave(mananaIds, tardeIds)} className="px-6 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-lg shadow-primary/20 transition-all">Guardar Cambios</button>
+                    <button onClick={onCancel} className="btn-ghost btn-sm">Cancelar</button>
+                    <button onClick={() => onSave(mananaIds, tardeIds)} className="btn-primary btn-sm">Guardar Cambios</button>
                 </div>
             </div>
 

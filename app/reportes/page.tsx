@@ -102,7 +102,7 @@ export default function ReportesMovimientosPage() {
       <div className="card mb-8 bg-gradient-to-r from-primary-light to-primary-medium/60 dark:from-dark-card dark:to-dark-hover">
         <div className="flex items-center gap-3 mb-3">
           <ShieldCheck className="w-7 h-7 text-primary dark:text-dark-accent" />
-          <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Reportes diarios</h1>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Reportes</h1>
         </div>
         <p className="text-primary-dark/80 dark:text-dark-text-secondary">
           Genera un reporte PDF con resúmenes de ingresos, medios de pago y detalle de movimientos del día seleccionado.
@@ -118,7 +118,7 @@ export default function ReportesMovimientosPage() {
               value={date}
               max={todayISO}
               onChange={(e) => setDate(e.target.value)}
-              className="rounded-xl border border-primary/20 bg-white px-4 py-3 text-primary-dark shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none dark:border-dark-border dark:bg-dark-bg dark:text-white"
+              className="input-field"
             />
           </label>
         </div>
@@ -130,7 +130,7 @@ export default function ReportesMovimientosPage() {
             <button
               disabled={disableMovimientos}
               onClick={() => triggerPdfDownload()}
-              className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-2xl disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
+              className="btn-primary btn-lg w-full inline-flex items-center justify-center gap-3"
             >
             <FileText className="w-5 h-5" />
             {isWorking ? 'Generando reporte...' : 'Descargar reporte PDF'}
@@ -154,7 +154,7 @@ export default function ReportesMovimientosPage() {
             <button
               disabled={disableEntregas}
               onClick={() => triggerEntregasDownload()}
-              className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-2xl disabled:cursor-not-allowed disabled:bg-primary/40 disabled:shadow-none"
+              className="btn-primary btn-lg w-full inline-flex items-center justify-center gap-3"
             >
             <FileText className="w-5 h-5" />
             {isWorkingEntregas ? 'Generando reporte...' : 'Descargar reporte PDF'}

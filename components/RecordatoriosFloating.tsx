@@ -150,7 +150,7 @@ export default function RecordatoriosFloating() {
     <>
       <div className={`pointer-events-none fixed top-1/2 z-40 -translate-y-1/2 flex flex-col items-end gap-2 transition-all ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4'}`}>
         {crearExpandido ? (
-          <div className="pointer-events-auto w-72 rounded-2xl border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
+          <div className="pointer-events-auto w-72 rounded-lg border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-amber-900 dark:text-amber-100">Recordatorios</h3>
               <button
@@ -222,7 +222,7 @@ export default function RecordatoriosFloating() {
         )}
 
         {listaExpandida ? (
-          <div className="pointer-events-auto w-72 rounded-2xl border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30">
+          <div className="pointer-events-auto w-72 rounded-lg border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-emerald-900 dark:text-emerald-100">Recordatorios activos</h3>
               <button
@@ -311,7 +311,7 @@ export default function RecordatoriosFloating() {
             }}
           >
             <div
-              className="w-full max-w-xs rounded-2xl bg-white p-4 shadow-2xl dark:bg-dark-card"
+              className="w-full max-w-xs rounded-lg bg-white p-4 shadow-2xl dark:bg-dark-card"
               role="dialog"
               aria-modal="true"
             >

@@ -198,13 +198,9 @@ function EmpleadosPageContent() {
 
       {/* Header */}
       <header className="module-hero">
-        <div className="mb-2 flex items-center gap-2 text-primary">
-          <Briefcase className="h-6 w-6" />
-          <p className="text-xs font-bold uppercase tracking-widest text-primary/80">Capital Humano</p>
-        </div>
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Gestión de Personal</h1>
-        <p className="mt-1 text-slate-500 dark:text-slate-400">
-          Operación diaria de personal con foco en liquidación, descuentos e incidencias.
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Empleados</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Liquidación, descuentos e incidencias del personal.
         </p>
       </header>
 
@@ -229,7 +225,7 @@ function EmpleadosPageContent() {
             onClick={() => handleSelectEmpleado(null)}
           >
             <div
-              className="w-full max-w-5xl max-h-[88vh] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+              className="w-full max-w-5xl max-h-[88vh] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
               onClick={(e) => e.stopPropagation()}
             >
               <EmployeeProfilePanel
@@ -249,7 +245,7 @@ function EmpleadosPageContent() {
       {formOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+            <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                   {formData.id ? 'Editar Empleado' : 'Nuevo Empleado'}

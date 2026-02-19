@@ -187,7 +187,7 @@ export default function PedidosEnEsperaPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary-light/20 via-white to-primary-light/10 dark:from-dark-bg dark:via-dark-card dark:to-dark-bg px-4 py-6 text-slate-900 dark:text-white">
       <div className="mx-auto w-full max-w-screen-2xl space-y-6">
-        <header className="rounded-3xl bg-white/90 p-6 shadow-xl dark:bg-dark-card">
+        <header className="rounded-lg bg-white/90 p-6 shadow-xl dark:bg-dark-card">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm uppercase tracking-widest text-slate-500 dark:text-dark-text-secondary">
@@ -218,7 +218,7 @@ export default function PedidosEnEsperaPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   prefetch={false}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-white hover:text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-900/30 dark:text-emerald-200 sm:w-auto"
+                  className="btn-action-emerald inline-flex w-full items-center justify-center gap-2 sm:w-auto"
                 >
                   <Tv className="h-4 w-4" />
                   Ir a vista de TV
@@ -228,7 +228,7 @@ export default function PedidosEnEsperaPage() {
           </div>
         </header>
 
-        <section className="rounded-3xl bg-white/95 p-4 shadow-lg dark:bg-dark-card">
+        <section className="rounded-lg bg-white/95 p-4 shadow-lg dark:bg-dark-card">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4">
               {STATUS_COLORS.map((status) => (
@@ -247,7 +247,7 @@ export default function PedidosEnEsperaPage() {
 
         <div className="min-h-[420px]">
           {displayedPedidos.length === 0 ? (
-            <div className="rounded-3xl bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
+            <div className="rounded-lg bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
               <ChefHat className="mx-auto h-16 w-16 text-primary dark:text-dark-accent" />
               <h2 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
                 No hay pedidos en lista de espera
@@ -266,7 +266,7 @@ export default function PedidosEnEsperaPage() {
                 return (
                   <article
                     key={pedido.id}
-                    className={`rounded-3xl border border-primary/20 bg-white/95 p-5 shadow-xl transition dark:border-dark-border dark:bg-dark-card ${removingIds.has(pedido.id)
+                    className={`rounded-lg border border-primary/20 bg-white/95 p-5 shadow-xl transition dark:border-dark-border dark:bg-dark-card ${removingIds.has(pedido.id)
                         ? 'animate-fade-out opacity-0'
                         : highlightIds.has(pedido.id)
                           ? 'animate-green-pulse'
@@ -287,7 +287,7 @@ export default function PedidosEnEsperaPage() {
                         </p>
                       </div>
                       <div
-                        className={`flex flex-col items-center rounded-2xl px-3 py-2 text-xs font-semibold text-white ${badge.className}`}
+                        className={`flex flex-col items-center rounded-lg px-3 py-2 text-xs font-semibold text-white ${badge.className}`}
                       >
                         <AlarmClock className="mb-1 h-4 w-4" />
                         {`${formatNumber(minutos)} min`}
@@ -297,8 +297,8 @@ export default function PedidosEnEsperaPage() {
                       <p>{formatFecha(pedido.fecha_retiro)}</p>
                       <p>Turno: {formatTime(pedido.hora_retiro)}</p>
                     </div>
-                    <div className="mt-4 flex items-center gap-3 rounded-2xl bg-primary-light/30 px-4 py-3 text-slate-900 dark:bg-dark-hover dark:text-white">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/80 text-primary dark:bg-dark-card">
+                    <div className="mt-4 flex items-center gap-3 rounded-lg bg-primary-light/30 px-4 py-3 text-slate-900 dark:bg-dark-hover dark:text-white">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white/80 text-primary dark:bg-dark-card">
                         <Sandwich className="h-7 w-7" />
                       </div>
                       <div>

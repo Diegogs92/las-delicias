@@ -190,7 +190,7 @@ export default function ListaEsperaGlobal() {
         type="button"
         onClick={handleOpenModal}
         disabled={loading}
-        className={`fixed bottom-24 sm:bottom-16 lg:bottom-12 z-[9999] flex items-center gap-2 px-6 py-3 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 font-semibold disabled:opacity-50 ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4 sm:right-6'
+        className={`fixed bottom-24 sm:bottom-16 lg:bottom-12 z-[9999] flex items-center gap-2 px-6 py-3 rounded-lg shadow-lg transition-colors duration-150 font-semibold disabled:opacity-50 ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4 sm:right-6'
           } ${hayPedidosEnEspera
             ? 'bg-orange-600 text-white hover:bg-orange-700 animate-pulse'
             : 'border border-slate-300/70 bg-white/58 text-slate-600 backdrop-blur-md hover:border-green-400/70 hover:bg-green-50/85 hover:text-green-700 dark:border-white/20 dark:bg-white/10 dark:text-slate-200 dark:hover:border-green-400/60 dark:hover:bg-green-900/35 dark:hover:text-green-200'
@@ -227,7 +227,7 @@ export default function ListaEsperaGlobal() {
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1 transition-colors hover:text-gray-200"
+                className="p-1 transition-colors hover:text-slate-200"
               >
                 <X className="w-6 h-6" />
               </button>

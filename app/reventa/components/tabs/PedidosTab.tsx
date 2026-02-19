@@ -690,7 +690,7 @@ export function PedidosTab({
               </button>
               <button
                 type="button"
-                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                className="btn-danger btn-sm"
                 onClick={() => void handleEliminarPedido()}
                 disabled={eliminarSaving}
               >

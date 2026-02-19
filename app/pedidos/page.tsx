@@ -118,7 +118,7 @@ const getEstadoBadgeClass = (estado?: string | null) => {
     case 'cancelado':
       return 'bg-red-100 text-red-700';
     default:
-      return 'bg-gray-100 text-gray-800';
+      return 'bg-slate-100 text-slate-800';
   }
 };
 
@@ -1171,11 +1171,10 @@ export default function PedidosPage() {
   return (
     <>
       <div className="app-module module-pedidos max-w-screen-2xl mx-auto space-y-6">
-        <header className="module-hero flex flex-wrap items-center justify-between gap-4">
+        <header className="module-hero flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">Pedidos</p>
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-dark-text sm:text-4xl">Gestion de Pedidos</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-dark-text-secondary">
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Pedidos</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               Administra pedidos entrantes y flujo de cocina.
             </p>
           </div>
@@ -1194,7 +1193,7 @@ export default function PedidosPage() {
             <button
               type="button"
               onClick={() => setShowFilters(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-primary/30 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-white"
+              className="btn-secondary btn-sm inline-flex h-10 items-center gap-2"
             >
               <Filter className="h-4 w-4" />
               Filtros
@@ -1206,7 +1205,7 @@ export default function PedidosPage() {
             </button>
             <Link
               href="/nuevos-pedidos"
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-primary-dark"
+              className="btn-primary btn-sm inline-flex h-10 items-center gap-2"
             >
               <PlusCircle className="h-4 w-4" />
               Nuevo Pedido
@@ -1241,21 +1240,21 @@ export default function PedidosPage() {
           </Link>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-3">
           <div className="module-kpi">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Pedidos hoy</p>
-            <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosHoyCount)}</p>
-            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">{formatNumber(pedidosPendientesPrep)} pendientes de preparacion</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pedidos hoy</p>
+            <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosHoyCount)}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{formatNumber(pedidosPendientesPrep)} pendientes de prep.</p>
           </div>
           <div className="module-kpi">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Pendientes de prep.</p>
-            <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosPendientesPrep)}</p>
-            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">En cocina ahora</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">En cocina</p>
+            <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosPendientesPrep)}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Pendientes ahora</p>
           </div>
           <div className="module-kpi">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Ingresos totales</p>
-            <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(ingresosHoy)}</p>
-            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Cobros del dia</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ingresos hoy</p>
+            <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{formatCurrency(ingresosHoy)}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Cobros del dia</p>
           </div>
         </div>
 
@@ -1268,7 +1267,7 @@ export default function PedidosPage() {
               <span className="font-semibold">{formatNumber(filteredPedidos.length)}</span> resultado{filteredPedidos.length !== 1 ? 's' : ''} encontrado{filteredPedidos.length !== 1 ? 's' : ''}
             </div>
           )}
-          <div className="mt-6 space-y-3 rounded-3xl border border-primary/10 bg-white/80 p-4 shadow-sm dark:border-dark-border/60 dark:bg-dark-card/60">
+          <div className="mt-4 space-y-2 rounded-lg border border-slate-200 bg-slate-50/50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm uppercase tracking-[0.35em] text-slate-400 dark:text-dark-text-secondary">
@@ -1279,7 +1278,7 @@ export default function PedidosPage() {
                     key={preset.key}
                     type="button"
                     onClick={preset.action}
-                    className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition ${preset.className}`}
+                    className={`rounded-md px-3 py-1.5 text-sm font-semibold transition ${preset.className}`}
                   >
                     {preset.label}
                   </button>
@@ -1305,7 +1304,7 @@ export default function PedidosPage() {
                 <button
                   type="button"
                   onClick={() => setShowFilters(true)}
-                  className="flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-semibold text-slate-700 transition-all hover:-translate-y-0.5 hover:bg-primary/20 hover:shadow-md dark:border-primary/40 dark:bg-primary/20 dark:text-white"
+                  className="btn-secondary btn-sm flex items-center gap-2"
                 >
                   <Filter className="h-4 w-4" />
                   <span className="hidden sm:inline">Panel</span>
@@ -1338,7 +1337,7 @@ export default function PedidosPage() {
                       <button
                         type="button"
                         onClick={chip.onClear}
-                        className="rounded-full bg-primary/10 p-1 text-primary-dark transition-all hover:-translate-y-0.5 hover:bg-primary/20 hover:shadow-sm dark:bg-white/10 dark:text-white"
+                        className="btn-icon btn-icon-sm btn-icon-ghost text-primary-dark dark:text-white"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -1356,7 +1355,7 @@ export default function PedidosPage() {
             )}
           </div>
 
-          <div className="mt-6 mb-4 flex flex-wrap gap-3">
+          <div className="mt-4 mb-3 flex flex-wrap gap-2">
             {estadoChips.map((chip) => {
               const isActive = chip.value === activeEstado;
               return (
@@ -1364,11 +1363,11 @@ export default function PedidosPage() {
                   type="button"
                   key={chip.value}
                   onClick={() => setActiveEstado(chip.value)}
-                  className={`module-tab flex items-center gap-3 px-6 py-3 text-base ${isActive ? 'module-tab-active' : ''}`}
+                  className={`module-tab flex items-center gap-2 ${isActive ? 'module-tab-active' : ''}`}
                 >
                   <span>{chip.label}</span>
                   <span
-                    className={`rounded-full px-3 py-1 text-sm font-semibold ${isActive ? 'bg-white/20 text-white' : 'bg-primary-light text-primary-dark'
+                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${isActive ? 'bg-white/20 text-white' : 'bg-primary-light text-primary-dark'
                       }`}
                   >
                     {formatNumber(chip.count)}
@@ -1379,8 +1378,8 @@ export default function PedidosPage() {
           </div>
         </div>
 
-        <div className="card mb-8">
-          <h2 className="text-2xl font-bold text-slate-900 mb-4">Resumen</h2>
+        <div className="card mb-6">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white mb-3">Resumen</h2>
           {loading ? (
             <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
               {[...Array(7)].map((_, index) => (
@@ -1388,40 +1387,40 @@ export default function PedidosPage() {
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
               <div className="text-center">
-                <p className="text-3xl font-bold text-slate-900">{formatNumber(filteredPedidos.length)}</p>
-                <p className="text-slate-500 text-sm mt-1">Pedidos</p>
+                <p className="text-xl font-bold text-slate-900 dark:text-white">{formatNumber(filteredPedidos.length)}</p>
+                <p className="text-slate-500 text-xs mt-0.5">Pedidos</p>
               </div>
               <div className="text-center">
-                <p className="text-3xl font-bold text-slate-900">{totales.totalSandwiches}</p>
-                <p className="text-slate-500 text-sm mt-1">Sandwiches</p>
+                <p className="text-xl font-bold text-slate-900 dark:text-white">{totales.totalSandwiches}</p>
+                <p className="text-slate-500 text-xs mt-0.5">Sandwiches</p>
               </div>
               <div className="text-center" title="Suma de precio_total de todos los pedidos">
-                <p className="text-3xl font-bold text-slate-900">{formatCurrency(totales.valorTotalPedidos)}</p>
-                <p className="text-slate-500 text-sm mt-1">Valor total de pedidos</p>
+                <p className="text-xl font-bold text-slate-900 dark:text-white">{formatCurrency(totales.valorTotalPedidos)}</p>
+                <p className="text-slate-500 text-xs mt-0.5">Valor total</p>
               </div>
               <div className="text-center" title="Señas + saldos pagados">
-                <p className="text-3xl font-bold text-emerald-600">
+                <p className="text-xl font-bold text-emerald-600">
                   {formatCurrency(totales.cobradoTotal)}
                 </p>
-                <p className="text-slate-500 text-sm mt-1">Cobrado total</p>
+                <p className="text-slate-500 text-xs mt-0.5">Cobrado</p>
               </div>
               <div className="text-center" title="Total de señas recibidas">
-                <p className="text-3xl font-bold text-slate-900">{formatCurrency(totales.senas)}</p>
-                <p className="text-slate-500 text-sm mt-1">Señas</p>
+                <p className="text-xl font-bold text-slate-900 dark:text-white">{formatCurrency(totales.senas)}</p>
+                <p className="text-slate-500 text-xs mt-0.5">Señas</p>
               </div>
               <div className="text-center" title="Saldo cobrado (total - seña) en pedidos con saldo pagado">
-                <p className="text-3xl font-bold text-green-600">
+                <p className="text-xl font-bold text-green-600">
                   {formatCurrency(totales.saldosPagados)}
                 </p>
-                <p className="text-slate-500 text-sm mt-1">Saldos pagados</p>
+                <p className="text-slate-500 text-xs mt-0.5">Saldos pagados</p>
               </div>
               <div className="text-center" title="Saldo pendiente (total - seña) en pedidos sin saldo pagado">
-                <p className="text-3xl font-bold text-red-600">
+                <p className="text-xl font-bold text-red-600">
                   {formatCurrency(totales.saldosPendientes)}
                 </p>
-                <p className="text-slate-500 text-sm mt-1">Saldos pendientes</p>
+                <p className="text-slate-500 text-xs mt-0.5">Saldos pend.</p>
               </div>
             </div>
           )}
@@ -1494,7 +1493,7 @@ export default function PedidosPage() {
                             icon: FileText,
                             action: () => handleVerPdf(pedido),
                             disabled: false,
-                            className: 'bg-gray-500 text-white hover:bg-gray-600',
+                            className: 'bg-slate-500 text-white hover:bg-slate-600',
                           };
                         }
 
@@ -1505,7 +1504,7 @@ export default function PedidosPage() {
                             icon: FileText,
                             action: () => handleVerPdf(pedido),
                             disabled: false,
-                            className: 'bg-gray-500 text-white hover:bg-gray-600',
+                            className: 'bg-slate-500 text-white hover:bg-slate-600',
                           };
                         }
 
@@ -1536,7 +1535,7 @@ export default function PedidosPage() {
                       return (
                         <div
                           key={pedido.id}
-                          className={`rounded-2xl border border-primary/10 bg-white/90 p-4 sm:p-5 shadow-xl transition-all duration-300 dark:border-dark-border/60 dark:bg-dark-card/70 ${isSelected ? 'ring-2 ring-primary/40' : ''
+                          className={`rounded-lg border border-primary/10 bg-white/90 p-4 sm:p-5 shadow-xl transition-all duration-300 dark:border-dark-border/60 dark:bg-dark-card/70 ${isSelected ? 'ring-2 ring-primary/40' : ''
                             }`}
                         >
                           <div className="flex flex-col gap-3">
@@ -1566,7 +1565,7 @@ export default function PedidosPage() {
                                       </span>
                                     )}
                                     {pedido.observaciones && (
-                                      <span className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+                                      <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-300">
                                         <FileText className="h-3.5 w-3.5" />
                                         {pedido.observaciones}
                                       </span>
@@ -1627,9 +1626,9 @@ export default function PedidosPage() {
                                     type="button"
                                     onClick={() => handleEditarPedido(pedido)}
                                     disabled={estaEntregado}
-                                    className={`rounded-full border border-primary/40 p-1.5 text-slate-600 transition-all dark:border-dark-border dark:text-dark-text ${estaEntregado
+                                    className={`btn-icon btn-icon-sm btn-icon-ghost ${estaEntregado
                                       ? 'cursor-not-allowed opacity-40'
-                                      : 'hover:-translate-y-0.5 hover:bg-primary-light/60 hover:shadow-md dark:hover:bg-dark-hover'
+                                      : ''
                                       }`}
                                     title="Editar pedido"
                                     aria-label="Editar pedido"
@@ -1640,7 +1639,7 @@ export default function PedidosPage() {
                                     <button
                                       type="button"
                                       onClick={() => handleDelete(pedido.id)}
-                                      className="rounded-full border border-red-200 p-1.5 text-red-600 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-md hover:shadow-red-200/40 dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
+                                      className="btn-icon btn-icon-sm btn-icon-danger"
                                       title="Eliminar pedido"
                                       aria-label="Eliminar pedido"
                                     >
@@ -1653,7 +1652,7 @@ export default function PedidosPage() {
                                     href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-2 rounded-full bg-green-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-green-700 hover:shadow-lg hover:shadow-green-400/30 dark:bg-green-500 dark:hover:bg-green-600"
+                                    className="btn-success btn-sm inline-flex items-center gap-2"
                                     title="Enviar mensaje de WhatsApp"
                                   >
                                     <MessageCircle className="h-4 w-4" />
@@ -1744,7 +1743,7 @@ export default function PedidosPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleSolicitarPagoSaldo(pedido)}
-                                  className="inline-flex items-center gap-2 rounded-xl bg-amber-500/90 px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-amber-600 hover:shadow-lg hover:shadow-amber-400/30"
+                                  className="btn-warning btn-sm inline-flex items-center gap-2"
                                   title="Completar pago del saldo pendiente"
                                 >
                                   <DollarSign className="h-4 w-4" />
@@ -1755,7 +1754,7 @@ export default function PedidosPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleToggleEspera(pedido)}
-                                  className="inline-flex items-center gap-2 rounded-xl border-2 border-orange-300 bg-orange-50 px-3.5 py-1.5 text-sm font-semibold text-orange-900 transition-all hover:-translate-y-0.5 hover:bg-orange-100 hover:shadow-md hover:shadow-orange-200/40"
+                                  className="btn-warning btn-sm inline-flex items-center gap-2 border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-200 dark:hover:bg-amber-900/40"
                                   title="Cliente llegó antes - Marcar en espera"
                                 >
                                   <Timer className="h-4 w-4" />
@@ -1779,7 +1778,7 @@ export default function PedidosPage() {
                                   type="button"
                                   onClick={() => handleRevertirEntrega(pedido)}
                                   disabled={reversionEnProgreso}
-                                  className={`inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30 ${reversionEnProgreso ? 'cursor-not-allowed opacity-60' : ''
+                                  className={`btn-warning btn-sm inline-flex items-center gap-2 ${reversionEnProgreso ? 'cursor-not-allowed opacity-60' : ''
                                     }`}
                                 >
                                   <ArrowUpDown className="h-4 w-4" />
@@ -1790,7 +1789,7 @@ export default function PedidosPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleVerPdf(pedido)}
-                                  className="inline-flex items-center gap-2 rounded-xl border border-primary/20 px-3.5 py-1.5 text-sm font-semibold text-slate-700 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:text-white"
+                                  className="btn-secondary btn-sm inline-flex items-center gap-2"
                                 >
                                   <FileText className="h-4 w-4" />
                                   Ver comanda
@@ -1817,7 +1816,7 @@ export default function PedidosPage() {
                   <h2 className="text-lg font-semibold">
                     {paymentOnlyMode ? 'Completar pago del pedido' : 'Editar pedido'}
                   </h2>
-                  <button onClick={handleCloseModal} className="rounded-full p-1 transition-all hover:bg-white/10 hover:text-gray-200">
+                  <button onClick={handleCloseModal} className="rounded-lg p-1 transition-colors hover:bg-white/10">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -1848,18 +1847,18 @@ export default function PedidosPage() {
                       <span className="font-semibold">Cliente:</span>{' '}
                       {pedidoParaPagar.cliente?.apellido_nombre || 'Desconocido'}
                     </p>
-                    <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
+                    <div className="rounded-lg bg-slate-50 p-4 dark:bg-slate-800">
                       <div className="mb-2 flex justify-between text-sm">
-                        <span className="text-gray-600 dark:text-gray-400">Total del pedido:</span>
+                        <span className="text-slate-600 dark:text-slate-400">Total del pedido:</span>
                         <span className="font-semibold">{formatCurrency(Number(pedidoParaPagar.precio_total ?? 0))}</span>
                       </div>
                       <div className="mb-2 flex justify-between text-sm">
-                        <span className="text-gray-600 dark:text-gray-400">Seña pagada:</span>
+                        <span className="text-slate-600 dark:text-slate-400">Seña pagada:</span>
                         <span className="font-semibold text-green-600">
                           -{formatCurrency(Number(pedidoParaPagar.sena ?? 0))}
                         </span>
                       </div>
-                      <div className="border-t border-gray-300 pt-2 dark:border-gray-600">
+                      <div className="border-t border-slate-300 pt-2 dark:border-slate-600">
                         <div className="flex justify-between">
                           <span className="font-bold text-amber-700 dark:text-amber-500">Saldo a pagar:</span>
                           <span className="text-xl font-bold text-amber-700 dark:text-amber-500">
@@ -1885,7 +1884,7 @@ export default function PedidosPage() {
                     <button
                       type="button"
                       onClick={handleConfirmarPago}
-                      className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30"
+                      className="btn-warning"
                     >
                       Registrar pago
                     </button>
@@ -1919,7 +1918,7 @@ export default function PedidosPage() {
                     <button
                       type="button"
                       onClick={confirmDelete}
-                      className="rounded-lg bg-red-500 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-red-600 hover:shadow-lg hover:shadow-red-400/30"
+                      className="btn-danger"
                     >
                       Eliminar
                     </button>
@@ -1959,7 +1958,7 @@ export default function PedidosPage() {
                     <button
                       type="button"
                       onClick={confirmRevertirEntrega}
-                      className="rounded-lg bg-amber-600 px-4 py-2 text-white transition-all hover:-translate-y-0.5 hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/30"
+                      className="btn-warning"
                     >
                       Revertir
                     </button>
@@ -1993,7 +1992,7 @@ export default function PedidosPage() {
                     <button
                       type="button"
                       onClick={() => setShowFilters(false)}
-                      className="rounded-full border border-primary/20 p-2 text-slate-500 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                      className="btn-icon btn-icon-ghost"
                     >
                       <X className="h-5 w-5" />
                     </button>
@@ -2054,7 +2053,7 @@ export default function PedidosPage() {
                             key={`drawer-${preset.key}`}
                             type="button"
                             onClick={preset.action}
-                            className={`rounded-full px-5 py-3 text-base font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${preset.className}`}
+                            className={`rounded-lg px-5 py-3 text-base font-semibold transition-colors duration-150 ${preset.className}`}
                           >
                             {preset.label}
                           </button>
@@ -2066,14 +2065,14 @@ export default function PedidosPage() {
                     <button
                       type="button"
                       onClick={handleResetFilterFields}
-                      className="rounded-xl border border-primary/20 px-4 py-2 text-sm font-semibold text-slate-700 transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                      className="btn-secondary btn-sm"
                     >
                       Limpiar filtros
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowFilters(false)}
-                      className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-xl"
+                      className="btn-primary btn-sm"
                     >
                       Aplicar
                     </button>
@@ -2096,7 +2095,7 @@ export default function PedidosPage() {
                 type="button"
                 onClick={handleAgregarSalon}
                 disabled={agregandoSalon || pedidosElegiblesSalon.length === 0}
-                className="flex items-center gap-2 rounded-full bg-sky-600 px-6 py-3 font-semibold text-white shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-sky-500 dark:hover:bg-sky-600"
+                className="flex items-center gap-2 rounded-lg bg-sky-600 px-6 py-3 font-semibold text-white shadow-lg transition-colors duration-150 hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-sky-500 dark:hover:bg-sky-600"
                 title="Agregar pedidos seleccionados a salón"
               >
                 <Timer className="h-5 w-5" />
@@ -2111,7 +2110,7 @@ export default function PedidosPage() {
                   type="button"
                   onClick={handleImprimirComanda}
                   disabled={imprimiendoComandas}
-                  className="flex items-center gap-2 rounded-full bg-purple-600 px-6 py-3 font-semibold text-white shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-purple-500 dark:hover:bg-purple-600"
+                  className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-semibold text-white shadow-lg transition-colors duration-150 hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-purple-500 dark:hover:bg-purple-600"
                   title="Imprimir comanda de pedidos seleccionados"
                 >
                   <Printer className="w-5 h-5" />

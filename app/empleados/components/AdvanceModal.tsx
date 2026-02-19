@@ -89,7 +89,7 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
     return (
         <ModalPortal>
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
                     <div className="mb-6 flex items-center justify-between">
                         <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                             {initialData ? 'Editar Adelanto' : 'Registrar Adelanto'}

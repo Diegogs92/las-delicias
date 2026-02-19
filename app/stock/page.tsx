@@ -185,8 +185,8 @@ export default function StockPage() {
                 </div>
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Stock de Materia Prima</h1>
-                        <p className="text-slate-500 dark:text-slate-400 mt-1">{"Gesti\u00f3n simplificada de insumos."}</p>
+                        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Stock</h1>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{"Gesti\u00f3n de materia prima e insumos."}</p>
                     </div>
                     {activeSection === 'inventory' && (
                         <div className="flex gap-2">
@@ -199,7 +199,7 @@ export default function StockPage() {
                             </button>
                             <button
                                 onClick={() => handleOpenModal()}
-                                className="flex items-center gap-2 bg-primary text-white px-4 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all hover:scale-105 active:scale-95"
+                                className="btn-primary btn-sm flex items-center gap-2"
                             >
                                 <Plus className="h-4 w-4" />
                                 Nuevo Material
@@ -287,7 +287,7 @@ export default function StockPage() {
                     <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
                 </div>
             ) : (
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
                     <table className="w-full text-left text-sm">
                         <thead className="bg-slate-50 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
                             <tr>
@@ -391,7 +391,7 @@ export default function StockPage() {
             {isModalOpen && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                        <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
                             <div className="mb-6 flex items-center justify-between">
                                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                                     {editingMaterial ? 'Editar Material' : 'Nuevo Material'}

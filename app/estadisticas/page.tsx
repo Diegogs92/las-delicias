@@ -486,7 +486,7 @@ export default function EstadisticasPage() {
   if (!isAdmin) {
     return (
       <div className="app-module module-estadisticas card max-w-3xl mx-auto text-center space-y-4">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Acceso restringido</h1>
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white">Acceso restringido</h1>
         <p className="text-slate-600 dark:text-dark-text-secondary">
           Solo administradores pueden ver las estadísticas.
         </p>
@@ -496,16 +496,13 @@ export default function EstadisticasPage() {
 
   return (
     <div className="app-module module-estadisticas mx-auto max-w-screen-2xl space-y-6">
-      <header className="module-hero flex flex-wrap items-center justify-between gap-4">
+      <header className="module-hero flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
             Estadísticas
-          </p>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
-            Dashboard operativo
           </h1>
-          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
-            Seguimiento de pedidos, productos y comportamiento de clientes.
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Seguimiento de pedidos, productos y clientes.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -571,18 +568,18 @@ export default function EstadisticasPage() {
           <section className="grid gap-4 lg:grid-cols-2">
             {[...Array(2)].map((_, index) => (
               <div key={`stats-chart-${index}`} className="card animate-pulse">
-                <div className="h-4 w-1/3 rounded bg-gray-200 dark:bg-gray-700" />
-                <div className="mt-4 h-40 w-full rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-4 w-1/3 rounded bg-slate-200 dark:bg-slate-700" />
+                <div className="mt-4 h-40 w-full rounded bg-slate-200 dark:bg-slate-700" />
               </div>
             ))}
           </section>
           <section className="grid gap-4 lg:grid-cols-3">
             {[...Array(3)].map((_, index) => (
               <div key={`stats-list-${index}`} className="card animate-pulse">
-                <div className="h-4 w-1/3 rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-4 w-1/3 rounded bg-slate-200 dark:bg-slate-700" />
                 <div className="mt-4 space-y-3">
                   {[...Array(5)].map((__, rowIndex) => (
-                    <div key={`stats-row-${index}-${rowIndex}`} className="h-3 w-full rounded bg-gray-200 dark:bg-gray-700" />
+                    <div key={`stats-row-${index}-${rowIndex}`} className="h-3 w-full rounded bg-slate-200 dark:bg-slate-700" />
                   ))}
                 </div>
               </div>
@@ -594,15 +591,15 @@ export default function EstadisticasPage() {
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Pedidos
                 </p>
                 <BarChart3 className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsRegular.totalPedidos)}
               </p>
-              <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+              <div className="mt-1 flex items-center gap-2 text-xs font-semibold">
                 {statsRegular.deltaPedidos.trend === 'up' ? (
                   <ArrowUpRight className="h-4 w-4 text-emerald-600" />
                 ) : statsRegular.deltaPedidos.trend === 'down' ? (
@@ -617,15 +614,15 @@ export default function EstadisticasPage() {
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Ingresos
                 </p>
                 <TrendingUp className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsRegular.totalIngresos)}
               </p>
-              <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+              <div className="mt-1 flex items-center gap-2 text-xs font-semibold">
                 {statsRegular.deltaIngresos.trend === 'up' ? (
                   <ArrowUpRight className="h-4 w-4 text-emerald-600" />
                 ) : statsRegular.deltaIngresos.trend === 'down' ? (
@@ -642,24 +639,24 @@ export default function EstadisticasPage() {
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Productos
               </p>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsRegular.totalSandwiches)}
               </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Promedio: {formatNumber(Math.round(statsRegular.promedioProductos))} por pedido
               </p>
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Clientes
                 </p>
                 <Users className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsRegular.clientesUnicos)}
               </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Pedidos señados: {formatNumber(statsRegular.pedidosSenados)}
               </p>
             </div>
@@ -667,24 +664,24 @@ export default function EstadisticasPage() {
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Ticket promedio
               </p>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsRegular.ticketPromedio)}
               </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Pagados: {formatNumber(statsRegular.pedidosPagados)} pedidos
               </p>
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Ingreso por producto
                 </p>
                 <ShoppingBag className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsRegular.ingresoPorProducto)}
               </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
               </p>
             </div>
           </section>
@@ -782,11 +779,11 @@ export default function EstadisticasPage() {
             <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estado de pedidos</h3>
             <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {statsRegular.estados.map((estado) => (
-                <div key={estado.estado} className="rounded-xl border border-primary/10 bg-primary/5 p-3">
-                  <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <div key={estado.estado} className="rounded-lg border border-primary/10 bg-primary/5 p-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {estado.estado}
                   </p>
-                  <p className="text-2xl font-bold text-slate-900 dark:text-white">
+                  <p className="text-lg font-bold text-slate-900 dark:text-white">
                     {formatNumber(estado.cantidad)}
                   </p>
                 </div>
@@ -796,10 +793,10 @@ export default function EstadisticasPage() {
 
           <section className="card flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Epoca de fiestas
               </p>
-              <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
                 20 al 31 de diciembre
               </h2>
             </div>
@@ -813,15 +810,15 @@ export default function EstadisticasPage() {
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Pedidos
                 </p>
                 <BarChart3 className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsHoliday.totalPedidos)}
               </p>
-              <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+              <div className="mt-1 flex items-center gap-2 text-xs font-semibold">
                 {statsHoliday.deltaPedidos.trend === 'up' ? (
                   <ArrowUpRight className="h-4 w-4 text-emerald-600" />
                 ) : statsHoliday.deltaPedidos.trend === 'down' ? (
@@ -836,15 +833,15 @@ export default function EstadisticasPage() {
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Ingresos
                 </p>
                 <TrendingUp className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsHoliday.totalIngresos)}
               </p>
-              <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+              <div className="mt-1 flex items-center gap-2 text-xs font-semibold">
                 {statsHoliday.deltaIngresos.trend === 'up' ? (
                   <ArrowUpRight className="h-4 w-4 text-emerald-600" />
                 ) : statsHoliday.deltaIngresos.trend === 'down' ? (
@@ -861,24 +858,24 @@ export default function EstadisticasPage() {
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Productos
               </p>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsHoliday.totalSandwiches)}
               </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Promedio: {formatNumber(Math.round(statsHoliday.promedioProductos))} por pedido
               </p>
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Clientes
                 </p>
                 <Users className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatNumber(statsHoliday.clientesUnicos)}
               </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Pedidos señados: {formatNumber(statsHoliday.pedidosSenados)}
               </p>
             </div>
@@ -886,24 +883,24 @@ export default function EstadisticasPage() {
               <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Ticket promedio
               </p>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsHoliday.ticketPromedio)}
               </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Pagados: {formatNumber(statsHoliday.pedidosPagados)} pedidos
               </p>
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Ingreso por producto
                 </p>
                 <ShoppingBag className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(statsHoliday.ingresoPorProducto)}
               </p>
-              <p className="mt-2 text-xs font-semibold text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
               </p>
             </div>
           </section>
@@ -1001,11 +998,11 @@ export default function EstadisticasPage() {
             <h3 className="text-base font-semibold text-primary-dark dark:text-white">Estado de pedidos</h3>
             <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {statsHoliday.estados.map((estado) => (
-                <div key={estado.estado} className="rounded-xl border border-primary/10 bg-primary/5 p-3">
-                  <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <div key={estado.estado} className="rounded-lg border border-primary/10 bg-primary/5 p-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {estado.estado}
                   </p>
-                  <p className="text-2xl font-bold text-slate-900 dark:text-white">
+                  <p className="text-lg font-bold text-slate-900 dark:text-white">
                     {formatNumber(estado.cantidad)}
                   </p>
                 </div>
@@ -1016,19 +1013,19 @@ export default function EstadisticasPage() {
           <section className="module-kpi">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Reportes
                 </p>
-                <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                   Reportes operativos
                 </h3>
-                <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
-                  Descarga reportes y exporta datos para auditoría o planificación.
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Descarga reportes y exporta datos.
                 </p>
               </div>
               <Link
                 href="/reportes"
-                className="btn-primary flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-lg"
+                className="btn-primary flex items-center gap-2"
               >
                 Ver reportes
               </Link>

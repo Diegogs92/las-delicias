@@ -186,7 +186,7 @@ export default function CalendarioPage() {
   if (!isAdmin) {
     return (
       <div className="flex min-h-[500px] flex-col items-center justify-center p-6 text-center">
-        <div className="rounded-3xl bg-slate-50 p-12 dark:bg-dark-card">
+        <div className="rounded-lg bg-slate-50 p-12 dark:bg-dark-card">
           <CalendarDays className="mx-auto mb-4 h-16 w-16 text-slate-300 dark:text-slate-600" />
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Acceso Restringido</h1>
           <p className="mt-2 text-slate-500">Esta sección es exclusiva para administradores.</p>
@@ -293,13 +293,13 @@ export default function CalendarioPage() {
             <CalendarDays className="h-6 w-6" />
             <p className="font-bold uppercase tracking-widest text-primary/80 text-xs">Gestión de Tiempos</p>
           </div>
-          <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">Calendario y Turnos</h1>
+          <h1 className="mt-1 text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Calendario y Turnos</h1>
           <p className="mt-1 text-slate-500 dark:text-slate-400">
             Administrá días feriados, inhábiles y asignación de turnos del personal.
           </p>
         </div>
         {/* ... rest of header ... */}
-        <div className="flex items-center bg-white p-1 rounded-2xl shadow-sm border border-slate-200 dark:bg-dark-card dark:border-dark-border">
+        <div className="flex items-center bg-white p-1 rounded-lg shadow-sm border border-slate-200 dark:bg-dark-card dark:border-dark-border">
           <button
             type="button"
             onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
@@ -343,7 +343,7 @@ export default function CalendarioPage() {
       </div>
 
       {/* Grid - unchanged logic but keeping here for context replacement if needed, but I will modify range to only target bottom part */}
-      <section className="rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-dark-border dark:bg-dark-card">
+      <section className="rounded-lg border border-slate-200 bg-white shadow-sm dark:border-dark-border dark:bg-dark-card">
         <div className="overflow-x-auto">
           <div className="min-w-[760px]">
         {/* ... Grid Content ... (Keeping existing grid code) */}
@@ -432,7 +432,7 @@ export default function CalendarioPage() {
 
                   {/* Context Menu / Popover (Only visible when selected) */}
                   {isSelected && (
-                    <div className={`absolute ${idx >= cells.length - 7 ? 'bottom-full mb-2' : 'top-full mt-2'} ${(idx % 7) >= 5 ? 'right-0' : 'left-0'} w-64 z-50 p-4 bg-white rounded-2xl shadow-xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200 dark:bg-dark-card dark:border-dark-border`}>
+                    <div className={`absolute ${idx >= cells.length - 7 ? 'bottom-full mb-2' : 'top-full mt-2'} ${(idx % 7) >= 5 ? 'right-0' : 'left-0'} w-64 z-50 p-4 bg-white rounded-lg shadow-xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200 dark:bg-dark-card dark:border-dark-border`}>
                       <div className="flex justify-between items-center mb-3">
                         <h4 className="font-bold text-slate-800 dark:text-white">Opciones</h4>
                         <button onClick={(e) => { e.stopPropagation(); setSelectedDate(null); }} className="text-slate-400 hover:text-slate-600">

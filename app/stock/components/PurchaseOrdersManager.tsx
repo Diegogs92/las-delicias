@@ -243,7 +243,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
     return (
         <div className="space-y-4">
             <div className="grid gap-4 xl:grid-cols-3">
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 xl:col-span-2">
+                <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 xl:col-span-2">
                     <div className="mb-3 flex items-center justify-between">
                         <div>
                             <h2 className="text-lg font-bold text-slate-900 dark:text-white">Órdenes de compra</h2>
@@ -316,7 +316,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                     )}
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                     <div className="mb-3 flex items-center gap-2 text-slate-900 dark:text-white">
                         <Truck className="h-5 w-5 text-primary" />
                         <h3 className="text-base font-bold">Sugerencia de reposición</h3>
@@ -351,7 +351,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
             {openCreate && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                        <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
                             <div className="mb-4 flex items-center justify-between">
                                 <div>
                                     <h3 className="text-xl font-bold text-slate-900 dark:text-white">Nueva orden de compra</h3>
@@ -497,7 +497,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
             {receiveOrder && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                        <div className="w-full max-w-3xl rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
                             <div className="mb-4 flex items-center justify-between">
                                 <div>
                                     <h3 className="text-xl font-bold text-slate-900 dark:text-white">Recibir mercadería</h3>

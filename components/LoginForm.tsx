@@ -70,7 +70,7 @@ export default function LoginForm() {
       </div>
       <div className="w-full max-w-md relative">
         <div
-          className={`bg-white/95 dark:bg-dark-card/90 rounded-3xl shadow-2xl p-8 transition-all duration-300 border border-primary/15 dark:border-dark-border ${
+          className={`bg-white/95 dark:bg-dark-card/90 rounded-lg shadow-2xl p-8 transition-all duration-300 border border-primary/15 dark:border-dark-border ${
             isShaking ? 'animate-shake' : 'animate-fade-in'
           }`}
         >
@@ -137,7 +137,7 @@ export default function LoginForm() {
 
             <button
               type="submit"
-              className="w-full bg-primary hover:bg-primary-dark text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+              className="btn-primary btn-lg w-full flex items-center justify-center gap-2"
               disabled={isSubmitting}
             >
               {isSubmitting ? (

@@ -23,7 +23,7 @@ export default function EmployeeCompactList({
   onSearchChange,
 }: EmployeeCompactListProps) {
   return (
-    <aside className="w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col xl:w-[calc(100%-6rem)] 2xl:w-[calc(100%-7rem)] xl:mx-auto">
+    <aside className="w-full bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col xl:w-[calc(100%-6rem)] 2xl:w-[calc(100%-7rem)] xl:mx-auto">
       {/* Toolbar */}
       <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
         <div className="relative flex-1">
@@ -41,7 +41,7 @@ export default function EmployeeCompactList({
         </div>
         <button
           onClick={onNewEmployee}
-          className="flex items-center gap-2 bg-primary text-white px-4 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-primary/20 hover:bg-primary-dark transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.98] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          className="btn-primary btn-sm flex items-center gap-2 shrink-0"
           aria-label="Crear nuevo empleado"
         >
           <UserPlus aria-hidden="true" className="h-4 w-4" />

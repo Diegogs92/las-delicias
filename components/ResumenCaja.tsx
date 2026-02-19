@@ -120,7 +120,7 @@ export default function ResumenCaja() {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
+      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
         <div className="flex items-center mb-5">
           <DollarSign className="w-7 h-7 text-primary mr-2.5" />
           <div className="space-y-2">
@@ -151,7 +151,7 @@ export default function ResumenCaja() {
   ];
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
+    <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
       <div className="flex items-center mb-5">
         <DollarSign className="w-7 h-7 text-primary mr-2.5" />
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">Resumen de Caja del Día</h2>

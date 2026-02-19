@@ -76,7 +76,7 @@ export default function ProduccionPage() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <ChefHat className="w-8 h-8 text-primary dark:text-dark-accent" />
-          <h1 className="text-3xl font-bold text-primary-dark dark:text-white">Vista de Producción</h1>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Producción</h1>
         </div>
         <button
           onClick={() => void fetchPedidos()}

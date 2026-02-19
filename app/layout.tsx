@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter } from "next/font/google";
 import "./globals.css";
-import Navigation from "@/components/Navigation";
+import Sidebar from "@/components/Sidebar";
 import { AuthProvider } from "@/contexts/AuthContext";
 import AuthGuard from "@/components/AuthGuard";
 import Footer from "@/components/Footer";
@@ -28,7 +28,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Las Delicias - Administración",
+  title: "Las Delicias - Panel Operativo",
   description: "Sistema de gestion de pedidos de sandwiches",
   icons: {
     icon: getSeasonalLogo(),
@@ -50,14 +50,10 @@ export default function RootLayout({
           <EmployeePanelProvider>
             <AuthGuard>
               <div className="min-h-screen bg-app-canvas text-app-ink dark:bg-app-canvas-dark dark:text-app-ink-dark">
-                <div className="pointer-events-none fixed inset-0 -z-0">
-                  <div className="absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(circle_at_top,_rgba(199,122,31,0.16),_transparent_58%)] dark:bg-[radial-gradient(circle_at_top,_rgba(212,164,108,0.22),_transparent_60%)]" />
-                  <div className="absolute -left-24 top-40 h-72 w-72 rounded-full bg-amber-200/30 blur-3xl dark:bg-amber-700/20" />
-                  <div className="absolute -right-24 top-28 h-80 w-80 rounded-full bg-emerald-200/20 blur-3xl dark:bg-emerald-700/10" />
-                </div>
-                <div className="relative z-10 flex min-h-screen flex-col">
-                  <Navigation />
-                  <main className="flex-1 w-full px-3 pb-10 pt-4 sm:px-5 sm:pt-6 lg:px-8">
+                <Sidebar />
+                {/* Main content area offset by sidebar */}
+                <div className="sidebar-offset flex min-h-screen flex-col transition-all duration-200">
+                  <main className="flex-1 w-full px-4 pb-10 pt-14 sm:px-6 sm:pt-6 lg:px-8 lg:pt-6">
                     {children}
                   </main>
                   <Footer />

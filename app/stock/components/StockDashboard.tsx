@@ -81,7 +81,7 @@ export default function StockDashboard({ materials }: StockDashboardProps) {
             {activeModal && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setActiveModal(null)}>
-                        <div className="w-full max-w-2xl max-h-[80vh] rounded-2xl bg-white shadow-xl dark:bg-slate-900 flex flex-col" onClick={(e) => e.stopPropagation()}>
+                        <div className="w-full max-w-2xl max-h-[80vh] rounded-lg bg-white shadow-xl dark:bg-slate-900 flex flex-col" onClick={(e) => e.stopPropagation()}>
                             {/* Modal Header */}
                             <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-800">
                                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">

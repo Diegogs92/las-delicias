@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, Pizza, Wallet, Users, X } from 'lucide-react';
+import { AlertCircle, Pizza, Wallet, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { DashboardKpi } from '@/components/DashboardKpi';
@@ -97,6 +97,9 @@ export default function EmpleadosDashboard({
   const [consumosData, setConsumosData] = useState<ConsumoRow[]>([]);
   const [adelantosData, setAdelantosData] = useState<AdelantoRow[]>([]);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
+  const currentMonthFrom = toLocalIsoDate(new Date(today.getFullYear(), today.getMonth(), 1));
+  const currentMonthTo = toLocalIsoDate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+  const isCurrentMonthFilter = dateFrom === currentMonthFrom && dateTo === currentMonthTo;
 
   useEffect(() => {
     fetchStats();
@@ -186,7 +189,7 @@ export default function EmpleadosDashboard({
         {[...Array(4)].map((_, i) => (
           <div
             key={i}
-            className={`${compact ? 'rounded-xl p-3' : 'rounded-2xl p-5'} animate-pulse border border-slate-200 bg-white dark:border-dark-border dark:bg-dark-card`}
+            className={`${compact ? 'rounded-xl p-3' : 'rounded-lg p-5'} animate-pulse border border-slate-200 bg-white dark:border-dark-border dark:bg-dark-card`}
           >
             <div className="h-4 w-24 rounded bg-slate-200 dark:bg-slate-700" />
             <div className="mt-3 h-8 w-16 rounded bg-slate-200 dark:bg-slate-700" />
@@ -199,7 +202,7 @@ export default function EmpleadosDashboard({
 
   if (!stats) {
     return (
-      <div className={`${compact ? 'rounded-xl p-3 text-xs' : 'rounded-2xl p-5 text-sm'} border border-slate-200 bg-white text-center text-slate-500 dark:border-dark-border dark:bg-dark-card`}>
+      <div className={`${compact ? 'rounded-xl p-3 text-xs' : 'rounded-lg p-5 text-sm'} border border-slate-200 bg-white text-center text-slate-500 dark:border-dark-border dark:bg-dark-card`}>
         Sin datos para el rango seleccionado.
       </div>
     );
@@ -225,14 +228,9 @@ export default function EmpleadosDashboard({
         <p className="mt-1 text-[2rem] font-bold leading-none text-slate-900 dark:text-white">{formatCurrency(stats.totalAdelantos)}</p>
         <p className="mt-2 text-xs text-slate-500">{stats.adelantosCount} movimientos</p>
       </button>
-      <div className="min-h-[116px] rounded-xl border border-slate-200 bg-white px-5 py-4 text-left dark:border-slate-800 dark:bg-slate-900">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Empleados</p>
-        <p className="mt-1 text-[2rem] font-bold leading-none text-slate-900 dark:text-white">{empleadosCount}</p>
-        <p className="mt-2 text-xs text-slate-500">Dotacion activa</p>
-      </div>
     </div>
   ) : (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <DashboardKpi
         label="Faltas"
         value={String(stats.totalFaltas)}
@@ -257,53 +255,58 @@ export default function EmpleadosDashboard({
         accent="emerald"
         onClick={() => setActiveModal('adelantos')}
       />
-      <DashboardKpi label="Empleados" value={String(empleadosCount)} meta={stats.periodoLabel} icon={Users} />
     </div>
   );
 
   return (
     <>
-      <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-500">Desde</label>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-500">Hasta</label>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </div>
-          <div className="flex items-end">
-            <button
-              type="button"
-              onClick={() => {
-                const now = new Date();
-                setDateFrom(toLocalIsoDate(new Date(now.getFullYear(), now.getMonth(), 1)));
-                setDateTo(toLocalIsoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
-              }}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              Mes actual
-            </button>
+      <div className="mb-3 flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+        <div className="inline-block rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 xl:shrink-0 xl:min-h-[116px]">
+          <div className="flex h-full flex-wrap items-end gap-2">
+            <div className="w-full sm:w-[180px]">
+              <label className="mb-1 block text-xs font-semibold text-slate-500">Desde</label>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            </div>
+            <div className="w-full sm:w-[180px]">
+              <label className="mb-1 block text-xs font-semibold text-slate-500">Hasta</label>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            </div>
+            <div className="flex items-end">
+              <button
+                type="button"
+                onClick={() => {
+                  const now = new Date();
+                  setDateFrom(toLocalIsoDate(new Date(now.getFullYear(), now.getMonth(), 1)));
+                  setDateTo(toLocalIsoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
+                }}
+                className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+                  isCurrentMonthFilter
+                    ? 'border-primary bg-primary text-white hover:bg-primary-dark'
+                    : 'border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                Mes actual
+              </button>
+            </div>
           </div>
         </div>
+        <div className="w-full xl:flex-1">{dashboardCards}</div>
       </div>
-      {dashboardCards}
 
       {activeModal && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setActiveModal(null)}>
-            <div className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+            <div className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-lg bg-white shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between border-b border-slate-100 p-6 dark:border-slate-800">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-white">

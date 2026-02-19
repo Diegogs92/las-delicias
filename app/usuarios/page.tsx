@@ -224,8 +224,8 @@ export default function UsuariosPage() {
       <div className="app-module module-usuarios max-w-3xl mx-auto py-12">
         <div className="card text-center animate-fade-in">
           <UserCheck className="w-12 h-12 mx-auto text-primary mb-4" />
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-dark-text mb-2">
-            Sección exclusiva para administradores
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+            Acceso restringido
           </h1>
           <p className="text-slate-900 dark:text-dark-text-secondary">
             No tenés permisos para acceder a la información de usuarios.
@@ -236,16 +236,13 @@ export default function UsuariosPage() {
   }
 
   return (
-    <div className="app-module module-usuarios max-w-screen-2xl mx-auto space-y-8">
-      <div className="module-hero flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <ShieldCheck className="w-10 h-10 text-primary dark:text-dark-accent" />
-          <div>
-            <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text">Usuarios</h1>
-            <p className="text-slate-900 dark:text-dark-text-secondary">
-              Gestioná credenciales y roles del equipo.
-            </p>
-          </div>
+    <div className="app-module module-usuarios max-w-screen-2xl mx-auto space-y-6">
+      <div className="module-hero flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Usuarios</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Credenciales y roles del equipo.
+          </p>
         </div>
       </div>
 

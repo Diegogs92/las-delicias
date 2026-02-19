@@ -25,7 +25,7 @@ export function DashboardKpi({
   return (
     <div
       onClick={onClick}
-      className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-dark-border dark:bg-dark-card ${onClick ? 'cursor-pointer' : ''}`}
+      className={`rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition-colors duration-150 dark:border-dark-border dark:bg-dark-card ${onClick ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">

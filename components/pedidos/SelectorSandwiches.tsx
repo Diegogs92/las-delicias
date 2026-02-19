@@ -313,7 +313,7 @@ export default function SelectorSandwiches({
                       value={formatNumberInput(sandwich.precio_unitario)}
                       readOnly
                       disabled
-                      className="input-field cursor-not-allowed bg-gray-100 text-gray-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
+                      className="input-field cursor-not-allowed bg-slate-100 text-slate-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
                       aria-readonly
                     />
                   </div>
@@ -322,7 +322,7 @@ export default function SelectorSandwiches({
 
               {/* Subtotal y botón eliminar */}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <span className="font-medium text-slate-700 dark:text-gray-300">
+                <span className="font-medium text-slate-700 dark:text-slate-300">
                   Subtotal: {formatCurrency(subtotal)}
                 </span>
                 {sandwiches.length > 1 && (

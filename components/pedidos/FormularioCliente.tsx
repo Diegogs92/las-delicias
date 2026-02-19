@@ -82,7 +82,7 @@ export default function FormularioCliente({
           </button>
         </>
       ) : (
-        <div className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 dark:border-white/10 dark:bg-white/5">
+        <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-4 dark:border-white/10 dark:bg-white/5">
           <h3 className="text-sm font-bold uppercase tracking-wide text-slate-900 dark:text-white">
             Crear Nuevo Cliente
           </h3>

@@ -79,24 +79,24 @@ export default function EmpleadoDetailPage() {
                     <ArrowLeft className="h-4 w-4" /> Volver al directorio
                 </Link>
 
-                <div className="rounded-3xl bg-white p-6 md:p-8 shadow-sm border border-slate-200 dark:bg-dark-card dark:border-dark-border flex flex-col md:flex-row gap-8 items-start">
-                    <div className="h-32 w-32 rounded-full bg-slate-100 flex-shrink-0 flex items-center justify-center overflow-hidden border-4 border-slate-50 shadow-inner">
+                <div className="rounded-lg bg-white p-4 md:p-6 shadow-sm border border-slate-200 dark:bg-slate-900 dark:border-slate-700 flex flex-col md:flex-row gap-6 items-start">
+                    <div className="h-20 w-20 rounded-full bg-slate-100 flex-shrink-0 flex items-center justify-center overflow-hidden border-2 border-slate-50 shadow-inner">
                         {empleado.foto_url ? (
                             <img src={empleado.foto_url} className="h-full w-full object-cover" />
                         ) : (
-                            <span className="text-3xl font-bold text-slate-300">{getInitials(formatNombreCompleto(empleado))}</span>
+                            <span className="text-xl font-bold text-slate-300">{getInitials(formatNombreCompleto(empleado))}</span>
                         )}
                     </div>
 
-                    <div className="flex-1 space-y-4 w-full">
+                    <div className="flex-1 space-y-3 w-full">
                         <div>
-                            <h1 className="text-3xl font-bold text-slate-900 dark:text-white">{formatNombreCompleto(empleado)}</h1>
+                            <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">{formatNombreCompleto(empleado)}</h1>
                             <p className="text-slate-500 font-medium flex items-center gap-2 mt-1">
                                 {empleado.lugar_trabajo || 'Sin puesto asignado'} • <span className="text-xs bg-slate-100 px-2 py-0.5 rounded-full dark:bg-white/10">Activo</span>
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-2xl dark:bg-white/5">
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-lg dark:bg-white/5">
                             <div>
                                 <span className="text-xs uppercase font-bold text-slate-400 flex items-center gap-1 mb-1"><Hash className="h-3 w-3" /> Legajo</span>
                                 <p className="font-semibold text-slate-700 dark:text-slate-200">{empleado.legajo || '-'}</p>

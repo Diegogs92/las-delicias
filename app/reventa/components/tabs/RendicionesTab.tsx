@@ -571,10 +571,10 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             key={tab.key}
             type="button"
             onClick={() => setRendicionesTab(tab.key as 'diarias' | 'mensuales')}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md ${
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors duration-150 ${
               rendicionesTab === tab.key
-                ? 'bg-primary text-white shadow'
-                : 'border border-primary/30 text-slate-900 hover:bg-primary/10 dark:text-white'
+                ? 'bg-primary text-white'
+                : 'border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700'
             }`}
           >
             {tab.label}
@@ -585,7 +585,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       {rendicionesTab === 'diarias' && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
               <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
                 Total cobrado
               </p>
@@ -596,7 +596,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                 Cobros registrados a cadetes.
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
               <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
                 Total egresos
               </p>
@@ -607,7 +607,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                 Gastos asignados al día.
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
               <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
                 Total a rendir
               </p>

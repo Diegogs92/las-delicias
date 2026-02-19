@@ -946,14 +946,14 @@ export function EntregaQuickModal({
               <div className="flex flex-wrap justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-slate-900 dark:hover:bg-dark-hover"
+                  className="btn-secondary btn-sm"
                   onClick={onClose}
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
-                  className="btn-primary text-sm hover:shadow-md hover:shadow-primary/30 hover:-translate-y-px active:translate-y-0"
+                  className="btn-primary btn-sm"
                   onClick={() => void handleConfirmar()}
                   disabled={
                     submitting ||
@@ -975,14 +975,14 @@ export function EntregaQuickModal({
             <div className="flex flex-wrap justify-end gap-2 pt-1">
               <button
                 type="button"
-                className="btn-secondary text-sm hover:border-primary/60 hover:bg-primary/10 hover:text-slate-900 dark:hover:bg-dark-hover"
+                className="btn-secondary btn-sm"
                 onClick={onClose}
               >
                 Cancelar
               </button>
               <button
                 type="button"
-                className="btn-primary text-sm hover:shadow-md hover:shadow-primary/30 hover:-translate-y-px active:translate-y-0"
+                className="btn-primary btn-sm"
                 onClick={() => void handleConfirmar()}
                 disabled={
                   submitting ||

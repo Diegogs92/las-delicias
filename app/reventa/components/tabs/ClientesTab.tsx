@@ -3087,7 +3087,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => void handleDesbloquearCliente(cliente.id)}
-                className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                className="btn-danger btn-xs"
                 title={cliente.bloqueado_razon ?? 'Cliente bloqueado'}
               >
                 Bloqueado
@@ -3098,7 +3098,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               {mostrarDevolucion && (
                 <button
                   type="button"
-                  className="btn-secondary text-xs border-purple-200 text-purple-700 hover:-translate-y-0.5 hover:border-purple-600 hover:bg-purple-600 hover:text-white hover:shadow-md hover:shadow-purple-300/40 focus-visible:ring-2 focus-visible:ring-purple-400 dark:border-purple-900/40 dark:text-purple-200 dark:hover:bg-purple-700 dark:hover:text-white dark:hover:shadow-purple-700/40"
+                  className="btn-action-purple"
                   onClick={() => openDevolucionModal(cliente)}
                 >
                   Devolver productos
@@ -3107,7 +3107,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               {isAdmin && (
                 <button
                   type="button"
-                  className="btn-secondary group relative text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
+                  className="btn-action-sky group relative"
                   onClick={() => void openPrearmDiasModal(cliente)}
                   disabled={prearmadoLoading}
                 >
@@ -3129,7 +3129,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               {mostrarAccionPedido && (
                 <button
                   type="button"
-                  className={`btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40 ${accionPedidoDisabled ? 'cursor-not-allowed opacity-60' : ''
+                  className={`btn-action-emerald ${accionPedidoDisabled ? 'cursor-not-allowed opacity-60' : ''
                     }`}
                   onClick={() => {
                     if (accionPedidoDisabled) return;
@@ -3207,7 +3207,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         {mode === 'fanzolato' && (
           <button
             type="button"
-            className="btn-secondary text-xs border-purple-200 text-purple-700 hover:-translate-y-0.5 hover:border-purple-600 hover:bg-purple-600 hover:text-white hover:shadow-md hover:shadow-purple-300/40 focus-visible:ring-2 focus-visible:ring-purple-400 dark:border-purple-900/40 dark:text-purple-200 dark:hover:bg-purple-700 dark:hover:text-white dark:hover:shadow-purple-700/40"
+            className="btn-action-purple"
             onClick={() => openDevolucionModal(cliente)}
           >
             Devolver productos
@@ -3216,7 +3216,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         {isAdmin && (
           <button
             type="button"
-            className="btn-secondary group relative text-xs border-sky-200 text-sky-700 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-300/40 focus-visible:ring-2 focus-visible:ring-sky-400 dark:border-sky-900/40 dark:text-sky-200 dark:hover:bg-sky-700 dark:hover:text-white dark:hover:shadow-sky-700/40"
+            className="btn-action-sky group relative"
             onClick={() => void openPrearmDiasModal(cliente)}
             disabled={prearmadoLoading}
           >
@@ -3238,7 +3238,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         {mostrarAccionPedido && (
           <button
             type="button"
-            className={`btn-secondary text-xs border-emerald-200 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-md hover:shadow-emerald-300/40 focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-700 dark:hover:text-white dark:hover:shadow-emerald-700/40 ${accionPedidoDisabled ? 'cursor-not-allowed opacity-60' : ''
+            className={`btn-action-emerald ${accionPedidoDisabled ? 'cursor-not-allowed opacity-60' : ''
               }`}
             onClick={() => {
               if (accionPedidoDisabled) return;
@@ -4086,7 +4086,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
                 Saldo pendiente total
               </p>
@@ -4095,7 +4095,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </p>
               <p className="text-xs text-rose-600">{formatNumber(clientesConSaldo)} clientes con deuda</p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
                 Clientes activos
               </p>
@@ -4104,7 +4104,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </p>
               <p className="text-xs text-emerald-600">Total registrados</p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+            <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
                 Clientes con deuda
               </p>
@@ -4286,7 +4286,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       {devolucionModalOpen && devolucionCliente && portalReady && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-3xl rounded-2xl bg-white p-4 shadow-xl dark:bg-dark-card">
+          <div className="w-full max-w-3xl rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <div className="space-y-1">
                 <p className="text-[11px] uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
@@ -4552,7 +4552,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       {confirmEliminarPrearmadoOpen && prearmCliente && (
         <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
@@ -4583,7 +4583,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
               <button
                 type="button"
-                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                className="btn-danger btn-sm"
                 onClick={async () => {
                   setConfirmEliminarPrearmadoOpen(false);
                   await confirmEliminarPrearmado();
@@ -4599,7 +4599,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       {deleteClienteTarget && (
         <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
@@ -4630,7 +4630,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
               <button
                 type="button"
-                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                className="btn-danger btn-sm"
                 onClick={() => void handleEliminarCliente()}
               >
                 Eliminar cliente
@@ -4642,7 +4642,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       {historialCliente && portalReady && createPortal(
         <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="flex w-full max-w-5xl max-h-[90vh] flex-col rounded-2xl bg-white p-3 shadow-2xl dark:bg-dark-card">
+          <div className="flex w-full max-w-5xl max-h-[90vh] flex-col rounded-lg bg-white p-3 shadow-xl dark:bg-dark-card">
             <div className="mb-2 flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
@@ -4941,7 +4941,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
               <button
                 type="button"
-                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                className="btn-danger btn-sm"
                 onClick={() => void handleEliminarHistorialPedido()}
                 disabled={historialDeleting}
               >
@@ -4982,7 +4982,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
               <button
                 type="button"
-                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                className="btn-danger btn-sm"
                 onClick={() => void handleEliminarHistorialDevolucion()}
                 disabled={historialDevolucionDeleting}
               >
@@ -6083,7 +6083,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
               <button
                 type="button"
-                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                className="btn-danger btn-sm"
                 onClick={() => void handleEliminarPagoSalon()}
                 disabled={salonPagoEditSaving}
               >

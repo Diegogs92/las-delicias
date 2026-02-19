@@ -46,19 +46,19 @@ export default function PasswordProtect({ children }: { children: React.ReactNod
 
   return (
     <ModalPortal>
-      <div className="fixed inset-0 bg-gray-100 flex min-h-screen items-center justify-center z-[10000] p-4">
-        <div className="bg-white p-8 rounded-lg shadow-md text-center w-full max-w-sm max-h-[85vh] overflow-y-auto">
-          <h2 className="text-2xl font-bold mb-2 text-gray-800">Acceso Restringido</h2>
-          <p className="mb-6 text-gray-600">Por favor, ingrese la contraseña para continuar.</p>
+      <div className="fixed inset-0 flex min-h-screen items-center justify-center bg-slate-100 p-4 z-[10000] dark:bg-dark-bg">
+        <div className="w-full max-w-sm max-h-[85vh] overflow-y-auto rounded-lg border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <h2 className="mb-2 text-2xl font-bold text-slate-800 dark:text-white">Acceso Restringido</h2>
+          <p className="mb-6 text-slate-500 dark:text-slate-400">Por favor, ingrese la contraseña para continuar.</p>
           <form onSubmit={handleSubmit}>
             <input
               type="password"
               name="password"
-              className="border p-2 rounded w-full mb-4 text-center"
+              className="input-field mb-4 text-center"
               placeholder="Contraseña"
               autoFocus
             />
-            <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded w-full transition duration-300">
+            <button type="submit" className="btn-primary w-full">
               Ingresar
             </button>
           </form>

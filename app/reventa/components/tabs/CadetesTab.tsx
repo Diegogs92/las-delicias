@@ -932,17 +932,17 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Cadetes activos</p>
             <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(cadetes.length)}</p>
             <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Registrados en el sistema</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Con actividad</p>
             <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(cadetesConActividad)}</p>
             <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Envios o egresos en curso</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">Cobros del dia</p>
             <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(totalEnviosHoy)}</p>
             <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Pedidos rendidos</p>
@@ -1220,7 +1220,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                             pedidoFecha: pedido.fecha_entrega,
                                           })
                                         }
-                                        className="rounded-full border border-red-200 p-1.5 text-red-600 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-md hover:shadow-red-200/40 dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
+                                        className="btn-icon btn-icon-sm btn-icon-danger"
                                         title="Eliminar pedido"
                                         aria-label="Eliminar pedido"
                                       >
@@ -1598,7 +1598,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               </button>
               <button
                 type="button"
-                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                className="btn-danger btn-sm"
                 onClick={() => void handleEliminarPedido()}
                 disabled={eliminarSaving}
               >

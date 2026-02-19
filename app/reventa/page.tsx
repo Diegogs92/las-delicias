@@ -632,8 +632,8 @@ export default function ReventaPage() {
       <div className="app-module module-reventa max-w-3xl mx-auto py-12">
         <div className="card text-center animate-fade-in">
           <X className="w-12 h-12 mx-auto text-primary mb-4" />
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-dark-text mb-2">
-            Sección exclusiva para desarrolladores
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+            Acceso restringido
           </h1>
           <p className="text-slate-700 dark:text-dark-text-secondary">
             No tenés permisos para acceder a esta sección.
@@ -644,15 +644,12 @@ export default function ReventaPage() {
   }
 
   return (
-    <div className="app-module module-reventa mx-auto max-w-7xl space-y-8">
+    <div className="app-module module-reventa mx-auto max-w-7xl space-y-6">
       <ToastContainer />
       {/* Header con pestañas */}
-      <div className="module-hero space-y-3">
-        <p className="text-sm uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
+      <div className="module-hero space-y-2">
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
           Reventa
-        </p>
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
-          Gestión de clientes revendedores
         </h1>
 
         <div className="module-subnav pt-2">
@@ -712,7 +709,7 @@ export default function ReventaPage() {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <button
                   type="button"
-                  className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left transition hover:-translate-y-0.5 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  className="rounded-lg border border-primary/15 bg-primary/5 p-4 text-left transition-colors duration-150 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
                   onClick={() =>
                     setResumenDetalle({ tipo: 'prearmados', titulo: 'Prearmados de hoy' })
                   }
@@ -720,13 +717,13 @@ export default function ReventaPage() {
                   <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
                     Prearmados hoy
                   </p>
-                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                  <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                     {resumenCounts.prearmadosHoy}
                   </p>
                 </button>
                 <button
                   type="button"
-                  className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left transition hover:-translate-y-0.5 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  className="rounded-lg border border-primary/15 bg-primary/5 p-4 text-left transition-colors duration-150 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
                   onClick={() =>
                     setResumenDetalle({ tipo: 'pedidos', titulo: 'Pedidos creados hoy' })
                   }
@@ -734,13 +731,13 @@ export default function ReventaPage() {
                   <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
                     Pedidos creados
                   </p>
-                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                  <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                     {resumenCounts.pedidosHoy}
                   </p>
                 </button>
                 <button
                   type="button"
-                  className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left transition hover:-translate-y-0.5 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  className="rounded-lg border border-primary/15 bg-primary/5 p-4 text-left transition-colors duration-150 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
                   onClick={() =>
                     setResumenDetalle({ tipo: 'entregados', titulo: 'Pedidos entregados hoy' })
                   }
@@ -748,13 +745,13 @@ export default function ReventaPage() {
                   <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
                     Entregados hoy
                   </p>
-                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                  <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                     {resumenCounts.entregadosHoy}
                   </p>
                 </button>
                 <button
                   type="button"
-                  className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left transition hover:-translate-y-0.5 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  className="rounded-lg border border-primary/15 bg-primary/5 p-4 text-left transition-colors duration-150 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
                   onClick={() =>
                     setResumenDetalle({ tipo: 'deudas', titulo: 'Clientes con deuda' })
                   }
@@ -762,7 +759,7 @@ export default function ReventaPage() {
                   <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
                     Clientes con deuda
                   </p>
-                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                  <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                     {clientesConDeuda.length}
                   </p>
                   <p className="mt-1 text-xs font-medium text-slate-500 dark:text-dark-text-secondary">
@@ -846,7 +843,7 @@ export default function ReventaPage() {
                   <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
                     Ventas en local
                   </p>
-                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                  <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                     {formatCurrency(reportesSemana.ventasLocal)}
                   </p>
                 </div>
@@ -854,7 +851,7 @@ export default function ReventaPage() {
                   <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
                     Ventas por cadete
                   </p>
-                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                  <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                     {formatCurrency(reportesSemana.ventasCadetes)}
                   </p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
@@ -865,7 +862,7 @@ export default function ReventaPage() {
                   <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
                     Egresos cadetes
                   </p>
-                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                  <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                     {formatCurrency(reportesSemana.egresosCadetes)}
                   </p>
                 </div>
@@ -873,7 +870,7 @@ export default function ReventaPage() {
                   <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
                     Deudores
                   </p>
-                  <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
+                  <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
                     {topDeudasReporte.length}
                   </p>
                   <p className="mt-1 text-xs font-medium text-slate-500 dark:text-dark-text-secondary">
@@ -1075,7 +1072,7 @@ export default function ReventaPage() {
 
       {resumenDetalle && portalReady && createPortal(
         <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
+          <div className="w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-lg bg-white p-5 shadow-2xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-3 shrink-0">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
@@ -1313,7 +1310,7 @@ export default function ReventaPage() {
 
       {detallePedido && portalReady && createPortal(
         <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl dark:bg-dark-card">
+          <div className="w-full max-w-3xl rounded-lg bg-white p-5 shadow-2xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">

@@ -83,7 +83,7 @@ export function EntregaListItem({
         <button
           type="button"
           onClick={onEliminar}
-          className="absolute right-3 top-3 rounded-full border border-red-200 p-1.5 text-red-600 transition-all hover:-translate-y-0.5 hover:bg-red-50 hover:shadow-md hover:shadow-red-200/40 dark:border-red-400/60 dark:text-red-400 dark:hover:bg-red-500/10"
+          className="absolute right-3 top-3 btn-icon btn-icon-sm btn-icon-danger"
           title="Eliminar pedido"
           aria-label="Eliminar pedido"
         >

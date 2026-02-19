@@ -314,7 +314,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
             Total entregado
           </p>
@@ -325,7 +325,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
             Monto asignado para egresos.
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
             Total gastado
           </p>
@@ -336,7 +336,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
             Egresos registrados con comprobante.
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
             {diferenciaLabel}
           </p>
@@ -623,7 +623,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               </button>
               <button
                 type="button"
-                className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                className="btn-danger btn-sm"
                 onClick={() => void handleEliminarEgreso(eliminarTarget.id)}
                 disabled={eliminando}
               >

@@ -116,7 +116,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
     };
 
     return (
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div className="flex items-center justify-between">
                 <div>
                     <h2 className="text-lg font-bold text-slate-900 dark:text-white">Proveedores</h2>
@@ -196,7 +196,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
             {openForm && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                        <div className="w-full max-w-xl rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
                             <div className="mb-4 flex items-center justify-between">
                                 <h3 className="text-xl font-bold text-slate-900 dark:text-white">
                                     {editing ? 'Editar proveedor' : 'Nuevo proveedor'}

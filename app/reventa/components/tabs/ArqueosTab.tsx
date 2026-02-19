@@ -421,7 +421,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
             Total rendido
           </p>
@@ -432,7 +432,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
             Cobros netos del día.
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
             Total en caja
           </p>
@@ -443,7 +443,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
             Conteo de efectivo actual.
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
             Diferencia
           </p>
@@ -458,7 +458,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
             Caja vs. rendición.
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
             Estado
           </p>
@@ -636,7 +636,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
             {confirmDeleteOpen && (
               <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-                <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+                <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl dark:bg-dark-card">
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
@@ -667,7 +667,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                     </button>
                     <button
                       type="button"
-                      className="btn-primary text-sm bg-red-600 hover:bg-red-700"
+                      className="btn-danger btn-sm"
                       onClick={async () => {
                         setConfirmDeleteOpen(false);
                         await handleEliminarArqueo();
@@ -683,7 +683,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
             {confirmSaveOpen && (
               <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-                <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+                <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl dark:bg-dark-card">
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">

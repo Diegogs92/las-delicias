@@ -187,7 +187,7 @@ export default function ClientesPage() {
   if (!isAdmin) {
     return (
       <div className="app-module module-clientes card max-w-3xl mx-auto text-center space-y-4">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Acceso restringido</h1>
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white">Acceso restringido</h1>
         <p className="text-slate-600 dark:text-dark-text-secondary">
           Sólo los administradores pueden administrar la base de clientes.
         </p>
@@ -198,10 +198,9 @@ export default function ClientesPage() {
   return (
     <div className="app-module module-clientes max-w-screen-2xl mx-auto space-y-6">
       <header className="module-hero">
-        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">Clientes</p>
-        <h1 className="text-4xl font-bold text-slate-900 dark:text-dark-text">Clientes</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-dark-text-secondary">
-          Gestiona contactos, historial de pedidos y datos de comunicación.
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Clientes</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Contactos, historial de pedidos y comunicación.
         </p>
       </header>
 
@@ -223,9 +222,9 @@ export default function ClientesPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.from({ length: 6 }).map((_, index) => (
             <div key={`cliente-skeleton-${index}`} className="card p-4 animate-pulse">
-              <div className="mb-2 h-4 w-36 rounded bg-gray-200 dark:bg-gray-700" />
-              <div className="mb-2 h-3 w-24 rounded bg-gray-200 dark:bg-gray-700" />
-              <div className="h-3 w-32 rounded bg-gray-200 dark:bg-gray-700" />
+              <div className="mb-2 h-4 w-36 rounded bg-slate-200 dark:bg-slate-700" />
+              <div className="mb-2 h-3 w-24 rounded bg-slate-200 dark:bg-slate-700" />
+              <div className="h-3 w-32 rounded bg-slate-200 dark:bg-slate-700" />
             </div>
           ))}
         </div>
@@ -244,7 +243,7 @@ export default function ClientesPage() {
               <div key={letra} className="space-y-4">
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between rounded-md bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md dark:bg-dark-hover dark:text-dark-text-secondary"
+                  className="flex w-full items-center justify-between rounded-lg bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 transition-colors duration-150 hover:bg-primary/10 dark:bg-dark-hover dark:text-dark-text-secondary"
                   onClick={() => handleToggleGrupo(letra)}
                   aria-expanded={isExpanded}
                 >
@@ -257,7 +256,7 @@ export default function ClientesPage() {
                 {isExpanded && (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {grupo.map((cliente) => (
-                      <div key={cliente.id} className="card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl animate-fade-in">
+                      <div key={cliente.id} className="card p-4 animate-fade-in">
                         {editingId === cliente.id && editForm ? (
                           <div className="space-y-3">
                             <h3 className="text-lg font-bold text-slate-900 dark:text-dark-text mb-3">
@@ -325,7 +324,7 @@ export default function ClientesPage() {
                               </h3>
                               <button
                                 onClick={() => handleEdit(cliente)}
-                                className="rounded-full p-1 text-primary transition-all duration-300 hover:-translate-y-0.5 hover:scale-110 hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm dark:text-dark-accent dark:hover:bg-white/10 dark:hover:text-white"
+                                className="btn-icon btn-icon-sm btn-icon-ghost text-primary dark:text-dark-accent"
                                 title="Editar cliente"
                               >
                                 <Edit className="w-4 h-4" />
@@ -341,7 +340,7 @@ export default function ClientesPage() {
                                   href={`https://wa.me/${cliente.telefono.replace(/\D/g, '')}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="rounded-full p-1 text-primary transition-all duration-300 hover:-translate-y-0.5 hover:scale-110 hover:bg-primary/10 hover:text-primary-dark hover:shadow-sm dark:text-dark-accent dark:hover:bg-white/10 dark:hover:text-white"
+                                  className="btn-icon btn-icon-sm btn-icon-ghost text-primary dark:text-dark-accent"
                                   title="Abrir WhatsApp"
                                 >
                                   <Phone className="w-4 h-4" />
@@ -363,7 +362,7 @@ export default function ClientesPage() {
                             {isAdmin && (
                               <button
                                 onClick={() => setDeleteTarget(cliente)}
-                                className="mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm bg-red-500 text-white rounded-lg transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 hover:bg-red-600 hover:shadow-lg hover:shadow-red-400/30"
+                                className="btn-danger btn-sm mt-3 flex w-full items-center justify-center gap-2"
                               >
                                 <Trash2 className="w-4 h-4" />
                                 Eliminar cliente
@@ -411,7 +410,7 @@ export default function ClientesPage() {
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="btn-secondary hover:-translate-y-0.5 hover:shadow-md"
+                className="btn-secondary"
                 disabled={deleting}
               >
                 Cancelar
@@ -419,7 +418,7 @@ export default function ClientesPage() {
               <button
                 type="button"
                 onClick={() => void handleDelete()}
-                className="btn-primary bg-red-600 text-white border-red-700 hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-lg hover:shadow-red-500/30"
+                className="btn-danger"
                 disabled={deleting}
               >
                 {deleting ? 'Eliminando...' : 'Eliminar'}
@@ -434,17 +433,17 @@ export default function ClientesPage() {
         <h2 className="text-2xl font-bold text-slate-900 dark:text-dark-text mb-4">Estadísticas</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="text-center">
-            <p className="text-4xl font-bold text-primary dark:text-dark-accent">{formatNumber(clientes.length)}</p>
+            <p className="text-xl font-bold text-primary dark:text-amber-300">{formatNumber(clientes.length)}</p>
             <p className="text-slate-600 dark:text-dark-text-secondary mt-2">Total de Clientes</p>
           </div>
           <div className="text-center">
-            <p className="text-4xl font-bold text-primary dark:text-dark-accent">
+            <p className="text-xl font-bold text-primary dark:text-amber-300">
               {formatNumber(Object.values(pedidosCounts).reduce((a, b) => a + b, 0))}
             </p>
             <p className="text-slate-600 dark:text-dark-text-secondary mt-2">Total de Pedidos</p>
           </div>
           <div className="text-center">
-            <p className="text-4xl font-bold text-primary dark:text-dark-accent">
+            <p className="text-xl font-bold text-primary dark:text-amber-300">
               {clientes.length > 0
                 ? (Object.values(pedidosCounts).reduce((a, b) => a + b, 0) / clientes.length).toLocaleString(
                   'es-AR',
