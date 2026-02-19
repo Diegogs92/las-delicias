@@ -100,6 +100,7 @@ export default function EmpleadosDashboard({
   const [consumosData, setConsumosData] = useState<ConsumoRow[]>([]);
   const [adelantosData, setAdelantosData] = useState<AdelantoRow[]>([]);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
+  const [printingReport, setPrintingReport] = useState(false);
 
   useEffect(() => {
     fetchStats();
@@ -338,6 +339,171 @@ export default function EmpleadosDashboard({
     }
   };
 
+  const handlePrintReporteGeneral = async () => {
+    if (!stats || printingReport) return;
+    if (dateFrom && dateTo && dateFrom > dateTo) return;
+
+    setPrintingReport(true);
+    try {
+      const [empleadosRes, consumosRes, valesRes, planillaRes] = await Promise.all([
+        supabaseAny
+          .from('empleados')
+          .select('id, nombre, apellido')
+          .order('apellido', { ascending: true })
+          .order('nombre', { ascending: true }),
+        supabaseAny
+          .from('empleados_consumos')
+          .select('empleado_id, monto')
+          .gte('fecha', dateFrom)
+          .lte('fecha', dateTo),
+        supabaseAny
+          .from('empleados_vales')
+          .select('empleado_id, monto, tipo')
+          .gte('fecha', dateFrom)
+          .lte('fecha', dateTo),
+        supabaseAny
+          .from('empleados_planilla_dias')
+          .select('empleado_id, tipo')
+          .gte('fecha', dateFrom)
+          .lte('fecha', dateTo),
+      ]);
+
+      if (empleadosRes.error) throw empleadosRes.error;
+      if (consumosRes.error) throw consumosRes.error;
+      if (valesRes.error) throw valesRes.error;
+      if (planillaRes.error) throw planillaRes.error;
+
+      const rowsMap = new Map<string, {
+        empleado: string;
+        totalGenerado: number;
+        totalDescontado: number;
+        faltasConCert: number;
+        faltasSinCert: number;
+        art: number;
+        llegadasTarde: number;
+        feriados: number;
+        vacaciones: number;
+      }>();
+
+      (empleadosRes.data || []).forEach((emp: any) => {
+        rowsMap.set(emp.id, {
+          empleado: formatEmpleadoName(emp.nombre || '', emp.apellido || null),
+          totalGenerado: 0,
+          totalDescontado: 0,
+          faltasConCert: 0,
+          faltasSinCert: 0,
+          art: 0,
+          llegadasTarde: 0,
+          feriados: 0,
+          vacaciones: 0,
+        });
+      });
+
+      (consumosRes.data || []).forEach((c: any) => {
+        const row = rowsMap.get(c.empleado_id);
+        if (!row) return;
+        row.totalGenerado += Number(c.monto || 0);
+      });
+
+      (valesRes.data || []).forEach((v: any) => {
+        const row = rowsMap.get(v.empleado_id);
+        if (!row) return;
+        const monto = Number(v.monto || 0);
+        const tipo = String(v.tipo || '').toLowerCase();
+        if (tipo.includes('descuento')) row.totalDescontado += monto;
+        else row.totalGenerado += monto;
+      });
+
+      (planillaRes.data || []).forEach((d: any) => {
+        const row = rowsMap.get(d.empleado_id);
+        if (!row) return;
+        const tipo = String(d.tipo || '');
+        if (tipo === 'falta_con_cert') row.faltasConCert += 1;
+        else if (tipo === 'falta_sin_cert' || tipo === 'falta_sin_aviso') row.faltasSinCert += 1;
+        else if (tipo === 'falta_art') row.art += 1;
+        else if (tipo === 'llegada_tarde') row.llegadasTarde += 1;
+        else if (tipo === 'feriado') row.feriados += 1;
+        else if (tipo === 'vacaciones') row.vacaciones += 1;
+      });
+
+      const rows = Array.from(rowsMap.values());
+      const totals = rows.reduce((acc, row) => ({
+        totalGenerado: acc.totalGenerado + row.totalGenerado,
+        totalDescontado: acc.totalDescontado + row.totalDescontado,
+        faltasConCert: acc.faltasConCert + row.faltasConCert,
+        faltasSinCert: acc.faltasSinCert + row.faltasSinCert,
+        art: acc.art + row.art,
+        llegadasTarde: acc.llegadasTarde + row.llegadasTarde,
+        feriados: acc.feriados + row.feriados,
+        vacaciones: acc.vacaciones + row.vacaciones,
+      }), {
+        totalGenerado: 0,
+        totalDescontado: 0,
+        faltasConCert: 0,
+        faltasSinCert: 0,
+        art: 0,
+        llegadasTarde: 0,
+        feriados: 0,
+        vacaciones: 0,
+      });
+
+      const generatedAt = new Date().toLocaleString('es-AR');
+      const period = `${formatDateDisplay(dateFrom)} - ${formatDateDisplay(dateTo)}`;
+      const tableRows = rows.map((row) => `
+        <tr>
+          <td>${escapeHtml(row.empleado)}</td>
+          <td class="amt">${escapeHtml(formatCurrency(row.totalGenerado))}</td>
+          <td class="amt">${escapeHtml(formatCurrency(row.totalDescontado))}</td>
+          <td class="amt">${row.faltasConCert}</td>
+          <td class="amt">${row.faltasSinCert}</td>
+          <td class="amt">${row.art}</td>
+          <td class="amt">${row.llegadasTarde}</td>
+          <td class="amt">${row.feriados}</td>
+          <td class="amt">${row.vacaciones}</td>
+        </tr>
+      `).join('');
+
+      printViaIframe(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte general de personal</title>${baseStyle}</head><body>
+        <h1>Reporte general de personal</h1>
+        <div class="meta">Periodo: ${escapeHtml(period)} | Generado: ${escapeHtml(generatedAt)} | ${rows.length} empleados</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Empleados</th>
+              <th>Total generado</th>
+              <th>Total descontado</th>
+              <th>Faltas con certificado</th>
+              <th>Faltas sin certificado</th>
+              <th>ART</th>
+              <th>Llegadas tarde</th>
+              <th>Feriados</th>
+              <th>Vacaciones tomadas</th>
+            </tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+          <tfoot>
+            <tr>
+              <th>Total general</th>
+              <th class="amt">${escapeHtml(formatCurrency(totals.totalGenerado))}</th>
+              <th class="amt">${escapeHtml(formatCurrency(totals.totalDescontado))}</th>
+              <th class="amt">${totals.faltasConCert}</th>
+              <th class="amt">${totals.faltasSinCert}</th>
+              <th class="amt">${totals.art}</th>
+              <th class="amt">${totals.llegadasTarde}</th>
+              <th class="amt">${totals.feriados}</th>
+              <th class="amt">${totals.vacaciones}</th>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
+      </body></html>`);
+    } catch (error) {
+      console.error('Error printing reporte general:', error);
+    } finally {
+      setPrintingReport(false);
+    }
+  };
+
   return (
     <>
       <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
@@ -360,7 +526,7 @@ export default function EmpleadosDashboard({
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
-          <div className="flex items-end">
+          <div className="flex items-end gap-2">
             <button
               type="button"
               onClick={() => {
@@ -371,6 +537,15 @@ export default function EmpleadosDashboard({
               className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               Mes actual
+            </button>
+            <button
+              type="button"
+              onClick={handlePrintReporteGeneral}
+              disabled={printingReport}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <Printer className="h-4 w-4" />
+              {printingReport ? 'Generando...' : 'Imprimir reporte'}
             </button>
           </div>
         </div>
