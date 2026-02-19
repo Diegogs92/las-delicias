@@ -526,17 +526,35 @@ export default function EmpleadosDashboard({
 
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
-      const opened = window.open(url, '_blank');
-      if (!opened) {
-        // Fallback when popup blocker prevents opening a new tab.
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `reporte-personal-${from}-${to}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-      }
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.style.opacity = '0';
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.src = url;
+      document.body.appendChild(iframe);
+
+      const cleanup = () => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        URL.revokeObjectURL(url);
+      };
+
+      iframe.onload = () => {
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } catch (error) {
+          console.error('No se pudo abrir el diálogo de impresión automáticamente:', error);
+        } finally {
+          setTimeout(cleanup, 4000);
+        }
+      };
+
+      setTimeout(cleanup, 30000);
       setShowPrintReportModal(false);
     } catch (error) {
       console.error('Error printing reporte general:', error);
