@@ -499,53 +499,40 @@ export default function EmpleadosDashboard({
 
       const generatedAt = new Date().toLocaleString('es-AR');
       const period = `${formatDateDisplay(from)} - ${formatDateDisplay(to)}`;
-      const tableRows = rows.map((row) => `
-        <tr>
-          <td>${escapeHtml(row.empleado)}</td>
-          <td class="amt">${escapeHtml(formatCurrency(row.totalGenerado))}</td>
-          <td class="amt">${escapeHtml(formatCurrency(row.totalDescontado))}</td>
-          <td class="amt">${row.faltasConCert}</td>
-          <td class="amt">${row.faltasSinCert}</td>
-          <td class="amt">${row.art}</td>
-          <td class="amt">${row.llegadasTarde}</td>
-          <td class="amt">${row.feriados}</td>
-          <td class="amt">${row.vacaciones}</td>
-        </tr>
-      `).join('');
+      const response = await fetch('/api/reportes/empleados/pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          period,
+          generatedAt,
+          rows: rows.map((row) => ({
+            empleado: row.empleado,
+            totalGenerado: row.totalGenerado,
+            totalDescontado: row.totalDescontado,
+            faltasConCert: row.faltasConCert,
+            faltasSinCert: row.faltasSinCert,
+            art: row.art,
+            llegadasTarde: row.llegadasTarde,
+            feriados: row.feriados,
+            vacaciones: row.vacaciones,
+          })),
+          totals,
+        }),
+      });
 
-      printViaIframe(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte general de personal</title>${baseStyle}</head><body>
-        <h1>Reporte general de personal</h1>
-        <div class="meta">Periodo: ${escapeHtml(period)} | Generado: ${escapeHtml(generatedAt)} | ${rows.length} empleados</div>
-        <table>
-          <thead>
-            <tr>
-              <th>Empleados</th>
-              <th>Total generado</th>
-              <th>Total descontado</th>
-              <th>Faltas con certificado</th>
-              <th>Faltas sin certificado</th>
-              <th>ART</th>
-              <th>Llegadas tarde</th>
-              <th>Feriados</th>
-              <th>Vacaciones tomadas</th>
-            </tr>
-          </thead>
-          <tbody>${tableRows}</tbody>
-          <tfoot>
-            <tr>
-              <th>Total general</th>
-              <th class="amt">${escapeHtml(formatCurrency(totals.totalGenerado))}</th>
-              <th class="amt">${escapeHtml(formatCurrency(totals.totalDescontado))}</th>
-              <th class="amt">${totals.faltasConCert}</th>
-              <th class="amt">${totals.faltasSinCert}</th>
-              <th class="amt">${totals.art}</th>
-              <th class="amt">${totals.llegadasTarde}</th>
-              <th class="amt">${totals.feriados}</th>
-              <th class="amt">${totals.vacaciones}</th>
-            </tr>
-          </tfoot>
-        </table>
-      </body></html>`);
+      if (!response.ok) {
+        throw new Error('No se pudo generar el PDF del reporte.');
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `reporte-personal-${from}-${to}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
       setShowPrintReportModal(false);
     } catch (error) {
       console.error('Error printing reporte general:', error);
