@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, Pizza, Wallet, Users, X } from 'lucide-react';
+import { AlertCircle, Pizza, Wallet, Users, X, Printer } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { DashboardKpi } from '@/components/DashboardKpi';
@@ -261,6 +261,78 @@ export default function EmpleadosDashboard({
     </div>
   );
 
+  const escapeHtml = (v: string) =>
+    String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const printViaIframe = (html: string) => {
+    const iframe = document.createElement('iframe');
+    Object.assign(iframe.style, { position: 'fixed', right: '0', bottom: '0', width: '0', height: '0', border: '0', opacity: '0' });
+    iframe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(iframe);
+    const win = iframe.contentWindow;
+    if (!win) { document.body.removeChild(iframe); return; }
+    win.document.open(); win.document.write(html); win.document.close();
+    let printed = false;
+    const cleanup = () => { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); };
+    const doPrint = () => { if (printed) return; printed = true; win.focus(); win.print(); setTimeout(cleanup, 1000); };
+    iframe.addEventListener('load', doPrint);
+    setTimeout(doPrint, 0);
+  };
+
+  const baseStyle = `<style>
+    *{box-sizing:border-box}body{margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#0f172a;background:#fff}
+    h1{margin:0;font-size:18px}.meta{margin-top:4px;color:#475569;font-size:12px}
+    table{width:100%;border-collapse:collapse;margin-top:16px}
+    th,td{border:1px solid #e2e8f0;padding:8px;text-align:left;font-size:12px;vertical-align:top}
+    th{background:#f8fafc;font-weight:700}.amt{text-align:right;font-weight:700;white-space:nowrap}
+    .footer{margin-top:10px;font-size:11px;color:#64748b}@media print{body{padding:16px}}
+  </style>`;
+
+  const handlePrintModal = () => {
+    if (!stats || !activeModal) return;
+    const generado = new Date().toLocaleString('es-AR');
+    const periodo = stats.periodoLabel;
+
+    if (activeModal === 'faltas') {
+      if (!faltasData.length) return;
+      const rows = faltasData.map(f =>
+        `<tr><td>${escapeHtml(formatEmpleadoName(f.empleado_nombre, f.empleado_apellido))}</td><td>${escapeHtml(formatDateDisplay(f.fecha))}</td><td>${escapeHtml(TIPO_LABELS[f.tipo] || f.tipo?.replace(/_/g, ' ') || 'Falta')}</td></tr>`
+      ).join('');
+      printViaIframe(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Faltas del periodo</title>${baseStyle}</head><body>
+        <h1>Faltas del periodo</h1>
+        <div class="meta">Periodo: ${escapeHtml(periodo)} | Generado: ${escapeHtml(generado)} | ${faltasData.length} registros</div>
+        <table><thead><tr><th>Empleado</th><th>Fecha</th><th>Tipo</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
+      </body></html>`);
+    }
+
+    if (activeModal === 'consumos') {
+      if (!consumosData.length) return;
+      const rows = consumosData.map(c =>
+        `<tr><td>${escapeHtml(formatEmpleadoName(c.empleado_nombre, c.empleado_apellido))}</td><td>${escapeHtml(formatDateDisplay(c.fecha))}</td><td>${escapeHtml(c.descripcion || '-')}</td><td class="amt">${escapeHtml(formatCurrency(c.monto))}</td></tr>`
+      ).join('');
+      printViaIframe(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Consumo de mercadería</title>${baseStyle}</head><body>
+        <h1>Consumo de mercadería del periodo</h1>
+        <div class="meta">Periodo: ${escapeHtml(periodo)} | Generado: ${escapeHtml(generado)} | ${consumosData.length} registros | Total: ${escapeHtml(formatCurrency(stats.totalConsumos))}</div>
+        <table><thead><tr><th>Empleado</th><th>Fecha</th><th>Descripción</th><th>Monto</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
+      </body></html>`);
+    }
+
+    if (activeModal === 'adelantos') {
+      if (!adelantosData.length) return;
+      const rows = adelantosData.map(a =>
+        `<tr><td>${escapeHtml(formatEmpleadoName(a.empleado_nombre, a.empleado_apellido))}</td><td>${escapeHtml(formatDateDisplay(a.fecha))}</td><td>${escapeHtml(a.descripcion || '-')}</td><td class="amt">${escapeHtml(formatCurrency(a.monto))}</td></tr>`
+      ).join('');
+      printViaIframe(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Adelantos del periodo</title>${baseStyle}</head><body>
+        <h1>Adelantos del periodo</h1>
+        <div class="meta">Periodo: ${escapeHtml(periodo)} | Generado: ${escapeHtml(generado)} | ${adelantosData.length} registros | Total: ${escapeHtml(formatCurrency(stats.totalAdelantos))}</div>
+        <table><thead><tr><th>Empleado</th><th>Fecha</th><th>Descripción</th><th>Monto</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
+      </body></html>`);
+    }
+  };
+
   return (
     <>
       <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
@@ -313,9 +385,19 @@ export default function EmpleadosDashboard({
                   </h2>
                   <p className="mt-0.5 text-sm text-slate-500">{stats.periodoLabel}</p>
                 </div>
-                <button onClick={() => setActiveModal(null)} className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800">
-                  <X className="h-5 w-5 text-slate-500" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePrintModal}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    Imprimir PDF
+                  </button>
+                  <button onClick={() => setActiveModal(null)} className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <X className="h-5 w-5 text-slate-500" />
+                  </button>
+                </div>
               </div>
 
               <div className="flex-1 overflow-y-auto p-6">
