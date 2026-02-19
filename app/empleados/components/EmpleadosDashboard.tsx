@@ -101,6 +101,10 @@ export default function EmpleadosDashboard({
   const [adelantosData, setAdelantosData] = useState<AdelantoRow[]>([]);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [printingReport, setPrintingReport] = useState(false);
+  const [showPrintReportModal, setShowPrintReportModal] = useState(false);
+  const [reportFrom, setReportFrom] = useState(dateFrom);
+  const [reportTo, setReportTo] = useState(dateTo);
+  const [reportError, setReportError] = useState('');
 
   useEffect(() => {
     fetchStats();
@@ -339,11 +343,19 @@ export default function EmpleadosDashboard({
     }
   };
 
-  const handlePrintReporteGeneral = async () => {
+  const handlePrintReporteGeneral = async (from: string, to: string) => {
     if (!stats || printingReport) return;
-    if (dateFrom && dateTo && dateFrom > dateTo) return;
+    if (!from || !to) {
+      setReportError('Debes completar desde y hasta.');
+      return;
+    }
+    if (from > to) {
+      setReportError('La fecha desde no puede ser mayor que la fecha hasta.');
+      return;
+    }
 
     setPrintingReport(true);
+    setReportError('');
     try {
       const [empleadosRes, consumosRes, valesRes, planillaRes] = await Promise.all([
         supabaseAny
@@ -354,18 +366,18 @@ export default function EmpleadosDashboard({
         supabaseAny
           .from('empleados_consumos')
           .select('empleado_id, monto')
-          .gte('fecha', dateFrom)
-          .lte('fecha', dateTo),
+          .gte('fecha', from)
+          .lte('fecha', to),
         supabaseAny
           .from('empleados_vales')
           .select('empleado_id, monto, tipo')
-          .gte('fecha', dateFrom)
-          .lte('fecha', dateTo),
+          .gte('fecha', from)
+          .lte('fecha', to),
         supabaseAny
           .from('empleados_planilla_dias')
           .select('empleado_id, tipo')
-          .gte('fecha', dateFrom)
-          .lte('fecha', dateTo),
+          .gte('fecha', from)
+          .lte('fecha', to),
       ]);
 
       if (empleadosRes.error) throw empleadosRes.error;
@@ -448,7 +460,7 @@ export default function EmpleadosDashboard({
       });
 
       const generatedAt = new Date().toLocaleString('es-AR');
-      const period = `${formatDateDisplay(dateFrom)} - ${formatDateDisplay(dateTo)}`;
+      const period = `${formatDateDisplay(from)} - ${formatDateDisplay(to)}`;
       const tableRows = rows.map((row) => `
         <tr>
           <td>${escapeHtml(row.empleado)}</td>
@@ -497,6 +509,7 @@ export default function EmpleadosDashboard({
         </table>
         <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
       </body></html>`);
+      setShowPrintReportModal(false);
     } catch (error) {
       console.error('Error printing reporte general:', error);
     } finally {
@@ -540,17 +553,87 @@ export default function EmpleadosDashboard({
             </button>
             <button
               type="button"
-              onClick={handlePrintReporteGeneral}
+              onClick={() => {
+                setReportFrom(dateFrom);
+                setReportTo(dateTo);
+                setReportError('');
+                setShowPrintReportModal(true);
+              }}
               disabled={printingReport}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <Printer className="h-4 w-4" />
-              {printingReport ? 'Generando...' : 'Imprimir reporte'}
+              Imprimir reporte
             </button>
           </div>
         </div>
       </div>
       {dashboardCards}
+
+      {showPrintReportModal && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={() => setShowPrintReportModal(false)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Imprimir reporte</h3>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                Selecciona el período de tiempo.
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Desde</label>
+                  <input
+                    type="date"
+                    value={reportFrom}
+                    onChange={(e) => setReportFrom(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Hasta</label>
+                  <input
+                    type="date"
+                    value={reportTo}
+                    onChange={(e) => setReportTo(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+              {reportError && (
+                <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200">
+                  {reportError}
+                </p>
+              )}
+              <div className="mt-5 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportError('');
+                    setShowPrintReportModal(false);
+                  }}
+                  className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePrintReporteGeneral(reportFrom, reportTo)}
+                  disabled={printingReport}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Printer className="h-4 w-4" />
+                  {printingReport ? 'Generando...' : 'Generar PDF'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {activeModal && (
         <ModalPortal>
