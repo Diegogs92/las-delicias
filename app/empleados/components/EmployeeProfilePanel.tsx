@@ -44,6 +44,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [showPrintPeriodModal, setShowPrintPeriodModal] = useState(false);
     const [printPeriodFrom, setPrintPeriodFrom] = useState('');
     const [printPeriodTo, setPrintPeriodTo] = useState('');
+    const [printPeriodError, setPrintPeriodError] = useState('');
 
     // Confirmation Modal state
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -628,16 +629,20 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         const firstDay = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
         setPrintPeriodFrom(dateFrom || firstDay);
         setPrintPeriodTo(dateTo || todayIso);
+        setPrintPeriodError('');
         setShowPrintPeriodModal(true);
     };
 
     const handlePrintHistoryPdf = () => {
         if (typeof window === 'undefined') return;
+        setPrintPeriodError('');
         if (!printPeriodFrom || !printPeriodTo) {
+            setPrintPeriodError('Selecciona un periodo valido.');
             showToast('Selecciona un periodo valido.', 'error');
             return;
         }
         if (printPeriodFrom > printPeriodTo) {
+            setPrintPeriodError('La fecha desde no puede ser mayor que hasta.');
             showToast('La fecha desde no puede ser mayor que hasta.', 'error');
             return;
         }
@@ -648,6 +653,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             return itemDate >= printPeriodFrom && itemDate <= printPeriodTo;
         });
         if (periodHistory.length === 0) {
+            setPrintPeriodError('No hay registros en el periodo seleccionado.');
             showToast('No hay registros en el periodo seleccionado.', 'info');
             return;
         }
@@ -761,42 +767,26 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             </html>
         `;
 
-        const iframe = document.createElement('iframe');
-        iframe.style.position = 'fixed';
-        iframe.style.right = '0';
-        iframe.style.bottom = '0';
-        iframe.style.width = '0';
-        iframe.style.height = '0';
-        iframe.style.border = '0';
-        iframe.style.opacity = '0';
-        iframe.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(iframe);
-
-        const iframeWindow = iframe.contentWindow;
-        if (!iframeWindow) {
-            document.body.removeChild(iframe);
-            showToast('No se pudo preparar la impresion.', 'error');
+        const printWindow = window.open('', '_blank');
+        if (!printWindow) {
+            setPrintPeriodError('El navegador bloqueó la ventana de impresion. Habilita pop-ups e intentalo de nuevo.');
+            showToast('El navegador bloqueó la ventana de impresion.', 'error');
             return;
         }
 
-        const iframeDoc = iframeWindow.document;
-        iframeDoc.open();
-        iframeDoc.write(html);
-        iframeDoc.close();
+        printWindow.document.open();
+        printWindow.document.write(html);
+        printWindow.document.close();
 
         let printed = false;
-        const cleanup = () => {
-            if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-        };
-        const doPrint = () => {
+        const triggerPrint = () => {
             if (printed) return;
             printed = true;
-            iframeWindow.focus();
-            iframeWindow.print();
-            window.setTimeout(cleanup, 1000);
+            printWindow.focus();
+            printWindow.print();
         };
-        iframe.addEventListener('load', doPrint);
-        window.setTimeout(doPrint, 0);
+        printWindow.addEventListener('load', triggerPrint);
+        window.setTimeout(triggerPrint, 150);
         setShowPrintPeriodModal(false);
     };
     return (
@@ -1357,10 +1347,18 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                     />
                                 </div>
                             </div>
+                            {printPeriodError && (
+                                <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200">
+                                    {printPeriodError}
+                                </p>
+                            )}
                             <div className="mt-5 flex justify-end gap-3">
                                 <button
                                     type="button"
-                                    onClick={() => setShowPrintPeriodModal(false)}
+                                    onClick={() => {
+                                        setPrintPeriodError('');
+                                        setShowPrintPeriodModal(false);
+                                    }}
                                     className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
                                 >
                                     Cancelar
