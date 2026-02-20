@@ -10,19 +10,23 @@ interface LateArrivalModalProps {
     onClose: () => void;
     onSuccess: () => void;
     empleadoId: string;
-    initialData?: { id: string; observaciones?: string } | null;
+    initialData?: { id: string; observaciones?: string; fecha?: string } | null;
 }
 
 export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: LateArrivalModalProps) {
     const { showToast } = useToast();
     const [loading, setLoading] = useState(false);
     const [observaciones, setObservaciones] = useState('');
+    const [fecha, setFecha] = useState('');
 
     useEffect(() => {
+        const today = new Date().toISOString().split('T')[0];
         if (isOpen && initialData) {
             setObservaciones(initialData.observaciones || '');
+            setFecha(initialData.fecha || today);
         } else if (isOpen) {
             setObservaciones('');
+            setFecha(today);
         }
     }, [isOpen, initialData]);
 
@@ -38,7 +42,7 @@ export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoI
             if (initialData?.id) {
                 const { error: updateError } = await (supabase as any)
                     .from('empleados_planilla_dias')
-                    .update({ observaciones: observaciones || null })
+                    .update({ observaciones: observaciones || null, fecha })
                     .eq('id', initialData.id);
                 error = updateError;
             } else {
@@ -48,7 +52,7 @@ export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoI
                     .from('empleados_planilla_dias')
                     .insert([{
                         empleado_id: empleadoId,
-                        fecha: new Date().toISOString().split('T')[0],
+                        fecha,
                         tipo: 'llegada_tarde',
                         trabajado: true,
                         observaciones: observaciones || null,
@@ -87,6 +91,18 @@ export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoI
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
+                        <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                Fecha
+                            </label>
+                            <input
+                                type="date"
+                                required
+                                value={fecha}
+                                onChange={(e) => setFecha(e.target.value)}
+                                className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                            />
+                        </div>
                         <div>
                             <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                                 Observaciones (opcional)
