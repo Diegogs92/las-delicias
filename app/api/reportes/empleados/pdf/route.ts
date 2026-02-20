@@ -13,6 +13,7 @@ const sanitizeRow = (row: any): EmpleadoReportRow => ({
   faltasConCert: isFiniteNumber(row?.faltasConCert) ? row.faltasConCert : 0,
   faltasSinCert: isFiniteNumber(row?.faltasSinCert) ? row.faltasSinCert : 0,
   art: isFiniteNumber(row?.art) ? row.art : 0,
+  presentismo: row?.presentismo === 'SI' ? 'SI' : 'NO',
   llegadasTarde: isFiniteNumber(row?.llegadasTarde) ? row.llegadasTarde : 0,
   feriados: isFiniteNumber(row?.feriados) ? row.feriados : 0,
   vacaciones: isFiniteNumber(row?.vacaciones) ? row.vacaciones : 0,
@@ -53,4 +54,3 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
-

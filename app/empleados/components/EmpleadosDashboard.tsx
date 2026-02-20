@@ -430,6 +430,7 @@ export default function EmpleadosDashboard({
         faltasConCert: number;
         faltasSinCert: number;
         art: number;
+        presentismo: 'SI' | 'NO';
         llegadasTarde: number;
         feriados: number;
         vacaciones: number;
@@ -443,6 +444,7 @@ export default function EmpleadosDashboard({
           faltasConCert: 0,
           faltasSinCert: 0,
           art: 0,
+          presentismo: 'SI',
           llegadasTarde: 0,
           feriados: 0,
           vacaciones: 0,
@@ -476,7 +478,11 @@ export default function EmpleadosDashboard({
         else if (tipo === 'vacaciones') row.vacaciones += 1;
       });
 
-      const rows = Array.from(rowsMap.values());
+      const rows = Array.from(rowsMap.values()).map((row) => {
+        const totalFaltas = row.faltasConCert + row.faltasSinCert + row.art;
+        const hasPresentismo = totalFaltas < 1 && row.llegadasTarde < 3;
+        return { ...row, presentismo: hasPresentismo ? 'SI' : 'NO' };
+      });
       const totals = rows.reduce((acc, row) => ({
         totalGenerado: acc.totalGenerado + row.totalGenerado,
         totalDescontado: acc.totalDescontado + row.totalDescontado,
@@ -512,6 +518,7 @@ export default function EmpleadosDashboard({
             faltasConCert: row.faltasConCert,
             faltasSinCert: row.faltasSinCert,
             art: row.art,
+            presentismo: row.presentismo,
             llegadasTarde: row.llegadasTarde,
             feriados: row.feriados,
             vacaciones: row.vacaciones,
