@@ -683,6 +683,16 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             feriados,
             vacaciones,
         };
+        const records = periodHistory
+            .slice()
+            .sort((a, b) => new Date(a.fecha || a.created_at || 0).getTime() - new Date(b.fecha || b.created_at || 0).getTime())
+            .map((item) => ({
+                empleado: row.empleado,
+                fecha: formatDateDisplay(getItemDateIso(item) || (item.fecha || item.created_at || '')),
+                tipo: getHistoryItemLabel(item),
+                detalle: item.descripcion || item.observaciones || (item.type === 'falta' && item.certificado_url ? 'Con certificado adjunto' : '-'),
+                monto: item.monto !== undefined && item.monto !== null ? Number(item.monto) : null,
+            }));
 
         try {
             const response = await fetch('/api/reportes/empleados/pdf', {
@@ -702,6 +712,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         feriados: row.feriados,
                         vacaciones: row.vacaciones,
                     },
+                    records,
                 }),
             });
 

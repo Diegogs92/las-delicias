@@ -26,6 +26,14 @@ export interface EmpleadoReportTotals {
   vacaciones: number;
 }
 
+export interface EmpleadoReportRecord {
+  empleado: string;
+  fecha: string;
+  tipo: string;
+  detalle: string;
+  monto?: number | null;
+}
+
 const colors = {
   ink: '#0f172a',
   muted: '#475569',
@@ -67,6 +75,7 @@ export const generateEmpleadosPdf = (params: {
   generatedAt: string;
   rows: EmpleadoReportRow[];
   totals: EmpleadoReportTotals;
+  records?: EmpleadoReportRecord[];
 }) =>
   new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 24, layout: 'landscape' });
@@ -76,7 +85,7 @@ export const generateEmpleadosPdf = (params: {
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    const { period, generatedAt, rows, totals } = params;
+    const { period, generatedAt, rows, totals, records = [] } = params;
 
     doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(16).text('Reporte general de personal');
     doc.moveDown(0.2);
@@ -185,6 +194,59 @@ export const generateEmpleadosPdf = (params: {
       drawCell(doc, tx, y, widths[idx], rowH, { text: value, align, bold: true, bg: colors.totalBg });
       tx += widths[idx];
     });
+
+    if (records.length > 0) {
+      const detailsHeaders = ['Empleado', 'Fecha', 'Tipo', 'Detalle', 'Monto'];
+      const detailsWidths = [170, 80, 120, 300, 90];
+      const detailsRowH = 24;
+
+      const drawDetailsHeader = () => {
+        let hx = tableX;
+        detailsHeaders.forEach((h, idx) => {
+          drawCell(doc, hx, y, detailsWidths[idx], detailsRowH, { text: h, bold: true, bg: colors.headerBg, size: 8 });
+          hx += detailsWidths[idx];
+        });
+        y += detailsRowH;
+      };
+
+      const ensureDetailsRoom = (neededRows: number) => {
+        const neededHeight = neededRows * detailsRowH;
+        const bottomLimit = doc.page.height - doc.page.margins.bottom;
+        if (y + neededHeight <= bottomLimit) return;
+        doc.addPage({ size: 'A4', margin: 24, layout: 'landscape' });
+        y = doc.page.margins.top;
+        doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(13).text('Registros del periodo');
+        y = doc.y + 8;
+        drawDetailsHeader();
+      };
+
+      ensureDetailsRoom(3);
+      y += 14;
+      doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(13).text('Registros del periodo', tableX, y);
+      y = doc.y + 8;
+      drawDetailsHeader();
+
+      records.forEach((record) => {
+        ensureDetailsRoom(1);
+        const values = [
+          record.empleado,
+          record.fecha,
+          record.tipo,
+          record.detalle || '-',
+          record.monto == null ? '-' : formatCurrency(Number(record.monto || 0)),
+        ];
+        let rx = tableX;
+        values.forEach((value, idx) => {
+          drawCell(doc, rx, y, detailsWidths[idx], detailsRowH, {
+            text: value,
+            align: idx === values.length - 1 ? 'right' : 'left',
+            bold: idx === values.length - 1 && value !== '-',
+          });
+          rx += detailsWidths[idx];
+        });
+        y += detailsRowH;
+      });
+    }
 
     doc.end();
   });

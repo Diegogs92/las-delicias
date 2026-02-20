@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { generateEmpleadosPdf, type EmpleadoReportRow, type EmpleadoReportTotals } from '@/lib/reportes/empleadosPdf';
+import {
+  generateEmpleadosPdf,
+  type EmpleadoReportRow,
+  type EmpleadoReportTotals,
+  type EmpleadoReportRecord,
+} from '@/lib/reportes/empleadosPdf';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -30,6 +35,14 @@ const sanitizeTotals = (totals: any): EmpleadoReportTotals => ({
   vacaciones: isFiniteNumber(totals?.vacaciones) ? totals.vacaciones : 0,
 });
 
+const sanitizeRecord = (record: any): EmpleadoReportRecord => ({
+  empleado: String(record?.empleado ?? ''),
+  fecha: String(record?.fecha ?? ''),
+  tipo: String(record?.tipo ?? ''),
+  detalle: String(record?.detalle ?? ''),
+  monto: isFiniteNumber(record?.monto) ? record.monto : null,
+});
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -38,8 +51,10 @@ export async function POST(request: NextRequest) {
     const rowsInput = Array.isArray(body?.rows) ? body.rows : [];
     const rows = rowsInput.map(sanitizeRow);
     const totals = sanitizeTotals(body?.totals);
+    const recordsInput = Array.isArray(body?.records) ? body.records : [];
+    const records = recordsInput.map(sanitizeRecord);
 
-    const pdfBuffer = await generateEmpleadosPdf({ period, generatedAt, rows, totals });
+    const pdfBuffer = await generateEmpleadosPdf({ period, generatedAt, rows, totals, records });
     const filename = `reporte-personal-${new Date().toISOString().slice(0, 10)}.pdf`;
 
     return new NextResponse(pdfBuffer as unknown as BodyInit, {
