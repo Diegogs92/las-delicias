@@ -107,7 +107,8 @@ export const generateEmpleadosPdf = (params: {
       'Vacaciones tomadas',
       'Presentismo',
     ];
-    const widths = [162, 84, 88, 74, 74, 40, 58, 58, 50, 64];
+    // Redistribucion de anchos para evitar truncado en "Vacaciones tomadas"
+    const widths = [142, 74, 76, 64, 64, 34, 48, 48, 145, 57];
 
     // header row
     let x = tableX;
@@ -150,6 +151,7 @@ export const generateEmpleadosPdf = (params: {
       values.forEach((value, idx) => {
         const isPresentismo = idx === values.length - 1;
         const align = idx === 0 ? 'left' : isPresentismo ? 'center' : 'right';
+        const isVacaciones = idx === 8;
         const presentismoBg =
           isPresentismo && value === 'SI'
             ? colors.presentismoSiBg
@@ -166,6 +168,7 @@ export const generateEmpleadosPdf = (params: {
           text: value,
           align,
           bold: idx > 0,
+          size: isVacaciones ? 8 : 9,
           bg: presentismoBg,
           textColor: presentismoInk,
         });
