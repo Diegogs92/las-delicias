@@ -115,10 +115,10 @@ export default function EmployeeCompactList({
                           e.stopPropagation();
                           onQuickLateArrival(empleado);
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:border-primary/40 hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-primary/50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white hover:text-primary dark:hover:bg-slate-900"
                         aria-label={`Registrar llegada tarde de ${formatNombreCompleto(empleado as any)}`}
                       >
-                        <AlarmClockPlus aria-hidden="true" className="h-3.5 w-3.5" />
+                        <AlarmClockPlus aria-hidden="true" className="h-4 w-4" />
                         <span className="hidden md:inline">Llegada tarde</span>
                       </button>
                     </div>
