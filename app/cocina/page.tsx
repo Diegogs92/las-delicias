@@ -8,7 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import type { KeyboardEvent } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
-import { ChefHat, Check, CheckCircle, TabletSmartphone } from 'lucide-react';
+import { ChefHat, Check, CheckCircle, TabletSmartphone, RotateCcw, X } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado, stripLeadingZeros, formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
@@ -240,15 +240,9 @@ export default function CocinaPage() {
         <header className="rounded-xl bg-white p-6 shadow-sm border border-slate-200 dark:bg-slate-900 dark:border-slate-800">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] font-semibold text-slate-500 mb-1">
-                Cocina
-              </p>
               <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                Control de preparación
+                Cocina
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Gestioná los pedidos que están entrando y saliendo de cocina en tiempo real.
-              </p>
             </div>
             <div className="flex w-full flex-col gap-4 md:w-auto md:items-end">
               <div className="grid grid-cols-2 gap-3">
@@ -307,9 +301,6 @@ export default function CocinaPage() {
               </div>
               <div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">En preparación</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Presioná el botón cuando el pedido salga de cocina.
-                </p>
               </div>
             </div>
             <span className="rounded-lg bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
@@ -386,9 +377,6 @@ export default function CocinaPage() {
                       }`}
                   >
                     <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-                      <p className="text-[10px] uppercase tracking-[0.2em] font-semibold text-slate-400 dark:text-slate-500">
-                        Pedido
-                      </p>
                       <div className="relative flex w-full flex-1 items-center justify-center">
                         <h3
                           className={`${numeroSizeClass} font-bold leading-none tracking-tight ${showConfirmModal && pedidoAConfirmar?.id === pedido.id ? 'opacity-0' : 'opacity-100'} transition-opacity duration-200`}
@@ -444,31 +432,28 @@ export default function CocinaPage() {
       {/* Modal de confirmación */}
       {showConfirmModal && pedidoAConfirmar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-2xl dark:bg-dark-card">
+          <div className="w-full max-w-xs rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
             <div className="text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
-                <CheckCircle className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h2 className="mb-2 text-2xl font-bold text-slate-900 dark:text-white">
-                ¿Marcar como listo?
-              </h2>
-              <p className="mb-6 text-slate-500 dark:text-dark-text-secondary">
-                El pedido <span className="font-bold">{obtenerNumeroPedido(pedidoAConfirmar)}</span> pasará a &quot;Listo para entregar&quot;
+              <p className="text-xs uppercase tracking-widest font-semibold text-slate-400 mb-1">Pedido</p>
+              <p className="text-7xl font-black text-slate-900 dark:text-white mb-6">
+                {obtenerNumeroPedido(pedidoAConfirmar)}
               </p>
               <div className="flex gap-3">
                 <button
                   type="button"
                   onClick={handleCancelarConfirmacion}
-                  className="btn-secondary flex-1"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-4 text-lg font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                 >
-                  Cancelar
+                  <X className="h-5 w-5" />
+                  No
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmarListo}
-                  className="btn-success flex-1"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 py-4 text-lg font-bold text-white hover:bg-emerald-600"
                 >
-                  Confirmar
+                  <CheckCircle className="h-5 w-5" />
+                  Listo
                 </button>
               </div>
             </div>
@@ -482,20 +467,15 @@ export default function CocinaPage() {
           <div className="w-full max-w-2xl rounded-lg bg-white shadow-2xl dark:bg-dark-card">
             <div className="border-b border-slate-200 px-6 py-4 dark:border-dark-border">
               <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-                    Pedidos listos para entregar
-                  </h2>
-                  <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
-                    Click en un pedido para devolverlo a preparación
-                  </p>
-                </div>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                  Listos para entregar
+                </h2>
                 <button
                   type="button"
                   onClick={() => setShowListosModal(false)}
-                  className="rounded-full p-2 text-primary-dark hover:bg-slate-100 dark:text-white dark:hover:bg-dark-hover"
+                  className="rounded-full p-2 text-slate-400 hover:bg-slate-100 dark:text-slate-500 dark:hover:bg-dark-hover"
                 >
-                  <span className="text-2xl">×</span>
+                  <X className="h-5 w-5" />
                 </button>
               </div>
             </div>
@@ -536,13 +516,9 @@ export default function CocinaPage() {
                             </div>
                           </div>
                           {estaActualizando ? (
-                            <span className="text-sm font-semibold text-slate-700 dark:text-white">
-                              Procesando...
-                            </span>
+                            <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
                           ) : (
-                            <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">
-                              Volver a preparación
-                            </span>
+                            <RotateCcw className="h-5 w-5 text-slate-400" />
                           )}
                         </div>
                       </button>
@@ -562,22 +538,17 @@ export default function CocinaPage() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
             <div className="w-full max-w-2xl rounded-lg bg-white shadow-2xl dark:bg-dark-card">
               <div className="border-b border-slate-200 px-6 py-4 dark:border-dark-border">
-                <button
-                  type="button"
-                  onClick={() => setShowEnPreparacionModal(false)}
-                  className="btn-icon btn-icon-ghost text-primary-dark dark:text-white"
-                >
-                  <span className="text-2xl">×</span>
-                </button>
                 <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-                      Pedidos en preparación
-                    </h2>
-                    <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
-                      Click en un pedido para devolverlo a pendiente de cocina
-                    </p>
-                  </div>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                    En preparación
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowEnPreparacionModal(false)}
+                    className="rounded-full p-2 text-slate-400 hover:bg-slate-100 dark:text-slate-500 dark:hover:bg-dark-hover"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
                 </div>
               </div>
 
@@ -618,13 +589,9 @@ export default function CocinaPage() {
                               </div>
                             </div>
                             {estaActualizando ? (
-                              <span className="text-sm font-semibold text-slate-700 dark:text-white">
-                                Procesando...
-                              </span>
+                              <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
                             ) : (
-                              <span className="text-sm font-semibold text-orange-600 dark:text-orange-400">
-                                Volver a pendiente
-                              </span>
+                              <RotateCcw className="h-5 w-5 text-slate-400" />
                             )}
                           </div>
                         </button>
