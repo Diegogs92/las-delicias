@@ -3,6 +3,7 @@ import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun,
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
+import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
@@ -18,12 +19,41 @@ interface EmployeeProfilePanelProps {
     onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
+const MONTH_FORMATTER = new Intl.DateTimeFormat('es-AR', { month: 'long' });
+const MONTH_NAMES = Array.from({ length: 12 }, (_, month) => {
+    const name = MONTH_FORMATTER.format(new Date(2026, month, 1));
+    return name.charAt(0).toUpperCase() + name.slice(1);
+});
+
+function getPeriodoRangeByMonthYear(year: number, month: number) {
+    const fromDate = new Date(year, month - 1, 26);
+    const toDate = new Date(year, month, 25);
+    const from = `${fromDate.getFullYear()}-${String(fromDate.getMonth() + 1).padStart(2, '0')}-${String(fromDate.getDate()).padStart(2, '0')}`;
+    const to = `${toDate.getFullYear()}-${String(toDate.getMonth() + 1).padStart(2, '0')}-${String(toDate.getDate()).padStart(2, '0')}`;
+    return { from, to };
+}
+
+function parseYearMonth(isoDate: string) {
+    const [yearRaw, monthRaw] = isoDate.split('-');
+    const year = Number(yearRaw);
+    const month = Number(monthRaw) - 1;
+    if (!Number.isFinite(year) || !Number.isFinite(month) || month < 0 || month > 11) {
+        const now = new Date();
+        return { year: now.getFullYear(), month: now.getMonth() };
+    }
+    return { year, month };
+}
+
 export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDelete, onDataChange, onShowToast }: EmployeeProfilePanelProps) {
     const showToast = onShowToast ?? (() => undefined);
+    const initialPeriodo = getPeriodoLiquidacionRange();
+    const initialPeriodEnd = parseYearMonth(initialPeriodo.fecha_fin);
     const [history, setHistory] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
-    const [dateFrom, setDateFrom] = useState('');
-    const [dateTo, setDateTo] = useState('');
+    const [dateFrom, setDateFrom] = useState(initialPeriodo.fecha_inicio);
+    const [dateTo, setDateTo] = useState(initialPeriodo.fecha_fin);
+    const [periodMonth, setPeriodMonth] = useState(initialPeriodEnd.month);
+    const [periodYear, setPeriodYear] = useState(initialPeriodEnd.year);
     const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'descuento' | 'falta' | 'llegada_tarde' | 'feriado' | 'vacaciones'>('all');
 
     // Modals state
@@ -42,8 +72,10 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [vacacionesSaving, setVacacionesSaving] = useState(false);
     const [showTimelineModal, setShowTimelineModal] = useState(false);
     const [showPrintPeriodModal, setShowPrintPeriodModal] = useState(false);
-    const [printPeriodFrom, setPrintPeriodFrom] = useState('');
-    const [printPeriodTo, setPrintPeriodTo] = useState('');
+    const [printPeriodFrom, setPrintPeriodFrom] = useState(initialPeriodo.fecha_inicio);
+    const [printPeriodTo, setPrintPeriodTo] = useState(initialPeriodo.fecha_fin);
+    const [printPeriodMonth, setPrintPeriodMonth] = useState(initialPeriodEnd.month);
+    const [printPeriodYear, setPrintPeriodYear] = useState(initialPeriodEnd.year);
     const [printPeriodError, setPrintPeriodError] = useState('');
 
     // Confirmation Modal state
@@ -201,6 +233,18 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             setVacacionesHasta(today);
         }
     }, [showVacacionesModal]);
+
+    useEffect(() => {
+        const range = getPeriodoRangeByMonthYear(periodYear, periodMonth);
+        setDateFrom(range.from);
+        setDateTo(range.to);
+    }, [periodMonth, periodYear]);
+
+    useEffect(() => {
+        const range = getPeriodoRangeByMonthYear(printPeriodYear, printPeriodMonth);
+        setPrintPeriodFrom(range.from);
+        setPrintPeriodTo(range.to);
+    }, [printPeriodMonth, printPeriodYear]);
 
     const handleDeleteClick = (item: any) => {
         setItemToDelete(item);
@@ -480,8 +524,10 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 });
             }
             setTypeFilter('all');
-            setDateFrom('');
-            setDateTo('');
+            const current = getPeriodoLiquidacionRange();
+            const parsed = parseYearMonth(current.fecha_fin);
+            setPeriodMonth(parsed.month);
+            setPeriodYear(parsed.year);
             await fetchHistory();
             onDataChange?.();
             const successMessage = 'Liquidacion realizada con exito.';
@@ -617,11 +663,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     };
 
     const handleOpenPrintPeriodModal = () => {
-        const today = new Date();
-        const todayIso = today.toISOString().split('T')[0];
-        const firstDay = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
-        setPrintPeriodFrom(dateFrom || firstDay);
-        setPrintPeriodTo(dateTo || todayIso);
+        setPrintPeriodMonth(periodMonth);
+        setPrintPeriodYear(periodYear);
+        const range = getPeriodoRangeByMonthYear(periodYear, periodMonth);
+        setPrintPeriodFrom(range.from);
+        setPrintPeriodTo(range.to);
         setPrintPeriodError('');
         setShowPrintPeriodModal(true);
     };
@@ -668,6 +714,14 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         const llegadasTarde = periodHistory.filter((item) => item.type === 'llegada_tarde').length;
         const feriados = periodHistory.filter((item) => item.type === 'feriado').length;
         const vacaciones = periodHistory.filter((item) => item.type === 'vacaciones').length;
+        const vacacionesFechas = periodHistory
+            .filter((item) => item.type === 'vacaciones')
+            .map((item) => getItemDateIso(item))
+            .filter(Boolean) as string[];
+        const vacacionesOrdenadas = [...new Set(vacacionesFechas)].sort((a, b) => a.localeCompare(b));
+        const vacacionesDetalle = vacacionesOrdenadas.length
+            ? `Desde ${formatDateDisplay(vacacionesOrdenadas[0])} hasta ${formatDateDisplay(vacacionesOrdenadas[vacacionesOrdenadas.length - 1])}`
+            : '-';
         const totalFaltas = faltasConCert + faltasSinCert + art;
         const presentismo: 'SI' | 'NO' = totalFaltas < 1 && llegadasTarde < 3 ? 'SI' : 'NO';
 
@@ -682,6 +736,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             llegadasTarde,
             feriados,
             vacaciones,
+            vacacionesDetalle,
         };
         const records = periodHistory
             .slice()
@@ -916,24 +971,31 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">{filteredHistory.length}</span>
                             </div>
                         </div>
-                        <div className="mb-2 grid gap-2 sm:grid-cols-2">
-                            <div>
-                                <label className="mb-1 ml-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Desde</label>
-                                <input
-                                    type="date"
-                                    value={dateFrom}
-                                    onChange={(e) => setDateFrom(e.target.value)}
+                        <div className="mb-2">
+                            <label className="mb-1 ml-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Periodo (mes/año)</label>
+                            <div className="grid grid-cols-2 gap-2">
+                                <select
+                                    value={periodMonth}
+                                    onChange={(e) => setPeriodMonth(Number(e.target.value))}
                                     className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                                />
-                            </div>
-                            <div>
-                                <label className="mb-1 ml-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Hasta</label>
-                                <input
-                                    type="date"
-                                    value={dateTo}
-                                    onChange={(e) => setDateTo(e.target.value)}
+                                >
+                                    {MONTH_NAMES.map((name, idx) => (
+                                        <option key={name} value={idx}>
+                                            {name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={periodYear}
+                                    onChange={(e) => setPeriodYear(Number(e.target.value))}
                                     className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                                />
+                                >
+                                    {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
+                                        <option key={year} value={year}>
+                                            {year}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                         </div>
                         <div className="flex-1 space-y-2 overflow-y-auto pr-1">
@@ -1020,8 +1082,10 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                         type="button"
                                         onClick={() => {
                                             setTypeFilter('all');
-                                            setDateFrom('');
-                                            setDateTo('');
+                                            const current = getPeriodoLiquidacionRange();
+                                            const parsed = parseYearMonth(current.fecha_fin);
+                                            setPeriodMonth(parsed.month);
+                                            setPeriodYear(parsed.year);
                                         }}
                                         className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                                     >
@@ -1069,26 +1133,36 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 </div>
                                 <div className="grid gap-2 sm:grid-cols-2">
                                     <div>
-                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Desde</label>
-                                        <input
-                                            type="date"
-                                            value={dateFrom}
-                                            onChange={(e) => setDateFrom(e.target.value)}
+                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Mes</label>
+                                        <select
+                                            value={periodMonth}
+                                            onChange={(e) => setPeriodMonth(Number(e.target.value))}
                                             className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-                                        />
+                                        >
+                                            {MONTH_NAMES.map((name, idx) => (
+                                                <option key={`timeline-${name}`} value={idx}>
+                                                    {name}
+                                                </option>
+                                            ))}
+                                        </select>
                                     </div>
                                     <div>
-                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Hasta</label>
-                                        <input
-                                            type="date"
-                                            value={dateTo}
-                                            onChange={(e) => setDateTo(e.target.value)}
+                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Año</label>
+                                        <select
+                                            value={periodYear}
+                                            onChange={(e) => setPeriodYear(Number(e.target.value))}
                                             className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-                                        />
+                                        >
+                                            {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
+                                                <option key={`timeline-year-${year}`} value={year}>
+                                                    {year}
+                                                </option>
+                                            ))}
+                                        </select>
                                     </div>
                                 </div>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                    Estos filtros solo afectan el listado, no los totales de liquidacion.
+                                    Este filtro por período solo afecta el listado, no los totales de liquidacion.
                                 </p>
                             </div>
                             <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-2">
@@ -1298,22 +1372,32 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                             </p>
                             <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                 <div>
-                                    <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Desde</label>
-                                    <input
-                                        type="date"
-                                        value={printPeriodFrom}
-                                        onChange={(e) => setPrintPeriodFrom(e.target.value)}
+                                    <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Mes</label>
+                                    <select
+                                        value={printPeriodMonth}
+                                        onChange={(e) => setPrintPeriodMonth(Number(e.target.value))}
                                         className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-                                    />
+                                    >
+                                        {MONTH_NAMES.map((name, idx) => (
+                                            <option key={`print-${name}`} value={idx}>
+                                                {name}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </div>
                                 <div>
-                                    <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Hasta</label>
-                                    <input
-                                        type="date"
-                                        value={printPeriodTo}
-                                        onChange={(e) => setPrintPeriodTo(e.target.value)}
+                                    <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Año</label>
+                                    <select
+                                        value={printPeriodYear}
+                                        onChange={(e) => setPrintPeriodYear(Number(e.target.value))}
                                         className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-                                    />
+                                    >
+                                        {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
+                                            <option key={`print-year-${year}`} value={year}>
+                                                {year}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </div>
                             </div>
                             {printPeriodError && (

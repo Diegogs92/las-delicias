@@ -13,6 +13,7 @@ export interface EmpleadoReportRow {
   llegadasTarde: number;
   feriados: number;
   vacaciones: number;
+  vacacionesDetalle?: string;
 }
 
 export interface EmpleadoReportTotals {
@@ -141,7 +142,7 @@ export const generateEmpleadosPdf = (params: {
         String(row.art),
         String(row.llegadasTarde),
         String(row.feriados),
-        String(row.vacaciones),
+        row.vacacionesDetalle || String(row.vacaciones),
         row.presentismo,
       ];
 

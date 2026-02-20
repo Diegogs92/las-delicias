@@ -76,6 +76,14 @@ function getAmountStats(rows: Array<{ monto: number }>) {
   return { total, avg, max };
 }
 
+function formatVacacionesRange(dates: string[]) {
+  if (!dates.length) return '-';
+  const sorted = [...new Set(dates)].sort((a, b) => a.localeCompare(b));
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  return `Desde ${formatDateDisplay(first)} hasta ${formatDateDisplay(last)}`;
+}
+
 function toLocalIsoDate(date: Date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -466,13 +474,13 @@ export default function EmpleadosDashboard({
         (scope === 'selected'
           ? supabaseAny
               .from('empleados_planilla_dias')
-              .select('empleado_id, tipo')
+              .select('empleado_id, tipo, fecha')
               .gte('fecha', from)
               .lte('fecha', to)
               .in('empleado_id', employeeIdsFilter)
           : supabaseAny
               .from('empleados_planilla_dias')
-              .select('empleado_id, tipo')
+              .select('empleado_id, tipo, fecha')
               .gte('fecha', from)
               .lte('fecha', to)),
       ]);
@@ -493,6 +501,8 @@ export default function EmpleadosDashboard({
         llegadasTarde: number;
         feriados: number;
         vacaciones: number;
+        vacacionesDetalle: string;
+        vacacionesFechas: string[];
       }>();
 
       (empleadosRes.data || []).forEach((emp: any) => {
@@ -507,6 +517,8 @@ export default function EmpleadosDashboard({
           llegadasTarde: 0,
           feriados: 0,
           vacaciones: 0,
+          vacacionesDetalle: '-',
+          vacacionesFechas: [],
         });
       });
 
@@ -534,13 +546,20 @@ export default function EmpleadosDashboard({
         else if (tipo === 'falta_art') row.art += 1;
         else if (tipo === 'llegada_tarde') row.llegadasTarde += 1;
         else if (tipo === 'feriado') row.feriados += 1;
-        else if (tipo === 'vacaciones') row.vacaciones += 1;
+        else if (tipo === 'vacaciones') {
+          row.vacaciones += 1;
+          if (d.fecha) row.vacacionesFechas.push(String(d.fecha));
+        }
       });
 
       const rows = Array.from(rowsMap.values()).map((row) => {
         const totalFaltas = row.faltasConCert + row.faltasSinCert + row.art;
         const hasPresentismo = totalFaltas < 1 && row.llegadasTarde < 3;
-        return { ...row, presentismo: hasPresentismo ? 'SI' : 'NO' };
+        return {
+          ...row,
+          presentismo: hasPresentismo ? 'SI' : 'NO',
+          vacacionesDetalle: formatVacacionesRange(row.vacacionesFechas),
+        };
       });
       const totals = rows.reduce((acc, row) => ({
         totalGenerado: acc.totalGenerado + row.totalGenerado,
@@ -581,6 +600,7 @@ export default function EmpleadosDashboard({
             llegadasTarde: row.llegadasTarde,
             feriados: row.feriados,
             vacaciones: row.vacaciones,
+            vacacionesDetalle: row.vacacionesDetalle,
           })),
           totals,
         }),

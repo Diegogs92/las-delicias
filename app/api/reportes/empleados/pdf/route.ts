@@ -22,6 +22,7 @@ const sanitizeRow = (row: any): EmpleadoReportRow => ({
   llegadasTarde: isFiniteNumber(row?.llegadasTarde) ? row.llegadasTarde : 0,
   feriados: isFiniteNumber(row?.feriados) ? row.feriados : 0,
   vacaciones: isFiniteNumber(row?.vacaciones) ? row.vacaciones : 0,
+  vacacionesDetalle: String(row?.vacacionesDetalle ?? ''),
 });
 
 const sanitizeTotals = (totals: any): EmpleadoReportTotals => ({
