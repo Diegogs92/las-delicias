@@ -7,6 +7,7 @@ import { formatCurrency } from '@/lib/format';
 import { DashboardKpi } from '@/components/DashboardKpi';
 import { formatDateDisplay } from '../utils';
 import ModalPortal from '@/components/ModalPortal';
+import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
 
 interface DashboardStats {
   totalFaltas: number;
@@ -91,11 +92,11 @@ export default function EmpleadosDashboard({
   refreshTrigger?: number;
   compact?: boolean;
 }) {
+  const initialPeriodo = getPeriodoLiquidacionRange();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const today = new Date();
-  const [dateFrom, setDateFrom] = useState(toLocalIsoDate(new Date(today.getFullYear(), today.getMonth(), 1)));
-  const [dateTo, setDateTo] = useState(toLocalIsoDate(new Date(today.getFullYear(), today.getMonth() + 1, 0)));
+  const [dateFrom, setDateFrom] = useState(initialPeriodo.fecha_inicio);
+  const [dateTo, setDateTo] = useState(initialPeriodo.fecha_fin);
 
   const [faltasData, setFaltasData] = useState<FaltaRow[]>([]);
   const [consumosData, setConsumosData] = useState<ConsumoRow[]>([]);
@@ -617,13 +618,13 @@ export default function EmpleadosDashboard({
             <button
               type="button"
               onClick={() => {
-                const now = new Date();
-                setDateFrom(toLocalIsoDate(new Date(now.getFullYear(), now.getMonth(), 1)));
-                setDateTo(toLocalIsoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
+                const currentPeriodo = getPeriodoLiquidacionRange();
+                setDateFrom(currentPeriodo.fecha_inicio);
+                setDateTo(currentPeriodo.fecha_fin);
               }}
               className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              Mes actual
+              Periodo actual
             </button>
             <button
               type="button"
@@ -644,6 +645,9 @@ export default function EmpleadosDashboard({
               Imprimir reporte
             </button>
           </div>
+        </div>
+        <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+          Periodo de liquidacion mensual: del dia 26 al 25 (cierre el 25).
         </div>
       </div>
       {dashboardCards}
