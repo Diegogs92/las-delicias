@@ -608,14 +608,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         return 'Movimiento';
     };
 
-    const escapeHtml = (value: string) =>
-        value
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-
     const getItemDateIso = (item: any) => {
         const raw = item?.fecha || item?.created_at;
         if (!raw) return '';
@@ -634,7 +626,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         setShowPrintPeriodModal(true);
     };
 
-    const handlePrintHistoryPdf = () => {
+    const handlePrintHistoryPdf = async () => {
         if (typeof window === 'undefined') return;
         setPrintPeriodError('');
         if (!printPeriodFrom || !printPeriodTo) {
@@ -668,127 +660,92 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         const totalDescuento = periodHistory
             .filter((item) => item.type === 'descuento')
             .reduce((acc, item) => acc + (Number(item.monto) || 0), 0);
-        const totalGenerado = totalConsumo + totalAdelanto;
-        const neto = totalGenerado - totalDescuento;
-        const countFaltas = periodHistory.filter((item) => item.type === 'falta').length;
-        const countLlegadasTarde = periodHistory.filter((item) => item.type === 'llegada_tarde').length;
-        const countFeriados = periodHistory.filter((item) => item.type === 'feriado').length;
-        const countVacaciones = periodHistory.filter((item) => item.type === 'vacaciones').length;
+        const faltasConCert = periodHistory.filter((item) => item.type === 'falta' && item.tipo === 'falta_con_cert').length;
+        const faltasSinCert = periodHistory.filter((item) =>
+            item.type === 'falta' && (item.tipo === 'falta_sin_cert' || item.tipo === 'falta_sin_aviso')
+        ).length;
+        const art = periodHistory.filter((item) => item.type === 'falta' && item.tipo === 'falta_art').length;
+        const llegadasTarde = periodHistory.filter((item) => item.type === 'llegada_tarde').length;
+        const feriados = periodHistory.filter((item) => item.type === 'feriado').length;
+        const vacaciones = periodHistory.filter((item) => item.type === 'vacaciones').length;
+        const totalFaltas = faltasConCert + faltasSinCert + art;
+        const presentismo: 'SI' | 'NO' = totalFaltas < 1 && llegadasTarde < 3 ? 'SI' : 'NO';
 
-        const empleadoNombre = formatNombreCompleto(empleado);
-        const generatedLabel = new Date().toLocaleString('es-AR');
-        const periodLabel = `${formatDateDisplay(printPeriodFrom)} al ${formatDateDisplay(printPeriodTo)}`;
-
-        const html = `
-            <!doctype html>
-            <html lang="es">
-              <head>
-                <meta charset="utf-8" />
-                <title>Historial Empleado - ${escapeHtml(empleadoNombre)}</title>
-                <style>
-                  * { box-sizing: border-box; }
-                  body {
-                    margin: 0;
-                    padding: 24px;
-                    font-family: Arial, Helvetica, sans-serif;
-                    color: #0f172a;
-                    background: #fff;
-                  }
-                  h1 {
-                    margin: 0;
-                    font-size: 20px;
-                  }
-                  .meta {
-                    margin-top: 6px;
-                    color: #475569;
-                    font-size: 12px;
-                  }
-                  .filters {
-                    margin-top: 8px;
-                    color: #334155;
-                    font-size: 12px;
-                  }
-                  table {
-                    width: 100%;
-                    border-collapse: collapse;
-                    margin-top: 16px;
-                  }
-                  th, td {
-                    border: 1px solid #e2e8f0;
-                    padding: 8px;
-                    text-align: left;
-                    font-size: 12px;
-                    vertical-align: top;
-                  }
-                  th {
-                    background: #f8fafc;
-                    font-weight: 700;
-                  }
-                  .value {
-                    text-align: right;
-                    white-space: nowrap;
-                    font-weight: 700;
-                  }
-                  .footer {
-                    margin-top: 10px;
-                    font-size: 11px;
-                    color: #64748b;
-                  }
-                  @media print {
-                    body { padding: 16px; }
-                  }
-                </style>
-              </head>
-              <body>
-                <h1>Historial de ${escapeHtml(empleadoNombre)}</h1>
-                <div class="meta">Generado: ${escapeHtml(generatedLabel)}</div>
-                <div class="filters">Periodo analizado: ${escapeHtml(periodLabel)}</div>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Concepto</th>
-                      <th>Valor</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr><td>Registros considerados</td><td class="value">${periodHistory.length}</td></tr>
-                    <tr><td>Total consumo de mercaderia</td><td class="value">${escapeHtml(formatCurrency(totalConsumo))}</td></tr>
-                    <tr><td>Total adelantos</td><td class="value">${escapeHtml(formatCurrency(totalAdelanto))}</td></tr>
-                    <tr><td>Total descuentos</td><td class="value">${escapeHtml(formatCurrency(totalDescuento))}</td></tr>
-                    <tr><td>Total generado (consumo + adelantos)</td><td class="value">${escapeHtml(formatCurrency(totalGenerado))}</td></tr>
-                    <tr><td>Neto del periodo (generado - descuentos)</td><td class="value">${escapeHtml(formatCurrency(neto))}</td></tr>
-                    <tr><td>Cantidad de faltas</td><td class="value">${countFaltas}</td></tr>
-                    <tr><td>Cantidad de llegadas tarde</td><td class="value">${countLlegadasTarde}</td></tr>
-                    <tr><td>Cantidad de feriados trabajados</td><td class="value">${countFeriados}</td></tr>
-                    <tr><td>Cantidad de vacaciones</td><td class="value">${countVacaciones}</td></tr>
-                  </tbody>
-                </table>
-                <div class="footer">Resumen de totales para impresion/exportacion en PDF.</div>
-              </body>
-            </html>
-        `;
-
-        const printWindow = window.open('', '_blank');
-        if (!printWindow) {
-            setPrintPeriodError('El navegador bloqueó la ventana de impresion. Habilita pop-ups e intentalo de nuevo.');
-            showToast('El navegador bloqueó la ventana de impresion.', 'error');
-            return;
-        }
-
-        printWindow.document.open();
-        printWindow.document.write(html);
-        printWindow.document.close();
-
-        let printed = false;
-        const triggerPrint = () => {
-            if (printed) return;
-            printed = true;
-            printWindow.focus();
-            printWindow.print();
+        const row = {
+            empleado: formatNombreCompleto(empleado),
+            totalGenerado: totalConsumo + totalAdelanto,
+            totalDescontado: totalDescuento,
+            faltasConCert,
+            faltasSinCert,
+            art,
+            presentismo,
+            llegadasTarde,
+            feriados,
+            vacaciones,
         };
-        printWindow.addEventListener('load', triggerPrint);
-        window.setTimeout(triggerPrint, 150);
-        setShowPrintPeriodModal(false);
+
+        try {
+            const response = await fetch('/api/reportes/empleados/pdf', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    period: `${formatDateDisplay(printPeriodFrom)} - ${formatDateDisplay(printPeriodTo)}`,
+                    generatedAt: new Date().toLocaleString('es-AR'),
+                    rows: [row],
+                    totals: {
+                        totalGenerado: row.totalGenerado,
+                        totalDescontado: row.totalDescontado,
+                        faltasConCert: row.faltasConCert,
+                        faltasSinCert: row.faltasSinCert,
+                        art: row.art,
+                        llegadasTarde: row.llegadasTarde,
+                        feriados: row.feriados,
+                        vacaciones: row.vacaciones,
+                    },
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error('No se pudo generar el reporte PDF.');
+            }
+
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const iframe = document.createElement('iframe');
+            iframe.style.position = 'fixed';
+            iframe.style.right = '0';
+            iframe.style.bottom = '0';
+            iframe.style.width = '0';
+            iframe.style.height = '0';
+            iframe.style.border = '0';
+            iframe.style.opacity = '0';
+            iframe.setAttribute('aria-hidden', 'true');
+            iframe.src = url;
+            document.body.appendChild(iframe);
+
+            const cleanup = () => {
+                if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+                URL.revokeObjectURL(url);
+            };
+
+            iframe.onload = () => {
+                try {
+                    iframe.contentWindow?.focus();
+                    iframe.contentWindow?.print();
+                } catch (error) {
+                    console.error('No se pudo abrir el dialogo de impresion automaticamente:', error);
+                } finally {
+                    setTimeout(cleanup, 4000);
+                }
+            };
+
+            setTimeout(cleanup, 30000);
+            setShowPrintPeriodModal(false);
+        } catch (error: any) {
+            console.error('Error printing employee report:', error);
+            setPrintPeriodError(error?.message || 'No se pudo generar el reporte.');
+            showToast(error?.message || 'No se pudo generar el reporte.', 'error');
+        }
     };
     return (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex max-h-[88vh] flex-col overflow-hidden">
@@ -943,7 +900,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
                                 >
                                     <Printer className="h-3.5 w-3.5" />
-                                    Imprimir PDF
+                                    Imprimir reporte
                                 </button>
                                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">{filteredHistory.length}</span>
                             </div>
@@ -1324,7 +1281,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 <ModalPortal>
                     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowPrintPeriodModal(false)}>
                         <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800" onClick={(e) => e.stopPropagation()}>
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Imprimir PDF de totales</h3>
+                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Imprimir reporte</h3>
                             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                                 Selecciona el periodo de tiempo que deseas analizar.
                             </p>
@@ -1369,7 +1326,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                     onClick={handlePrintHistoryPdf}
                                     className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
                                 >
-                                    Generar PDF
+                                    Imprimir reporte
                                 </button>
                             </div>
                         </div>

@@ -32,6 +32,10 @@ const colors = {
   grid: '#dbe1ea',
   headerBg: '#f8fafc',
   totalBg: '#f1f5f9',
+  presentismoSiBg: '#dcfce7',
+  presentismoSiInk: '#166534',
+  presentismoNoBg: '#fee2e2',
+  presentismoNoInk: '#991b1b',
 };
 
 const formatCurrency = (value: number) =>
@@ -43,6 +47,7 @@ const drawCell = (doc: PdfDoc, x: number, y: number, w: number, h: number, opts:
   bold?: boolean;
   bg?: string | null;
   size?: number;
+  textColor?: string;
 }) => {
   if (opts.bg) {
     doc.save();
@@ -51,7 +56,7 @@ const drawCell = (doc: PdfDoc, x: number, y: number, w: number, h: number, opts:
   }
   doc.rect(x, y, w, h).stroke(colors.grid);
   doc
-    .fillColor(colors.ink)
+    .fillColor(opts.textColor ?? colors.ink)
     .font(opts.bold ? 'Helvetica-Bold' : 'Helvetica')
     .fontSize(opts.size ?? 9)
     .text(opts.text, x + 4, y + 6, { width: w - 8, align: opts.align ?? 'left', ellipsis: true });
@@ -87,10 +92,10 @@ export const generateEmpleadosPdf = (params: {
       'Faltas con certificado',
       'Faltas sin certificado',
       'ART',
-      'Presentismo',
       'Llegadas tarde',
       'Feriados',
       'Vacaciones tomadas',
+      'Presentismo',
     ];
     const widths = [162, 84, 88, 74, 74, 40, 58, 58, 50, 64];
 
@@ -125,16 +130,35 @@ export const generateEmpleadosPdf = (params: {
         String(row.faltasConCert),
         String(row.faltasSinCert),
         String(row.art),
-        row.presentismo,
         String(row.llegadasTarde),
         String(row.feriados),
         String(row.vacaciones),
+        row.presentismo,
       ];
 
       let cx = tableX;
       values.forEach((value, idx) => {
-        const align = idx === 0 ? 'left' : idx === 6 ? 'center' : 'right';
-        drawCell(doc, cx, y, widths[idx], rowH, { text: value, align, bold: idx > 0 });
+        const isPresentismo = idx === values.length - 1;
+        const align = idx === 0 ? 'left' : isPresentismo ? 'center' : 'right';
+        const presentismoBg =
+          isPresentismo && value === 'SI'
+            ? colors.presentismoSiBg
+            : isPresentismo && value === 'NO'
+              ? colors.presentismoNoBg
+              : null;
+        const presentismoInk =
+          isPresentismo && value === 'SI'
+            ? colors.presentismoSiInk
+            : isPresentismo && value === 'NO'
+              ? colors.presentismoNoInk
+              : undefined;
+        drawCell(doc, cx, y, widths[idx], rowH, {
+          text: value,
+          align,
+          bold: idx > 0,
+          bg: presentismoBg,
+          textColor: presentismoInk,
+        });
         cx += widths[idx];
       });
       y += rowH;
@@ -149,15 +173,15 @@ export const generateEmpleadosPdf = (params: {
       String(totals.faltasConCert),
       String(totals.faltasSinCert),
       String(totals.art),
-      '-',
       String(totals.llegadasTarde),
       String(totals.feriados),
       String(totals.vacaciones),
+      '-',
     ];
 
     let tx = tableX;
     totalValues.forEach((value, idx) => {
-      const align = idx === 0 ? 'left' : idx === 6 ? 'center' : 'right';
+      const align = idx === 0 ? 'left' : idx === totalValues.length - 1 ? 'center' : 'right';
       drawCell(doc, tx, y, widths[idx], rowH, { text: value, align, bold: true, bg: colors.totalBg });
       tx += widths[idx];
     });
