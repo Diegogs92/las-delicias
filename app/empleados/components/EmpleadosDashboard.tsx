@@ -652,25 +652,7 @@ export default function EmpleadosDashboard({
   return (
     <>
       <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-        <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.85fr)_auto]">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-500">Desde</label>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-500">Hasta</label>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </div>
+        <div className="grid gap-2 lg:grid-cols-[minmax(0,0.85fr)_auto]">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-500">Periodo (mes/año)</label>
             <div className="grid grid-cols-2 gap-2">
@@ -797,26 +779,6 @@ export default function EmpleadosDashboard({
                       </option>
                     ))}
                   </select>
-                </div>
-              </div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Desde</label>
-                  <input
-                    type="date"
-                    value={reportFrom}
-                    onChange={(e) => setReportFrom(e.target.value)}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Hasta</label>
-                  <input
-                    type="date"
-                    value={reportTo}
-                    onChange={(e) => setReportTo(e.target.value)}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
                 </div>
               </div>
               <div className="mt-4">
