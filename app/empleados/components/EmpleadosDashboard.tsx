@@ -650,6 +650,9 @@ export default function EmpleadosDashboard({
     );
   };
 
+  const isPeriodoFilterActive = Boolean(dateFrom && dateTo);
+  const periodoSeleccionadoLabel = `${MONTH_NAMES[periodMonth]} ${periodYear}`;
+
   return (
     <>
       <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
@@ -696,7 +699,12 @@ export default function EmpleadosDashboard({
                 setDateFrom('');
                 setDateTo('');
               }}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              disabled={!isPeriodoFilterActive}
+              className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
+                isPeriodoFilterActive
+                  ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800/50 dark:bg-amber-900/20 dark:text-amber-300 dark:hover:bg-amber-900/30'
+                  : 'border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400'
+              }`}
             >
               Quitar filtro por periodo
             </button>
@@ -723,8 +731,18 @@ export default function EmpleadosDashboard({
             </button>
           </div>
         </div>
-        <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-          Periodo de liquidacion mensual: del dia 26 al 25 (cierre el 25).
+        <div className={`mt-2 rounded-lg border px-3 py-2 text-xs font-medium ${
+          isPeriodoFilterActive
+            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-900/20 dark:text-emerald-300'
+            : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300'
+        }`}>
+          <span className="mr-2 inline-flex items-center rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold tracking-[0.08em] dark:bg-slate-900/60">
+            {isPeriodoFilterActive ? 'FILTRO ACTIVO' : 'SIN FILTRO'}
+          </span>
+          {isPeriodoFilterActive
+            ? `Periodo seleccionado: ${periodoSeleccionadoLabel} (${formatDateDisplay(dateFrom)} - ${formatDateDisplay(dateTo)}).`
+            : 'Mostrando todos los periodos.'}
+          <span className="ml-2">Liquidacion mensual: del dia 26 al 25 (cierre el 25).</span>
         </div>
       </div>
       {dashboardCards}
