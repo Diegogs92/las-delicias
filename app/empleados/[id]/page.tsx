@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 // import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'; // Removed
 import { supabase } from '@/lib/supabase';
-import { ArrowLeft, User, Calendar, Wallet, Hash, CreditCard, Briefcase } from 'lucide-react';
+import { ArrowLeft, Calendar, Wallet, Hash, CreditCard, Briefcase, Printer } from 'lucide-react';
 import Link from 'next/link';
 
 import { formatCurrency } from '@/lib/format';
@@ -71,6 +71,85 @@ export default function EmpleadoDetailPage() {
     if (loading) return <div className="p-10 flex justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div></div>;
     if (!empleado) return <div className="p-10 text-center">Empleado no encontrado</div>;
 
+    const escapeHtml = (v: string) =>
+        v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const printViaIframe = (html: string) => {
+        const iframe = document.createElement('iframe');
+        Object.assign(iframe.style, { position: 'fixed', right: '0', bottom: '0', width: '0', height: '0', border: '0', opacity: '0' });
+        iframe.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(iframe);
+        const win = iframe.contentWindow;
+        if (!win) { document.body.removeChild(iframe); return; }
+        win.document.open(); win.document.write(html); win.document.close();
+        let printed = false;
+        const cleanup = () => { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); };
+        const doPrint = () => { if (printed) return; printed = true; win.focus(); win.print(); setTimeout(cleanup, 1000); };
+        iframe.addEventListener('load', doPrint);
+        setTimeout(doPrint, 0);
+    };
+
+    const baseStyle = `
+        <style>
+          *{box-sizing:border-box}
+          body{margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#0f172a;background:#fff}
+          h1{margin:0;font-size:18px} .meta{margin-top:4px;color:#475569;font-size:12px}
+          table{width:100%;border-collapse:collapse;margin-top:16px}
+          th,td{border:1px solid #e2e8f0;padding:8px;text-align:left;font-size:12px;vertical-align:top}
+          th{background:#f8fafc;font-weight:700} .amt{text-align:right;font-weight:700;white-space:nowrap}
+          .footer{margin-top:10px;font-size:11px;color:#64748b}
+          @media print{body{padding:16px}}
+        </style>`;
+
+    const handlePrintPdf = () => {
+        const nombre = formatNombreCompleto(empleado);
+        const generado = new Date().toLocaleString('es-AR');
+
+        if (activeTab === 'attendance') {
+            if (!history.attendance.length) return;
+            const rows = history.attendance.map(item => {
+                const typeInfo = PLANILLA_TIPOS.find(t => t.value === item.tipo);
+                const label = typeInfo?.label || item.tipo.replace(/_/g, ' ');
+                const desde = formatDateDisplay(item.fecha);
+                const hasta = item.fecha_hasta ? formatDateDisplay(item.fecha_hasta) : '-';
+                const hora = item.hora_llegada || '-';
+                return `<tr><td>${escapeHtml(desde)}</td><td>${escapeHtml(hasta)}</td><td>${escapeHtml(label)}</td><td>${escapeHtml(hora)}</td></tr>`;
+            }).join('');
+            printViaIframe(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Asistencia - ${escapeHtml(nombre)}</title>${baseStyle}</head><body>
+                <h1>Historial de Asistencia — ${escapeHtml(nombre)}</h1>
+                <div class="meta">Generado: ${escapeHtml(generado)} | ${history.attendance.length} registros</div>
+                <table><thead><tr><th>Fecha</th><th>Hasta</th><th>Tipo</th><th>Hora llegada</th></tr></thead><tbody>${rows}</tbody></table>
+                <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
+            </body></html>`);
+        }
+
+        if (activeTab === 'payments') {
+            if (!history.payments.length) return;
+            const rows = history.payments.map(pay =>
+                `<tr><td>${escapeHtml(formatDateDisplay(pay.periodo_inicio))} — ${escapeHtml(formatDateDisplay(pay.periodo_fin))}</td><td>${escapeHtml(pay.pagado_at ? formatDateDisplay(pay.pagado_at) : 'Pendiente')}</td><td class="amt">${escapeHtml(formatCurrency(pay.total || 0))}</td></tr>`
+            ).join('');
+            printViaIframe(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Liquidaciones - ${escapeHtml(nombre)}</title>${baseStyle}</head><body>
+                <h1>Liquidaciones y Pagos — ${escapeHtml(nombre)}</h1>
+                <div class="meta">Generado: ${escapeHtml(generado)} | ${history.payments.length} registros</div>
+                <table><thead><tr><th>Periodo</th><th>Fecha pago</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>
+                <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
+            </body></html>`);
+        }
+
+        if (activeTab === 'movements') {
+            if (!history.movements.length) return;
+            const rows = history.movements.map((mov: any) =>
+                `<tr><td>${escapeHtml(formatDateDisplay(mov.fecha))}</td><td>${escapeHtml(mov.tipo)}</td><td>${escapeHtml(mov.descripcion || '-')}</td><td class="amt">${escapeHtml(formatCurrency(mov.monto))}</td></tr>`
+            ).join('');
+            printViaIframe(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Movimientos - ${escapeHtml(nombre)}</title>${baseStyle}</head><body>
+                <h1>Mercadería y Adelantos — ${escapeHtml(nombre)}</h1>
+                <div class="meta">Generado: ${escapeHtml(generado)} | ${history.movements.length} registros</div>
+                <table><thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Monto</th></tr></thead><tbody>${rows}</tbody></table>
+                <div class="footer">Documento para impresión/exportación en PDF desde el navegador.</div>
+            </body></html>`);
+        }
+    };
+
     return (
         <div className="mx-auto max-w-[1200px] space-y-6">
             {/* Header / Profile Card */}
@@ -117,7 +196,7 @@ export default function EmpleadoDetailPage() {
 
             {/* Tabs */}
             <div>
-                <div className="border-b border-slate-200 dark:border-dark-border mb-6 flex gap-6">
+                <div className="border-b border-slate-200 dark:border-dark-border mb-6 flex gap-6 items-end justify-between">
                     <button
                         onClick={() => setActiveTab('attendance')}
                         className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'attendance' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
@@ -135,6 +214,15 @@ export default function EmpleadoDetailPage() {
                         className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'movements' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
                     >
                         Mercadería y Adelantos
+                    </button>
+                    <div className="flex-1" />
+                    <button
+                        type="button"
+                        onClick={handlePrintPdf}
+                        className="mb-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                    >
+                        <Printer className="h-3.5 w-3.5" />
+                        Imprimir PDF
                     </button>
                 </div>
 

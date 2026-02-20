@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, UserPlus } from 'lucide-react';
+import { Search, UserPlus, AlarmClockPlus } from 'lucide-react';
 import { getInitials, formatNombreCompleto } from '../utils';
 
 interface EmployeeCompactListProps {
@@ -8,6 +8,7 @@ interface EmployeeCompactListProps {
   loading: boolean;
   selectedId: string | null;
   onSelect: (emp: any) => void;
+  onQuickLateArrival: (emp: any) => void;
   onNewEmployee: () => void;
   search: string;
   onSearchChange: (s: string) => void;
@@ -18,6 +19,7 @@ export default function EmployeeCompactList({
   loading,
   selectedId,
   onSelect,
+  onQuickLateArrival,
   onNewEmployee,
   search,
   onSearchChange,
@@ -75,11 +77,19 @@ export default function EmployeeCompactList({
             {empleados.map((empleado) => {
               const isSelected = selectedId === empleado.id;
               return (
-                <button
+                <div
                   key={empleado.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onSelect(empleado)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelect(empleado);
+                    }
+                  }}
                   className={`
-                    w-full grid grid-cols-[1fr_auto_auto] items-center px-4 py-3 text-left transition-colors duration-150 gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
+                    w-full grid grid-cols-[1fr_auto_auto] items-center px-4 py-3 text-left transition-colors duration-150 gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
                     ${isSelected
                       ? 'bg-primary/5 border-l-[3px] border-l-primary dark:bg-primary/10'
                       : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 border-l-[3px] border-l-transparent'
@@ -95,9 +105,23 @@ export default function EmployeeCompactList({
                         getInitials(formatNombreCompleto(empleado as any))
                       )}
                     </div>
-                    <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
-                      {formatNombreCompleto(empleado as any)}
-                    </p>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
+                        {formatNombreCompleto(empleado as any)}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onQuickLateArrival(empleado);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white hover:text-primary dark:hover:bg-slate-900"
+                        aria-label={`Registrar llegada tarde de ${formatNombreCompleto(empleado as any)}`}
+                      >
+                        <AlarmClockPlus aria-hidden="true" className="h-4 w-4" />
+                        <span className="hidden md:inline">Llegada tarde</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Legajo */}
@@ -106,12 +130,14 @@ export default function EmployeeCompactList({
                   </span>
 
                   {/* Puesto */}
-                  <span className="w-28 text-center hidden sm:block">
-                    <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                      {empleado.lugar_trabajo || 'Sin Asignar'}
+                  <div className="w-28 sm:w-auto flex items-center justify-end">
+                    <span className="text-center hidden sm:block">
+                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {empleado.lugar_trabajo || 'Sin Asignar'}
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </div>
+                </div>
               );
             })}
           </div>

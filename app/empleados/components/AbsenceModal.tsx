@@ -17,20 +17,19 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
     const { showToast } = useToast();
     const [loading, setLoading] = useState(false);
 
-    const [conCertificado, setConCertificado] = useState(false);
+    const [absenceType, setAbsenceType] = useState<'falta_sin_aviso' | 'falta_con_cert' | 'falta_art'>('falta_sin_aviso');
     const [file, setFile] = useState<File | null>(null);
 
     useEffect(() => {
         if (isOpen && initialData) {
-            // Map existing DB types to UI state
-            if (initialData.tipo === 'falta_con_cert') {
-                setConCertificado(true);
+            if (initialData.tipo === 'falta_con_cert' || initialData.tipo === 'falta_sin_aviso' || initialData.tipo === 'falta_art') {
+                setAbsenceType(initialData.tipo);
             } else {
-                setConCertificado(false);
+                setAbsenceType('falta_sin_aviso');
             }
             setFile(null);
         } else if (isOpen) {
-            setConCertificado(false);
+            setAbsenceType('falta_sin_aviso');
             setFile(null);
         }
     }, [isOpen, initialData]);
@@ -45,7 +44,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
             let certificadoUrl = initialData?.certificado_url || null;
             let uploadFailed = false;
 
-            if (conCertificado && file) {
+            if (absenceType === 'falta_con_cert' && file) {
                 try {
                     const fileExt = file.name.split('.').pop();
                     const filePath = `certificados/${empleadoId}_${Date.now()}.${fileExt}`;
@@ -73,12 +72,9 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
 
             let error;
 
-            // Simplified logic: either 'falta_con_cert' or 'falta_sin_aviso'
-            const finalType = conCertificado ? 'falta_con_cert' : 'falta_sin_aviso';
-
             const payload: any = {
-                tipo: finalType,
-                certificado_url: certificadoUrl,
+                tipo: absenceType,
+                certificado_url: absenceType === 'falta_con_cert' ? certificadoUrl : null,
             };
 
             if (initialData?.id) {
@@ -135,11 +131,11 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                 Tipo de Falta
                             </label>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-3 gap-3">
                                 <button
                                     type="button"
-                                    onClick={() => setConCertificado(false)}
-                                    className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all ${!conCertificado
+                                    onClick={() => setAbsenceType('falta_sin_aviso')}
+                                    className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all ${absenceType === 'falta_sin_aviso'
                                         ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary'
                                         : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 dark:text-slate-300'
                                         }`}
@@ -148,18 +144,28 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => setConCertificado(true)}
-                                    className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all ${conCertificado
+                                    onClick={() => setAbsenceType('falta_con_cert')}
+                                    className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all ${absenceType === 'falta_con_cert'
                                         ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary'
                                         : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 dark:text-slate-300'
                                         }`}
                                 >
                                     Con Certificado
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setAbsenceType('falta_art')}
+                                    className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all ${absenceType === 'falta_art'
+                                        ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary'
+                                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 dark:text-slate-300'
+                                        }`}
+                                >
+                                    ART
+                                </button>
                             </div>
                         </div>
 
-                        {conCertificado && (
+                        {absenceType === 'falta_con_cert' && (
                             <div className="rounded-lg border border-dashed border-slate-300 p-4 text-center dark:border-slate-600 animate-in fade-in zoom-in-95 duration-200">
                                 <input
                                     type="file"

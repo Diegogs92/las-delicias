@@ -3,6 +3,7 @@ import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun,
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
+import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
@@ -18,12 +19,41 @@ interface EmployeeProfilePanelProps {
     onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
+const MONTH_FORMATTER = new Intl.DateTimeFormat('es-AR', { month: 'long' });
+const MONTH_NAMES = Array.from({ length: 12 }, (_, month) => {
+    const name = MONTH_FORMATTER.format(new Date(2026, month, 1));
+    return name.charAt(0).toUpperCase() + name.slice(1);
+});
+
+function getPeriodoRangeByMonthYear(year: number, month: number) {
+    const fromDate = new Date(year, month - 1, 26);
+    const toDate = new Date(year, month, 25);
+    const from = `${fromDate.getFullYear()}-${String(fromDate.getMonth() + 1).padStart(2, '0')}-${String(fromDate.getDate()).padStart(2, '0')}`;
+    const to = `${toDate.getFullYear()}-${String(toDate.getMonth() + 1).padStart(2, '0')}-${String(toDate.getDate()).padStart(2, '0')}`;
+    return { from, to };
+}
+
+function parseYearMonth(isoDate: string) {
+    const [yearRaw, monthRaw] = isoDate.split('-');
+    const year = Number(yearRaw);
+    const month = Number(monthRaw) - 1;
+    if (!Number.isFinite(year) || !Number.isFinite(month) || month < 0 || month > 11) {
+        const now = new Date();
+        return { year: now.getFullYear(), month: now.getMonth() };
+    }
+    return { year, month };
+}
+
 export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDelete, onDataChange, onShowToast }: EmployeeProfilePanelProps) {
     const showToast = onShowToast ?? (() => undefined);
+    const initialPeriodo = getPeriodoLiquidacionRange();
+    const initialPeriodEnd = parseYearMonth(initialPeriodo.fecha_fin);
     const [history, setHistory] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
-    const [dateFrom, setDateFrom] = useState('');
-    const [dateTo, setDateTo] = useState('');
+    const [dateFrom, setDateFrom] = useState(initialPeriodo.fecha_inicio);
+    const [dateTo, setDateTo] = useState(initialPeriodo.fecha_fin);
+    const [periodMonth, setPeriodMonth] = useState(initialPeriodEnd.month);
+    const [periodYear, setPeriodYear] = useState(initialPeriodEnd.year);
     const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'descuento' | 'falta' | 'llegada_tarde' | 'feriado' | 'vacaciones'>('all');
 
     // Modals state
@@ -41,6 +71,12 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [vacacionesHasta, setVacacionesHasta] = useState('');
     const [vacacionesSaving, setVacacionesSaving] = useState(false);
     const [showTimelineModal, setShowTimelineModal] = useState(false);
+    const [showPrintPeriodModal, setShowPrintPeriodModal] = useState(false);
+    const [printPeriodFrom, setPrintPeriodFrom] = useState(initialPeriodo.fecha_inicio);
+    const [printPeriodTo, setPrintPeriodTo] = useState(initialPeriodo.fecha_fin);
+    const [printPeriodMonth, setPrintPeriodMonth] = useState(initialPeriodEnd.month);
+    const [printPeriodYear, setPrintPeriodYear] = useState(initialPeriodEnd.year);
+    const [printPeriodError, setPrintPeriodError] = useState('');
 
     // Confirmation Modal state
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -197,6 +233,18 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             setVacacionesHasta(today);
         }
     }, [showVacacionesModal]);
+
+    useEffect(() => {
+        const range = getPeriodoRangeByMonthYear(periodYear, periodMonth);
+        setDateFrom(range.from);
+        setDateTo(range.to);
+    }, [periodMonth, periodYear]);
+
+    useEffect(() => {
+        const range = getPeriodoRangeByMonthYear(printPeriodYear, printPeriodMonth);
+        setPrintPeriodFrom(range.from);
+        setPrintPeriodTo(range.to);
+    }, [printPeriodMonth, printPeriodYear]);
 
     const handleDeleteClick = (item: any) => {
         setItemToDelete(item);
@@ -476,8 +524,10 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 });
             }
             setTypeFilter('all');
-            setDateFrom('');
-            setDateTo('');
+            const current = getPeriodoLiquidacionRange();
+            const parsed = parseYearMonth(current.fecha_fin);
+            setPeriodMonth(parsed.month);
+            setPeriodYear(parsed.year);
             await fetchHistory();
             onDataChange?.();
             const successMessage = 'Liquidacion realizada con exito.';
@@ -598,187 +648,170 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         if (item.type === 'falta') {
             if (item.tipo === 'falta_con_cert') return 'Falta con certificado';
             if (item.tipo === 'falta_sin_aviso') return 'Falta sin aviso';
+            if (item.tipo === 'falta_art') return 'Falta ART';
             return 'Falta';
         }
         return 'Movimiento';
     };
 
-    const escapeHtml = (value: string) =>
-        value
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+    const getItemDateIso = (item: any) => {
+        const raw = item?.fecha || item?.created_at;
+        if (!raw) return '';
+        const parsed = new Date(raw);
+        if (Number.isNaN(parsed.getTime())) return '';
+        return parsed.toISOString().split('T')[0];
+    };
 
-    const handlePrintHistoryPdf = () => {
+    const handleOpenPrintPeriodModal = () => {
+        setPrintPeriodMonth(periodMonth);
+        setPrintPeriodYear(periodYear);
+        const range = getPeriodoRangeByMonthYear(periodYear, periodMonth);
+        setPrintPeriodFrom(range.from);
+        setPrintPeriodTo(range.to);
+        setPrintPeriodError('');
+        setShowPrintPeriodModal(true);
+    };
+
+    const handlePrintHistoryPdf = async () => {
         if (typeof window === 'undefined') return;
-        if (filteredHistory.length === 0) {
-            showToast('No hay registros para imprimir.', 'info');
+        setPrintPeriodError('');
+        if (!printPeriodFrom || !printPeriodTo) {
+            setPrintPeriodError('Selecciona un periodo valido.');
+            showToast('Selecciona un periodo valido.', 'error');
+            return;
+        }
+        if (printPeriodFrom > printPeriodTo) {
+            setPrintPeriodError('La fecha desde no puede ser mayor que hasta.');
+            showToast('La fecha desde no puede ser mayor que hasta.', 'error');
             return;
         }
 
-        const empleadoNombre = formatNombreCompleto(empleado);
-        const generatedLabel = new Date().toLocaleString('es-AR');
-        const typeLabelMap: Record<string, string> = {
-            all: 'Todos',
-            consumo: 'Mercaderia',
-            adelanto: 'Adelanto',
-            descuento: 'Descuento',
-            falta: 'Falta',
-            llegada_tarde: 'Llegada tarde',
-            feriado: 'Feriado',
-            vacaciones: 'Vacaciones',
-        };
-        const filtersLabel = [
-            typeFilter !== 'all' ? `Tipo: ${typeLabelMap[typeFilter] ?? typeFilter}` : null,
-            dateFrom ? `Desde: ${formatDateDisplay(dateFrom)}` : null,
-            dateTo ? `Hasta: ${formatDateDisplay(dateTo)}` : null,
-        ]
-            .filter(Boolean)
-            .join(' | ');
-
-        const rowsHtml = filteredHistory
-            .map((item) => {
-                const tipo = getHistoryItemLabel(item);
-                const descripcion =
-                    item.type === 'falta' && item.certificado_url
-                        ? 'Certificado adjunto'
-                        : (item.descripcion || item.observaciones || (item.type === 'falta' ? 'Sin observaciones' : '-'));
-                const monto =
-                    item.monto !== undefined
-                        ? item.type === 'descuento'
-                            ? `-${formatCurrency(item.monto)}`
-                            : formatCurrency(item.monto)
-                        : '-';
-
-                return `
-                    <tr>
-                      <td>${escapeHtml(formatDateDisplay(item.fecha || item.created_at || ''))}</td>
-                      <td>${escapeHtml(tipo)}</td>
-                      <td>${escapeHtml(String(descripcion))}</td>
-                      <td class="amount">${escapeHtml(monto)}</td>
-                    </tr>
-                `;
-            })
-            .join('');
-
-        const html = `
-            <!doctype html>
-            <html lang="es">
-              <head>
-                <meta charset="utf-8" />
-                <title>Historial Empleado - ${escapeHtml(empleadoNombre)}</title>
-                <style>
-                  * { box-sizing: border-box; }
-                  body {
-                    margin: 0;
-                    padding: 24px;
-                    font-family: Arial, Helvetica, sans-serif;
-                    color: #0f172a;
-                    background: #fff;
-                  }
-                  h1 {
-                    margin: 0;
-                    font-size: 20px;
-                  }
-                  .meta {
-                    margin-top: 6px;
-                    color: #475569;
-                    font-size: 12px;
-                  }
-                  .filters {
-                    margin-top: 8px;
-                    color: #334155;
-                    font-size: 12px;
-                  }
-                  table {
-                    width: 100%;
-                    border-collapse: collapse;
-                    margin-top: 16px;
-                  }
-                  th, td {
-                    border: 1px solid #e2e8f0;
-                    padding: 8px;
-                    text-align: left;
-                    font-size: 12px;
-                    vertical-align: top;
-                  }
-                  th {
-                    background: #f8fafc;
-                    font-weight: 700;
-                  }
-                  .amount {
-                    text-align: right;
-                    white-space: nowrap;
-                    font-weight: 700;
-                  }
-                  .footer {
-                    margin-top: 10px;
-                    font-size: 11px;
-                    color: #64748b;
-                  }
-                  @media print {
-                    body { padding: 16px; }
-                  }
-                </style>
-              </head>
-              <body>
-                <h1>Historial de ${escapeHtml(empleadoNombre)}</h1>
-                <div class="meta">Generado: ${escapeHtml(generatedLabel)} | Registros: ${filteredHistory.length}</div>
-                ${filtersLabel ? `<div class="filters">Filtros aplicados: ${escapeHtml(filtersLabel)}</div>` : '<div class="filters">Filtros aplicados: ninguno</div>'}
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Fecha</th>
-                      <th>Tipo</th>
-                      <th>Descripcion</th>
-                      <th>Monto</th>
-                    </tr>
-                  </thead>
-                  <tbody>${rowsHtml}</tbody>
-                </table>
-                <div class="footer">Documento para impresion/exportacion en PDF desde el navegador.</div>
-              </body>
-            </html>
-        `;
-
-        const iframe = document.createElement('iframe');
-        iframe.style.position = 'fixed';
-        iframe.style.right = '0';
-        iframe.style.bottom = '0';
-        iframe.style.width = '0';
-        iframe.style.height = '0';
-        iframe.style.border = '0';
-        iframe.style.opacity = '0';
-        iframe.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(iframe);
-
-        const iframeWindow = iframe.contentWindow;
-        if (!iframeWindow) {
-            document.body.removeChild(iframe);
-            showToast('No se pudo preparar la impresion.', 'error');
+        const periodHistory = history.filter((item) => {
+            const itemDate = getItemDateIso(item);
+            if (!itemDate) return false;
+            return itemDate >= printPeriodFrom && itemDate <= printPeriodTo;
+        });
+        if (periodHistory.length === 0) {
+            setPrintPeriodError('No hay registros en el periodo seleccionado.');
+            showToast('No hay registros en el periodo seleccionado.', 'info');
             return;
         }
 
-        const iframeDoc = iframeWindow.document;
-        iframeDoc.open();
-        iframeDoc.write(html);
-        iframeDoc.close();
+        const totalConsumo = periodHistory
+            .filter((item) => item.type === 'consumo')
+            .reduce((acc, item) => acc + (Number(item.monto) || 0), 0);
+        const totalAdelanto = periodHistory
+            .filter((item) => item.type === 'adelanto')
+            .reduce((acc, item) => acc + (Number(item.monto) || 0), 0);
+        const totalDescuento = periodHistory
+            .filter((item) => item.type === 'descuento')
+            .reduce((acc, item) => acc + (Number(item.monto) || 0), 0);
+        const faltasConCert = periodHistory.filter((item) => item.type === 'falta' && item.tipo === 'falta_con_cert').length;
+        const faltasSinCert = periodHistory.filter((item) =>
+            item.type === 'falta' && (item.tipo === 'falta_sin_cert' || item.tipo === 'falta_sin_aviso')
+        ).length;
+        const art = periodHistory.filter((item) => item.type === 'falta' && item.tipo === 'falta_art').length;
+        const llegadasTarde = periodHistory.filter((item) => item.type === 'llegada_tarde').length;
+        const feriados = periodHistory.filter((item) => item.type === 'feriado').length;
+        const vacaciones = periodHistory.filter((item) => item.type === 'vacaciones').length;
+        const vacacionesFechas = periodHistory
+            .filter((item) => item.type === 'vacaciones')
+            .map((item) => getItemDateIso(item))
+            .filter(Boolean) as string[];
+        const vacacionesOrdenadas = [...new Set(vacacionesFechas)].sort((a, b) => a.localeCompare(b));
+        const vacacionesDetalle = vacacionesOrdenadas.length
+            ? `Desde ${formatDateDisplay(vacacionesOrdenadas[0])} hasta ${formatDateDisplay(vacacionesOrdenadas[vacacionesOrdenadas.length - 1])}`
+            : '-';
+        const totalFaltas = faltasConCert + faltasSinCert + art;
+        const presentismo: 'SI' | 'NO' = totalFaltas < 1 && llegadasTarde < 3 ? 'SI' : 'NO';
 
-        let printed = false;
-        const cleanup = () => {
-            if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        const row = {
+            empleado: formatNombreCompleto(empleado),
+            totalGenerado: totalConsumo + totalAdelanto,
+            totalDescontado: totalDescuento,
+            faltasConCert,
+            faltasSinCert,
+            art,
+            presentismo,
+            llegadasTarde,
+            feriados,
+            vacaciones,
+            vacacionesDetalle,
         };
-        const doPrint = () => {
-            if (printed) return;
-            printed = true;
-            iframeWindow.focus();
-            iframeWindow.print();
-            window.setTimeout(cleanup, 1000);
-        };
-        iframe.addEventListener('load', doPrint);
-        window.setTimeout(doPrint, 0);
+        const records = periodHistory
+            .slice()
+            .sort((a, b) => new Date(a.fecha || a.created_at || 0).getTime() - new Date(b.fecha || b.created_at || 0).getTime())
+            .map((item) => ({
+                empleado: row.empleado,
+                fecha: formatDateDisplay(getItemDateIso(item) || (item.fecha || item.created_at || '')),
+                tipo: getHistoryItemLabel(item),
+                detalle: item.descripcion || item.observaciones || (item.type === 'falta' && item.certificado_url ? 'Con certificado adjunto' : '-'),
+                monto: item.monto !== undefined && item.monto !== null ? Number(item.monto) : null,
+            }));
+
+        try {
+            const response = await fetch('/api/reportes/empleados/pdf', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    period: `${formatDateDisplay(printPeriodFrom)} - ${formatDateDisplay(printPeriodTo)}`,
+                    generatedAt: new Date().toLocaleString('es-AR'),
+                    rows: [row],
+                    totals: {
+                        totalGenerado: row.totalGenerado,
+                        totalDescontado: row.totalDescontado,
+                        faltasConCert: row.faltasConCert,
+                        faltasSinCert: row.faltasSinCert,
+                        art: row.art,
+                        llegadasTarde: row.llegadasTarde,
+                        feriados: row.feriados,
+                        vacaciones: row.vacaciones,
+                    },
+                    records,
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error('No se pudo generar el reporte PDF.');
+            }
+
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const iframe = document.createElement('iframe');
+            iframe.style.position = 'fixed';
+            iframe.style.right = '0';
+            iframe.style.bottom = '0';
+            iframe.style.width = '0';
+            iframe.style.height = '0';
+            iframe.style.border = '0';
+            iframe.style.opacity = '0';
+            iframe.setAttribute('aria-hidden', 'true');
+            iframe.src = url;
+            document.body.appendChild(iframe);
+
+            const cleanup = () => {
+                if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+                URL.revokeObjectURL(url);
+            };
+
+            iframe.onload = () => {
+                try {
+                    iframe.contentWindow?.focus();
+                    iframe.contentWindow?.print();
+                } catch (error) {
+                    console.error('No se pudo abrir el dialogo de impresion automaticamente:', error);
+                } finally {
+                    setTimeout(cleanup, 4000);
+                }
+            };
+
+            setTimeout(cleanup, 30000);
+            setShowPrintPeriodModal(false);
+        } catch (error: any) {
+            console.error('Error printing employee report:', error);
+            setPrintPeriodError(error?.message || 'No se pudo generar el reporte.');
+            showToast(error?.message || 'No se pudo generar el reporte.', 'error');
+        }
     };
     return (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex max-h-[88vh] flex-col overflow-hidden">
@@ -926,26 +959,43 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                     <div className="flex h-full min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
                         <div className="mb-2 flex items-center justify-between">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Historial</p>
-                            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">{filteredHistory.length}</span>
-                        </div>
-                        <div className="mb-2 grid gap-2 sm:grid-cols-2">
-                            <div>
-                                <label className="mb-1 ml-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Desde</label>
-                                <input
-                                    type="date"
-                                    value={dateFrom}
-                                    onChange={(e) => setDateFrom(e.target.value)}
-                                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                                />
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={handleOpenPrintPeriodModal}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
+                                >
+                                    <Printer className="h-3.5 w-3.5" />
+                                    Imprimir reporte
+                                </button>
+                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">{filteredHistory.length}</span>
                             </div>
-                            <div>
-                                <label className="mb-1 ml-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Hasta</label>
-                                <input
-                                    type="date"
-                                    value={dateTo}
-                                    onChange={(e) => setDateTo(e.target.value)}
+                        </div>
+                        <div className="mb-2">
+                            <label className="mb-1 ml-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Periodo (mes/año)</label>
+                            <div className="grid grid-cols-2 gap-2">
+                                <select
+                                    value={periodMonth}
+                                    onChange={(e) => setPeriodMonth(Number(e.target.value))}
                                     className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                                />
+                                >
+                                    {MONTH_NAMES.map((name, idx) => (
+                                        <option key={name} value={idx}>
+                                            {name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={periodYear}
+                                    onChange={(e) => setPeriodYear(Number(e.target.value))}
+                                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                                >
+                                    {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
+                                        <option key={year} value={year}>
+                                            {year}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                         </div>
                         <div className="flex-1 space-y-2 overflow-y-auto pr-1">
@@ -1042,8 +1092,10 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                         type="button"
                                         onClick={() => {
                                             setTypeFilter('all');
-                                            setDateFrom('');
-                                            setDateTo('');
+                                            const current = getPeriodoLiquidacionRange();
+                                            const parsed = parseYearMonth(current.fecha_fin);
+                                            setPeriodMonth(parsed.month);
+                                            setPeriodYear(parsed.year);
                                         }}
                                         className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                                     >
@@ -1091,26 +1143,36 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 </div>
                                 <div className="grid gap-2 sm:grid-cols-2">
                                     <div>
-                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Desde</label>
-                                        <input
-                                            type="date"
-                                            value={dateFrom}
-                                            onChange={(e) => setDateFrom(e.target.value)}
+                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Mes</label>
+                                        <select
+                                            value={periodMonth}
+                                            onChange={(e) => setPeriodMonth(Number(e.target.value))}
                                             className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-                                        />
+                                        >
+                                            {MONTH_NAMES.map((name, idx) => (
+                                                <option key={`timeline-${name}`} value={idx}>
+                                                    {name}
+                                                </option>
+                                            ))}
+                                        </select>
                                     </div>
                                     <div>
-                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Hasta</label>
-                                        <input
-                                            type="date"
-                                            value={dateTo}
-                                            onChange={(e) => setDateTo(e.target.value)}
+                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Año</label>
+                                        <select
+                                            value={periodYear}
+                                            onChange={(e) => setPeriodYear(Number(e.target.value))}
                                             className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-                                        />
+                                        >
+                                            {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
+                                                <option key={`timeline-year-${year}`} value={year}>
+                                                    {year}
+                                                </option>
+                                            ))}
+                                        </select>
                                     </div>
                                 </div>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                    Estos filtros solo afectan el listado, no los totales de liquidacion.
+                                    Este filtro por período solo afecta el listado, no los totales de liquidacion.
                                 </p>
                             </div>
                             <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-2">
@@ -1150,7 +1212,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                                 : item.type === 'feriado' ? 'Feriado trabajado'
                                                                 : item.type === 'vacaciones' ? 'Vacaciones'
                                                             : item.type === 'falta'
-                                                                ? (item.tipo === 'falta_con_cert' ? 'Falta con certificado' : item.tipo === 'falta_sin_aviso' ? 'Falta sin aviso' : 'Falta')
+                                                                ? (item.tipo === 'falta_con_cert' ? 'Falta con certificado' : item.tipo === 'falta_sin_aviso' ? 'Falta sin aviso' : item.tipo === 'falta_art' ? 'Falta ART' : 'Falta')
                                                                 : item.type}
                                                         </p>
                                                         <p className="mt-0.5 truncate pr-2 text-xs text-slate-500">
@@ -1310,6 +1372,72 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 cancelText="Cancelar"
                 isDangerous={true}
             />
+            {showPrintPeriodModal && (
+                <ModalPortal>
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowPrintPeriodModal(false)}>
+                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800" onClick={(e) => e.stopPropagation()}>
+                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Imprimir reporte</h3>
+                            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                                Selecciona el periodo de tiempo que deseas analizar.
+                            </p>
+                            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Mes</label>
+                                    <select
+                                        value={printPeriodMonth}
+                                        onChange={(e) => setPrintPeriodMonth(Number(e.target.value))}
+                                        className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                                    >
+                                        {MONTH_NAMES.map((name, idx) => (
+                                            <option key={`print-${name}`} value={idx}>
+                                                {name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Año</label>
+                                    <select
+                                        value={printPeriodYear}
+                                        onChange={(e) => setPrintPeriodYear(Number(e.target.value))}
+                                        className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                                    >
+                                        {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
+                                            <option key={`print-year-${year}`} value={year}>
+                                                {year}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                            {printPeriodError && (
+                                <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200">
+                                    {printPeriodError}
+                                </p>
+                            )}
+                            <div className="mt-5 flex justify-end gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setPrintPeriodError('');
+                                        setShowPrintPeriodModal(false);
+                                    }}
+                                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handlePrintHistoryPdf}
+                                    className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+                                >
+                                    Imprimir reporte
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </ModalPortal>
+            )}
             {showLiquidarConfirm && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
