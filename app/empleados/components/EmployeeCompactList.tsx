@@ -105,9 +105,23 @@ export default function EmployeeCompactList({
                         getInitials(formatNombreCompleto(empleado as any))
                       )}
                     </div>
-                    <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
-                      {formatNombreCompleto(empleado as any)}
-                    </p>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
+                        {formatNombreCompleto(empleado as any)}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onQuickLateArrival(empleado);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:border-primary/40 hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-primary/50"
+                        aria-label={`Registrar llegada tarde de ${formatNombreCompleto(empleado as any)}`}
+                      >
+                        <AlarmClockPlus aria-hidden="true" className="h-3.5 w-3.5" />
+                        <span className="hidden md:inline">Llegada tarde</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Legajo */}
@@ -115,25 +129,13 @@ export default function EmployeeCompactList({
                     {empleado.legajo || '-'}
                   </span>
 
-                  {/* Puesto + accion rapida */}
-                  <div className="w-28 sm:w-auto flex items-center justify-end gap-2">
+                  {/* Puesto */}
+                  <div className="w-28 sm:w-auto flex items-center justify-end">
                     <span className="text-center hidden sm:block">
                       <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {empleado.lugar_trabajo || 'Sin Asignar'}
                       </span>
                     </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onQuickLateArrival(empleado);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:border-primary/40 hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-primary/50"
-                      aria-label={`Registrar llegada tarde de ${formatNombreCompleto(empleado as any)}`}
-                    >
-                      <AlarmClockPlus aria-hidden="true" className="h-3.5 w-3.5" />
-                      <span className="hidden md:inline">Llegada tarde</span>
-                    </button>
                   </div>
                 </div>
               );
