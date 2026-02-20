@@ -145,6 +145,7 @@ export default function EmpleadosDashboard({
   }, [refreshTrigger, dateFrom, dateTo]);
 
   useEffect(() => {
+    if (!dateTo) return;
     const parsed = parseYearMonth(dateTo);
     setPeriodMonth(parsed.month);
     setPeriodYear(parsed.year);
@@ -692,16 +693,12 @@ export default function EmpleadosDashboard({
             <button
               type="button"
               onClick={() => {
-                const currentPeriodo = getPeriodoLiquidacionRange();
-                setDateFrom(currentPeriodo.fecha_inicio);
-                setDateTo(currentPeriodo.fecha_fin);
-                const currentParsed = parseYearMonth(currentPeriodo.fecha_fin);
-                setPeriodMonth(currentParsed.month);
-                setPeriodYear(currentParsed.year);
+                setDateFrom('');
+                setDateTo('');
               }}
               className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              Periodo actual
+              Quitar filtro por periodo
             </button>
             <button
               type="button"
