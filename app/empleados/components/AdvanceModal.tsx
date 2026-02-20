@@ -19,21 +19,13 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
     const [monto, setMonto] = useState('');
     const [fecha, setFecha] = useState('');
 
-    const currentDate = new Date();
-    const [mes, setMes] = useState(currentDate.getMonth() + 1);
-    const [anio, setAnio] = useState(currentDate.getFullYear());
-
     useEffect(() => {
         const today = new Date().toISOString().split('T')[0];
         if (isOpen && initialData) {
             setMonto(String(initialData.monto));
-            setMes(initialData.mes || currentDate.getMonth() + 1);
-            setAnio(initialData.anio || currentDate.getFullYear());
             setFecha(initialData.fecha || today);
         } else if (isOpen) {
             setMonto('');
-            setMes(currentDate.getMonth() + 1);
-            setAnio(currentDate.getFullYear());
             setFecha(today);
         }
     }, [isOpen, initialData]);
@@ -56,6 +48,9 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                 error = updateError;
             } else {
                 const periodData = await getOrCreateOpenPeriodo();
+                const parsedDate = new Date(`${fecha}T00:00:00`);
+                const mes = parsedDate.getMonth() + 1;
+                const anio = parsedDate.getFullYear();
 
                 const { error: insertError } = await (supabase as any)
                     .from('empleados_vales')
@@ -84,11 +79,6 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
             setLoading(false);
         }
     };
-
-    const meses = [
-        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-    ];
 
     return (
         <ModalPortal>
@@ -134,32 +124,6 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     onChange={(e) => setMonto(e.target.value)}
                                     className="w-full rounded-lg border border-slate-200 p-2.5 pl-7 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                     placeholder="0"
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                Mes y Año al que corresponde
-                            </label>
-                            <div className="grid grid-cols-2 gap-3">
-                                <select
-                                    value={mes}
-                                    onChange={(e) => setMes(parseInt(e.target.value, 10))}
-                                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                >
-                                    {meses.map((nombre, index) => (
-                                        <option key={index} value={index + 1}>{nombre}</option>
-                                    ))}
-                                </select>
-                                <input
-                                    type="number"
-                                    min="2020"
-                                    max="2099"
-                                    value={anio}
-                                    onChange={(e) => setAnio(parseInt(e.target.value, 10))}
-                                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                    placeholder="2026"
                                 />
                             </div>
                         </div>
