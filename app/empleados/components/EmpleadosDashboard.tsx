@@ -83,6 +83,29 @@ function toLocalIsoDate(date: Date) {
   return `${y}-${m}-${d}`;
 }
 
+const MONTH_FORMATTER = new Intl.DateTimeFormat('es-AR', { month: 'long' });
+const MONTH_NAMES = Array.from({ length: 12 }, (_, month) => {
+  const name = MONTH_FORMATTER.format(new Date(2026, month, 1));
+  return name.charAt(0).toUpperCase() + name.slice(1);
+});
+
+function getPeriodoRangeByMonthYear(year: number, month: number) {
+  const from = toLocalIsoDate(new Date(year, month - 1, 26));
+  const to = toLocalIsoDate(new Date(year, month, 25));
+  return { from, to };
+}
+
+function parseYearMonth(isoDate: string) {
+  const [yearRaw, monthRaw] = isoDate.split('-');
+  const year = Number(yearRaw);
+  const month = Number(monthRaw) - 1;
+  if (!Number.isFinite(year) || !Number.isFinite(month) || month < 0 || month > 11) {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  }
+  return { year, month };
+}
+
 export default function EmpleadosDashboard({
   empleadosCount,
   refreshTrigger = 0,
@@ -93,10 +116,13 @@ export default function EmpleadosDashboard({
   compact?: boolean;
 }) {
   const initialPeriodo = getPeriodoLiquidacionRange();
+  const initialPeriodEnd = parseYearMonth(initialPeriodo.fecha_fin);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [dateFrom, setDateFrom] = useState(initialPeriodo.fecha_inicio);
   const [dateTo, setDateTo] = useState(initialPeriodo.fecha_fin);
+  const [periodMonth, setPeriodMonth] = useState(initialPeriodEnd.month);
+  const [periodYear, setPeriodYear] = useState(initialPeriodEnd.year);
 
   const [faltasData, setFaltasData] = useState<FaltaRow[]>([]);
   const [consumosData, setConsumosData] = useState<ConsumoRow[]>([]);
@@ -106,6 +132,8 @@ export default function EmpleadosDashboard({
   const [showPrintReportModal, setShowPrintReportModal] = useState(false);
   const [reportFrom, setReportFrom] = useState(dateFrom);
   const [reportTo, setReportTo] = useState(dateTo);
+  const [reportPeriodMonth, setReportPeriodMonth] = useState(initialPeriodEnd.month);
+  const [reportPeriodYear, setReportPeriodYear] = useState(initialPeriodEnd.year);
   const [reportError, setReportError] = useState('');
   const [reportScope, setReportScope] = useState<ReportScope>('all');
   const [reportEmployees, setReportEmployees] = useState<Array<{ id: string; nombre: string; apellido: string | null }>>([]);
@@ -115,6 +143,35 @@ export default function EmpleadosDashboard({
   useEffect(() => {
     fetchStats();
   }, [refreshTrigger, dateFrom, dateTo]);
+
+  useEffect(() => {
+    const parsed = parseYearMonth(dateTo);
+    setPeriodMonth(parsed.month);
+    setPeriodYear(parsed.year);
+  }, [dateTo]);
+
+  useEffect(() => {
+    const parsed = parseYearMonth(reportTo);
+    setReportPeriodMonth(parsed.month);
+    setReportPeriodYear(parsed.year);
+  }, [reportTo]);
+
+  const yearOptions = (() => {
+    const currentYear = new Date().getFullYear();
+    return Array.from({ length: 9 }, (_, i) => currentYear - 4 + i);
+  })();
+
+  const applyPeriodoSelection = (month: number, year: number) => {
+    const range = getPeriodoRangeByMonthYear(year, month);
+    setDateFrom(range.from);
+    setDateTo(range.to);
+  };
+
+  const applyReportPeriodoSelection = (month: number, year: number) => {
+    const range = getPeriodoRangeByMonthYear(year, month);
+    setReportFrom(range.from);
+    setReportTo(range.to);
+  };
 
   const fetchStats = async () => {
     try {
@@ -595,7 +652,7 @@ export default function EmpleadosDashboard({
   return (
     <>
       <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.85fr)_auto]">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-500">Desde</label>
             <input
@@ -614,6 +671,41 @@ export default function EmpleadosDashboard({
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-500">Periodo (mes/año)</label>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={periodMonth}
+                onChange={(e) => {
+                  const nextMonth = Number(e.target.value);
+                  setPeriodMonth(nextMonth);
+                  applyPeriodoSelection(nextMonth, periodYear);
+                }}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              >
+                {MONTH_NAMES.map((name, idx) => (
+                  <option key={name} value={idx}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={periodYear}
+                onChange={(e) => {
+                  const nextYear = Number(e.target.value);
+                  setPeriodYear(nextYear);
+                  applyPeriodoSelection(periodMonth, nextYear);
+                }}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              >
+                {yearOptions.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
           <div className="flex items-end gap-2">
             <button
               type="button"
@@ -621,6 +713,9 @@ export default function EmpleadosDashboard({
                 const currentPeriodo = getPeriodoLiquidacionRange();
                 setDateFrom(currentPeriodo.fecha_inicio);
                 setDateTo(currentPeriodo.fecha_fin);
+                const currentParsed = parseYearMonth(currentPeriodo.fecha_fin);
+                setPeriodMonth(currentParsed.month);
+                setPeriodYear(currentParsed.year);
               }}
               className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
@@ -631,6 +726,9 @@ export default function EmpleadosDashboard({
               onClick={() => {
                 setReportFrom(dateFrom);
                 setReportTo(dateTo);
+                const parsed = parseYearMonth(dateTo);
+                setReportPeriodMonth(parsed.month);
+                setReportPeriodYear(parsed.year);
                 setReportError('');
                 setReportScope('all');
                 setSelectedEmployeeIds([]);
@@ -666,6 +764,41 @@ export default function EmpleadosDashboard({
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                 Selecciona el período de tiempo.
               </p>
+              <div className="mt-4">
+                <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Periodo (mes/año)</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={reportPeriodMonth}
+                    onChange={(e) => {
+                      const nextMonth = Number(e.target.value);
+                      setReportPeriodMonth(nextMonth);
+                      applyReportPeriodoSelection(nextMonth, reportPeriodYear);
+                    }}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    {MONTH_NAMES.map((name, idx) => (
+                      <option key={`report-${name}`} value={idx}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={reportPeriodYear}
+                    onChange={(e) => {
+                      const nextYear = Number(e.target.value);
+                      setReportPeriodYear(nextYear);
+                      applyReportPeriodoSelection(reportPeriodMonth, nextYear);
+                    }}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    {yearOptions.map((year) => (
+                      <option key={`report-year-${year}`} value={year}>
+                        {year}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Desde</label>
