@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { AlarmClock, ChefHat, Timer, User, Sandwich, Tv } from 'lucide-react';
+import { AlarmClock, ChefHat, User, Sandwich, Tv } from 'lucide-react';
 import type { Pedido } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
@@ -190,14 +190,11 @@ export default function PedidosEnEsperaPage() {
         <header className="rounded-lg bg-white/90 p-6 shadow-xl dark:bg-dark-card">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm uppercase tracking-widest text-slate-500 dark:text-dark-text-secondary">
-                Cocina
-              </p>
               <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                 Pedidos en espera
               </h1>
               <p className="text-sm text-slate-600 dark:text-dark-text-secondary mt-1">
-                Órdenes pendientes: {formatNumber(rawPedidos.length)}
+                {formatNumber(rawPedidos.length)} {rawPedidos.length === 1 ? 'pedido' : 'pedidos'}
               </p>
             </div>
             <div className="flex w-full flex-col gap-3 text-right sm:w-auto sm:items-end">
@@ -228,20 +225,14 @@ export default function PedidosEnEsperaPage() {
           </div>
         </header>
 
-        <section className="rounded-lg bg-white/95 p-4 shadow-lg dark:bg-dark-card">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4">
-              {STATUS_COLORS.map((status) => (
-                <div key={status.label} className="flex items-center gap-2 text-sm font-medium">
-                  <span className={`h-4 w-4 rounded-full ${status.className}`} />
-                  <span className="text-slate-900 dark:text-dark-text">{status.label}</span>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-dark-text-secondary">
-              <Timer className="h-4 w-4" />
-              El color indica cuántos minutos lleva esperando cada pedido.
-            </div>
+        <section className="rounded-lg bg-white/95 px-4 py-3 shadow-lg dark:bg-dark-card">
+          <div className="flex flex-wrap items-center gap-4">
+            {STATUS_COLORS.map((status) => (
+              <div key={status.label} className="flex items-center gap-2 text-sm font-medium">
+                <span className={`h-3.5 w-3.5 rounded-full ${status.className}`} />
+                <span className="text-slate-700 dark:text-dark-text">{status.label}</span>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -250,11 +241,8 @@ export default function PedidosEnEsperaPage() {
             <div className="rounded-lg bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
               <ChefHat className="mx-auto h-16 w-16 text-primary dark:text-dark-accent" />
               <h2 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
-                No hay pedidos en lista de espera
+                Sin pedidos en espera
               </h2>
-              <p className="mt-2 text-slate-600 dark:text-dark-text-secondary">
-                Cuando llegue un cliente antes de que su pedido esté listo, aparecerá aquí.
-              </p>
             </div>
           ) : (
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -275,9 +263,6 @@ export default function PedidosEnEsperaPage() {
                   >
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
-                          Pedido
-                        </p>
                         <h2 className="text-6xl font-extrabold leading-none text-slate-900 dark:text-white">
                           {formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)}
                         </h2>
@@ -294,19 +279,13 @@ export default function PedidosEnEsperaPage() {
                       </div>
                     </div>
                     <div className="mt-3 text-sm text-slate-600 dark:text-dark-text-secondary">
-                      <p>{formatFecha(pedido.fecha_retiro)}</p>
-                      <p>Turno: {formatTime(pedido.hora_retiro)}</p>
+                      <p>{formatFecha(pedido.fecha_retiro)} · {formatTime(pedido.hora_retiro)}</p>
                     </div>
                     <div className="mt-4 flex items-center gap-3 rounded-lg bg-primary-light/30 px-4 py-3 text-slate-900 dark:bg-dark-hover dark:text-white">
                       <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white/80 text-primary dark:bg-dark-card">
                         <Sandwich className="h-7 w-7" />
                       </div>
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                          Total unidades
-                        </p>
-                        <p className="text-4xl font-black leading-tight">{formatNumber(totalSandwiches)}</p>
-                      </div>
+                      <p className="text-4xl font-black leading-tight">{formatNumber(totalSandwiches)}</p>
                     </div>
                   </article>
                 );
