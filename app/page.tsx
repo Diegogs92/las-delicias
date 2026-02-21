@@ -439,7 +439,7 @@ export default function Home() {
                     <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Entregas de hoy</p>
                     <Package className="h-4 w-4 text-slate-400" />
                   </div>
-                  <p className="text-2xl font-bold font-mono text-slate-900 dark:text-white">{formatNumber(totalEntregas)}</p>
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(totalEntregas)}</p>
                   <div className="mt-1 flex items-center gap-2 text-xs">
                     <span className="text-green-600 font-medium dark:text-green-400">{formatNumber(totalEntregados)} entregados</span>
                     <span className="text-slate-300 dark:text-slate-600">|</span>
@@ -458,7 +458,7 @@ export default function Home() {
                   <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Stock</p>
                   <AlertTriangle className={`h-4 w-4 ${navStats.stock.lowStockCount > 0 ? 'text-red-500' : 'text-slate-400'}`} />
                 </div>
-                <p className="text-2xl font-bold font-mono text-slate-900 dark:text-white">{formatNumber(navStats.stock.lowStockCount)}</p>
+                <p className="text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(navStats.stock.lowStockCount)}</p>
                 <p className={`mt-1 text-xs font-medium ${navStats.stock.lowStockCount > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
                   {navStats.stock.lowStockCount > 0 ? 'Bajo mínimo' : 'Todo en orden'}
                 </p>
@@ -469,7 +469,7 @@ export default function Home() {
                   <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Cocina</p>
                   <Clock className="h-4 w-4 text-slate-400" />
                 </div>
-                <p className="text-2xl font-bold font-mono text-slate-900 dark:text-white">{formatNumber(resumenDia.pendientes)}</p>
+                <p className="text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(resumenDia.pendientes)}</p>
                 <p className="mt-1 text-xs font-medium text-amber-600 dark:text-amber-400">Pendientes</p>
               </Link>
             )}
@@ -483,12 +483,12 @@ export default function Home() {
                 </div>
                 <div className="mt-1 grid grid-cols-2 gap-2">
                   <div className="rounded-md bg-amber-50 px-2 py-1.5 dark:bg-amber-950/40">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">Ocupados</p>
-                    <p className="text-lg font-bold font-mono text-amber-700 dark:text-amber-300">{formatNumber(cadetesDashboard.enCurso)}</p>
+                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Ocupados</p>
+                    <p className="text-lg font-bold text-amber-700 dark:text-amber-300">{formatNumber(cadetesDashboard.enCurso)}</p>
                   </div>
                   <div className="rounded-md bg-green-50 px-2 py-1.5 dark:bg-green-950/40">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-green-600 dark:text-green-400">Libres</p>
-                    <p className="text-lg font-bold font-mono text-green-700 dark:text-green-300">{formatNumber(cadetesDashboard.libres)}</p>
+                    <p className="text-xs font-semibold text-green-600 dark:text-green-400">Libres</p>
+                    <p className="text-lg font-bold text-green-700 dark:text-green-300">{formatNumber(cadetesDashboard.libres)}</p>
                   </div>
                 </div>
               </Link>
@@ -513,7 +513,7 @@ export default function Home() {
                     <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Arqueo</p>
                     <span className={badgeClass}>{badgeLabel}</span>
                   </div>
-                  <p className="text-2xl font-bold font-mono text-slate-900 dark:text-white">
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white">
                     {formatCurrency(arqueoReventa.totalRendir)}
                   </p>
                 </Link>
@@ -527,7 +527,7 @@ export default function Home() {
                   <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Empleados</p>
                   <Users className={`h-4 w-4 ${ausentesHoy > 0 ? 'text-red-500' : 'text-slate-400'}`} />
                 </div>
-                <p className="text-2xl font-bold font-mono text-slate-900 dark:text-white">{formatNumber(ausentesHoy)}</p>
+                <p className="text-2xl font-bold text-slate-900 dark:text-white">{formatNumber(ausentesHoy)}</p>
                 <p className={`mt-1 text-xs font-medium ${ausentesHoy > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
                   {ausentesHoy === 0 ? 'Sin ausencias hoy' : `${formatNumber(ausentesHoy)} ausentes hoy`}
                 </p>
