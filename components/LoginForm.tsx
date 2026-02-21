@@ -84,7 +84,7 @@ export default function LoginForm() {
                 priority
               />
             </div>
-            <p className="text-primary-dark/70 dark:text-dark-text">
+            <p className="text-black dark:text-dark-text">
               Ingresa tu usuario y contraseña para continuar
             </p>
           </div>
@@ -93,18 +93,18 @@ export default function LoginForm() {
             <div>
               <label
                 htmlFor="username"
-                className="block text-sm font-semibold text-primary-dark dark:text-dark-text mb-2"
+                className="block text-sm font-semibold text-black dark:text-dark-text mb-2"
               >
                 Usuario
               </label>
               <div className="relative">
-                <User className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-primary/60 dark:text-dark-text/60" />
+                <User className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-black/70 dark:text-dark-text/60" />
                 <input
                   type="text"
                   id="username"
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-primary/20 bg-white/95 text-primary-dark shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white transition-all duration-200"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-primary/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-slate-400 transition-all duration-200"
                   placeholder="Ingresa tu usuario"
                   autoFocus
                   required
@@ -114,7 +114,7 @@ export default function LoginForm() {
             <div>
               <label
                 htmlFor="password"
-                className="block text-sm font-semibold text-primary-dark dark:text-dark-text mb-2"
+                className="block text-sm font-semibold text-black dark:text-dark-text mb-2"
               >
                 Contraseña
               </label>
@@ -123,7 +123,7 @@ export default function LoginForm() {
                 id="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-primary/20 bg-white/95 text-primary-dark shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white transition-all duration-200"
+                className="w-full px-4 py-3 rounded-xl border border-primary/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-slate-400 transition-all duration-200"
                 placeholder="Ingresa tu contraseña"
                 required
               />
