@@ -190,7 +190,7 @@ export default function PedidosEnEsperaPage() {
         <header className="rounded-lg bg-white/90 p-6 shadow-xl dark:bg-dark-card">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
                 Pedidos en espera
               </h1>
               <p className="text-sm text-slate-600 dark:text-dark-text-secondary mt-1">

@@ -240,7 +240,7 @@ export default function CocinaPage() {
         <header className="rounded-xl bg-white p-6 shadow-sm border border-slate-200 dark:bg-slate-900 dark:border-slate-800">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
                 Cocina
               </h1>
             </div>
@@ -251,7 +251,7 @@ export default function CocinaPage() {
                   onClick={() => setShowEnPreparacionModal(true)}
                   className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-center transition-all hover:bg-slate-50 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
                 >
-                  <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 mb-1">
+                  <p className="text-xs font-semibold text-slate-500 mb-1">
                     En preparación
                   </p>
                   <div className="flex items-baseline justify-center gap-1">
@@ -266,7 +266,7 @@ export default function CocinaPage() {
                   onClick={() => setShowListosModal(true)}
                   className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-center transition-all hover:bg-emerald-100/80 hover:border-emerald-300 dark:border-emerald-900/30 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20"
                 >
-                  <p className="text-[10px] uppercase tracking-wider font-semibold text-emerald-700 dark:text-emerald-400 mb-1">
+                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1">
                     Listos
                   </p>
                   <div className="flex items-baseline justify-center gap-1">
