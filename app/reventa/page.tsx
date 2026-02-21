@@ -540,12 +540,24 @@ export default function ReventaPage() {
 
       if (pedidosError) throw pedidosError;
 
-      const { data: devolucionesData, error: devolucionesError } = await (supabase as any)
+      let { data: devolucionesData, error: devolucionesError } = await (supabase as any)
         .from('historial_devoluciones_reventa')
-        .select('id, fecha_entrega, tipo, cantidad, subtotal')
-        .eq('tipo', 'devolucion')
+        .select('id, fecha_entrega, tipo, cantidad, precio_unitario, subtotal')
         .gte('fecha_entrega', from)
         .lte('fecha_entrega', to);
+
+      if (devolucionesError) {
+        const message = String((devolucionesError as any)?.message ?? '').toLowerCase();
+        if (message.includes('tipo')) {
+          const fallback = await (supabase as any)
+            .from('historial_devoluciones_reventa')
+            .select('id, fecha_entrega, cantidad, precio_unitario, subtotal')
+            .gte('fecha_entrega', from)
+            .lte('fecha_entrega', to);
+          devolucionesError = fallback.error;
+          devolucionesData = fallback.data;
+        }
+      }
 
       if (devolucionesError) throw devolucionesError;
 
@@ -596,10 +608,10 @@ export default function ReventaPage() {
         (acc: number, item: any) => acc + Number(item.cantidad ?? 0),
         0
       );
-      const mercaderiaDevueltaDinero = devoluciones.reduce(
-        (acc: number, item: any) => acc + Number(item.subtotal ?? 0),
-        0
-      );
+      const mercaderiaDevueltaDinero = devoluciones.reduce((acc: number, item: any) => {
+        const subtotal = Number(item.subtotal ?? Number(item.precio_unitario ?? 0) * Number(item.cantidad ?? 0));
+        return acc + (Number.isFinite(subtotal) ? subtotal : 0);
+      }, 0);
 
       const egresosPorConceptoMap = new Map<string, number>();
       let egresosTotales = 0;
