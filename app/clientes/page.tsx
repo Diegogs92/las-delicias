@@ -199,9 +199,6 @@ export default function ClientesPage() {
     <div className="app-module module-clientes max-w-screen-2xl mx-auto space-y-6">
       <header className="module-hero">
         <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Clientes</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Contactos, historial de pedidos y comunicación.
-        </p>
       </header>
 
       {/* Buscador */}
@@ -385,10 +382,7 @@ export default function ClientesPage() {
           <div className="card w-full max-w-lg animate-slide-in">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                  Confirmar eliminación
-                </p>
-                <h3 className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
                   Eliminar cliente
                 </h3>
                 <p className="text-slate-700 dark:text-dark-text-secondary mt-2">

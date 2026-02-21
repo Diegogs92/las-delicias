@@ -497,14 +497,9 @@ export default function EstadisticasPage() {
   return (
     <div className="app-module module-estadisticas mx-auto max-w-screen-2xl space-y-6">
       <header className="module-hero flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
-            Estadísticas
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Seguimiento de pedidos, productos y clientes.
-          </p>
-        </div>
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+          Estadísticas
+        </h1>
         <div className="flex flex-wrap items-center gap-2">
           {[7, 30, 90].map((days) => {
             const label = `\u00daltimos ${days} d\u00edas`;
@@ -591,7 +586,7 @@ export default function EstadisticasPage() {
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                   Pedidos
                 </p>
                 <BarChart3 className="h-5 w-5 text-primary" />
@@ -614,7 +609,7 @@ export default function EstadisticasPage() {
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                   Ingresos
                 </p>
                 <TrendingUp className="h-5 w-5 text-primary" />
@@ -636,7 +631,7 @@ export default function EstadisticasPage() {
               </div>
             </div>
             <div className="module-kpi">
-              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                 Productos
               </p>
               <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -648,7 +643,7 @@ export default function EstadisticasPage() {
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                   Clientes
                 </p>
                 <Users className="h-5 w-5 text-primary" />
@@ -661,7 +656,7 @@ export default function EstadisticasPage() {
               </p>
             </div>
             <div className="module-kpi">
-              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                 Ticket promedio
               </p>
               <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -673,7 +668,7 @@ export default function EstadisticasPage() {
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                   Ingreso por producto
                 </p>
                 <ShoppingBag className="h-5 w-5 text-primary" />
@@ -780,7 +775,7 @@ export default function EstadisticasPage() {
             <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {statsRegular.estados.map((estado) => (
                 <div key={estado.estado} className="rounded-lg border border-primary/10 bg-primary/5 p-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                     {estado.estado}
                   </p>
                   <p className="text-lg font-bold text-slate-900 dark:text-white">
@@ -793,11 +788,8 @@ export default function EstadisticasPage() {
 
           <section className="card flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Epoca de fiestas
-              </p>
               <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                20 al 31 de diciembre
+                Época de fiestas (20–31 de diciembre)
               </h2>
             </div>
             {statsHoliday.totalPedidos === 0 && (
@@ -810,7 +802,7 @@ export default function EstadisticasPage() {
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                   Pedidos
                 </p>
                 <BarChart3 className="h-5 w-5 text-primary" />
@@ -833,7 +825,7 @@ export default function EstadisticasPage() {
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                   Ingresos
                 </p>
                 <TrendingUp className="h-5 w-5 text-primary" />
@@ -855,7 +847,7 @@ export default function EstadisticasPage() {
               </div>
             </div>
             <div className="module-kpi">
-              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                 Productos
               </p>
               <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -867,7 +859,7 @@ export default function EstadisticasPage() {
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                   Clientes
                 </p>
                 <Users className="h-5 w-5 text-primary" />
@@ -880,7 +872,7 @@ export default function EstadisticasPage() {
               </p>
             </div>
             <div className="module-kpi">
-              <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                 Ticket promedio
               </p>
               <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -892,7 +884,7 @@ export default function EstadisticasPage() {
             </div>
             <div className="module-kpi">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                   Ingreso por producto
                 </p>
                 <ShoppingBag className="h-5 w-5 text-primary" />
@@ -999,7 +991,7 @@ export default function EstadisticasPage() {
             <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {statsHoliday.estados.map((estado) => (
                 <div key={estado.estado} className="rounded-lg border border-primary/10 bg-primary/5 p-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                     {estado.estado}
                   </p>
                   <p className="text-lg font-bold text-slate-900 dark:text-white">
@@ -1012,17 +1004,9 @@ export default function EstadisticasPage() {
 
           <section className="module-kpi">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Reportes
-                </p>
-                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                  Reportes operativos
-                </h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Descarga reportes y exporta datos.
-                </p>
-              </div>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                Reportes operativos
+              </h3>
               <Link
                 href="/reportes"
                 className="btn-primary flex items-center gap-2"
