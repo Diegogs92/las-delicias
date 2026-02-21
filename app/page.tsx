@@ -390,7 +390,7 @@ export default function Home() {
       {/* Header */}
       <header>
         <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
-          Panel Operativo
+          {`Hola, ${userName?.trim() || 'Operador'}`}
         </h1>
         <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400 capitalize">
           {hoyFormateado}

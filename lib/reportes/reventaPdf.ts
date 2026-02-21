@@ -26,6 +26,8 @@ const colors = {
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
+const formatProducts = (value: number) =>
+  new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(Math.ceil(Number(value || 0)));
 
 const drawCell = (
   doc: PdfDoc,
@@ -63,7 +65,7 @@ export const generateReventaPdf = (params: {
 
     const { period, generatedAt, summary, egresosPorConcepto } = params;
 
-    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(16).text('Reporte mensual de reventa');
+    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(16).text('Reporte mensual de Reventas y Egresos');
     doc.moveDown(0.2);
     doc.fillColor(colors.muted).font('Helvetica').fontSize(9).text(`Periodo: ${period} | Generado: ${generatedAt}`);
 
@@ -73,12 +75,13 @@ export const generateReventaPdf = (params: {
     const widths = [235, 130, 130];
 
     const rows = [
-      ['Total vendido', String(summary.totalVendidoProductos), formatCurrency(summary.totalVendidoDinero)],
+      ['Total vendido', formatProducts(summary.totalVendidoProductos), formatCurrency(summary.totalVendidoDinero)],
       ['Egresos totales', '-', formatCurrency(summary.egresosTotales)],
-      ['Mercaderia entregada', String(summary.mercaderiaEntregadaProductos), formatCurrency(summary.mercaderiaEntregadaDinero)],
-      ['Mercaderia devuelta', String(summary.mercaderiaDevueltaProductos), formatCurrency(summary.mercaderiaDevueltaDinero)],
+      ['Mercaderia entregada', formatProducts(summary.mercaderiaEntregadaProductos), formatCurrency(summary.mercaderiaEntregadaDinero)],
+      ['Mercaderia devuelta', formatProducts(summary.mercaderiaDevueltaProductos), formatCurrency(summary.mercaderiaDevueltaDinero)],
     ];
 
+    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Reventa', x, y - 18);
     drawCell(doc, x, y, widths[0], rowH, { text: 'Concepto', bold: true, bg: colors.headerBg });
     drawCell(doc, x + widths[0], y, widths[1], rowH, { text: 'Productos', bold: true, bg: colors.headerBg, align: 'right' });
     drawCell(doc, x + widths[0] + widths[1], y, widths[2], rowH, { text: 'Dinero', bold: true, bg: colors.headerBg, align: 'right' });
@@ -92,7 +95,7 @@ export const generateReventaPdf = (params: {
     });
 
     y += 18;
-    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Egresos por concepto', x, y);
+    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Egresos', x, y);
     y += 10;
 
     const conceptWidths = [365, 130];
