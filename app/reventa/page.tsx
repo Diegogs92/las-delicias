@@ -540,24 +540,12 @@ export default function ReventaPage() {
 
       if (pedidosError) throw pedidosError;
 
-      let { data: devolucionesData, error: devolucionesError } = await (supabase as any)
-        .from('historial_devoluciones_reventa')
+      const { data: devolucionesData, error: devolucionesError } = await (supabase as any)
+        .from('reventa_pedido_movimientos')
         .select('id, fecha_entrega, tipo, cantidad, precio_unitario, subtotal')
+        .eq('tipo', 'devolucion')
         .gte('fecha_entrega', from)
         .lte('fecha_entrega', to);
-
-      if (devolucionesError) {
-        const message = String((devolucionesError as any)?.message ?? '').toLowerCase();
-        if (message.includes('tipo')) {
-          const fallback = await (supabase as any)
-            .from('historial_devoluciones_reventa')
-            .select('id, fecha_entrega, cantidad, precio_unitario, subtotal')
-            .gte('fecha_entrega', from)
-            .lte('fecha_entrega', to);
-          devolucionesError = fallback.error;
-          devolucionesData = fallback.data;
-        }
-      }
 
       if (devolucionesError) throw devolucionesError;
 
