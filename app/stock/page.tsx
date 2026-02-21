@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Package, Plus, Search, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Plus, Search, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -214,27 +214,21 @@ export default function StockPage() {
       <ToastContainer />
 
       <div className="mx-auto w-full max-w-screen-2xl space-y-5">
-        <header className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-primary">
-              <Package className="h-6 w-6" />
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary/80">Stock</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowCreateMaterialModal(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <Plus className="h-4 w-4" />
-              Materia prima
-            </button>
+        <header className="module-hero flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Stock</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Ingreso y egreso de materia prima.
+            </p>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Movimientos de materia prima
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Registro rápido de ingreso y egreso. Sin gestión de precios.
-          </p>
+          <button
+            type="button"
+            onClick={() => setShowCreateMaterialModal(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <Plus className="h-4 w-4" />
+            Materia prima
+          </button>
         </header>
 
         <section className="grid gap-3 md:grid-cols-2">

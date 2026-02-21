@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   DollarSign,
+  Home,
   LogOut,
   Menu,
   Moon,
@@ -42,7 +43,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isDark, toggleTheme } = useTheme();
-  const { isAdmin, isDeveloper, role, logout, userName } = useAuth();
+  const { isAdmin, isDeveloper, role, logout, userName, onlineCount } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -61,6 +62,7 @@ export default function Sidebar() {
   const navGroups: NavGroup[] = [
     {
       items: [
+        { href: '/', label: 'Inicio', icon: Home, enabled: true },
         { href: '/pedidos', label: 'Pedidos', icon: Package, enabled: true },
         { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: isAdmin || isDeveloper },
         { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: isAdmin },
@@ -150,6 +152,11 @@ export default function Sidebar() {
           <div className="mb-3 rounded-md bg-slate-50 px-3 py-2 dark:bg-slate-800">
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{displayName}</p>
             <p className="text-[11px] text-slate-400 dark:text-slate-500">{roleLabel}</p>
+            {isDeveloper && (
+              <p className="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Usuarios en linea: {onlineCount}
+              </p>
+            )}
           </div>
         )}
 

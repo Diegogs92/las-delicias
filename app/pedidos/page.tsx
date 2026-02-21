@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
 import {
@@ -41,6 +42,7 @@ import { formatCurrency, formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 import SkeletonLoader from '@/components/SkeletonLoader';
 import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
+import PedidosSubnav from './components/PedidosSubnav';
 
 const MEDIOS_PAGO = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
 
@@ -228,6 +230,9 @@ interface AppliedFilterChip {
 }
 
 export default function PedidosPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [filteredPedidos, setFilteredPedidos] = useState<Pedido[]>([]);
   const [activeEstado, setActiveEstado] = useState<string>('todos');
@@ -254,6 +259,7 @@ export default function PedidosPage() {
   const [showRevertConfirm, setShowRevertConfirm] = useState(false);
   const [pedidoParaRevertir, setPedidoParaRevertir] = useState<Pedido | null>(null);
   const [ordenamiento, setOrdenamiento] = useState<'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido' | 'sena'>('reciente');
+  const [showNewPedidoModal, setShowNewPedidoModal] = useState(false);
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, isDeveloper, employeeId, userName } = useAuth();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -1168,6 +1174,37 @@ export default function PedidosPage() {
 
   const pedidosVisibles = pedidosSegunEstado.length;
 
+  const limpiarFlagNuevo = useCallback(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!params.has('nuevo')) return;
+    params.delete('nuevo');
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  const handleCloseNewPedidoModal = useCallback(() => {
+    setShowNewPedidoModal(false);
+    limpiarFlagNuevo();
+  }, [limpiarFlagNuevo]);
+
+  const handleNewPedidoCreado = useCallback(
+    (esNuevo?: boolean) => {
+      if (esNuevo) {
+        showToast('Pedido guardado con exito', 'success');
+      }
+      setShowNewPedidoModal(false);
+      limpiarFlagNuevo();
+      void fetchPedidos();
+    },
+    [fetchPedidos, limpiarFlagNuevo, showToast]
+  );
+
+  useEffect(() => {
+    if (searchParams.get('nuevo') === '1') {
+      setShowNewPedidoModal(true);
+    }
+  }, [searchParams]);
+
   return (
     <>
       <div className="app-module module-pedidos max-w-screen-2xl mx-auto space-y-6">
@@ -1200,42 +1237,18 @@ export default function PedidosPage() {
                 </span>
               )}
             </button>
-            <Link
-              href="/nuevos-pedidos"
+            <button
+              type="button"
+              onClick={() => setShowNewPedidoModal(true)}
               className="btn-primary btn-sm inline-flex h-10 items-center gap-2"
             >
               <PlusCircle className="h-4 w-4" />
               Nuevo Pedido
-            </Link>
+            </button>
           </div>
         </header>
 
-        <div className="module-subnav gap-3">
-          <Link
-            href="/nuevos-pedidos"
-            className="module-tab"
-          >
-            Nuevo Pedido
-          </Link>
-          <Link
-            href="/pedidos"
-            className="module-tab module-tab-active"
-          >
-            Lista de pedidos
-          </Link>
-          <Link
-            href="/cocina"
-            className="module-tab"
-          >
-            Cocina
-          </Link>
-          <Link
-            href="/pedidos-en-espera"
-            className="module-tab"
-          >
-            Pedidos en espera
-          </Link>
-        </div>
+        <PedidosSubnav />
 
         <div className="grid gap-3 md:grid-cols-3">
           <div className="module-kpi">
@@ -1819,6 +1832,34 @@ export default function PedidosPage() {
                     onSuccess={handlePedidoActualizado}
                     onCancel={handleCloseModal}
                     paymentOnly={paymentOnlyMode}
+                  />
+                </div>
+              </div>
+            </div>
+          </ModalPortal>
+        )}
+
+        {showNewPedidoModal && (
+          <ModalPortal>
+            <div className="fixed inset-0 z-[100000] overflow-y-auto bg-black/55 p-2 backdrop-blur-[2px] sm:p-4">
+              <div className="mx-auto my-2 flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:my-4">
+                <div className="flex items-center justify-between border-b border-slate-200 bg-primary px-3 py-2.5 text-white dark:border-slate-700 sm:px-4 sm:py-3">
+                  <h2 className="text-lg font-semibold">Formulario de nuevo pedido</h2>
+                  <button
+                    type="button"
+                    onClick={handleCloseNewPedidoModal}
+                    className="rounded-lg p-1.5 transition-colors hover:bg-white/10"
+                    aria-label="Cerrar formulario"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+                <div className="max-h-[calc(100vh-7rem)] overflow-y-auto px-3 py-3 sm:max-h-[calc(100vh-8rem)] sm:px-4 sm:py-4">
+                  <PedidoForm
+                    key={`nuevo-pedido-${showNewPedidoModal ? 'open' : 'closed'}`}
+                    pedido={null}
+                    onSuccess={handleNewPedidoCreado}
+                    onCancel={handleCloseNewPedidoModal}
                   />
                 </div>
               </div>

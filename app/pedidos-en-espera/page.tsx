@@ -11,6 +11,7 @@ import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { subscribeListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { formatNumber } from '@/lib/format';
+import PedidosSubnav from '@/app/pedidos/components/PedidosSubnav';
 
 const STATUS_COLORS = [
   { max: 10, label: '0-10 min', className: 'bg-emerald-500', text: 'text-emerald-100' },
@@ -187,8 +188,8 @@ export default function PedidosEnEsperaPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary-light/20 via-white to-primary-light/10 dark:from-dark-bg dark:via-dark-card dark:to-dark-bg px-4 py-6 text-slate-900 dark:text-white">
       <div className="mx-auto w-full max-w-screen-2xl space-y-6">
-        <header className="rounded-lg bg-white/90 p-6 shadow-xl dark:bg-dark-card">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <header className="module-hero">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
                 Pedidos en espera
@@ -197,10 +198,10 @@ export default function PedidosEnEsperaPage() {
                 {formatNumber(rawPedidos.length)} {rawPedidos.length === 1 ? 'pedido' : 'pedidos'}
               </p>
             </div>
-            <div className="flex w-full flex-col gap-3 text-right sm:w-auto sm:items-end">
-              <div className="flex flex-col items-end gap-2 text-right">
-                <p className="text-3xl font-bold">{nowString}</p>
-                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+            <div className="flex w-full flex-row flex-wrap items-center gap-2 text-right sm:w-auto sm:justify-end">
+              <div className="flex items-center gap-2 text-right">
+                <p className="text-lg font-bold">{nowString}</p>
+                <p className="hidden text-sm text-slate-500 dark:text-dark-text-secondary lg:block">
                   {new Date().toLocaleDateString('es-AR', {
                     weekday: 'long',
                     day: 'numeric',
@@ -215,7 +216,7 @@ export default function PedidosEnEsperaPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   prefetch={false}
-                  className="btn-action-emerald inline-flex w-full items-center justify-center gap-2 sm:w-auto"
+                  className="btn-action-emerald inline-flex items-center justify-center gap-2"
                 >
                   <Tv className="h-4 w-4" />
                   Ir a vista de TV
@@ -224,6 +225,8 @@ export default function PedidosEnEsperaPage() {
             </div>
           </div>
         </header>
+
+        {!esVistaTv && <PedidosSubnav />}
 
         <section className="rounded-lg bg-white/95 px-4 py-3 shadow-lg dark:bg-dark-card">
           <div className="flex flex-wrap items-center gap-4">

@@ -389,7 +389,7 @@ export default function Home() {
     <div className="max-w-screen-xl mx-auto space-y-6 pb-8">
       {/* Header */}
       <header>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
           Panel Operativo
         </h1>
         <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400 capitalize">

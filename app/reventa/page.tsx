@@ -652,32 +652,34 @@ export default function ReventaPage() {
           Reventa
         </h1>
 
-        <div className="module-subnav pt-2">
-          {[
-            { key: 'resumen', label: 'Resumen' },
-            { key: 'reportes', label: 'Reportes' },
-            { key: 'clientes', label: 'Clientes' },
-            { key: 'cantina', label: 'Cantina' },
-            { key: 'fanzolato', label: 'Fanzolato' },
-            { key: 'mensuales', label: 'Clientes mensuales' },
-            { key: 'cadetes', label: 'Cadetes' },
-            { key: 'pedidos', label: 'Pedidos entregados en local' },
-            { key: 'egresos', label: 'Egresos' },
-            { key: 'rendiciones', label: 'Rendiciones' },
-            { key: 'arqueos', label: 'Arqueo de caja' },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key as ActiveTab)}
-              className={`module-tab ${activeTab === tab.key
-                ? 'module-tab-active'
-                : ''
-                }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="mx-auto w-full rounded-xl border border-slate-200 bg-white/80 p-2 dark:border-slate-700 dark:bg-slate-900/70">
+          <div className="module-subnav">
+            {[
+              { key: 'resumen', label: 'Resumen' },
+              { key: 'reportes', label: 'Reportes' },
+              { key: 'clientes', label: 'Clientes' },
+              { key: 'cantina', label: 'Cantina' },
+              { key: 'fanzolato', label: 'Fanzolato' },
+              { key: 'mensuales', label: 'Clientes mensuales' },
+              { key: 'cadetes', label: 'Cadetes' },
+              { key: 'pedidos', label: 'Pedidos entregados en local' },
+              { key: 'egresos', label: 'Egresos' },
+              { key: 'rendiciones', label: 'Rendiciones' },
+              { key: 'arqueos', label: 'Arqueo de caja' },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key as ActiveTab)}
+                className={`module-tab ${activeTab === tab.key
+                  ? 'module-tab-active'
+                  : ''
+                  }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

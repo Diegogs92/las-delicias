@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { ChefHat, RefreshCw, Calendar } from 'lucide-react';
 import type { Pedido, Sandwich } from '@/types/database';
 import { formatNumber } from '@/lib/format';
+import PedidosSubnav from '@/app/pedidos/components/PedidosSubnav';
 
 interface VariedadResumen {
   variedad: string;
@@ -87,6 +88,8 @@ export default function ProduccionPage() {
           Actualizar
         </button>
       </div>
+
+      <PedidosSubnav className="mb-2" />
 
       {/* Selector de fecha */}
       <div className="card mb-6">
