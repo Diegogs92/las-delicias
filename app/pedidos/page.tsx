@@ -1174,9 +1174,6 @@ export default function PedidosPage() {
         <header className="module-hero flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Pedidos</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Administra pedidos entrantes y flujo de cocina.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
@@ -1242,19 +1239,16 @@ export default function PedidosPage() {
 
         <div className="grid gap-3 md:grid-cols-3">
           <div className="module-kpi">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pedidos hoy</p>
+            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Pedidos hoy</p>
             <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosHoyCount)}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{formatNumber(pedidosPendientesPrep)} pendientes de prep.</p>
           </div>
           <div className="module-kpi">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">En cocina</p>
+            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">En cocina</p>
             <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosPendientesPrep)}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Pendientes ahora</p>
           </div>
           <div className="module-kpi">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ingresos hoy</p>
+            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Ingresos hoy</p>
             <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{formatCurrency(ingresosHoy)}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Cobros del dia</p>
           </div>
         </div>
 
@@ -1270,7 +1264,7 @@ export default function PedidosPage() {
           <div className="mt-4 space-y-2 rounded-lg border border-slate-200 bg-slate-50/50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm uppercase tracking-[0.35em] text-slate-400 dark:text-dark-text-secondary">
+                <span className="text-sm font-medium text-slate-500 dark:text-dark-text-secondary">
                   Agenda
                 </span>
                 {quickDatePresets.map((preset) => (
@@ -1669,11 +1663,9 @@ export default function PedidosPage() {
 
                             <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
                               <div className="rounded-xl border border-primary/10 bg-primary/5 p-3 dark:border-white/10 dark:bg-white/5">
-                                <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                                  <span className="font-semibold">Pedido</span>
-                                  <span className="font-semibold">
-                                    {totalSandwiches} {totalSandwiches === 1 ? 'unidad' : 'unidades'}
-                                  </span>
+                                <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-dark-text-secondary">
+                                  <span>Detalle</span>
+                                  <span>{totalSandwiches} {totalSandwiches === 1 ? 'unidad' : 'unidades'}</span>
                                 </div>
                                 <div className="space-y-2">
                                   {pedido.sandwiches?.length ? (
@@ -1701,7 +1693,7 @@ export default function PedidosPage() {
                               </div>
                               <div className="flex flex-col">
                                 <div className="rounded-xl border border-primary/10 p-3 dark:border-white/10">
-                                  <h4 className="text-[11px] uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                                  <h4 className="text-xs font-semibold text-slate-500 dark:text-dark-text-secondary">
                                     Pagos
                                   </h4>
                                   <div className="mt-3 space-y-2 text-sm text-slate-700 dark:text-primary-dark-light">
@@ -1982,11 +1974,8 @@ export default function PedidosPage() {
                 >
                   <div className="flex items-center justify-between border-b border-primary/10 px-5 py-4 dark:border-dark-border">
                     <div>
-                      <p className="text-[11px] uppercase tracking-[0.35em] text-slate-400 dark:text-white/60">
-                        Panel de filtros
-                      </p>
                       <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-                        Ajusta la busqueda
+                        Filtros
                       </h3>
                     </div>
                     <button
