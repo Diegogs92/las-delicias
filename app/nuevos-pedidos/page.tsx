@@ -15,12 +15,7 @@ export default function NuevosPedidosPage() {
     <div className="max-w-5xl mx-auto">
       <div className="flex items-center gap-3 mb-8">
         <PlusCircle className="w-10 h-10 text-primary dark:text-dark-accent" />
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Nuevo Pedido</h1>
-          <p className="text-slate-500 dark:text-dark-text-secondary">
-            Completa el formulario para registrar un nuevo pedido sin salir de esta pantalla.
-          </p>
-        </div>
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Nuevo Pedido</h1>
       </div>
 
       <PedidoForm

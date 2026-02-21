@@ -92,7 +92,7 @@ export default function ProduccionPage() {
       <div className="card mb-6">
         <div className="flex items-center gap-3">
           <Calendar className="w-5 h-5 text-primary-dark dark:text-dark-text" />
-          <label className="font-semibold text-primary-dark dark:text-white">Fecha de retiro:</label>
+          <label className="font-semibold text-primary-dark dark:text-white">Fecha:</label>
           <input
             type="date"
             value={fechaSeleccionada}
@@ -163,7 +163,7 @@ export default function ProduccionPage() {
                     Cantidad Total
                   </th>
                   <th className="px-6 py-3 text-center text-sm font-semibold text-primary-dark dark:text-white">
-                    En X Pedidos
+                    Pedidos
                   </th>
                   <th className="px-6 py-3 text-right text-sm font-semibold text-primary-dark dark:text-white">
                     % del Total

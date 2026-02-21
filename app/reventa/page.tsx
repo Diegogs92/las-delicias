@@ -686,13 +686,8 @@ export default function ReventaPage() {
         {activeTab === 'resumen' && (
           <section className="card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
-                  Resumen
-                </p>
-                <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Panorama del dia</h2>
-              </div>
-              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+              <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Panorama del dia</h2>
+              <span className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                 {hoyDisplay}
               </span>
             </div>
@@ -714,7 +709,7 @@ export default function ReventaPage() {
                     setResumenDetalle({ tipo: 'prearmados', titulo: 'Prearmados de hoy' })
                   }
                 >
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                     Prearmados hoy
                   </p>
                   <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -728,7 +723,7 @@ export default function ReventaPage() {
                     setResumenDetalle({ tipo: 'pedidos', titulo: 'Pedidos creados hoy' })
                   }
                 >
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                     Pedidos creados
                   </p>
                   <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -742,7 +737,7 @@ export default function ReventaPage() {
                     setResumenDetalle({ tipo: 'entregados', titulo: 'Pedidos entregados hoy' })
                   }
                 >
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                     Entregados hoy
                   </p>
                   <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -756,7 +751,7 @@ export default function ReventaPage() {
                     setResumenDetalle({ tipo: 'deudas', titulo: 'Clientes con deuda' })
                   }
                 >
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                     Clientes con deuda
                   </p>
                   <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -776,7 +771,7 @@ export default function ReventaPage() {
             )}
 
             <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
-              <div className="bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+              <div className="bg-primary/5 px-4 py-2 text-sm font-semibold text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                 Clientes con deuda (top 5)
               </div>
               {clientesConDeuda.length === 0 ? (
@@ -809,15 +804,10 @@ export default function ReventaPage() {
         {activeTab === 'reportes' && (
           <section className="card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
-                  Reportes
-                </p>
-                <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
-                  Ventas de la semana
-                </h2>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+              <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
+                Ventas de la semana
+              </h2>
+              <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                 <span>{semanaInicioDisplay} - {semanaFinDisplay}</span>
                 <input
                   type="week"
@@ -840,7 +830,7 @@ export default function ReventaPage() {
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                     Ventas en local
                   </p>
                   <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -848,7 +838,7 @@ export default function ReventaPage() {
                   </p>
                 </div>
                 <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                     Ventas por cadete
                   </p>
                   <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -859,7 +849,7 @@ export default function ReventaPage() {
                   </p>
                 </div>
                 <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                     Egresos cadetes
                   </p>
                   <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -867,7 +857,7 @@ export default function ReventaPage() {
                   </p>
                 </div>
                 <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-sm font-semibold text-slate-500 dark:text-dark-text-secondary">
                     Deudores
                   </p>
                   <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -887,7 +877,7 @@ export default function ReventaPage() {
             {!reportesLoading && !reportesError && (
               <div className="grid gap-4 lg:grid-cols-3">
                 <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
-                  <div className="bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                  <div className="bg-primary/5 px-4 py-2 text-sm font-semibold text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                     Ventas por cadete
                   </div>
                   {reportesSemana.ventasPorCadete.length === 0 ? (
@@ -919,7 +909,7 @@ export default function ReventaPage() {
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
-                  <div className="bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                  <div className="bg-primary/5 px-4 py-2 text-sm font-semibold text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                     Egresos por cadete
                   </div>
                   {reportesSemana.egresosPorCadete.length === 0 ? (
@@ -951,7 +941,7 @@ export default function ReventaPage() {
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
-                  <div className="bg-primary/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                  <div className="bg-primary/5 px-4 py-2 text-sm font-semibold text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                     Deudores
                   </div>
                   {topDeudasReporte.length === 0 ? (
@@ -1075,9 +1065,6 @@ export default function ReventaPage() {
           <div className="w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-lg bg-white p-5 shadow-2xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-3 shrink-0">
               <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                  Resumen
-                </p>
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{resumenDetalle.titulo}</h3>
               </div>
               <button
@@ -1313,9 +1300,6 @@ export default function ReventaPage() {
           <div className="w-full max-w-3xl rounded-lg bg-white p-5 shadow-2xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                  Detalle
-                </p>
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{detallePedido.titulo}</h3>
                 <p className="text-sm text-slate-500 dark:text-dark-text-secondary">{detallePedido.subtitulo}</p>
               </div>
