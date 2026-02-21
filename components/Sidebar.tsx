@@ -123,10 +123,7 @@ export default function Sidebar() {
         <Link href="/" className="flex items-center gap-3">
           <Image src={getSeasonalLogo()} alt="Las Delicias" width={28} height={28} className="h-7 w-7 shrink-0" />
           {!collapsed && (
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">Las Delicias</p>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Panel Operativo</p>
-            </div>
+            <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">Las Delicias</p>
           )}
         </Link>
       </div>

@@ -436,7 +436,7 @@ export default function Home() {
               return (
                 <Link href="/pedidos" className={`rounded-lg border border-l-4 ${getStatusBorder(status)} border-slate-200 bg-white p-4 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800`}>
                   <div className="flex items-center justify-between mb-1">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Entregas de Hoy</p>
+                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Entregas de hoy</p>
                     <Package className="h-4 w-4 text-slate-400" />
                   </div>
                   <p className="text-2xl font-bold font-mono text-slate-900 dark:text-white">{formatNumber(totalEntregas)}</p>
@@ -455,21 +455,22 @@ export default function Home() {
             {(isAdmin || isDeveloper) ? (
               <Link href="/stock" className={`rounded-lg border border-l-4 ${getStatusBorder(navStats.stock.lowStockCount > 0 ? 'danger' : 'ok')} border-slate-200 bg-white p-4 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800`}>
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Alertas Stock</p>
+                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Stock</p>
                   <AlertTriangle className={`h-4 w-4 ${navStats.stock.lowStockCount > 0 ? 'text-red-500' : 'text-slate-400'}`} />
                 </div>
                 <p className="text-2xl font-bold font-mono text-slate-900 dark:text-white">{formatNumber(navStats.stock.lowStockCount)}</p>
                 <p className={`mt-1 text-xs font-medium ${navStats.stock.lowStockCount > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
-                  {navStats.stock.lowStockCount > 0 ? 'Items bajo mínimo' : 'Todo en orden'}
+                  {navStats.stock.lowStockCount > 0 ? 'Bajo mínimo' : 'Todo en orden'}
                 </p>
               </Link>
             ) : (
               <Link href="/cocina" className="rounded-lg border border-l-4 border-l-amber-500 border-slate-200 bg-white p-4 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pendientes Cocina</p>
+                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Cocina</p>
                   <Clock className="h-4 w-4 text-slate-400" />
                 </div>
                 <p className="text-2xl font-bold font-mono text-slate-900 dark:text-white">{formatNumber(resumenDia.pendientes)}</p>
+                <p className="mt-1 text-xs font-medium text-amber-600 dark:text-amber-400">Pendientes</p>
               </Link>
             )}
 
@@ -477,7 +478,7 @@ export default function Home() {
             {(isAdmin || isDeveloper) && (
               <Link href="/reventa?tab=cadetes" className={`rounded-lg border border-l-4 ${getStatusBorder(cadetesDashboard.libres > 0 ? 'ok' : 'danger')} border-slate-200 bg-white p-4 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800`}>
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cadetes</p>
+                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Cadetes</p>
                   <Users className="h-4 w-4 text-slate-400" />
                 </div>
                 <div className="mt-1 grid grid-cols-2 gap-2">
@@ -509,24 +510,21 @@ export default function Home() {
               return (
                 <Link href="/reventa?tab=arqueos" className={`rounded-lg border border-l-4 ${getStatusBorder(status)} border-slate-200 bg-white p-4 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800`}>
                   <div className="flex items-center justify-between mb-1">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Arqueo</p>
+                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Arqueo</p>
                     <span className={badgeClass}>{badgeLabel}</span>
                   </div>
                   <p className="text-2xl font-bold font-mono text-slate-900 dark:text-white">
                     {formatCurrency(arqueoReventa.totalRendir)}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Cobros {formatCurrency(arqueoReventa.totalCobrado)} · Egresos {formatCurrency(arqueoReventa.totalEgresos)}
                   </p>
                 </Link>
               );
             })()}
 
             {/* Empleados */}
-            {(isAdmin || isDeveloper) ? (
+            {(isAdmin || isDeveloper) && (
               <Link href="/empleados" className={`rounded-lg border border-l-4 ${getStatusBorder(ausentesHoy > 0 ? 'danger' : 'ok')} border-slate-200 bg-white p-4 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800`}>
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Empleados</p>
+                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Empleados</p>
                   <Users className={`h-4 w-4 ${ausentesHoy > 0 ? 'text-red-500' : 'text-slate-400'}`} />
                 </div>
                 <p className="text-2xl font-bold font-mono text-slate-900 dark:text-white">{formatNumber(ausentesHoy)}</p>
@@ -534,15 +532,6 @@ export default function Home() {
                   {ausentesHoy === 0 ? 'Sin ausencias hoy' : `${formatNumber(ausentesHoy)} ausentes hoy`}
                 </p>
               </Link>
-            ) : (
-              <div className="rounded-lg border border-l-4 border-l-slate-300 border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-                <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Empleados</p>
-                  <Users className="h-4 w-4 text-slate-400" />
-                </div>
-                <p className="text-2xl font-bold font-mono text-slate-300 dark:text-slate-600">&mdash;</p>
-                <p className="mt-1 text-xs text-slate-400">Solo visible para admin</p>
-              </div>
             )}
           </>
         )}
