@@ -15,6 +15,7 @@ import {
   Moon,
   Package,
   Repeat,
+  Circle,
   Sun,
   Users,
   UserCog,
@@ -43,9 +44,10 @@ export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isDark, toggleTheme } = useTheme();
-  const { isAdmin, isDeveloper, role, logout, userName, onlineCount } = useAuth();
+  const { isAdmin, isDeveloper, role, logout, userName, onlineCount, onlineUsers } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isOnlineOpen, setIsOnlineOpen] = useState(false);
 
   // Sync collapsed state to HTML attribute for layout CSS
   useEffect(() => {
@@ -83,6 +85,7 @@ export default function Sidebar() {
   // Close mobile menu on route change
   useEffect(() => {
     setMobileOpen(false);
+    setIsOnlineOpen(false);
   }, [pathname]);
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
@@ -153,9 +156,38 @@ export default function Sidebar() {
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{displayName}</p>
             <p className="text-[11px] text-slate-400 dark:text-slate-500">{roleLabel}</p>
             {isDeveloper && (
-              <p className="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Usuarios en linea: {onlineCount}
-              </p>
+              <div className="mt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsOnlineOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  Usuarios en linea: {onlineCount}
+                </button>
+                {isOnlineOpen && (
+                  <div className="mt-2 max-h-52 overflow-y-auto rounded-md border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
+                    {onlineUsers.length === 0 ? (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Sin usuarios conectados.</p>
+                    ) : (
+                      <ul className="space-y-1">
+                        {onlineUsers.map((user) => (
+                          <li key={user.key} className="flex items-center justify-between rounded px-1.5 py-1 hover:bg-slate-50 dark:hover:bg-slate-800">
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-semibold text-slate-700 dark:text-slate-200">{user.name}</p>
+                              <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">@{user.username}</p>
+                            </div>
+                            <div className="ml-2 flex items-center gap-1 text-emerald-600 dark:text-emerald-300">
+                              <Circle className="h-2.5 w-2.5 fill-current" />
+                              {user.connections > 1 && <span className="text-[10px] font-semibold">x{user.connections}</span>}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         )}

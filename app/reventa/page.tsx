@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
-import { X } from 'lucide-react';
+import { Printer, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import SkeletonLoader from '@/components/SkeletonLoader';
@@ -37,6 +37,21 @@ type ActiveTab =
   | 'rendiciones'
   | 'arqueos'
   | 'reportes';
+
+const MONTH_NAMES = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
 
 export default function ReventaPage() {
   const { isDeveloper, isAdmin } = useAuth();
@@ -70,6 +85,11 @@ export default function ReventaPage() {
   });
   const [reportesLoading, setReportesLoading] = useState(false);
   const [reportesError, setReportesError] = useState<string | null>(null);
+  const [showPrintReventaModal, setShowPrintReventaModal] = useState(false);
+  const now = new Date();
+  const [printMonth, setPrintMonth] = useState(now.getMonth());
+  const [printYear, setPrintYear] = useState(now.getFullYear());
+  const [printingReventa, setPrintingReventa] = useState(false);
   const [reportesSemana, setReportesSemana] = useState<{
     ventasLocal: number;
     ventasCadetes: number;
@@ -496,6 +516,168 @@ export default function ReventaPage() {
     }
   }, [calcularTotalPedido, getCadeteNombre, semanaFin, semanaInicio]);
 
+  const getMonthRange = useCallback((year: number, month: number) => {
+    const from = new Date(year, month, 1);
+    const to = new Date(year, month + 1, 0);
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return { from: iso(from), to: iso(to) };
+  }, []);
+
+  const handlePrintReventaReport = useCallback(async () => {
+    if (printingReventa) return;
+    setPrintingReventa(true);
+    try {
+      const { from, to } = getMonthRange(printYear, printMonth);
+
+      const pedidoSelect =
+        'id, fecha_entrega, entregado, monto_pagado, items:reventa_pedido_items(cantidad, reventa_productos(precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))';
+
+      const { data: pedidosData, error: pedidosError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select(pedidoSelect)
+        .gte('fecha_entrega', from)
+        .lte('fecha_entrega', to);
+
+      if (pedidosError) throw pedidosError;
+
+      const { data: devolucionesData, error: devolucionesError } = await (supabase as any)
+        .from('historial_devoluciones_reventa')
+        .select('id, fecha_entrega, tipo, cantidad, subtotal')
+        .eq('tipo', 'devolucion')
+        .gte('fecha_entrega', from)
+        .lte('fecha_entrega', to);
+
+      if (devolucionesError) throw devolucionesError;
+
+      let { data: egresosData, error: egresosError } = await (supabase as any)
+        .from('reventa_egresos')
+        .select('id, fecha, concepto, monto, egreso_realizado')
+        .gte('fecha', from)
+        .lte('fecha', to);
+
+      if (egresosError) {
+        const fallback = await (supabase as any)
+          .from('reventa_egresos')
+          .select('id, fecha, concepto, monto')
+          .gte('fecha', from)
+          .lte('fecha', to);
+        egresosError = fallback.error;
+        egresosData = fallback.data;
+      }
+
+      if (egresosError) throw egresosError;
+
+      const pedidos = (pedidosData ?? []) as any[];
+      const devoluciones = (devolucionesData ?? []) as any[];
+      const egresos = (egresosData ?? []) as any[];
+
+      let totalVendidoProductos = 0;
+      let totalVendidoDinero = 0;
+      let mercaderiaEntregadaProductos = 0;
+      let mercaderiaEntregadaDinero = 0;
+
+      pedidos.forEach((pedido) => {
+        const qtyItems = (pedido.items ?? []).reduce((acc: number, item: any) => acc + Number(item.cantidad ?? 0), 0);
+        const qtyPromos = (pedido.promos ?? []).reduce((acc: number, promo: any) => acc + Number(promo.cantidad ?? 0), 0);
+        const productos = qtyItems + qtyPromos;
+        const dineroCalculado = calcularTotalPedido(pedido);
+        const dinero = Number(pedido.monto_pagado ?? dineroCalculado);
+
+        totalVendidoProductos += productos;
+        totalVendidoDinero += dinero;
+
+        if (pedido.entregado) {
+          mercaderiaEntregadaProductos += productos;
+          mercaderiaEntregadaDinero += dinero;
+        }
+      });
+
+      const mercaderiaDevueltaProductos = devoluciones.reduce(
+        (acc: number, item: any) => acc + Number(item.cantidad ?? 0),
+        0
+      );
+      const mercaderiaDevueltaDinero = devoluciones.reduce(
+        (acc: number, item: any) => acc + Number(item.subtotal ?? 0),
+        0
+      );
+
+      const egresosPorConceptoMap = new Map<string, number>();
+      let egresosTotales = 0;
+      egresos.forEach((egreso) => {
+        const realizado = egreso.egreso_realizado === true || egreso.egreso_realizado == null;
+        if (!realizado) return;
+        const monto = Number(egreso.monto ?? 0);
+        if (!Number.isFinite(monto) || monto === 0) return;
+        const concepto = String(egreso.concepto ?? 'Sin concepto').trim() || 'Sin concepto';
+        egresosPorConceptoMap.set(concepto, (egresosPorConceptoMap.get(concepto) ?? 0) + monto);
+        egresosTotales += monto;
+      });
+
+      const egresosPorConcepto = Array.from(egresosPorConceptoMap.entries())
+        .map(([concepto, total]) => ({ concepto, total }))
+        .sort((a, b) => b.total - a.total);
+
+      const period = `${MONTH_NAMES[printMonth]} ${printYear}`;
+      const generatedAt = new Date().toLocaleString('es-AR');
+
+      const response = await fetch('/api/reportes/reventa/pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          period,
+          generatedAt,
+          summary: {
+            totalVendidoProductos,
+            totalVendidoDinero,
+            egresosTotales,
+            mercaderiaEntregadaProductos,
+            mercaderiaEntregadaDinero,
+            mercaderiaDevueltaProductos,
+            mercaderiaDevueltaDinero,
+          },
+          egresosPorConcepto,
+        }),
+      });
+
+      if (!response.ok) throw new Error('No se pudo generar el PDF de reventa.');
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.style.opacity = '0';
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.src = url;
+      document.body.appendChild(iframe);
+
+      const cleanup = () => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        URL.revokeObjectURL(url);
+      };
+
+      iframe.onload = () => {
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } finally {
+          setTimeout(cleanup, 4000);
+        }
+      };
+      setTimeout(cleanup, 30000);
+      setShowPrintReventaModal(false);
+    } catch (err) {
+      console.error('Error printing reporte de reventa:', err);
+      showToast('No se pudo generar el reporte de reventa.', 'error');
+    } finally {
+      setPrintingReventa(false);
+    }
+  }, [calcularTotalPedido, getMonthRange, printMonth, printYear, printingReventa, showToast]);
+
   const openDetallePrearmado = async (clienteId: string, nombre: string) => {
     setDetalleLoading(true);
     setDetalleError(null);
@@ -818,6 +1000,14 @@ export default function ReventaPage() {
                   className="rounded-full border border-primary/30 bg-white px-3 py-1 text-xs font-semibold text-slate-600 transition focus:border-primary focus:outline-none dark:border-dark-border dark:bg-dark-card dark:text-white"
                   aria-label="Seleccionar semana"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPrintReventaModal(true)}
+                  className="btn-secondary btn-sm inline-flex items-center gap-2"
+                >
+                  <Printer className="h-4 w-4" />
+                  Imprimir reporte
+                </button>
               </div>
             </div>
 
@@ -1061,6 +1251,73 @@ export default function ReventaPage() {
           />
         )}
       </div>
+
+      {showPrintReventaModal && portalReady && createPortal(
+        <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-2xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Imprimir reporte de reventa</h3>
+              <button
+                type="button"
+                onClick={() => setShowPrintReventaModal(false)}
+                className="rounded-md p-2 text-slate-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <label className="block text-xs font-semibold uppercase tracking-[0.15em] text-slate-500 dark:text-dark-text-secondary">
+                Mes y año
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <select
+                  value={printMonth}
+                  onChange={(e) => setPrintMonth(Number(e.target.value))}
+                  className="rounded-lg border border-primary/30 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-dark-border dark:bg-dark-card dark:text-white"
+                >
+                  {MONTH_NAMES.map((name, idx) => (
+                    <option key={`reventa-month-${name}`} value={idx}>{name}</option>
+                  ))}
+                </select>
+                <select
+                  value={printYear}
+                  onChange={(e) => setPrintYear(Number(e.target.value))}
+                  className="rounded-lg border border-primary/30 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-dark-border dark:bg-dark-card dark:text-white"
+                >
+                  {Array.from({ length: 8 }, (_, idx) => new Date().getFullYear() - 3 + idx).map((year) => (
+                    <option key={`reventa-year-${year}`} value={year}>{year}</option>
+                  ))}
+                </select>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                El periodo se toma por mes calendario completo.
+              </p>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPrintReventaModal(false)}
+                className="btn-secondary btn-sm"
+                disabled={printingReventa}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => void handlePrintReventaReport()}
+                className="btn-primary btn-sm inline-flex items-center gap-2"
+                disabled={printingReventa}
+              >
+                <Printer className="h-4 w-4" />
+                {printingReventa ? 'Generando...' : 'Generar PDF'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
 
       {resumenDetalle && portalReady && createPortal(
         <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">

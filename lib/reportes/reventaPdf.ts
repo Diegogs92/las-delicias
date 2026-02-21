@@ -1,0 +1,122 @@
+import PDFDocument from 'pdfkit/js/pdfkit.standalone.js';
+
+type PdfDoc = InstanceType<typeof PDFDocument>;
+
+export interface ReventaReportSummary {
+  totalVendidoProductos: number;
+  totalVendidoDinero: number;
+  egresosTotales: number;
+  mercaderiaEntregadaProductos: number;
+  mercaderiaEntregadaDinero: number;
+  mercaderiaDevueltaProductos: number;
+  mercaderiaDevueltaDinero: number;
+}
+
+export interface ReventaEgresoConcepto {
+  concepto: string;
+  total: number;
+}
+
+const colors = {
+  ink: '#0f172a',
+  muted: '#475569',
+  grid: '#dbe1ea',
+  headerBg: '#f8fafc',
+};
+
+const formatCurrency = (value: number) =>
+  new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
+
+const drawCell = (
+  doc: PdfDoc,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  opts: { text: string; align?: 'left' | 'right' | 'center'; bold?: boolean; bg?: string | null; size?: number }
+) => {
+  if (opts.bg) {
+    doc.save();
+    doc.rect(x, y, w, h).fill(opts.bg);
+    doc.restore();
+  }
+  doc.rect(x, y, w, h).stroke(colors.grid);
+  doc
+    .fillColor(colors.ink)
+    .font(opts.bold ? 'Helvetica-Bold' : 'Helvetica')
+    .fontSize(opts.size ?? 9)
+    .text(opts.text, x + 5, y + 7, { width: w - 10, align: opts.align ?? 'left', ellipsis: true });
+};
+
+export const generateReventaPdf = (params: {
+  period: string;
+  generatedAt: string;
+  summary: ReventaReportSummary;
+  egresosPorConcepto: ReventaEgresoConcepto[];
+}) =>
+  new Promise<Buffer>((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', margin: 28 });
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    const { period, generatedAt, summary, egresosPorConcepto } = params;
+
+    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(16).text('Reporte mensual de reventa');
+    doc.moveDown(0.2);
+    doc.fillColor(colors.muted).font('Helvetica').fontSize(9).text(`Periodo: ${period} | Generado: ${generatedAt}`);
+
+    let y = doc.y + 14;
+    const x = doc.page.margins.left;
+    const rowH = 28;
+    const widths = [235, 130, 130];
+
+    const rows = [
+      ['Total vendido', String(summary.totalVendidoProductos), formatCurrency(summary.totalVendidoDinero)],
+      ['Egresos totales', '-', formatCurrency(summary.egresosTotales)],
+      ['Mercaderia entregada', String(summary.mercaderiaEntregadaProductos), formatCurrency(summary.mercaderiaEntregadaDinero)],
+      ['Mercaderia devuelta', String(summary.mercaderiaDevueltaProductos), formatCurrency(summary.mercaderiaDevueltaDinero)],
+    ];
+
+    drawCell(doc, x, y, widths[0], rowH, { text: 'Concepto', bold: true, bg: colors.headerBg });
+    drawCell(doc, x + widths[0], y, widths[1], rowH, { text: 'Productos', bold: true, bg: colors.headerBg, align: 'right' });
+    drawCell(doc, x + widths[0] + widths[1], y, widths[2], rowH, { text: 'Dinero', bold: true, bg: colors.headerBg, align: 'right' });
+    y += rowH;
+
+    rows.forEach((row) => {
+      drawCell(doc, x, y, widths[0], rowH, { text: row[0], bold: true });
+      drawCell(doc, x + widths[0], y, widths[1], rowH, { text: row[1], align: 'right', bold: true });
+      drawCell(doc, x + widths[0] + widths[1], y, widths[2], rowH, { text: row[2], align: 'right', bold: true });
+      y += rowH;
+    });
+
+    y += 18;
+    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Egresos por concepto', x, y);
+    y += 10;
+
+    const conceptWidths = [365, 130];
+    drawCell(doc, x, y, conceptWidths[0], rowH, { text: 'Concepto', bold: true, bg: colors.headerBg });
+    drawCell(doc, x + conceptWidths[0], y, conceptWidths[1], rowH, { text: 'Total', bold: true, bg: colors.headerBg, align: 'right' });
+    y += rowH;
+
+    if (egresosPorConcepto.length === 0) {
+      drawCell(doc, x, y, conceptWidths[0] + conceptWidths[1], rowH, { text: 'Sin egresos en el periodo.', align: 'center' });
+      y += rowH;
+    } else {
+      egresosPorConcepto.forEach((item) => {
+        if (y + rowH > doc.page.height - doc.page.margins.bottom) {
+          doc.addPage({ size: 'A4', margin: 28 });
+          y = doc.page.margins.top;
+          drawCell(doc, x, y, conceptWidths[0], rowH, { text: 'Concepto', bold: true, bg: colors.headerBg });
+          drawCell(doc, x + conceptWidths[0], y, conceptWidths[1], rowH, { text: 'Total', bold: true, bg: colors.headerBg, align: 'right' });
+          y += rowH;
+        }
+        drawCell(doc, x, y, conceptWidths[0], rowH, { text: item.concepto, bold: true });
+        drawCell(doc, x + conceptWidths[0], y, conceptWidths[1], rowH, { text: formatCurrency(item.total), align: 'right', bold: true });
+        y += rowH;
+      });
+    }
+
+    doc.end();
+  });
