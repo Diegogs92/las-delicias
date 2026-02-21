@@ -6,7 +6,6 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import {
   BarChart3,
-  BookOpen,
   Package,
   ChevronDown,
   Circle,
@@ -49,14 +48,6 @@ export default function Navigation() {
   const roleLabel =
     role === 'admin' ? 'Administrador' : role === 'developer' ? 'Desarrollador' : role === 'user' ? 'Empleado' : '';
   const displayName = userName || roleLabel || 'Operador';
-  const manualPath =
-    role === 'admin'
-      ? '/manuales/manual-administrador.pdf'
-      : role === 'developer'
-        ? '/manuales/manual-desarrollador.pdf'
-        : role === 'user'
-          ? '/manuales/manual-empleado.pdf'
-          : '/manuales/manual-general.pdf';
 
   const navItems: NavItem[] = [
     { href: '/pedidos', label: 'Pedidos', icon: Package, enabled: true },
@@ -219,15 +210,6 @@ export default function Navigation() {
               </button>
               {isSessionOpen && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
-                  <a
-                    href={manualPath}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-dark-text-secondary dark:hover:bg-dark-hover dark:hover:text-dark-text"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <BookOpen className="h-4 w-4" />
-                    Manual
-                  </a>
                   <button
                     type="button"
                     onClick={logout}
@@ -272,14 +254,6 @@ export default function Navigation() {
                 </Link>
               );
             })}
-            <a
-              href={manualPath}
-              target="_blank"
-              rel="noreferrer"
-              className="block rounded-xl border border-[var(--color-border)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:border-dark-border dark:text-dark-text-secondary dark:hover:bg-dark-hover dark:hover:text-dark-text"
-            >
-              Manual
-            </a>
             <button
               type="button"
               onClick={logout}

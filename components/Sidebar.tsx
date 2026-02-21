@@ -6,7 +6,6 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import {
   BarChart3,
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   DollarSign,
@@ -58,14 +57,6 @@ export default function Sidebar() {
   const roleLabel =
     role === 'admin' ? 'Admin' : role === 'developer' ? 'Dev' : 'Empleado';
   const displayName = userName || roleLabel || 'Operador';
-  const manualPath =
-    role === 'admin'
-      ? '/manuales/manual-administrador.pdf'
-      : role === 'developer'
-        ? '/manuales/manual-desarrollador.pdf'
-        : role === 'user'
-          ? '/manuales/manual-empleado.pdf'
-          : '/manuales/manual-general.pdf';
 
   const navGroups: NavGroup[] = [
     {
@@ -173,18 +164,6 @@ export default function Sidebar() {
             {isDark ? <Sun className="h-[18px] w-[18px] shrink-0" /> : <Moon className="h-[18px] w-[18px] shrink-0" />}
             {!collapsed && <span>{isDark ? 'Modo claro' : 'Modo oscuro'}</span>}
           </button>
-
-          {/* Manual */}
-          <a
-            href={manualPath}
-            target="_blank"
-            rel="noreferrer"
-            title={collapsed ? 'Manual' : undefined}
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-          >
-            <BookOpen className="h-[18px] w-[18px] shrink-0" />
-            {!collapsed && <span>Manual</span>}
-          </a>
 
           {/* Logout */}
           <button
