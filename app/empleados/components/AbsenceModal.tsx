@@ -10,7 +10,7 @@ interface AbsenceModalProps {
     onClose: () => void;
     onSuccess: () => void;
     empleadoId: string;
-    initialData?: { id: string; tipo: string; certificado_url?: string } | null;
+    initialData?: { id: string; tipo: string; certificado_url?: string; fecha?: string } | null;
 }
 
 export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: AbsenceModalProps) {
@@ -19,8 +19,10 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
 
     const [absenceType, setAbsenceType] = useState<'falta_sin_aviso' | 'falta_con_cert' | 'falta_art'>('falta_sin_aviso');
     const [file, setFile] = useState<File | null>(null);
+    const [fecha, setFecha] = useState('');
 
     useEffect(() => {
+        const today = new Date().toISOString().split('T')[0];
         if (isOpen && initialData) {
             if (initialData.tipo === 'falta_con_cert' || initialData.tipo === 'falta_sin_aviso' || initialData.tipo === 'falta_art') {
                 setAbsenceType(initialData.tipo);
@@ -28,9 +30,11 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                 setAbsenceType('falta_sin_aviso');
             }
             setFile(null);
+            setFecha(initialData.fecha || today);
         } else if (isOpen) {
             setAbsenceType('falta_sin_aviso');
             setFile(null);
+            setFecha(today);
         }
     }, [isOpen, initialData]);
 
@@ -75,6 +79,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
             const payload: any = {
                 tipo: absenceType,
                 certificado_url: absenceType === 'falta_con_cert' ? certificadoUrl : null,
+                fecha,
             };
 
             if (initialData?.id) {
@@ -84,7 +89,6 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                 const periodData = await getOrCreateOpenPeriodo();
 
                 payload.empleado_id = empleadoId;
-                payload.fecha = new Date().toISOString().split('T')[0];
                 payload.trabajado = false;
                 payload.periodo_id = periodData.id;
 
@@ -126,6 +130,18 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
+                        <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                Fecha
+                            </label>
+                            <input
+                                type="date"
+                                required
+                                value={fecha}
+                                onChange={(e) => setFecha(e.target.value)}
+                                className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                            />
+                        </div>
                         <div>
                             <label className="mb-3 block text-sm font-medium text-slate-700 dark:text-slate-300">
                                 Tipo de Falta

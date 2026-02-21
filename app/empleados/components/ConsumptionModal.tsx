@@ -12,7 +12,7 @@ interface ConsumptionModalProps {
     onClose: () => void;
     onSuccess: () => void;
     empleadoId: string;
-    initialData?: { id: string; descripcion: string; monto: number } | null;
+    initialData?: { id: string; descripcion: string; monto: number; fecha?: string } | null;
 }
 
 type Unidad = 'un' | 'paq' | 'gr' | 'kg';
@@ -41,6 +41,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
     const { showToast } = useToast();
     const { productosActivos, getProducto } = useProductosEmpleados();
     const [loading, setLoading] = useState(false);
+    const [fecha, setFecha] = useState('');
 
     // Product picker state (for new records)
     const [productoId, setProductoId] = useState('');
@@ -54,13 +55,16 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
     const isEditing = !!initialData;
 
     useEffect(() => {
+        const today = new Date().toISOString().split('T')[0];
         if (isOpen && initialData) {
             setEditDescripcion(initialData.descripcion);
             setEditMonto(String(initialData.monto));
+            setFecha(initialData.fecha || today);
         } else if (isOpen) {
             setProductoId('');
             setCantidad('1');
             setUnidad('un');
+            setFecha(today);
         }
     }, [isOpen, initialData]);
 
@@ -108,6 +112,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                 const { error: updateError } = await (supabase as any).from('empleados_consumos').update({
                     descripcion,
                     monto,
+                    fecha,
                 }).eq('id', initialData.id);
                 error = updateError;
             } else {
@@ -116,7 +121,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                 const { error: insertError } = await (supabase as any).from('empleados_consumos').insert([
                     {
                         empleado_id: empleadoId,
-                        fecha: new Date().toISOString().split('T')[0],
+                        fecha,
                         descripcion,
                         monto,
                         periodo_id: periodData.id,
@@ -155,6 +160,18 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
+                        <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                Fecha
+                            </label>
+                            <input
+                                type="date"
+                                required
+                                value={fecha}
+                                onChange={(e) => setFecha(e.target.value)}
+                                className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                            />
+                        </div>
                         {isEditing ? (
                             <>
                                 <div>

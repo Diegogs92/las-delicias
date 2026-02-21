@@ -7,6 +7,7 @@ import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
+import LateArrivalModal from './LateArrivalModal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import ModalPortal from '@/components/ModalPortal';
 
@@ -287,37 +288,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const handleCloseModal = (setter: any) => {
         setter(false);
         setEditingItem(null);
-    };
-
-    const handleConfirmLateArrival = async () => {
-        try {
-            const { data: periodData, error: periodError } = await (supabase as any)
-                .from('empleados_periodos')
-                .select('id')
-                .eq('abierto', true)
-                .single();
-
-            if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidacion abierto.');
-            }
-
-            const { error } = await (supabase as any)
-                .from('empleados_planilla_dias')
-                .insert([{
-                    empleado_id: empleado.id,
-                    fecha: new Date().toISOString().split('T')[0],
-                    tipo: 'llegada_tarde',
-                    trabajado: true,
-                    periodo_id: periodData.id,
-                }]);
-
-            if (error) throw error;
-            showToast('Llegada tarde registrada', 'success');
-            handleDataSuccess();
-        } catch (error: any) {
-            console.error('Error registering late arrival:', error);
-            showToast(error.message || 'Error al registrar llegada tarde', 'error');
-        }
     };
 
     const handleRegistrarFeriado = async () => {
@@ -1051,14 +1021,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 empleadoId={empleado.id}
                 initialData={editingItem?.type === 'falta' ? editingItem : null}
             />
-            <ConfirmationModal
+            <LateArrivalModal
                 isOpen={showLateArrivalConfirm}
                 onClose={() => setShowLateArrivalConfirm(false)}
-                onConfirm={handleConfirmLateArrival}
-                title="Registrar Llegada Tarde"
-                message={`Registrar llegada tarde para ${formatNombreCompleto(empleado)} en el dia de hoy?`}
-                confirmText="Registrar"
-                cancelText="Cancelar"
+                onSuccess={handleDataSuccess}
+                empleadoId={empleado.id}
             />
 
 
