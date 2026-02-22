@@ -213,16 +213,12 @@ export default function Home() {
               .eq('fecha', hoyStr)
               .maybeSingle()
           : Promise.resolve({ data: null, error: null }),
-        (isAdmin || isDeveloper)
-          ? (supabase as any).from('reventa_cadetes').select('id, nombre').order('nombre')
-          : Promise.resolve({ data: null, error: null }),
-        (isAdmin || isDeveloper)
-          ? (supabase as any)
-              .from('reventa_pedidos_dia')
-              .select('cadete_id')
-              .not('cadete_id', 'is', null)
-              .or('entregado.is.null,entregado.eq.false,monto_pagado.is.null,monto_pagado.eq.0')
-          : Promise.resolve({ data: null, error: null }),
+        (supabase as any).from('reventa_cadetes').select('id, nombre').order('nombre'),
+        (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('cadete_id')
+          .not('cadete_id', 'is', null)
+          .or('entregado.is.null,entregado.eq.false,monto_pagado.is.null,monto_pagado.eq.0'),
         (isAdmin || isDeveloper)
           ? (supabase as any)
               .from('empleados_planilla_dias')
@@ -372,6 +368,31 @@ export default function Home() {
           libres,
           libresNombres: libresList.map((cadete) => cadete.nombre),
         });
+      } else {
+        let cadetesTotal = 0;
+        let cadetesList: Array<{ id: string; nombre: string }> = [];
+        if (reventaCadetesRes && !reventaCadetesRes.error && reventaCadetesRes.data) {
+          cadetesList = (reventaCadetesRes.data as any[]).map((row) => ({
+            id: row.id,
+            nombre: row.nombre ?? 'Cadete',
+          }));
+          cadetesTotal = cadetesList.length;
+        }
+
+        const enviosSet = new Set<string>();
+        ((enviosEnCursoRes?.data as any[]) ?? []).forEach((row) => {
+          if (row?.cadete_id) enviosSet.add(row.cadete_id);
+        });
+
+        const enCurso = enviosSet.size;
+        const libresList = cadetesList.filter((cadete) => !enviosSet.has(cadete.id));
+        const libres = Math.max(0, cadetesTotal - enCurso);
+        setCadetesDashboard({
+          total: cadetesTotal,
+          enCurso,
+          libres,
+          libresNombres: libresList.map((cadete) => cadete.nombre),
+        });
       }
     } finally {
       setLoading(false);
@@ -475,24 +496,22 @@ export default function Home() {
             )}
 
             {/* Cadetes */}
-            {(isAdmin || isDeveloper) && (
-              <Link href="/reventa?tab=cadetes" className={`rounded-lg border border-l-4 ${getStatusBorder(cadetesDashboard.libres > 0 ? 'ok' : 'danger')} border-slate-200 bg-white p-4 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800`}>
-                <div className="flex items-center justify-between mb-1">
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Cadetes</p>
-                  <Users className="h-4 w-4 text-slate-400" />
+            <Link href="/reventa?tab=cadetes" className={`rounded-lg border border-l-4 ${getStatusBorder(cadetesDashboard.libres > 0 ? 'ok' : 'danger')} border-slate-200 bg-white p-4 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800`}>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Cadetes</p>
+                <Users className="h-4 w-4 text-slate-400" />
+              </div>
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                <div className="rounded-md bg-amber-50 px-2 py-1.5 dark:bg-amber-950/40">
+                  <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Ocupados</p>
+                  <p className="text-lg font-bold text-amber-700 dark:text-amber-300">{formatNumber(cadetesDashboard.enCurso)}</p>
                 </div>
-                <div className="mt-1 grid grid-cols-2 gap-2">
-                  <div className="rounded-md bg-amber-50 px-2 py-1.5 dark:bg-amber-950/40">
-                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Ocupados</p>
-                    <p className="text-lg font-bold text-amber-700 dark:text-amber-300">{formatNumber(cadetesDashboard.enCurso)}</p>
-                  </div>
-                  <div className="rounded-md bg-green-50 px-2 py-1.5 dark:bg-green-950/40">
-                    <p className="text-xs font-semibold text-green-600 dark:text-green-400">Libres</p>
-                    <p className="text-lg font-bold text-green-700 dark:text-green-300">{formatNumber(cadetesDashboard.libres)}</p>
-                  </div>
+                <div className="rounded-md bg-green-50 px-2 py-1.5 dark:bg-green-950/40">
+                  <p className="text-xs font-semibold text-green-600 dark:text-green-400">Libres</p>
+                  <p className="text-lg font-bold text-green-700 dark:text-green-300">{formatNumber(cadetesDashboard.libres)}</p>
                 </div>
-              </Link>
-            )}
+              </div>
+            </Link>
 
             {/* Arqueo del Día */}
             {(() => {
