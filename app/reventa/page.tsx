@@ -54,7 +54,7 @@ const MONTH_NAMES = [
 ];
 
 export default function ReventaPage() {
-  const { isDeveloper, isAdmin } = useAuth();
+  const { isDeveloper, isAdmin, role } = useAuth();
   const { showToast, ToastContainer } = useToast();
   const searchParams = useSearchParams();
 
@@ -808,8 +808,8 @@ export default function ReventaPage() {
     }
   }, [searchParams]);
 
-  // Solo desarrolladores y admins pueden acceder
-  if (!isDeveloper && !isAdmin) {
+  // Solo usuarios autenticados con rol valido pueden acceder
+  if (!role) {
     return (
       <div className="app-module module-reventa max-w-3xl mx-auto py-12">
         <div className="card text-center animate-fade-in">

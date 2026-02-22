@@ -66,7 +66,7 @@ export default function Sidebar() {
       items: [
         { href: '/', label: 'Inicio', icon: Home, enabled: true },
         { href: '/pedidos', label: 'Pedidos', icon: Package, enabled: true },
-        { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: isAdmin || isDeveloper },
+        { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
         { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: isAdmin },
         { href: '/empleados', label: 'Empleados', icon: Users, enabled: isAdmin },
         { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },

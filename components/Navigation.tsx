@@ -51,7 +51,7 @@ export default function Navigation() {
 
   const navItems: NavItem[] = [
     { href: '/pedidos', label: 'Pedidos', icon: Package, enabled: true },
-    { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: isAdmin || isDeveloper },
+    { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
     { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
     { href: '/empleados', label: 'Empleados', icon: Users, enabled: isAdmin },
     { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: isAdmin },
