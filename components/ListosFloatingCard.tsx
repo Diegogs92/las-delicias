@@ -227,10 +227,10 @@ export default function ListosFloatingCard() {
 
   return (
     <>
-      <div className="pointer-events-none fixed left-4 top-1/2 z-[10000] -translate-y-1/2 lg:left-[calc(15rem+1rem)]">
+      <div className="pointer-events-none fixed bottom-24 left-3 z-[10000] sm:left-4 sm:top-1/2 sm:-translate-y-1/2 sm:bottom-auto lg:left-[calc(15rem+1rem)]">
         {expanded ? (
           <div
-            className={`pointer-events-auto w-72 rounded-lg border px-4 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 ${isSenado
+            className={`pointer-events-auto w-[calc(100vw-1.5rem)] max-w-sm rounded-lg border px-3 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 sm:w-72 sm:px-4 ${isSenado
               ? 'border-amber-200 bg-amber-50/95 dark:border-amber-900/40 dark:bg-amber-900/30'
               : isSalon
                 ? 'border-sky-200 bg-sky-50/95 dark:border-sky-900/40 dark:bg-sky-900/30'
@@ -287,7 +287,7 @@ export default function ListosFloatingCard() {
                 <span className="font-semibold">{formatNumber(currentTotal)} unidades</span>
               </div>
             </div>
-            <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
+            <div className="mt-3 max-h-[50vh] space-y-2 overflow-y-auto pr-1 sm:max-h-64">
               {currentList.map((pedido) => {
                 const cantidadTotal = (pedido.sandwiches ?? []).reduce(
                   (sum, item) => sum + (Number(item.cantidad) || 0),
@@ -372,7 +372,7 @@ export default function ListosFloatingCard() {
             </div>
           </div>
         ) : (
-          <div className="pointer-events-auto flex flex-col gap-3">
+          <div className="pointer-events-auto flex flex-col gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setHidden(true)}
@@ -385,7 +385,7 @@ export default function ListosFloatingCard() {
               <button
                 type="button"
                 onClick={() => setExpanded('salon')}
-                className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-sky-300 bg-sky-500 shadow-lg transition-colors duration-150 hover:bg-sky-600 dark:border-sky-600 dark:bg-sky-600 dark:hover:bg-sky-700"
+                className="group flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border-2 border-sky-300 bg-sky-500 shadow-lg transition-colors duration-150 hover:bg-sky-600 dark:border-sky-600 dark:bg-sky-600 dark:hover:bg-sky-700"
               >
                 <div className="flex flex-col items-center justify-center">
                   <span className="text-2xl font-black leading-none text-white">
@@ -399,7 +399,7 @@ export default function ListosFloatingCard() {
               <button
                 type="button"
                 onClick={() => setExpanded('senado')}
-                className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 shadow-lg transition-colors duration-150 hover:bg-amber-600 dark:border-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700"
+                className="group flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 shadow-lg transition-colors duration-150 hover:bg-amber-600 dark:border-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700"
               >
                 <div className="flex flex-col items-center justify-center">
                   <span className="text-2xl font-black leading-none text-white">
@@ -413,7 +413,7 @@ export default function ListosFloatingCard() {
               <button
                 type="button"
                 onClick={() => setExpanded('pagado')}
-                className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-300 bg-emerald-500 shadow-lg transition-colors duration-150 hover:bg-emerald-600 dark:border-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-700"
+                className="group flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border-2 border-emerald-300 bg-emerald-500 shadow-lg transition-colors duration-150 hover:bg-emerald-600 dark:border-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-700"
               >
                 <div className="flex flex-col items-center justify-center">
                   <span className="text-2xl font-black leading-none text-white">

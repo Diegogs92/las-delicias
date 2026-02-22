@@ -148,9 +148,9 @@ export default function RecordatoriosFloating() {
 
   return (
     <>
-      <div className={`pointer-events-none fixed top-1/2 z-40 -translate-y-1/2 flex flex-col items-end gap-2 transition-all ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4'}`}>
+      <div className={`pointer-events-none fixed bottom-24 z-40 flex flex-col items-end gap-2 transition-all sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-3 sm:right-4'}`}>
         {crearExpandido ? (
-          <div className="pointer-events-auto w-72 rounded-lg border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
+          <div className="pointer-events-auto w-[calc(100vw-1.5rem)] max-w-sm rounded-lg border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl sm:w-72 dark:border-amber-900/40 dark:bg-amber-900/30">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-amber-900 dark:text-amber-100">Recordatorios</h3>
               <button
@@ -207,7 +207,7 @@ export default function RecordatoriosFloating() {
         ) : (
           <button
             type="button"
-            className={`pointer-events-auto inline-flex h-12 w-12 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl transition ${hayRecordatorios
+            className={`pointer-events-auto inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl transition ${hayRecordatorios
               ? 'border-amber-300/80 bg-amber-50/95 text-amber-700 hover:bg-amber-100 dark:border-amber-700/50 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40'
               : 'border-slate-300/70 bg-white/58 text-slate-500 hover:border-amber-300/80 hover:bg-amber-50/85 hover:text-amber-700 dark:border-white/20 dark:bg-white/10 dark:text-slate-200 dark:hover:border-amber-500/50 dark:hover:bg-amber-900/30 dark:hover:text-amber-200'
               }`}
@@ -222,7 +222,7 @@ export default function RecordatoriosFloating() {
         )}
 
         {listaExpandida ? (
-          <div className="pointer-events-auto w-72 rounded-lg border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30">
+          <div className="pointer-events-auto w-[calc(100vw-1.5rem)] max-w-sm rounded-lg border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl sm:w-72 dark:border-emerald-900/40 dark:bg-emerald-900/30">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-emerald-900 dark:text-emerald-100">Recordatorios activos</h3>
               <button
@@ -288,7 +288,7 @@ export default function RecordatoriosFloating() {
         ) : (
           <button
             type="button"
-            className={`pointer-events-auto inline-flex h-12 w-12 flex-col items-center justify-center rounded-full border text-[10px] font-semibold shadow-lg backdrop-blur-xl transition ${hayRecordatorios
+            className={`pointer-events-auto inline-flex h-11 w-11 sm:h-12 sm:w-12 flex-col items-center justify-center rounded-full border text-[10px] font-semibold shadow-lg backdrop-blur-xl transition ${hayRecordatorios
               ? 'border-emerald-300/80 bg-emerald-50/95 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700/50 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40'
               : 'border-slate-300/70 bg-white/58 text-slate-500 hover:border-emerald-300/80 hover:bg-emerald-50/85 hover:text-emerald-700 dark:border-white/20 dark:bg-white/10 dark:text-slate-200 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-200'
               }`}
