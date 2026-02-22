@@ -3,7 +3,6 @@
 import { useAuth } from '@/contexts/AuthContext';
 import LoginForm from './LoginForm';
 import LoadingOverlay from './LoadingOverlay';
-import ListaEsperaGlobal from './ListaEsperaGlobal';
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -19,7 +18,6 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   return (
     <>
       {children}
-      <ListaEsperaGlobal />
     </>
   );
 }

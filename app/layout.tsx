@@ -5,7 +5,6 @@ import Sidebar from "@/components/Sidebar";
 import { AuthProvider } from "@/contexts/AuthContext";
 import AuthGuard from "@/components/AuthGuard";
 import Footer from "@/components/Footer";
-import ListosFloatingCard from "@/components/ListosFloatingCard";
 import RecordatoriosFloating from "@/components/RecordatoriosFloating";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { getSeasonalLogo } from "@/lib/seasonalAssets";
@@ -58,7 +57,6 @@ export default function RootLayout({
                   </main>
                   <Footer />
                 </div>
-                <ListosFloatingCard />
                 <RecordatoriosFloating />
                 <ActionButtonNormalizer />
                 <ModalStyleNormalizer />

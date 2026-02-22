@@ -8,7 +8,6 @@ import {
   BarChart3,
   ChevronLeft,
   ChevronRight,
-  DollarSign,
   Home,
   LogOut,
   Menu,
@@ -16,15 +15,17 @@ import {
   Package,
   Repeat,
   Circle,
+  Settings,
   Sun,
   Users,
-  UserCog,
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { getSeasonalLogo } from '@/lib/seasonalAssets';
+import ListaEsperaGlobal from './ListaEsperaGlobal';
+import ListosFloatingCard from './ListosFloatingCard';
 
 const VISTAS_SIN_CHROME = new Set(['tablet', 'tv']);
 
@@ -75,9 +76,7 @@ export default function Sidebar() {
     {
       title: 'Configuración',
       items: [
-        { href: '/precios', label: 'Precios', icon: DollarSign, enabled: isAdmin },
-        { href: '/clientes', label: 'Clientes', icon: Users, enabled: isAdmin },
-        { href: '/usuarios', label: 'Usuarios', icon: UserCog, enabled: isAdmin },
+        { href: '/configuracion', label: 'Configuración', icon: Settings, enabled: isAdmin },
       ],
     },
   ];
@@ -147,6 +146,22 @@ export default function Sidebar() {
           );
         })}
       </nav>
+
+      {!collapsed && (
+        <div className="border-t border-slate-200 px-3 py-3 dark:border-slate-700">
+          <div className="space-y-2">
+            <ListaEsperaGlobal />
+            <ListosFloatingCard />
+          </div>
+        </div>
+      )}
+      {collapsed && (
+        <div className="border-t border-slate-200 px-3 py-3 dark:border-slate-700">
+          <div className="flex justify-center">
+            <ListaEsperaGlobal compact />
+          </div>
+        </div>
+      )}
 
       {/* Bottom Actions */}
       <div className="border-t border-slate-200 p-3 dark:border-slate-700">

@@ -39,7 +39,6 @@ export default function Navigation() {
   const { isAdmin, isDeveloper, role, logout, userName, onlineUsers, onlineCount } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSessionOpen, setIsSessionOpen] = useState(false);
-  const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isOnlineOpen, setIsOnlineOpen] = useState(false);
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
@@ -57,18 +56,13 @@ export default function Navigation() {
     { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: isAdmin },
   ];
 
-  const configItems = [
-    { href: '/precios', label: 'Precios', enabled: isAdmin },
-    { href: '/clientes', label: 'Clientes', enabled: isAdmin },
-    { href: '/usuarios', label: 'Usuarios', enabled: isAdmin },
-  ].filter((item) => item.enabled);
+  const hasConfigAccess = isAdmin;
 
   const visibleNav = navItems.filter((item) => item.enabled);
 
   const closeMenus = () => {
     setIsMenuOpen(false);
     setIsSessionOpen(false);
-    setIsConfigOpen(false);
     setIsOnlineOpen(false);
   };
 
@@ -117,31 +111,16 @@ export default function Navigation() {
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            {configItems.length > 0 && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsConfigOpen((prev) => !prev)}
-                  className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
-                  aria-label="Configuracion"
-                >
-                  <Settings className="h-4 w-4" />
-                </button>
-                {isConfigOpen && (
-                  <div className="absolute right-0 top-full z-50 mt-2 w-44 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
-                    {configItems.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={closeMenus}
-                        className="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-dark-text-secondary dark:hover:bg-dark-hover dark:hover:text-dark-text"
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
+            {hasConfigAccess && (
+              <Link
+                href="/configuracion"
+                onClick={closeMenus}
+                className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
+                aria-label="Configuración"
+                title="Configuración"
+              >
+                <Settings className="h-4 w-4" />
+              </Link>
             )}
 
             {isDeveloper && (

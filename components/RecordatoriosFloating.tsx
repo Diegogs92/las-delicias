@@ -6,6 +6,7 @@ import { Bell, Check, Plus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
+import { useEmployeePanel } from '@/contexts/EmployeePanelContext';
 import type { Recordatorio } from '@/types/database';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -42,6 +43,7 @@ const formatFechaHoraDisplay = (fecha?: string | null, hora?: string | null) => 
 export default function RecordatoriosFloating() {
   const pathname = usePathname();
   const { employeeId, isAdmin } = useAuth();
+  const { isPanelOpen } = useEmployeePanel();
   const { showToast, ToastContainer } = useToast();
   const [recordatorios, setRecordatorios] = useState<Recordatorio[]>([]);
   const [titulo, setTitulo] = useState('');
@@ -146,9 +148,9 @@ export default function RecordatoriosFloating() {
 
   return (
     <>
-      <div className="pointer-events-none fixed left-2 bottom-36 z-[35] flex flex-col items-end gap-2">
+      <div className={`pointer-events-none fixed top-1/2 z-40 -translate-y-1/2 flex flex-col items-end gap-2 transition-all ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4'}`}>
         {crearExpandido ? (
-          <div className="pointer-events-auto w-[calc(100vw-1.5rem)] max-w-sm rounded-lg border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl sm:w-72 dark:border-amber-900/40 dark:bg-amber-900/30">
+          <div className="pointer-events-auto w-72 rounded-lg border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-amber-900 dark:text-amber-100">Recordatorios</h3>
               <button
@@ -220,7 +222,7 @@ export default function RecordatoriosFloating() {
         )}
 
         {listaExpandida ? (
-          <div className="pointer-events-auto w-[calc(100vw-1.5rem)] max-w-sm rounded-lg border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl sm:w-72 dark:border-emerald-900/40 dark:bg-emerald-900/30">
+          <div className="pointer-events-auto w-72 rounded-lg border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-emerald-900 dark:text-emerald-100">Recordatorios activos</h3>
               <button

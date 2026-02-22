@@ -18,7 +18,7 @@ import {
   type ListaEsperaEventSource,
 } from '@/lib/listaEsperaEvents';
 
-export default function ListaEsperaGlobal() {
+export default function ListaEsperaGlobal({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
   const isCocinaView = pathname?.startsWith('/cocina');
   const isPedidosEnEsperaView = pathname?.startsWith('/pedidos-en-espera');
@@ -188,20 +188,24 @@ export default function ListaEsperaGlobal() {
         type="button"
         onClick={handleOpenModal}
         disabled={loading}
-        className={`fixed left-2 bottom-4 z-[35] flex items-center gap-2 rounded-lg px-3 py-2.5 shadow-lg transition-colors duration-150 font-semibold disabled:opacity-50 ${hayPedidosEnEspera
+        className={`inline-flex items-center rounded-lg shadow-lg transition-colors duration-150 font-semibold disabled:opacity-50 ${
+          compact ? 'h-10 w-10 justify-center' : 'w-full gap-2 px-3 py-2.5'
+        } ${hayPedidosEnEspera
             ? 'bg-orange-600 text-white hover:bg-orange-700 animate-pulse'
             : 'border border-slate-300/70 bg-white/58 text-slate-600 backdrop-blur-md hover:border-green-400/70 hover:bg-green-50/85 hover:text-green-700 dark:border-white/20 dark:bg-white/10 dark:text-slate-200 dark:hover:border-green-400/60 dark:hover:bg-green-900/35 dark:hover:text-green-200'
           }`}
         title={hayPedidosEnEspera ? 'Ver lista de espera' : 'Actualizar lista de espera'}
       >
         <Timer className="w-5 h-5" />
-        <span className="hidden whitespace-nowrap">
-          {loading
-            ? 'Actualizando...'
-            : hayPedidosEnEspera
-              ? `Lista de espera (${formatNumber(pedidosEnEspera.length)})`
-              : 'No hay clientes esperando'}
-        </span>
+        {!compact && (
+          <span className="whitespace-nowrap text-xs">
+            {loading
+              ? 'Actualizando...'
+              : hayPedidosEnEspera
+                ? `Lista de espera (${formatNumber(pedidosEnEspera.length)})`
+                : 'No hay clientes esperando'}
+          </span>
+        )}
       </button>
 
       {/* Modal */}
