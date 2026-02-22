@@ -9,7 +9,6 @@ import { formatNumber } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import { normalizeEstado, formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { useAuth } from '@/contexts/AuthContext';
-import { useEmployeePanel } from '@/contexts/EmployeePanelContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
@@ -24,13 +23,12 @@ export default function ListaEsperaGlobal() {
   const isCocinaView = pathname?.startsWith('/cocina');
   const isPedidosEnEsperaView = pathname?.startsWith('/pedidos-en-espera');
   const isReventaView = pathname?.startsWith('/reventa');
-  const { isPanelOpen } = useEmployeePanel();
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [confirmingPedido, setConfirmingPedido] = useState<Pedido | null>(null);
   const [loading, setLoading] = useState(true);
   const { showToast, ToastContainer } = useToast();
-  const { employeeId, userName } = useAuth();
+  const { employeeId } = useAuth();
 
   useLockBodyScroll(showModal || !!confirmingPedido);
 
@@ -190,15 +188,14 @@ export default function ListaEsperaGlobal() {
         type="button"
         onClick={handleOpenModal}
         disabled={loading}
-        className={`fixed right-16 top-3 z-[70] flex items-center gap-2 rounded-lg px-3 py-2.5 shadow-lg transition-colors duration-150 font-semibold disabled:opacity-50 sm:right-20 ${isPanelOpen ? 'lg:right-24' : ''
-          } ${hayPedidosEnEspera
+        className={`fixed left-2 bottom-4 z-[35] flex items-center gap-2 rounded-lg px-3 py-2.5 shadow-lg transition-colors duration-150 font-semibold disabled:opacity-50 ${hayPedidosEnEspera
             ? 'bg-orange-600 text-white hover:bg-orange-700 animate-pulse'
             : 'border border-slate-300/70 bg-white/58 text-slate-600 backdrop-blur-md hover:border-green-400/70 hover:bg-green-50/85 hover:text-green-700 dark:border-white/20 dark:bg-white/10 dark:text-slate-200 dark:hover:border-green-400/60 dark:hover:bg-green-900/35 dark:hover:text-green-200'
           }`}
         title={hayPedidosEnEspera ? 'Ver lista de espera' : 'Actualizar lista de espera'}
       >
         <Timer className="w-5 h-5" />
-        <span className="hidden whitespace-nowrap sm:inline">
+        <span className="hidden whitespace-nowrap">
           {loading
             ? 'Actualizando...'
             : hayPedidosEnEspera

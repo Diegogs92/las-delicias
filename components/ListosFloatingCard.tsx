@@ -227,7 +227,7 @@ export default function ListosFloatingCard() {
 
   return (
     <>
-      <div className="pointer-events-none fixed right-32 top-3 z-[70] sm:right-36 lg:right-40">
+      <div className="pointer-events-none fixed left-2 bottom-20 z-[35]">
         {expanded ? (
           <div
             className={`pointer-events-auto w-[calc(100vw-1.5rem)] max-w-sm rounded-lg border px-3 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 sm:w-72 sm:px-4 ${isSenado

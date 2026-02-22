@@ -146,7 +146,7 @@ export default function RecordatoriosFloating() {
 
   return (
     <>
-      <div className={`pointer-events-none fixed right-3 top-3 z-[70] flex flex-col items-end gap-2 transition-all lg:right-4`}>
+      <div className="pointer-events-none fixed left-2 bottom-36 z-[35] flex flex-col items-end gap-2">
         {crearExpandido ? (
           <div className="pointer-events-auto w-[calc(100vw-1.5rem)] max-w-sm rounded-lg border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl sm:w-72 dark:border-amber-900/40 dark:bg-amber-900/30">
             <div className="flex items-center justify-between">
