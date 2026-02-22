@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Plus, Search, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -12,6 +12,7 @@ type QuickMovementType = 'IN' | 'OUT';
 
 interface MovementRow {
   id: string;
+  material_id: string;
   type: MovementType;
   quantity: number;
   reason?: string | null;
@@ -41,6 +42,11 @@ export default function StockPage() {
   const [newMaterialName, setNewMaterialName] = useState('');
   const [newMaterialUnit, setNewMaterialUnit] = useState('');
   const [creatingMaterial, setCreatingMaterial] = useState(false);
+  const [editingMovement, setEditingMovement] = useState<MovementRow | null>(null);
+  const [editQuantity, setEditQuantity] = useState('');
+  const [editReason, setEditReason] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingMovementId, setDeletingMovementId] = useState<string | null>(null);
 
   const fetchData = async () => {
     try {
@@ -49,7 +55,7 @@ export default function StockPage() {
         (supabase as any).from('raw_materials').select('*').order('name', { ascending: true }),
         (supabase as any)
           .from('stock_movements')
-          .select('id, type, quantity, reason, created_at, material:raw_materials(name, unit)')
+          .select('id, material_id, type, quantity, reason, created_at, material:raw_materials(name, unit)')
           .order('created_at', { ascending: false })
           .limit(12),
       ]);
@@ -201,6 +207,134 @@ export default function StockPage() {
     }
   };
 
+  const movementSignedQuantity = (movement: MovementRow) => {
+    if (movement.type === 'IN') return Number(movement.quantity || 0);
+    if (movement.type === 'OUT') return -Number(movement.quantity || 0);
+    return 0;
+  };
+
+  const applyMaterialDelta = async (materialId: string, delta: number) => {
+    const { data: materialData, error: readError } = await (supabase as any)
+      .from('raw_materials')
+      .select('quantity')
+      .eq('id', materialId)
+      .single();
+    if (readError) throw readError;
+
+    const currentQuantity = Number(materialData?.quantity || 0);
+    const nextQuantity = currentQuantity + delta;
+    if (nextQuantity < 0) {
+      throw new Error('La operación dejaría stock negativo.');
+    }
+
+    const { error: updateError } = await (supabase as any)
+      .from('raw_materials')
+      .update({ quantity: nextQuantity })
+      .eq('id', materialId);
+    if (updateError) throw updateError;
+  };
+
+  const openEditMovementModal = (movement: MovementRow) => {
+    if (movement.type === 'ADJUSTMENT') {
+      showToast('Los ajustes no se editan desde esta vista.', 'info');
+      return;
+    }
+    setEditingMovement(movement);
+    setEditQuantity(String(movement.quantity || ''));
+    setEditReason(movement.reason || '');
+  };
+
+  const closeEditMovementModal = () => {
+    if (savingEdit) return;
+    setEditingMovement(null);
+    setEditQuantity('');
+    setEditReason('');
+  };
+
+  const submitEditMovement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMovement) return;
+
+    const qty = Number(editQuantity);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      showToast('Ingresa una cantidad válida.', 'error');
+      return;
+    }
+
+    const oldSigned = movementSignedQuantity(editingMovement);
+    const newSigned = editingMovement.type === 'IN' ? qty : -qty;
+    const delta = newSigned - oldSigned;
+
+    setSavingEdit(true);
+    try {
+      if (delta !== 0) {
+        await applyMaterialDelta(editingMovement.material_id, delta);
+      }
+
+      const { error: movementError } = await (supabase as any)
+        .from('stock_movements')
+        .update({
+          quantity: qty,
+          reason: editReason.trim() || null,
+        })
+        .eq('id', editingMovement.id);
+
+      if (movementError) {
+        if (delta !== 0) {
+          await applyMaterialDelta(editingMovement.material_id, -delta);
+        }
+        throw movementError;
+      }
+
+      showToast('Movimiento actualizado.', 'success');
+      closeEditMovementModal();
+      await fetchData();
+    } catch (error: any) {
+      console.error('Error editing stock movement:', error);
+      showToast(error?.message || 'No se pudo editar el movimiento.', 'error');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const deleteMovement = async (movement: MovementRow) => {
+    if (movement.type === 'ADJUSTMENT') {
+      showToast('Los ajustes no se eliminan desde esta vista.', 'info');
+      return;
+    }
+
+    const ok = window.confirm('¿Eliminar este movimiento?');
+    if (!ok) return;
+
+    const reverseDelta = -movementSignedQuantity(movement);
+    setDeletingMovementId(movement.id);
+    try {
+      if (reverseDelta !== 0) {
+        await applyMaterialDelta(movement.material_id, reverseDelta);
+      }
+
+      const { error: deleteError } = await (supabase as any)
+        .from('stock_movements')
+        .delete()
+        .eq('id', movement.id);
+
+      if (deleteError) {
+        if (reverseDelta !== 0) {
+          await applyMaterialDelta(movement.material_id, -reverseDelta);
+        }
+        throw deleteError;
+      }
+
+      showToast('Movimiento eliminado.', 'success');
+      await fetchData();
+    } catch (error: any) {
+      console.error('Error deleting stock movement:', error);
+      showToast(error?.message || 'No se pudo eliminar el movimiento.', 'error');
+    } finally {
+      setDeletingMovementId(null);
+    }
+  };
+
   if (!isDeveloper) {
     return (
       <div className="flex h-[50vh] items-center justify-center">
@@ -291,11 +425,14 @@ export default function StockPage() {
             <div className="mt-3 space-y-2">
               {movements.map((movement) => {
                 const isIn = movement.type === 'IN';
+                const isAdjustment = movement.type === 'ADJUSTMENT';
                 return (
                   <div
                     key={movement.id}
                     className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
-                      isIn
+                      isAdjustment
+                        ? 'border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/40'
+                        : isIn
                         ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-900/20'
                         : 'border-rose-200 bg-rose-50 dark:border-rose-900/40 dark:bg-rose-900/20'
                     }`}
@@ -309,12 +446,38 @@ export default function StockPage() {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className={`text-sm font-black ${isIn ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
-                        {isIn ? '+' : '-'}{movement.quantity} {movement.material?.unit || ''}
+                      <p className={`text-sm font-black ${
+                        isAdjustment
+                          ? 'text-slate-700 dark:text-slate-200'
+                          : isIn
+                            ? 'text-emerald-700 dark:text-emerald-300'
+                            : 'text-rose-700 dark:text-rose-300'
+                      }`}>
+                        {isAdjustment ? '±' : isIn ? '+' : '-'}{movement.quantity} {movement.material?.unit || ''}
                       </p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {new Date(movement.created_at).toLocaleString('es-AR')}
                       </p>
+                      <div className="mt-1.5 flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditMovementModal(movement)}
+                          disabled={isAdjustment}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteMovement(movement)}
+                          disabled={isAdjustment || deletingMovementId === movement.id}
+                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-900/20"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          {deletingMovementId === movement.id ? 'Eliminando...' : 'Eliminar'}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -489,6 +652,86 @@ export default function StockPage() {
                     className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60"
                   >
                     {creatingMaterial ? 'Guardando...' : 'Crear materia prima'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {editingMovement && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={closeEditMovementModal}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-xl font-black text-slate-900 dark:text-white">Editar movimiento</h3>
+                <button
+                  type="button"
+                  onClick={closeEditMovementModal}
+                  className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <form onSubmit={submitEditMovement} className="space-y-4">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                    Tipo
+                  </label>
+                  <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    {editingMovement.type === 'IN' ? 'Ingreso' : 'Egreso'}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                    Cantidad
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    value={editQuantity}
+                    onChange={(e) => setEditQuantity(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                    Observación
+                  </label>
+                  <textarea
+                    value={editReason}
+                    onChange={(e) => setEditReason(e.target.value)}
+                    rows={2}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={closeEditMovementModal}
+                    className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60"
+                  >
+                    {savingEdit ? 'Guardando...' : 'Guardar cambios'}
                   </button>
                 </div>
               </form>
