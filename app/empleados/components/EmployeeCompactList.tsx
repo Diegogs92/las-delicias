@@ -25,9 +25,9 @@ export default function EmployeeCompactList({
   onSearchChange,
 }: EmployeeCompactListProps) {
   return (
-    <aside className="w-full bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col xl:w-[calc(100%-6rem)] 2xl:w-[calc(100%-7rem)] xl:mx-auto">
+    <aside className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 flex flex-col xl:w-[calc(100%-6rem)] 2xl:w-[calc(100%-7rem)] xl:mx-auto">
       {/* Toolbar */}
-      <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
+      <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-slate-800 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -43,7 +43,7 @@ export default function EmployeeCompactList({
         </div>
         <button
           onClick={onNewEmployee}
-          className="btn-primary btn-sm flex items-center gap-2 shrink-0"
+          className="btn-primary btn-sm flex w-full shrink-0 items-center justify-center gap-2 sm:w-auto"
           aria-label="Crear nuevo empleado"
         >
           <UserPlus aria-hidden="true" className="h-4 w-4" />
@@ -53,10 +53,10 @@ export default function EmployeeCompactList({
       </div>
 
       {/* Table Header */}
-      <div className="grid grid-cols-[1fr_auto_auto] items-center px-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 gap-4">
+      <div className="hidden border-b border-slate-100 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/50 sm:grid sm:grid-cols-[minmax(0,1fr)_80px_132px] sm:items-center sm:gap-4">
         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Empleado</span>
         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider w-20 text-center">Legajo</span>
-        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider w-28 text-center hidden sm:block">Puesto</span>
+        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider text-center">Puesto</span>
       </div>
 
       {/* Count */}
@@ -89,7 +89,7 @@ export default function EmployeeCompactList({
                     }
                   }}
                   className={`
-                    w-full grid grid-cols-[1fr_auto_auto] items-center px-4 py-3 text-left transition-colors duration-150 gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
+                    grid w-full grid-cols-1 items-center gap-3 px-4 py-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:grid-cols-[minmax(0,1fr)_80px_132px] sm:gap-4
                     ${isSelected
                       ? 'bg-primary/5 border-l-[3px] border-l-primary dark:bg-primary/10'
                       : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 border-l-[3px] border-l-transparent'
@@ -97,7 +97,7 @@ export default function EmployeeCompactList({
                   `}
                 >
                   {/* Employee */}
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex min-w-0 items-center gap-3">
                     <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-slate-800 flex-shrink-0 flex items-center justify-center overflow-hidden text-xs font-bold text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                       {empleado.foto_url ? (
                         <img src={empleado.foto_url} alt="" className="h-full w-full object-cover" />
@@ -105,33 +105,43 @@ export default function EmployeeCompactList({
                         getInitials(formatNombreCompleto(empleado as any))
                       )}
                     </div>
-                    <div className="flex items-center gap-2 min-w-0">
-                      <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
-                        {formatNombreCompleto(empleado as any)}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onQuickLateArrival(empleado);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white hover:text-primary dark:hover:bg-slate-900"
-                        aria-label={`Registrar llegada tarde de ${formatNombreCompleto(empleado as any)}`}
-                      >
-                        <AlarmClockPlus aria-hidden="true" className="h-4 w-4" />
-                        <span className="hidden md:inline">Llegada tarde</span>
-                      </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                        <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                          {formatNombreCompleto(empleado as any)}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onQuickLateArrival(empleado);
+                          }}
+                          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-bold text-white transition-colors hover:bg-white hover:text-primary dark:hover:bg-slate-900"
+                          aria-label={`Registrar llegada tarde de ${formatNombreCompleto(empleado as any)}`}
+                        >
+                          <AlarmClockPlus aria-hidden="true" className="h-4 w-4" />
+                          <span className="hidden sm:inline">Llegada tarde</span>
+                        </button>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs sm:hidden">
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          {empleado.legajo || '-'}
+                        </span>
+                        <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          {empleado.lugar_trabajo || 'Sin Asignar'}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Legajo */}
-                  <span className="text-xs text-slate-500 font-mono w-20 text-center">
+                  <span className="hidden w-20 text-center font-mono text-xs text-slate-500 sm:block">
                     {empleado.legajo || '-'}
                   </span>
 
                   {/* Puesto */}
-                  <div className="w-28 sm:w-auto flex items-center justify-end">
-                    <span className="text-center hidden sm:block">
+                  <div className="hidden items-center justify-end sm:flex">
+                    <span className="text-center">
                       <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {empleado.lugar_trabajo || 'Sin Asignar'}
                       </span>
