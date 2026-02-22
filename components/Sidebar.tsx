@@ -74,7 +74,6 @@ export default function Sidebar() {
       ],
     },
     {
-      title: 'Configuración',
       items: [
         { href: '/configuracion', label: 'Configuración', icon: Settings, enabled: isAdmin },
       ],

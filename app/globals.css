@@ -43,11 +43,14 @@
 html {
   font-size: 18.4px;
   scroll-behavior: smooth;
+  background: var(--color-bg);
+  min-height: 100%;
 }
 
 body {
   background: var(--color-bg);
   color: var(--color-text);
+  min-height: 100dvh;
   line-height: 1.55;
   font-weight: 400;
   text-rendering: optimizeLegibility;
@@ -61,6 +64,10 @@ body {
 .dark body {
   background-color: #0f172a;
   color: #f1f5f9;
+}
+
+.dark html {
+  background-color: #0f172a;
 }
 
 input,

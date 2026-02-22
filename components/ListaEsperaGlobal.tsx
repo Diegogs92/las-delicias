@@ -22,7 +22,6 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
   const pathname = usePathname();
   const isCocinaView = pathname?.startsWith('/cocina');
   const isPedidosEnEsperaView = pathname?.startsWith('/pedidos-en-espera');
-  const isReventaView = pathname?.startsWith('/reventa');
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [confirmingPedido, setConfirmingPedido] = useState<Pedido | null>(null);
@@ -177,7 +176,7 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
   const hayPedidosEnEspera = pedidosEnEspera.length > 0;
 
   // Ocultar la UI de lista de espera en la vista de cocina (incluye /cocina?vista=tablet)
-  if (isCocinaView || isPedidosEnEsperaView || isReventaView) {
+  if (isCocinaView || isPedidosEnEsperaView) {
     return null;
   }
 
