@@ -50,6 +50,7 @@ type VentaRegistro = {
   confirmadoAt: string | null;
   comprobanteArchivoTipo?: 'imagen' | 'pdf' | null;
   comprobanteArchivoId?: string | null;
+  comprobanteArchivoUrl?: string | null;
   items: VentaItem[];
 };
 
@@ -78,6 +79,9 @@ export default function TiendaVirtualConfigPage() {
   const [ventas, setVentas] = useState<VentaRegistro[]>([]);
   const [selectedVenta, setSelectedVenta] = useState<VentaRegistro | null>(null);
   const [confirmingVenta, setConfirmingVenta] = useState(false);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofAmount, setProofAmount] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editando, setEditando] = useState<CatalogItem | null>(null);
@@ -124,6 +128,7 @@ export default function TiendaVirtualConfigPage() {
       comprobanteMonto: venta?.comprobanteMonto == null ? null : Number(venta.comprobanteMonto),
       comprobanteRecibidoAt: venta?.comprobanteRecibidoAt ? String(venta.comprobanteRecibidoAt) : null,
       confirmadoAt: venta?.confirmadoAt ? String(venta.confirmadoAt) : estado === 'confirmada' ? String(venta?.createdAt || new Date().toISOString()) : null,
+      comprobanteArchivoUrl: venta?.comprobanteArchivoUrl ? String(venta.comprobanteArchivoUrl) : null,
       items,
     };
   };
@@ -331,6 +336,58 @@ export default function TiendaVirtualConfigPage() {
 
   const openVentaDetail = (venta: VentaRegistro) => {
     setSelectedVenta(venta);
+    setProofFile(null);
+    setProofAmount(String(Math.round(venta.total || 0)));
+  };
+
+  const registrarComprobante = async () => {
+    if (!selectedVenta) return;
+    if (!proofFile) {
+      showToast('Adjunta una imagen o PDF del comprobante.', 'error');
+      return;
+    }
+
+    const amount = Math.round(Number(proofAmount));
+    if (!Number.isFinite(amount) || amount < 0) {
+      showToast('Ingresa un monto valido.', 'error');
+      return;
+    }
+
+    setUploadingProof(true);
+    try {
+      const ext = proofFile.name.split('.').pop() || (proofFile.type.includes('pdf') ? 'pdf' : 'jpg');
+      const path = `tienda-virtual/comprobantes/${selectedVenta.id}_${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from('empleados-documentos').upload(path, proofFile, { upsert: true });
+      if (error) throw error;
+
+      const { data } = supabase.storage.from('empleados-documentos').getPublicUrl(path);
+      const fileType: 'pdf' | 'imagen' = proofFile.type.includes('pdf') ? 'pdf' : 'imagen';
+
+      const response = await fetch('/api/tienda-virtual/orders/proof', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: selectedVenta.id,
+          monto: amount,
+          fileUrl: data.publicUrl,
+          fileType,
+        }),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !json?.ok) {
+        throw new Error(String(json?.error || 'No se pudo registrar el comprobante.'));
+      }
+
+      const updated = normalizeVenta(json.order);
+      setVentas((prev) => prev.map((venta) => (venta.id === updated.id ? updated : venta)));
+      setSelectedVenta(updated);
+      showToast('Comprobante cargado correctamente.', 'success');
+    } catch (err) {
+      console.error('Error registrando comprobante:', err);
+      showToast('No se pudo registrar el comprobante.', 'error');
+    } finally {
+      setUploadingProof(false);
+    }
   };
 
   const confirmarVentaPendiente = async () => {
@@ -772,11 +829,36 @@ export default function TiendaVirtualConfigPage() {
               {selectedVenta.estado === 'pendiente_comprobante' && (
                 <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/40 dark:bg-amber-900/20">
                   <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
-                    Validacion de comprobante (Telegram)
+                    Carga y validacion de comprobante
                   </p>
                   <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-                    La venta solo puede confirmarse cuando Telegram ya recibio el comprobante en PDF/imagen y el monto coincide exactamente con el total.
+                    Adjunta comprobante en PDF o imagen y carga el monto transferido. El sistema coteja el monto antes de confirmar.
                   </p>
+                  <div className="mt-3 space-y-2">
+                    <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Comprobante</label>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf,application/pdf"
+                      onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                      className="w-full text-sm text-slate-500 file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/20"
+                    />
+                    <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Monto del comprobante</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={proofAmount}
+                      onChange={(e) => setProofAmount(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingProof}
+                      onClick={() => void registrarComprobante()}
+                      className="inline-flex h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      {uploadingProof ? 'Cargando...' : 'Guardar comprobante'}
+                    </button>
+                  </div>
                   <div className="mt-3 rounded-lg border border-amber-200 bg-white/80 px-3 py-2 text-sm dark:border-amber-800/40 dark:bg-slate-900/40">
                     <p className="text-slate-700 dark:text-slate-200">
                       Comprobante recibido: <strong>{selectedVenta.comprobanteRecibido ? 'SI' : 'NO'}</strong>
@@ -788,6 +870,20 @@ export default function TiendaVirtualConfigPage() {
                     <p className="text-slate-700 dark:text-slate-200">
                       Archivo recibido: <strong>{selectedVenta.comprobanteArchivoTipo || '-'}</strong>
                     </p>
+                    {selectedVenta.comprobanteArchivoUrl && (
+                      <p className="text-slate-700 dark:text-slate-200">
+                        Archivo:
+                        {' '}
+                        <a
+                          href={selectedVenta.comprobanteArchivoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-primary underline"
+                        >
+                          Ver comprobante
+                        </a>
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"

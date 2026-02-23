@@ -38,7 +38,7 @@ type VentaRegistro = {
   createdAt: string;
   total: number;
   totalUnidades: number;
-  canal: 'telegram';
+  canal: 'manual';
   estado: 'pendiente_comprobante' | 'confirmada';
   items: VentaItem[];
 };
@@ -47,9 +47,7 @@ const IMAGE_COLUMNS = ['imagen_url', 'image_url', 'foto_url'] as const;
 const STOCK_COLUMNS = ['stock', 'cantidad_stock', 'cantidad_disponible'] as const;
 const LOCAL_IMAGE_MAP_KEY = 'tienda_virtual_salon_image_map_v1';
 const LOCAL_STOCK_MAP_KEY = 'tienda_virtual_salon_stock_map_v1';
-const TELEGRAM_PHONE_FALLBACK = '+543815151163';
 const TRANSFER_ALIAS = 'DIEGOGS92';
-const TELEGRAM_BOT_USERNAME = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || '';
 
 export default function TiendaVirtualClientesPage() {
   const { showToast, ToastContainer } = useToast();
@@ -231,7 +229,7 @@ export default function TiendaVirtualClientesPage() {
       createdAt: new Date().toISOString(),
       total: items.reduce((acc, item) => acc + item.precio * item.qty, 0),
       totalUnidades,
-      canal: 'telegram',
+      canal: 'manual',
       estado: 'pendiente_comprobante',
       items: items.map((item) => ({
         id: item.id,
@@ -254,28 +252,7 @@ export default function TiendaVirtualClientesPage() {
     return json.order as VentaRegistro;
   };
 
-  const openTelegram = (message: string, orderId: string) => {
-    const encoded = encodeURIComponent(message);
-    const botName = TELEGRAM_BOT_USERNAME.trim().replace('@', '');
-    const fallbackShare = `https://t.me/share/url?url=&text=${encoded}`;
-
-    if (botName) {
-      const deepLink = `https://t.me/${botName}?start=${encodeURIComponent(orderId)}`;
-      window.open(deepLink, '_blank', 'noopener,noreferrer');
-      setTimeout(() => {
-        window.open(fallbackShare, '_blank', 'noopener,noreferrer');
-      }, 250);
-      return;
-    }
-
-    const direct = `tg://resolve?phone=${TELEGRAM_PHONE_FALLBACK.replace(/\D/g, '')}&text=${encoded}`;
-    window.location.href = direct;
-    setTimeout(() => {
-      window.open(fallbackShare, '_blank', 'noopener,noreferrer');
-    }, 450);
-  };
-
-  const confirmarCompraTelegram = async () => {
+  const confirmarCompra = async () => {
     if (cartItems.length === 0) {
       showToast('El carrito esta vacio.', 'info');
       return;
@@ -292,33 +269,11 @@ export default function TiendaVirtualClientesPage() {
     try {
       const pedido = await createPendingOrder(cartItems);
 
-      const lines = cartItems.map((item) => {
-        const subtotal = item.precio * item.qty;
-        return `- ${item.nombre} x${item.qty} (${formatCurrency(item.precio)} c/u) = ${formatCurrency(subtotal)}`;
-      });
-
-      const totalUnidades = cartItems.reduce((acc, item) => acc + item.qty, 0);
-      const message = [
-        'Hola! Quiero realizar este pedido:',
-        '',
-        `Codigo de pedido: ${pedido.id}`,
-        '',
-        ...lines,
-        '',
-        `Total productos: ${totalUnidades}`,
-        `Total estimado: ${formatCurrency(totalCarrito)}`,
-        '',
-        `Alias de transferencia: ${TRANSFER_ALIAS}`,
-        `Comprobante por Telegram: ${TELEGRAM_BOT_USERNAME ? `@${TELEGRAM_BOT_USERNAME.replace('@', '')}` : TELEGRAM_PHONE_FALLBACK}`,
-        'Importante: enviar comprobante en PDF o imagen y aclarar el monto exacto transferido.',
-      ].join('\n');
-
       setCarrito({});
       setShowConfirmModal(false);
-      showToast('Pedido enviado. Queda pendiente hasta validar comprobante y monto en Telegram.', 'success');
-      openTelegram(message, pedido.id);
+      showToast(`Pedido ${pedido.id} generado. Queda pendiente hasta validar comprobante y monto en Ventas.`, 'success');
     } catch (error) {
-      console.error('Error enviando pedido de tienda virtual:', error);
+      console.error('Error generando pedido de tienda virtual:', error);
       showToast('No se pudo enviar el pedido.', 'error');
     } finally {
       setConfirming(false);
@@ -332,7 +287,7 @@ export default function TiendaVirtualClientesPage() {
       <header className="module-hero flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Tienda virtual</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo online y compra por Telegram.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo online y compra con validacion de comprobante en el local.</p>
         </div>
         <button
           type="button"
@@ -477,7 +432,7 @@ export default function TiendaVirtualClientesPage() {
             >
               <h3 className="text-xl font-bold text-slate-900 dark:text-white">Enviar pedido</h3>
               <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
-                Realiza una transferencia a este alias: <strong>"{TRANSFER_ALIAS}"</strong> y envia el comprobante en PDF o imagen por Telegram a <strong>{TELEGRAM_BOT_USERNAME ? `@${TELEGRAM_BOT_USERNAME.replace('@', '')}` : TELEGRAM_PHONE_FALLBACK}</strong>. La compra queda pendiente hasta validar que el comprobante fue recibido y que el monto coincide.
+                Realiza una transferencia a este alias: <strong>"{TRANSFER_ALIAS}"</strong>. Luego el personal del local revisara y cargara el comprobante en la seccion Ventas. El pedido queda pendiente hasta cotejar el monto.
               </p>
 
               <div className="mt-5 flex justify-end gap-3">
@@ -492,10 +447,10 @@ export default function TiendaVirtualClientesPage() {
                 <button
                   type="button"
                   disabled={confirming}
-                  onClick={() => void confirmarCompraTelegram()}
+                  onClick={() => void confirmarCompra()}
                   className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
                 >
-                  {confirming ? 'Procesando...' : 'Enviar pedido por Telegram'}
+                  {confirming ? 'Procesando...' : 'Generar pedido'}
                 </button>
               </div>
             </div>

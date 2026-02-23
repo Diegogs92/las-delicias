@@ -15,13 +15,14 @@ export type TiendaOrder = {
   createdAt: string;
   total: number;
   totalUnidades: number;
-  canal: 'telegram';
+  canal: 'manual';
   estado: TiendaOrderStatus;
   comprobanteRecibido: boolean;
   comprobanteMonto: number | null;
   comprobanteRecibidoAt: string | null;
   comprobanteArchivoTipo: 'imagen' | 'pdf' | null;
   comprobanteArchivoId: string | null;
+  comprobanteArchivoUrl: string | null;
   confirmadoAt: string | null;
   items: TiendaOrderItem[];
 };
@@ -62,7 +63,7 @@ const normalizeOrder = (input: any): TiendaOrder => {
     createdAt: String(input?.createdAt || new Date().toISOString()),
     total,
     totalUnidades,
-    canal: 'telegram',
+    canal: 'manual',
     estado,
     comprobanteRecibido: Boolean(input?.comprobanteRecibido ?? estado === 'confirmada'),
     comprobanteMonto: input?.comprobanteMonto == null ? null : Number(input.comprobanteMonto),
@@ -72,6 +73,7 @@ const normalizeOrder = (input: any): TiendaOrder => {
         ? input.comprobanteArchivoTipo
         : null,
     comprobanteArchivoId: input?.comprobanteArchivoId ? String(input.comprobanteArchivoId) : null,
+    comprobanteArchivoUrl: input?.comprobanteArchivoUrl ? String(input.comprobanteArchivoUrl) : null,
     confirmadoAt: input?.confirmadoAt ? String(input.confirmadoAt) : null,
     items,
   };
@@ -190,4 +192,3 @@ export const discountStockForOrder = async (order: TiendaOrder) => {
     if (updateError) throw new Error(updateError.message);
   }
 };
-

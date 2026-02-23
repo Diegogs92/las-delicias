@@ -31,13 +31,14 @@ export async function POST(request: Request) {
       createdAt: String(input.createdAt || nowIso),
       total,
       totalUnidades,
-      canal: 'telegram',
+      canal: 'manual',
       estado: 'pendiente_comprobante',
       comprobanteRecibido: false,
       comprobanteMonto: null,
       comprobanteRecibidoAt: null,
       comprobanteArchivoTipo: null,
       comprobanteArchivoId: null,
+      comprobanteArchivoUrl: null,
       confirmadoAt: null,
       items: input.items.map((item) => ({
         id: String(item.id || ''),
@@ -65,4 +66,3 @@ export async function DELETE() {
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }
-
