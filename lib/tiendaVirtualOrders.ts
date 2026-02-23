@@ -155,6 +155,17 @@ export const clearOrders = async () => {
   if (error) throw new Error(error.message);
 };
 
+export const deleteOrderById = async (orderId: string) => {
+  const supabase = getSupabaseAdmin();
+  const rows = await listOrders();
+  const found = rows.find((row) => row.order.id === orderId);
+  if (!found) return false;
+
+  const { error } = await (supabase as any).from('comentarios').delete().eq('id', found.commentId);
+  if (error) throw new Error(error.message);
+  return true;
+};
+
 export const detectStockColumn = async () => {
   const supabase = getSupabaseAdmin();
   for (const col of STOCK_COLUMNS) {
