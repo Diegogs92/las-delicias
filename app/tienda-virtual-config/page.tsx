@@ -79,8 +79,8 @@ export default function TiendaVirtualConfigPage() {
   const [ventas, setVentas] = useState<VentaRegistro[]>([]);
   const [selectedVenta, setSelectedVenta] = useState<VentaRegistro | null>(null);
   const [confirmingVenta, setConfirmingVenta] = useState(false);
+  const [deletingVentaId, setDeletingVentaId] = useState<string | null>(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofAmount, setProofAmount] = useState('');
   const [uploadingProof, setUploadingProof] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -327,7 +327,6 @@ export default function TiendaVirtualConfigPage() {
     try {
       await updateStockValue(item, next);
       setCatalogo((prev) => prev.map((p) => (p.id === item.id ? { ...p, stock: next } : p)));
-      showToast('Stock actualizado.', 'success');
     } catch (error) {
       console.error('Error actualizando stock:', error);
       showToast('No se pudo actualizar el stock.', 'error');
@@ -337,7 +336,6 @@ export default function TiendaVirtualConfigPage() {
   const openVentaDetail = (venta: VentaRegistro) => {
     setSelectedVenta(venta);
     setProofFile(null);
-    setProofAmount(String(Math.round(venta.total || 0)));
   };
 
   const registrarComprobante = async () => {
@@ -347,9 +345,9 @@ export default function TiendaVirtualConfigPage() {
       return;
     }
 
-    const amount = Math.round(Number(proofAmount));
+    const amount = Math.round(Number(selectedVenta.total || 0));
     if (!Number.isFinite(amount) || amount < 0) {
-      showToast('Ingresa un monto valido.', 'error');
+      showToast('No se pudo calcular el monto del comprobante.', 'error');
       return;
     }
 
@@ -426,6 +424,33 @@ export default function TiendaVirtualConfigPage() {
     }
   };
 
+  const eliminarVenta = async (venta: VentaRegistro) => {
+    const ok = window.confirm(`Eliminar venta ${venta.id}?`);
+    if (!ok) return;
+
+    setDeletingVentaId(venta.id);
+    try {
+      const response = await fetch(`/api/tienda-virtual/orders/${encodeURIComponent(venta.id)}`, {
+        method: 'DELETE',
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !json?.ok) {
+        throw new Error(String(json?.error || 'No se pudo eliminar la venta.'));
+      }
+
+      setVentas((prev) => prev.filter((item) => item.id !== venta.id));
+      if (selectedVenta?.id === venta.id) {
+        setSelectedVenta(null);
+      }
+      showToast('Venta eliminada.', 'success');
+    } catch (error) {
+      console.error('Error eliminando venta:', error);
+      showToast('No se pudo eliminar la venta.', 'error');
+    } finally {
+      setDeletingVentaId(null);
+    }
+  };
+
   const openCreateModal = () => {
     setEditando(null);
     setNombre('');
@@ -470,12 +495,20 @@ export default function TiendaVirtualConfigPage() {
 
   const uploadImage = async (productId: string) => {
     if (!imagenFile) return;
-    const ext = imagenFile.name.split('.').pop() || 'jpg';
-    const filePath = `tienda-virtual/salon_${productId}_${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('empleados-fotos').upload(filePath, imagenFile, { upsert: true });
-    if (error) throw error;
-    const { data } = supabase.storage.from('empleados-fotos').getPublicUrl(filePath);
-    await saveImageReference(productId, data.publicUrl);
+    const formData = new FormData();
+    formData.append('productId', productId);
+    formData.append('file', imagenFile);
+
+    const response = await fetch('/api/tienda-virtual/products/image', {
+      method: 'POST',
+      body: formData,
+    });
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok || !json?.ok || !json?.imageUrl) {
+      throw new Error(String(json?.error || 'No se pudo subir la imagen.'));
+    }
+
+    await saveImageReference(productId, String(json.imageUrl));
   };
 
   const submitProducto = async (e: FormEvent) => {
@@ -739,38 +772,50 @@ export default function TiendaVirtualConfigPage() {
             ) : (
               <div className="mt-4 space-y-2">
                 {ventas.map((venta) => (
-                  <button
+                  <div
                     key={venta.id}
-                    type="button"
-                    onClick={() => openVentaDetail(venta)}
-                    className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:bg-slate-800"
+                    className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 dark:border-slate-700 dark:bg-slate-800/60"
                   >
-                    <div>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">Venta {venta.id}</p>
-                      <p className="text-xs text-slate-500">
-                        {new Date(venta.createdAt).toLocaleString('es-AR')} | {venta.totalUnidades} productos
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${
-                          venta.estado === 'confirmada'
-                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                    <button
+                      type="button"
+                      onClick={() => openVentaDetail(venta)}
+                      className="flex min-w-0 flex-1 items-center justify-between rounded-md px-2 py-1 text-left transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">Venta {venta.id}</p>
+                        <p className="text-xs text-slate-500">
+                          {new Date(venta.createdAt).toLocaleString('es-AR')} | {venta.totalUnidades} productos
+                        </p>
+                      </div>
+                      <div className="ml-2 flex shrink-0 items-center gap-3">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${
+                            venta.estado === 'confirmada'
+                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                              : venta.estado === 'pendiente_comprobante'
+                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                              : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
+                          }`}
+                        >
+                          {venta.estado === 'confirmada'
+                            ? 'Confirmada'
                             : venta.estado === 'pendiente_comprobante'
-                            ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-                            : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
-                        }`}
-                      >
-                        {venta.estado === 'confirmada'
-                          ? 'Confirmada'
-                          : venta.estado === 'pendiente_comprobante'
-                          ? 'Pendiente'
-                          : 'Rechazada'}
-                      </span>
-                      <p className="text-sm font-black text-primary">{formatCurrency(venta.total)}</p>
-                      <Eye className="h-4 w-4 text-slate-500" />
-                    </div>
-                  </button>
+                            ? 'Pendiente'
+                            : 'Rechazada'}
+                        </span>
+                        <p className="text-sm font-black text-primary">{formatCurrency(venta.total)}</p>
+                        <Eye className="h-4 w-4 text-slate-500" />
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void eliminarVenta(venta)}
+                      disabled={deletingVentaId === venta.id}
+                      className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-900/20"
+                    >
+                      {deletingVentaId === venta.id ? '...' : 'Eliminar'}
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -841,7 +886,7 @@ export default function TiendaVirtualConfigPage() {
                         Carga y validacion de comprobante
                       </p>
                       <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300">
-                        Adjunta comprobante en PDF o imagen y carga el monto transferido.
+                        Adjunta comprobante en PDF o imagen. El monto se toma automaticamente del total de la venta.
                       </p>
                       <div className="mt-2 space-y-1.5">
                         <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Comprobante</label>
@@ -850,14 +895,6 @@ export default function TiendaVirtualConfigPage() {
                           accept="image/*,.pdf,application/pdf"
                           onChange={(e) => setProofFile(e.target.files?.[0] || null)}
                           className="w-full text-sm text-slate-500 file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/20"
-                        />
-                        <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Monto del comprobante</label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={proofAmount}
-                          onChange={(e) => setProofAmount(e.target.value)}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                         />
                         <button
                           type="button"

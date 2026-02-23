@@ -47,6 +47,7 @@ const IMAGE_COLUMNS = ['imagen_url', 'image_url', 'foto_url'] as const;
 const STOCK_COLUMNS = ['stock', 'cantidad_stock', 'cantidad_disponible'] as const;
 const LOCAL_IMAGE_MAP_KEY = 'tienda_virtual_salon_image_map_v1';
 const LOCAL_STOCK_MAP_KEY = 'tienda_virtual_salon_stock_map_v1';
+const WHATSAPP_PHONE = '+543815151163';
 const TRANSFER_ALIAS = 'DIEGOGS92';
 
 export default function TiendaVirtualClientesPage() {
@@ -252,6 +253,12 @@ export default function TiendaVirtualClientesPage() {
     return json.order as VentaRegistro;
   };
 
+  const openWhatsApp = (message: string) => {
+    const phone = WHATSAPP_PHONE.replace(/\D/g, '');
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
   const confirmarCompra = async () => {
     if (cartItems.length === 0) {
       showToast('El carrito esta vacio.', 'info');
@@ -268,10 +275,25 @@ export default function TiendaVirtualClientesPage() {
     setConfirming(true);
     try {
       const pedido = await createPendingOrder(cartItems);
+      const lines = cartItems.map((item) => {
+        const subtotal = item.precio * item.qty;
+        return `- ${item.nombre} x${item.qty} (${formatCurrency(item.precio)} c/u) = ${formatCurrency(subtotal)}`;
+      });
+      const message = [
+        'Hola! Quiero realizar este pedido:',
+        '',
+        `Codigo de pedido: ${pedido.id}`,
+        '',
+        ...lines,
+        '',
+        `Total productos: ${pedido.totalUnidades}`,
+        `Total estimado: ${formatCurrency(pedido.total)}`,
+      ].join('\n');
 
       setCarrito({});
       setShowConfirmModal(false);
-      showToast(`Pedido ${pedido.id} generado. Queda pendiente hasta validar comprobante y monto en Ventas.`, 'success');
+      showToast(`Pedido ${pedido.id} generado. Enviando mensaje por WhatsApp...`, 'success');
+      openWhatsApp(message);
     } catch (error) {
       console.error('Error generando pedido de tienda virtual:', error);
       showToast('No se pudo enviar el pedido.', 'error');
@@ -287,7 +309,7 @@ export default function TiendaVirtualClientesPage() {
       <header className="module-hero flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Tienda virtual</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo online y compra con validacion de comprobante en el local.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo online y envio de pedido por WhatsApp.</p>
         </div>
         <button
           type="button"
@@ -432,7 +454,7 @@ export default function TiendaVirtualClientesPage() {
             >
               <h3 className="text-xl font-bold text-slate-900 dark:text-white">Enviar pedido</h3>
               <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
-                Realiza una transferencia a este alias: <strong>"{TRANSFER_ALIAS}"</strong>. Luego el personal del local revisara y cargara el comprobante en la seccion Ventas. El pedido queda pendiente hasta cotejar el monto.
+                Realiza una transferencia a este alias: <strong>"{TRANSFER_ALIAS}"</strong>. Luego envia el pedido por WhatsApp y el personal del local revisara y cargara el comprobante en la seccion Ventas.
               </p>
 
               <div className="mt-5 flex justify-end gap-3">
@@ -450,7 +472,7 @@ export default function TiendaVirtualClientesPage() {
                   onClick={() => void confirmarCompra()}
                   className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
                 >
-                  {confirming ? 'Procesando...' : 'Generar pedido'}
+                  {confirming ? 'Procesando...' : 'Generar y enviar por WhatsApp'}
                 </button>
               </div>
             </div>
