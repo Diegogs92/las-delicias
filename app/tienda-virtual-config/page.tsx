@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Eye, Pencil, Plus, Search, Store, Trash2, X } from 'lucide-react';
+import { Eye, Pencil, Search, Store, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -568,16 +568,6 @@ export default function TiendaVirtualConfigPage() {
     }
   };
 
-  const openCreateModal = () => {
-    setEditando(null);
-    setNombre('');
-    setPrecio('');
-    setCategoria('');
-    setImagenFile(null);
-    setImagenPreview(null);
-    setFormOpen(true);
-  };
-
   const openEditModal = (item: CatalogItem) => {
     setEditando(item);
     setNombre(item.nombre);
@@ -802,16 +792,6 @@ export default function TiendaVirtualConfigPage() {
               className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
-          {tab === 'catalogo' && (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-dark"
-            >
-              <Plus className="h-4 w-4" />
-              Agregar producto
-            </button>
-          )}
           {tab === 'ventas' && (
             <button
               type="button"

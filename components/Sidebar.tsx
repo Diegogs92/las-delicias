@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import {
   BarChart3,
+  Building2,
   ChevronLeft,
   ChevronRight,
   Home,
@@ -80,6 +81,7 @@ export default function Sidebar() {
         { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: isAdmin },
         { href: '/empleados', label: 'Empleados', icon: Users, enabled: isAdmin },
         { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
+        { href: '/sucursales', label: 'Sucursales', icon: Building2, enabled: isDeveloper },
         { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
       ],
     },
