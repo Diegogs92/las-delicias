@@ -5,6 +5,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const SAFE_NAME = /[^a-zA-Z0-9._-]/g;
+const PRODUCT_IMAGE_BUCKET = process.env.TIENDA_PRODUCTOS_BUCKET || 'tienda-productos';
 
 export async function POST(request: Request) {
   try {
@@ -32,18 +33,24 @@ export async function POST(request: Request) {
     const buffer = Buffer.from(await file.arrayBuffer());
     const supabase = getSupabaseAdmin();
     const { error } = await supabase.storage
-      .from('empleados-fotos')
+      .from(PRODUCT_IMAGE_BUCKET)
       .upload(filePath, buffer, { upsert: true, contentType: file.type || undefined });
 
     if (error) {
-      return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+      const isMissingBucket = /bucket not found/i.test(error.message || '');
+      const hint = isMissingBucket
+        ? ` Crea el bucket "${PRODUCT_IMAGE_BUCKET}" en Supabase Storage (publico).`
+        : '';
+      return NextResponse.json(
+        { ok: false, error: `${error.message}.${hint}`.trim() },
+        { status: 500 }
+      );
     }
 
-    const { data } = supabase.storage.from('empleados-fotos').getPublicUrl(filePath);
+    const { data } = supabase.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(filePath);
     return NextResponse.json({ ok: true, imageUrl: data.publicUrl });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'No se pudo subir la imagen.';
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }
-
