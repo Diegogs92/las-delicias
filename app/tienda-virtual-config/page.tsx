@@ -780,7 +780,7 @@ export default function TiendaVirtualConfigPage() {
             onClick={() => setSelectedVenta(null)}
           >
             <div
-              className="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:p-5"
+              className="w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:p-5"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-3 flex items-center justify-between">
@@ -794,123 +794,129 @@ export default function TiendaVirtualConfigPage() {
                 </button>
               </div>
 
-              <div className="mb-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/60">
-                <p className="font-semibold text-slate-700 dark:text-slate-200">ID: {selectedVenta.id}</p>
-                <p className="text-slate-500">Fecha: {new Date(selectedVenta.createdAt).toLocaleString('es-AR')}</p>
-                <p className="text-slate-500">Estado: {selectedVenta.estado === 'pendiente_comprobante' ? 'Pendiente de comprobante' : selectedVenta.estado === 'confirmada' ? 'Confirmada' : 'Rechazada'}</p>
-              </div>
+              <div className="grid gap-3 lg:grid-cols-[1.1fr_0.9fr]">
+                <div>
+                  <div className="mb-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/60">
+                    <p className="font-semibold text-slate-700 dark:text-slate-200">ID: {selectedVenta.id}</p>
+                    <p className="text-slate-500">Fecha: {new Date(selectedVenta.createdAt).toLocaleString('es-AR')}</p>
+                    <p className="text-slate-500">Estado: {selectedVenta.estado === 'pendiente_comprobante' ? 'Pendiente de comprobante' : selectedVenta.estado === 'confirmada' ? 'Confirmada' : 'Rechazada'}</p>
+                  </div>
 
-              <div className="space-y-1.5">
-                {selectedVenta.items.map((item, index) => (
-                  <div
-                    key={`${item.id}-${index}`}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-1.5 dark:border-slate-700"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
-                      <p className="text-[11px] text-slate-500">{item.cantidad} x {formatCurrency(item.precio)}</p>
+                  <div className="space-y-1.5">
+                    {selectedVenta.items.map((item, index) => (
+                      <div
+                        key={`${item.id}-${index}`}
+                        className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-1.5 dark:border-slate-700"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
+                          <p className="text-[11px] text-slate-500">{item.cantidad} x {formatCurrency(item.precio)}</p>
+                        </div>
+                        <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{formatCurrency(item.subtotal)}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-3 rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Total productos</span>
+                      <span className="text-sm font-bold text-slate-900 dark:text-white">{selectedVenta.totalUnidades}</span>
                     </div>
-                    <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{formatCurrency(item.subtotal)}</p>
+                    <div className="mt-1 flex items-center justify-between">
+                      <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Total</span>
+                      <span className="text-base font-black text-slate-900 dark:text-white">{formatCurrency(selectedVenta.total)}</span>
+                    </div>
                   </div>
-                ))}
-              </div>
-
-              <div className="mt-3 rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Total productos</span>
-                  <span className="text-sm font-bold text-slate-900 dark:text-white">{selectedVenta.totalUnidades}</span>
                 </div>
-                <div className="mt-1 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Total</span>
-                  <span className="text-base font-black text-slate-900 dark:text-white">{formatCurrency(selectedVenta.total)}</span>
-                </div>
-              </div>
 
-              {selectedVenta.estado === 'pendiente_comprobante' && (
-                <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2.5 dark:border-amber-900/40 dark:bg-amber-900/20">
-                  <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
-                    Carga y validacion de comprobante
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300">
-                    Adjunta comprobante en PDF o imagen y carga el monto transferido. El sistema coteja el monto antes de confirmar.
-                  </p>
-                  <div className="mt-2 space-y-1.5">
-                    <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Comprobante</label>
-                    <input
-                      type="file"
-                      accept="image/*,.pdf,application/pdf"
-                      onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                      className="w-full text-sm text-slate-500 file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/20"
-                    />
-                    <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Monto del comprobante</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={proofAmount}
-                      onChange={(e) => setProofAmount(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    />
-                    <button
-                      type="button"
-                      disabled={uploadingProof}
-                      onClick={() => void registrarComprobante()}
-                      className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      {uploadingProof ? 'Cargando...' : 'Guardar comprobante'}
-                    </button>
-                  </div>
-                  <div className="mt-2 rounded-lg border border-amber-200 bg-white/80 px-3 py-2 text-xs dark:border-amber-800/40 dark:bg-slate-900/40">
-                    <p className="text-slate-700 dark:text-slate-200">
-                      Comprobante recibido: <strong>{selectedVenta.comprobanteRecibido ? 'SI' : 'NO'}</strong>
-                    </p>
-                    <p className="text-slate-700 dark:text-slate-200">
-                      Monto del comprobante:{' '}
-                      <strong>{selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'}</strong>
-                    </p>
-                    <p className="text-slate-700 dark:text-slate-200">
-                      Archivo recibido: <strong>{selectedVenta.comprobanteArchivoTipo || '-'}</strong>
-                    </p>
-                    {selectedVenta.comprobanteArchivoUrl && (
-                      <p className="text-slate-700 dark:text-slate-200">
-                        Archivo:
-                        {' '}
-                        <a
-                          href={selectedVenta.comprobanteArchivoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-primary underline"
-                        >
-                          Ver comprobante
-                        </a>
+                <div>
+                  {selectedVenta.estado === 'pendiente_comprobante' && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 dark:border-amber-900/40 dark:bg-amber-900/20">
+                      <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
+                        Carga y validacion de comprobante
                       </p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={
-                      confirmingVenta ||
-                      !selectedVenta.comprobanteRecibido ||
-                      selectedVenta.comprobanteMonto == null ||
-                      Math.round(selectedVenta.comprobanteMonto) !== Math.round(selectedVenta.total)
-                    }
-                    onClick={() => void confirmarVentaPendiente()}
-                    className="mt-3 inline-flex h-10 items-center justify-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
-                  >
-                    {confirmingVenta ? 'Confirmando...' : 'Confirmar venta y descontar stock'}
-                  </button>
-                </div>
-              )}
+                      <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300">
+                        Adjunta comprobante en PDF o imagen y carga el monto transferido.
+                      </p>
+                      <div className="mt-2 space-y-1.5">
+                        <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Comprobante</label>
+                        <input
+                          type="file"
+                          accept="image/*,.pdf,application/pdf"
+                          onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                          className="w-full text-sm text-slate-500 file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/20"
+                        />
+                        <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Monto del comprobante</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={proofAmount}
+                          onChange={(e) => setProofAmount(e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                        <button
+                          type="button"
+                          disabled={uploadingProof}
+                          onClick={() => void registrarComprobante()}
+                          className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                        >
+                          {uploadingProof ? 'Cargando...' : 'Guardar comprobante'}
+                        </button>
+                      </div>
+                      <div className="mt-2 rounded-lg border border-amber-200 bg-white/80 px-3 py-2 text-xs dark:border-amber-800/40 dark:bg-slate-900/40">
+                        <p className="text-slate-700 dark:text-slate-200">
+                          Comprobante recibido: <strong>{selectedVenta.comprobanteRecibido ? 'SI' : 'NO'}</strong>
+                        </p>
+                        <p className="text-slate-700 dark:text-slate-200">
+                          Monto del comprobante:{' '}
+                          <strong>{selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'}</strong>
+                        </p>
+                        <p className="text-slate-700 dark:text-slate-200">
+                          Archivo recibido: <strong>{selectedVenta.comprobanteArchivoTipo || '-'}</strong>
+                        </p>
+                        {selectedVenta.comprobanteArchivoUrl && (
+                          <p className="text-slate-700 dark:text-slate-200">
+                            Archivo:
+                            {' '}
+                            <a
+                              href={selectedVenta.comprobanteArchivoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-semibold text-primary underline"
+                            >
+                              Ver comprobante
+                            </a>
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={
+                          confirmingVenta ||
+                          !selectedVenta.comprobanteRecibido ||
+                          selectedVenta.comprobanteMonto == null ||
+                          Math.round(selectedVenta.comprobanteMonto) !== Math.round(selectedVenta.total)
+                        }
+                        onClick={() => void confirmarVentaPendiente()}
+                        className="mt-2 inline-flex h-10 items-center justify-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                      >
+                        {confirmingVenta ? 'Confirmando...' : 'Confirmar venta y descontar stock'}
+                      </button>
+                    </div>
+                  )}
 
-              {selectedVenta.estado === 'confirmada' && (
-                <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm dark:border-emerald-900/40 dark:bg-emerald-900/20">
-                  <p className="font-semibold text-emerald-700 dark:text-emerald-300">
-                    Comprobante validado
-                  </p>
-                  <p className="text-emerald-700/90 dark:text-emerald-300/90">
-                    Monto comprobante: {selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'}
-                  </p>
+                  {selectedVenta.estado === 'confirmada' && (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm dark:border-emerald-900/40 dark:bg-emerald-900/20">
+                      <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+                        Comprobante validado
+                      </p>
+                      <p className="text-emerald-700/90 dark:text-emerald-300/90">
+                        Monto comprobante: {selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'}
+                      </p>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           </div>
         </ModalPortal>
