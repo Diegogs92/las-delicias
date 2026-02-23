@@ -1568,7 +1568,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     if (usarSeleccionFanzolato) {
       const invalido = itemsADevolver.some((item) => !item.productoId);
       if (invalido) {
-        showToast('Selecciona productos vÃ¡lidos para devolver.', 'info');
+        showToast('Selecciona productos válidos para devolver.', 'info');
         return;
       }
     }

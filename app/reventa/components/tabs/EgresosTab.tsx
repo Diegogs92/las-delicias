@@ -300,7 +300,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
             Gastos y adelantos
           </h2>
           <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
-            Seguimiento de insumos, adelantos y egresos del dÃ­a.
+            Seguimiento de insumos, adelantos y egresos del día.
           </p>
         </div>
         <button
