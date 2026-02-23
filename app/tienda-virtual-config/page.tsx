@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
+import ConfirmationModal from '@/components/ConfirmationModal';
 
 type TiendaTab = 'catalogo' | 'ventas';
 
@@ -95,6 +96,7 @@ export default function TiendaVirtualConfigPage() {
 
   const [ventas, setVentas] = useState<VentaRegistro[]>([]);
   const [selectedVenta, setSelectedVenta] = useState<VentaRegistro | null>(null);
+  const [ventaToDelete, setVentaToDelete] = useState<VentaRegistro | null>(null);
   const [confirmingVenta, setConfirmingVenta] = useState(false);
   const [deletingVentaId, setDeletingVentaId] = useState<string | null>(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
@@ -541,10 +543,9 @@ export default function TiendaVirtualConfigPage() {
     }
   };
 
-  const eliminarVenta = async (venta: VentaRegistro) => {
-    const ok = window.confirm(`Eliminar venta ${venta.id}?`);
-    if (!ok) return;
-
+  const eliminarVentaConfirmada = async () => {
+    if (!ventaToDelete) return;
+    const venta = ventaToDelete;
     setDeletingVentaId(venta.id);
     try {
       const response = await fetch(`/api/tienda-virtual/orders/${encodeURIComponent(venta.id)}`, {
@@ -565,6 +566,7 @@ export default function TiendaVirtualConfigPage() {
       showToast('No se pudo eliminar la venta.', 'error');
     } finally {
       setDeletingVentaId(null);
+      setVentaToDelete(null);
     }
   };
 
@@ -932,7 +934,7 @@ export default function TiendaVirtualConfigPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void eliminarVenta(venta)}
+                      onClick={() => setVentaToDelete(venta)}
                       disabled={deletingVentaId === venta.id}
                       className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-900/20"
                     >
@@ -1098,6 +1100,17 @@ export default function TiendaVirtualConfigPage() {
           </div>
         </ModalPortal>
       )}
+
+      <ConfirmationModal
+        isOpen={Boolean(ventaToDelete)}
+        onClose={() => setVentaToDelete(null)}
+        onConfirm={() => void eliminarVentaConfirmada()}
+        title="Eliminar venta"
+        message={`Esta accion eliminara la venta ${ventaToDelete?.id || ''}.`}
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+        isDangerous
+      />
 
       {formOpen && (
         <ModalPortal>
