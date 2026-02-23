@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MessageCircle, Moon, Search, Store, Sun } from 'lucide-react';
+import { Check, Moon, Search, ShoppingCart, Store, Sun } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -306,7 +306,10 @@ export default function TiendaVirtualClientesPage() {
 
       <header className="module-hero flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Tienda virtual</h1>
+          <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+            <img src="/logo-las-delicias.svg" alt="Las Delicias" className="h-10 w-10 rounded-full object-contain" />
+            <span>Tienda virtual</span>
+          </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo online y envio de pedido por WhatsApp.</p>
         </div>
         <button
@@ -397,7 +400,10 @@ export default function TiendaVirtualClientesPage() {
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-slate-500">Carrito</h2>
+                <h2 className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.14em] text-slate-500">
+                  <ShoppingCart className="h-4 w-4" />
+                  Carrito
+                </h2>
                 <p className="text-sm text-slate-500">Se actualiza al agregar productos.</p>
               </div>
               <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
@@ -437,7 +443,7 @@ export default function TiendaVirtualClientesPage() {
               disabled={cartItems.length === 0}
               className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <MessageCircle className="h-4 w-4" />
+              <Check className="h-4 w-4" />
               Confirmar compra
             </button>
           </section>
