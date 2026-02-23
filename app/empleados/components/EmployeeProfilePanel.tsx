@@ -223,17 +223,27 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
 
     useEffect(() => {
         if (showFeriadoModal) {
-            setFeriadoFecha(new Date().toISOString().split('T')[0]);
+            const today = new Date().toISOString().split('T')[0];
+            if (editingItem?.type === 'feriado') {
+                setFeriadoFecha(editingItem.fecha || today);
+            } else {
+                setFeriadoFecha(today);
+            }
         }
-    }, [showFeriadoModal]);
+    }, [showFeriadoModal, editingItem]);
 
     useEffect(() => {
         if (showVacacionesModal) {
             const today = new Date().toISOString().split('T')[0];
-            setVacacionesDesde(today);
-            setVacacionesHasta(today);
+            if (editingItem?.type === 'vacaciones') {
+                setVacacionesDesde(editingItem.fecha || today);
+                setVacacionesHasta(editingItem.fecha_hasta || editingItem.fecha || today);
+            } else {
+                setVacacionesDesde(today);
+                setVacacionesHasta(today);
+            }
         }
-    }, [showVacacionesModal]);
+    }, [showVacacionesModal, editingItem]);
 
     useEffect(() => {
         const range = getPeriodoRangeByMonthYear(periodYear, periodMonth);
@@ -281,8 +291,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const handleEditItem = (item: any) => {
         setEditingItem(item);
         if (item.type === 'consumo') setShowConsumption(true);
-        else if (item.type === 'adelanto') setShowAdvance(true);
+        else if (item.type === 'adelanto' || item.type === 'descuento') setShowAdvance(true);
         else if (item.type === 'falta') setShowAbsence(true);
+        else if (item.type === 'llegada_tarde') setShowLateArrivalConfirm(true);
+        else if (item.type === 'feriado') setShowFeriadoModal(true);
+        else if (item.type === 'vacaciones') setShowVacacionesModal(true);
     };
 
     const handleCloseModal = (setter: any) => {
@@ -308,19 +321,30 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 throw new Error('No hay un periodo de liquidacion abierto.');
             }
 
-            const { error } = await (supabase as any)
-                .from('empleados_planilla_dias')
-                .insert([{
-                    empleado_id: empleado.id,
-                    fecha: feriadoFecha,
-                    tipo: 'feriado',
-                    trabajado: true,
-                    periodo_id: periodData.id,
-                }]);
+            let error;
+            if (editingItem?.id && editingItem?.type === 'feriado') {
+                const { error: updateError } = await (supabase as any)
+                    .from('empleados_planilla_dias')
+                    .update({ fecha: feriadoFecha })
+                    .eq('id', editingItem.id);
+                error = updateError;
+            } else {
+                const { error: insertError } = await (supabase as any)
+                    .from('empleados_planilla_dias')
+                    .insert([{
+                        empleado_id: empleado.id,
+                        fecha: feriadoFecha,
+                        tipo: 'feriado',
+                        trabajado: true,
+                        periodo_id: periodData.id,
+                    }]);
+                error = insertError;
+            }
 
             if (error) throw error;
-            showToast('Feriado registrado', 'success');
+            showToast(editingItem?.type === 'feriado' ? 'Feriado actualizado' : 'Feriado registrado', 'success');
             setShowFeriadoModal(false);
+            setEditingItem(null);
             handleDataSuccess();
         } catch (error: any) {
             console.error('Error registering feriado:', error);
@@ -363,22 +387,36 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 cursor.setDate(cursor.getDate() + 1);
             }
 
-            const payload = fechas.map((fecha) => ({
-                empleado_id: empleado.id,
-                fecha,
-                tipo: 'vacaciones',
-                trabajado: true,
-                periodo_id: periodData.id,
-            }));
+            let error;
+            if (editingItem?.id && editingItem?.type === 'vacaciones') {
+                const { error: updateError } = await (supabase as any)
+                    .from('empleados_planilla_dias')
+                    .update({
+                        fecha: vacacionesDesde,
+                        fecha_hasta: vacacionesHasta,
+                    })
+                    .eq('id', editingItem.id);
+                error = updateError;
+            } else {
+                const payload = fechas.map((fecha) => ({
+                    empleado_id: empleado.id,
+                    fecha,
+                    tipo: 'vacaciones',
+                    trabajado: true,
+                    periodo_id: periodData.id,
+                }));
 
-            const { error } = await (supabase as any)
-                .from('empleados_planilla_dias')
-                .insert(payload);
+                const { error: insertError } = await (supabase as any)
+                    .from('empleados_planilla_dias')
+                    .insert(payload);
+                error = insertError;
+            }
 
             if (error) throw error;
 
-            showToast('Vacaciones registradas', 'success');
+            showToast(editingItem?.type === 'vacaciones' ? 'Vacaciones actualizadas' : 'Vacaciones registradas', 'success');
             setShowVacacionesModal(false);
+            setEditingItem(null);
             handleDataSuccess();
         } catch (error: any) {
             console.error('Error registering vacaciones:', error);
@@ -975,18 +1013,40 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 <p className="text-sm text-slate-500 dark:text-slate-400">Sin movimientos registrados.</p>
                             ) : (
                                 previewHistory.map((item) => (
-                                    <div key={`header-preview-${item.type}-${item.id}`} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900">
-                                        <div className="min-w-0">
-                                            <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{getHistoryItemLabel(item)}</p>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400">{formatDateDisplay(item.fecha)}</p>
+                                    <div key={`header-preview-${item.type}-${item.id}`} className="rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{getHistoryItemLabel(item)}</p>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">{formatDateDisplay(item.fecha)}</p>
+                                            </div>
+                                            <div className="flex items-center gap-1">
+                                                <button
+                                                    aria-label={`Editar ${item.type}`}
+                                                    onClick={() => handleEditItem(item)}
+                                                    className="p-1 text-slate-400 hover:text-primary transition-colors"
+                                                    title="Editar"
+                                                >
+                                                    <Pencil className="h-3.5 w-3.5" />
+                                                </button>
+                                                <button
+                                                    aria-label={`Eliminar ${item.type}`}
+                                                    onClick={() => handleDeleteClick(item)}
+                                                    className="p-1 text-slate-400 hover:text-red-500 transition-colors"
+                                                    title="Eliminar"
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </button>
+                                            </div>
                                         </div>
-                                        {item.monto !== undefined ? (
-                                            <span className={`text-sm font-semibold ${item.type === 'descuento' ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-300'}`}>
-                                                {item.type === 'descuento' ? `-${formatCurrency(item.monto)}` : formatCurrency(item.monto)}
-                                            </span>
-                                        ) : (
-                                            <span className="text-xs font-medium text-slate-400">-</span>
-                                        )}
+                                        <div className="mt-1 flex items-center justify-end">
+                                            {item.monto !== undefined ? (
+                                                <span className={`text-sm font-semibold ${item.type === 'descuento' ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-300'}`}>
+                                                    {item.type === 'descuento' ? `-${formatCurrency(item.monto)}` : formatCurrency(item.monto)}
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs font-medium text-slate-400">-</span>
+                                            )}
+                                        </div>
                                     </div>
                                 ))
                             )}
@@ -1012,7 +1072,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 onClose={() => handleCloseModal(setShowAdvance)}
                 onSuccess={handleDataSuccess}
                 empleadoId={empleado.id}
-                initialData={editingItem?.type === 'adelanto' ? editingItem : null}
+                initialData={editingItem?.type === 'adelanto' || editingItem?.type === 'descuento' ? editingItem : null}
             />
             <AbsenceModal
                 isOpen={showAbsence}
@@ -1023,9 +1083,10 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
             />
             <LateArrivalModal
                 isOpen={showLateArrivalConfirm}
-                onClose={() => setShowLateArrivalConfirm(false)}
+                onClose={() => handleCloseModal(setShowLateArrivalConfirm)}
                 onSuccess={handleDataSuccess}
                 empleadoId={empleado.id}
+                initialData={editingItem?.type === 'llegada_tarde' ? editingItem : null}
             />
 
 
@@ -1191,11 +1252,9 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                     </div>
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-xs text-slate-400 font-mono">{formatDateDisplay(item.fecha)}</span>
-                                                        {item.type !== 'llegada_tarde' && item.type !== 'feriado' && item.type !== 'vacaciones' && item.type !== 'descuento' && (
-                                                            <button aria-label={`Editar ${item.type}`} onClick={() => handleEditItem(item)} className="p-1 text-slate-400 hover:text-primary transition-colors" title="Editar">
-                                                                <Pencil className="h-3.5 w-3.5" />
-                                                            </button>
-                                                        )}
+                                                        <button aria-label={`Editar ${item.type}`} onClick={() => handleEditItem(item)} className="p-1 text-slate-400 hover:text-primary transition-colors" title="Editar">
+                                                            <Pencil className="h-3.5 w-3.5" />
+                                                        </button>
                                                         <button aria-label={`Eliminar ${item.type}`} onClick={() => handleDeleteClick(item)} className="p-1 text-slate-400 hover:text-red-500 transition-colors" title="Eliminar">
                                                             <Trash2 className="h-3.5 w-3.5" />
                                                         </button>
@@ -1223,10 +1282,12 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
                         <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
                         <div className="mb-6 flex items-center justify-between">
-                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Trabaja en feriado</h2>
+                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                                {editingItem?.type === 'feriado' ? 'Editar feriado' : 'Trabaja en feriado'}
+                            </h2>
                             <button
                                 aria-label="Cerrar modal de feriado"
-                                onClick={() => setShowFeriadoModal(false)}
+                                onClick={() => handleCloseModal(setShowFeriadoModal)}
                                 className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
                             >
                                 <X className="h-5 w-5 text-slate-500" />
@@ -1248,7 +1309,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         <div className="mt-6 flex justify-end gap-3">
                             <button
                                 type="button"
-                                onClick={() => setShowFeriadoModal(false)}
+                                onClick={() => handleCloseModal(setShowFeriadoModal)}
                                 className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
                             >
                                 Cancelar
@@ -1259,7 +1320,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 disabled={feriadoSaving}
                                 className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
                             >
-                                {feriadoSaving ? 'Guardando...' : 'Registrar'}
+                                {feriadoSaving ? 'Guardando...' : editingItem?.type === 'feriado' ? 'Guardar' : 'Registrar'}
                             </button>
                         </div>
                     </div>
@@ -1272,10 +1333,12 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
                         <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
                         <div className="mb-6 flex items-center justify-between">
-                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Registrar vacaciones</h2>
+                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                                {editingItem?.type === 'vacaciones' ? 'Editar vacaciones' : 'Registrar vacaciones'}
+                            </h2>
                             <button
                                 aria-label="Cerrar modal de vacaciones"
-                                onClick={() => setShowVacacionesModal(false)}
+                                onClick={() => handleCloseModal(setShowVacacionesModal)}
                                 className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
                             >
                                 <X className="h-5 w-5 text-slate-500" />
@@ -1310,7 +1373,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         <div className="mt-6 flex justify-end gap-3">
                             <button
                                 type="button"
-                                onClick={() => setShowVacacionesModal(false)}
+                                onClick={() => handleCloseModal(setShowVacacionesModal)}
                                 className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
                             >
                                 Cancelar
@@ -1321,7 +1384,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 disabled={vacacionesSaving}
                                 className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
                             >
-                                {vacacionesSaving ? 'Guardando...' : 'Registrar'}
+                                {vacacionesSaving ? 'Guardando...' : editingItem?.type === 'vacaciones' ? 'Guardar' : 'Registrar'}
                             </button>
                         </div>
                     </div>
