@@ -534,6 +534,20 @@ h1, h2, h3, h4, h5, h6 {
     html[data-sidebar-collapsed="true"] .sidebar-offset {
       padding-left: 4rem; /* 64px - collapsed */
     }
+
+    html[data-sidebar-hidden="true"] .sidebar-offset {
+      padding-left: 0;
+    }
+  }
+
+  html[data-sidebar-hidden="true"] .sidebar-offset > main {
+    padding-top: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    html[data-sidebar-hidden="true"] .sidebar-offset > main {
+      padding-top: 1.5rem;
+    }
   }
 
   .bg-app-canvas {

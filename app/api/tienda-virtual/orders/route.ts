@@ -1,0 +1,68 @@
+import { NextResponse } from 'next/server';
+import { clearOrders, createOrder, listOrders, type TiendaOrder } from '@/lib/tiendaVirtualOrders';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  try {
+    const rows = await listOrders();
+    return NextResponse.json({ ok: true, orders: rows.map((row) => row.order) });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'No se pudieron cargar los pedidos.';
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json().catch(() => null);
+    const input = body?.order as Partial<TiendaOrder> | undefined;
+
+    if (!input || !Array.isArray(input.items) || input.items.length === 0) {
+      return NextResponse.json({ ok: false, error: 'Pedido invalido.' }, { status: 400 });
+    }
+
+    const nowIso = new Date().toISOString();
+    const total = Math.round(Number(input.total || 0));
+    const totalUnidades = Math.round(Number(input.totalUnidades || 0));
+    const order: TiendaOrder = {
+      id: String(input.id || `ped-${Date.now()}`),
+      createdAt: String(input.createdAt || nowIso),
+      total,
+      totalUnidades,
+      canal: 'telegram',
+      estado: 'pendiente_comprobante',
+      comprobanteRecibido: false,
+      comprobanteMonto: null,
+      comprobanteRecibidoAt: null,
+      comprobanteArchivoTipo: null,
+      comprobanteArchivoId: null,
+      confirmadoAt: null,
+      items: input.items.map((item) => ({
+        id: String(item.id || ''),
+        nombre: String(item.nombre || ''),
+        precio: Math.round(Number(item.precio || 0)),
+        cantidad: Math.round(Number(item.cantidad || 0)),
+        subtotal: Math.round(Number(item.subtotal || 0)),
+      })),
+    };
+
+    await createOrder(order);
+    return NextResponse.json({ ok: true, order });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'No se pudo guardar el pedido.';
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE() {
+  try {
+    await clearOrders();
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'No se pudo limpiar el historial.';
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  }
+}
+

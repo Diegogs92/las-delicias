@@ -46,18 +46,26 @@ export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isDark, toggleTheme } = useTheme();
-  const { isAdmin, isDeveloper, role, logout, userName, onlineCount, onlineUsers } = useAuth();
+  const { isAuthenticated, isAdmin, isDeveloper, role, logout, userName, onlineCount, onlineUsers } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isOnlineOpen, setIsOnlineOpen] = useState(false);
+  const isPublicStoreRoute = pathname === '/tienda-virtual';
 
   // Sync collapsed state to HTML attribute for layout CSS
   useEffect(() => {
     document.documentElement.setAttribute('data-sidebar-collapsed', collapsed ? 'true' : 'false');
   }, [collapsed]);
 
+  useEffect(() => {
+    const shouldHideSidebar = !isAuthenticated || isPublicStoreRoute;
+    document.documentElement.setAttribute('data-sidebar-hidden', shouldHideSidebar ? 'true' : 'false');
+  }, [isAuthenticated, isPublicStoreRoute]);
+
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
+  if (isPublicStoreRoute) return null;
+  if (!isAuthenticated) return null;
 
   const roleLabel =
     role === 'admin' ? 'Admin' : role === 'developer' ? 'Dev' : 'Empleado';
@@ -72,7 +80,7 @@ export default function Sidebar() {
         { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: isAdmin },
         { href: '/empleados', label: 'Empleados', icon: Users, enabled: isAdmin },
         { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
-        { href: '/tienda-virtual', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
+        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
       ],
     },
     {

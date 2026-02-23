@@ -56,6 +56,7 @@ export default function RecordatoriosFloating() {
   const [crearExpandido, setCrearExpandido] = useState(false);
   const [listaExpandida, setListaExpandida] = useState(false);
   const [confirmarId, setConfirmarId] = useState<string | null>(null);
+  const isPublicStoreRoute = pathname === '/tienda-virtual';
 
   const fetchRecordatorios = useCallback(async () => {
     setLoading(true);
@@ -145,6 +146,8 @@ export default function RecordatoriosFloating() {
       console.error('Error eliminando recordatorio:', err);
     }
   }, [fetchRecordatorios]);
+
+  if (isPublicStoreRoute) return null;
 
   return (
     <>
