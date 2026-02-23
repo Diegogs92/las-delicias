@@ -243,9 +243,7 @@ export default function TiendaVirtualConfigPage() {
             nombre: String(row.nombre || ''),
             precio: Number(row.precio || 0),
             categoria: String(row.categoria || 'Sin categoria'),
-            imagenUrl: detectedImageColumn
-              ? (row[detectedImageColumn] as string | null) ?? imageMap[row.id] ?? null
-              : imageMap[row.id] ?? null,
+            imagenUrl: detectedImageColumn ? (row[detectedImageColumn] as string | null) ?? null : null,
             stock: Math.max(0, detectedStockColumn ? dbStock : fallbackStock),
           };
         });
@@ -259,6 +257,25 @@ export default function TiendaVirtualConfigPage() {
       }
     },
     [showToast]
+  );
+
+  const syncLocalImageMapToDb = useCallback(
+    async (detectedImageColumn: string | null, imageMap: Record<string, string>) => {
+      if (!detectedImageColumn) return;
+      const entries = Object.entries(imageMap).filter(([, url]) => Boolean(url));
+      if (entries.length === 0) return;
+
+      await Promise.all(
+        entries.map(async ([productId, imageUrl]) => {
+          const { error } = await supabaseAny
+            .from('reventa_productos_salon')
+            .update({ [detectedImageColumn]: imageUrl })
+            .eq('id', productId);
+          if (error) throw error;
+        })
+      );
+    },
+    [supabaseAny]
   );
 
   useEffect(() => {
@@ -285,11 +302,27 @@ export default function TiendaVirtualConfigPage() {
       const detectedStock = await detectColumn('reventa_productos_salon', STOCK_COLUMNS);
       setImageColumn(detectedImage);
       setStockColumn(detectedStock);
+      if (detectedImage) {
+        try {
+          await syncLocalImageMapToDb(detectedImage, initialImageMap);
+        } catch (error) {
+          console.error('No se pudo sincronizar imagenes locales a DB:', error);
+        }
+      }
       await fetchCatalogo(detectedImage, detectedStock, initialImageMap, initialStockMap);
     })();
 
     return () => window.removeEventListener('storage', onStorage);
-  }, [detectColumn, fetchCatalogo, imageColumn, stockColumn, loadLocalImageMap, loadLocalStockMap, loadVentas]);
+  }, [
+    detectColumn,
+    fetchCatalogo,
+    imageColumn,
+    stockColumn,
+    loadLocalImageMap,
+    loadLocalStockMap,
+    loadVentas,
+    syncLocalImageMapToDb,
+  ]);
 
   useEffect(() => {
     if (tab !== 'ventas') return;
@@ -494,9 +527,7 @@ export default function TiendaVirtualConfigPage() {
       return;
     }
 
-    const nextMap = { ...localImageMap, [productId]: imageUrl };
-    setLocalImageMap(nextMap);
-    persistLocalImageMap(nextMap);
+    throw new Error('Falta columna de imagen en base de datos (foto_url).');
   };
 
   const uploadImage = async (productId: string) => {

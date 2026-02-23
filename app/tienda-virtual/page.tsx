@@ -127,9 +127,7 @@ export default function TiendaVirtualClientesPage() {
             nombre: String(row.nombre || ''),
             precio: Number(row.precio || 0),
             categoria: String(row.categoria || 'Sin categoria'),
-            imagenUrl: detectedImageColumn
-              ? (row[detectedImageColumn] as string | null) ?? imageMap[row.id] ?? null
-              : imageMap[row.id] ?? null,
+            imagenUrl: detectedImageColumn ? (row[detectedImageColumn] as string | null) ?? null : null,
             stock: Math.max(0, detectedStockColumn ? dbStock : fallbackStock),
           };
         });
