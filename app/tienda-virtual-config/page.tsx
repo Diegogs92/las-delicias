@@ -26,7 +26,7 @@ type CatalogItem = {
   precio: number;
   categoria: string;
   imagenUrl: string | null;
-  stock: number;
+  stockByBranch: Record<SucursalTienda, number>;
 };
 
 type VentaItem = {
@@ -51,11 +51,26 @@ type VentaRegistro = {
   comprobanteArchivoTipo?: 'imagen' | 'pdf' | null;
   comprobanteArchivoId?: string | null;
   comprobanteArchivoUrl?: string | null;
+  clienteNombre?: string;
+  modalidadEntrega?: 'takeaway' | 'delivery';
+  sucursal?: SucursalTienda;
+  direccionEntrega?: string | null;
+  ubicacionPin?: string | null;
   items: VentaItem[];
 };
 
+type SucursalTienda = 'fanzolato' | 'don_bosco';
+
 const IMAGE_COLUMNS = ['imagen_url', 'image_url', 'foto_url'] as const;
 const STOCK_COLUMNS = ['stock', 'cantidad_stock', 'cantidad_disponible'] as const;
+const SUCURSAL_STOCK_COLUMNS = {
+  fanzolato: 'stock_fanzolato',
+  don_bosco: 'stock_don_bosco',
+} as const;
+const SUCURSAL_LABELS: Record<SucursalTienda, string> = {
+  fanzolato: 'Fanzolato y Avellaneda',
+  don_bosco: 'Don Bosco 1715',
+};
 const LOCAL_IMAGE_MAP_KEY = 'tienda_virtual_salon_image_map_v1';
 const LOCAL_STOCK_MAP_KEY = 'tienda_virtual_salon_stock_map_v1';
 
@@ -72,6 +87,8 @@ export default function TiendaVirtualConfigPage() {
 
   const [imageColumn, setImageColumn] = useState<string | null>(null);
   const [stockColumn, setStockColumn] = useState<string | null>(null);
+  const [stockFanzolatoColumn, setStockFanzolatoColumn] = useState<string | null>(null);
+  const [stockDonBoscoColumn, setStockDonBoscoColumn] = useState<string | null>(null);
 
   const [localImageMap, setLocalImageMap] = useState<Record<string, string>>({});
   const [localStockMap, setLocalStockMap] = useState<Record<string, number>>({});
@@ -129,6 +146,11 @@ export default function TiendaVirtualConfigPage() {
       total,
       totalUnidades,
       canal: 'telegram',
+      clienteNombre: venta?.clienteNombre ? String(venta.clienteNombre) : '',
+      modalidadEntrega: venta?.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway',
+      sucursal: venta?.sucursal === 'don_bosco' ? 'don_bosco' : 'fanzolato',
+      direccionEntrega: venta?.direccionEntrega ? String(venta.direccionEntrega) : null,
+      ubicacionPin: venta?.ubicacionPin ? String(venta.ubicacionPin) : null,
       estado,
       comprobanteRecibido: Boolean(venta?.comprobanteRecibido ?? estado === 'confirmada'),
       comprobanteMonto: venta?.comprobanteMonto == null ? null : Number(venta.comprobanteMonto),
@@ -217,6 +239,8 @@ export default function TiendaVirtualConfigPage() {
     async (
       detectedImageColumn: string | null,
       detectedStockColumn: string | null,
+      detectedStockFanzolatoColumn: string | null,
+      detectedStockDonBoscoColumn: string | null,
       imageMap: Record<string, string>,
       stockMap: Record<string, number>
     ) => {
@@ -225,6 +249,8 @@ export default function TiendaVirtualConfigPage() {
         const columns = ['id', 'nombre', 'precio', 'categoria', 'activo', 'updated_at'];
         if (detectedImageColumn) columns.push(detectedImageColumn);
         if (detectedStockColumn) columns.push(detectedStockColumn);
+        if (detectedStockFanzolatoColumn) columns.push(detectedStockFanzolatoColumn);
+        if (detectedStockDonBoscoColumn) columns.push(detectedStockDonBoscoColumn);
 
         const { data, error } = await supabase
           .from('reventa_productos_salon')
@@ -238,13 +264,23 @@ export default function TiendaVirtualConfigPage() {
         const mapped: CatalogItem[] = rows.map((row) => {
           const dbStock = detectedStockColumn ? Number(row[detectedStockColumn] ?? 0) : 0;
           const fallbackStock = Number(stockMap[row.id] ?? 0);
+          const stockFallback = Math.max(0, detectedStockColumn ? dbStock : fallbackStock);
+          const stockFanzolato = detectedStockFanzolatoColumn
+            ? Math.max(0, Number(row[detectedStockFanzolatoColumn] ?? 0))
+            : stockFallback;
+          const stockDonBosco = detectedStockDonBoscoColumn
+            ? Math.max(0, Number(row[detectedStockDonBoscoColumn] ?? 0))
+            : stockFallback;
           return {
             id: row.id,
             nombre: String(row.nombre || ''),
             precio: Number(row.precio || 0),
             categoria: String(row.categoria || 'Sin categoria'),
             imagenUrl: detectedImageColumn ? (row[detectedImageColumn] as string | null) ?? null : null,
-            stock: Math.max(0, detectedStockColumn ? dbStock : fallbackStock),
+            stockByBranch: {
+              fanzolato: stockFanzolato,
+              don_bosco: stockDonBosco,
+            },
           };
         });
 
@@ -291,7 +327,14 @@ export default function TiendaVirtualConfigPage() {
         const nextStockMap = loadLocalStockMap();
         setLocalImageMap(nextImageMap);
         setLocalStockMap(nextStockMap);
-        void fetchCatalogo(imageColumn, stockColumn, nextImageMap, nextStockMap);
+        void fetchCatalogo(
+          imageColumn,
+          stockColumn,
+          stockFanzolatoColumn,
+          stockDonBoscoColumn,
+          nextImageMap,
+          nextStockMap
+        );
       }
     };
 
@@ -300,8 +343,12 @@ export default function TiendaVirtualConfigPage() {
     void (async () => {
       const detectedImage = await detectColumn('reventa_productos_salon', IMAGE_COLUMNS);
       const detectedStock = await detectColumn('reventa_productos_salon', STOCK_COLUMNS);
+      const detectedStockFanzolato = await detectColumn('reventa_productos_salon', [SUCURSAL_STOCK_COLUMNS.fanzolato]);
+      const detectedStockDonBosco = await detectColumn('reventa_productos_salon', [SUCURSAL_STOCK_COLUMNS.don_bosco]);
       setImageColumn(detectedImage);
       setStockColumn(detectedStock);
+      setStockFanzolatoColumn(detectedStockFanzolato);
+      setStockDonBoscoColumn(detectedStockDonBosco);
       if (detectedImage) {
         try {
           await syncLocalImageMapToDb(detectedImage, initialImageMap);
@@ -309,7 +356,14 @@ export default function TiendaVirtualConfigPage() {
           console.error('No se pudo sincronizar imagenes locales a DB:', error);
         }
       }
-      await fetchCatalogo(detectedImage, detectedStock, initialImageMap, initialStockMap);
+      await fetchCatalogo(
+        detectedImage,
+        detectedStock,
+        detectedStockFanzolato,
+        detectedStockDonBosco,
+        initialImageMap,
+        initialStockMap
+      );
     })();
 
     return () => window.removeEventListener('storage', onStorage);
@@ -318,6 +372,8 @@ export default function TiendaVirtualConfigPage() {
     fetchCatalogo,
     imageColumn,
     stockColumn,
+    stockFanzolatoColumn,
+    stockDonBoscoColumn,
     loadLocalImageMap,
     loadLocalStockMap,
     loadVentas,
@@ -344,8 +400,18 @@ export default function TiendaVirtualConfigPage() {
     return catalogo.filter((p) => p.nombre.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q));
   }, [catalogo, query]);
 
-  const updateStockValue = async (item: CatalogItem, nextStock: number) => {
+  const updateStockValue = async (item: CatalogItem, sucursal: SucursalTienda, nextStock: number) => {
     const safeStock = Math.max(0, Math.round(nextStock));
+    const branchColumn = sucursal === 'fanzolato' ? stockFanzolatoColumn : stockDonBoscoColumn;
+
+    if (branchColumn) {
+      const { error } = await supabaseAny
+        .from('reventa_productos_salon')
+        .update({ [branchColumn]: safeStock })
+        .eq('id', item.id);
+      if (error) throw error;
+      return;
+    }
 
     if (stockColumn) {
       const { error } = await supabaseAny
@@ -361,11 +427,16 @@ export default function TiendaVirtualConfigPage() {
     persistLocalStockMap(nextMap);
   };
 
-  const adjustStock = async (item: CatalogItem, delta: number) => {
-    const next = Math.max(0, item.stock + delta);
+  const adjustStock = async (item: CatalogItem, sucursal: SucursalTienda, delta: number) => {
+    const current = item.stockByBranch[sucursal] ?? 0;
+    const next = Math.max(0, current + delta);
     try {
-      await updateStockValue(item, next);
-      setCatalogo((prev) => prev.map((p) => (p.id === item.id ? { ...p, stock: next } : p)));
+      await updateStockValue(item, sucursal, next);
+      setCatalogo((prev) =>
+        prev.map((p) =>
+          p.id === item.id ? { ...p, stockByBranch: { ...p.stockByBranch, [sucursal]: next } } : p
+        )
+      );
     } catch (error) {
       console.error('Error actualizando stock:', error);
       showToast('No se pudo actualizar el stock.', 'error');
@@ -454,7 +525,14 @@ export default function TiendaVirtualConfigPage() {
       setVentas((prev) => prev.map((venta) => (venta.id === updated.id ? updated : venta)));
       setSelectedVenta(updated);
       showToast('Venta confirmada. Stock descontado correctamente.', 'success');
-      await fetchCatalogo(imageColumn, stockColumn, loadLocalImageMap(), loadLocalStockMap());
+      await fetchCatalogo(
+        imageColumn,
+        stockColumn,
+        stockFanzolatoColumn,
+        stockDonBoscoColumn,
+        loadLocalImageMap(),
+        loadLocalStockMap()
+      );
     } catch (error) {
       console.error('Error confirmando venta pendiente:', error);
       showToast('No se pudo confirmar la venta.', 'error');
@@ -583,6 +661,8 @@ export default function TiendaVirtualConfigPage() {
           permite_kg: false,
           permite_un: true,
           permite_paq: false,
+          stock_fanzolato: 0,
+          stock_don_bosco: 0,
         };
         if (stockColumn) payload[stockColumn] = 0;
 
@@ -594,7 +674,7 @@ export default function TiendaVirtualConfigPage() {
         if (error) throw error;
 
         const newId = data?.id as string | undefined;
-        if (newId && !stockColumn) {
+        if (newId && !stockColumn && !stockFanzolatoColumn && !stockDonBoscoColumn) {
           const nextMap = { ...localStockMap, [newId]: 0 };
           setLocalStockMap(nextMap);
           persistLocalStockMap(nextMap);
@@ -604,7 +684,14 @@ export default function TiendaVirtualConfigPage() {
       }
 
       closeFormModal();
-      await fetchCatalogo(imageColumn, stockColumn, loadLocalImageMap(), loadLocalStockMap());
+      await fetchCatalogo(
+        imageColumn,
+        stockColumn,
+        stockFanzolatoColumn,
+        stockDonBoscoColumn,
+        loadLocalImageMap(),
+        loadLocalStockMap()
+      );
     } catch (error) {
       console.error('Error guardando producto:', error);
       showToast('No se pudo guardar el producto.', 'error');
@@ -625,7 +712,7 @@ export default function TiendaVirtualConfigPage() {
         .eq('id', item.id);
       if (error) throw error;
 
-      if (!stockColumn) {
+      if (!stockColumn && !stockFanzolatoColumn && !stockDonBoscoColumn) {
         const nextMap = { ...localStockMap };
         delete nextMap[item.id];
         setLocalStockMap(nextMap);
@@ -633,7 +720,14 @@ export default function TiendaVirtualConfigPage() {
       }
 
       showToast('Producto eliminado.', 'success');
-      await fetchCatalogo(imageColumn, stockColumn, loadLocalImageMap(), loadLocalStockMap());
+      await fetchCatalogo(
+        imageColumn,
+        stockColumn,
+        stockFanzolatoColumn,
+        stockDonBoscoColumn,
+        loadLocalImageMap(),
+        loadLocalStockMap()
+      );
     } catch (error) {
       console.error('Error eliminando producto:', error);
       showToast('No se pudo eliminar el producto.', 'error');
@@ -759,25 +853,33 @@ export default function TiendaVirtualConfigPage() {
                     <p className="mt-0.5 text-xs text-slate-500">{item.categoria}</p>
                     <p className="mt-1 text-sm font-black text-primary">{formatCurrency(item.precio)}</p>
 
-                    <div className="mt-2 flex items-center justify-between rounded-md border border-slate-200 bg-white px-2 py-1 dark:border-slate-700 dark:bg-slate-900">
-                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Stock</span>
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => void adjustStock(item, -1)}
-                          className="rounded px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-                        >
-                          -
-                        </button>
-                        <span className="min-w-[28px] text-center text-sm font-bold text-slate-900 dark:text-white">{item.stock}</span>
-                        <button
-                          type="button"
-                          onClick={() => void adjustStock(item, 1)}
-                          className="rounded px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-                        >
-                          +
-                        </button>
-                      </div>
+                    <div className="mt-2 space-y-1.5 rounded-md border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
+                      {(['fanzolato', 'don_bosco'] as SucursalTienda[]).map((sucursal) => (
+                        <div key={sucursal} className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                            {SUCURSAL_LABELS[sucursal]}
+                          </span>
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => void adjustStock(item, sucursal, -1)}
+                              className="rounded px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                            >
+                              -
+                            </button>
+                            <span className="min-w-[28px] text-center text-sm font-bold text-slate-900 dark:text-white">
+                              {item.stockByBranch[sucursal]}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void adjustStock(item, sucursal, 1)}
+                              className="rounded px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
 
                     <div className="mt-3 flex items-center justify-end gap-2">
@@ -891,6 +993,18 @@ export default function TiendaVirtualConfigPage() {
                     <p className="font-semibold text-slate-700 dark:text-slate-200">ID: {selectedVenta.id}</p>
                     <p className="text-slate-500">Fecha: {new Date(selectedVenta.createdAt).toLocaleString('es-AR')}</p>
                     <p className="text-slate-500">Estado: {selectedVenta.estado === 'pendiente_comprobante' ? 'Pendiente de comprobante' : selectedVenta.estado === 'confirmada' ? 'Confirmada' : 'Rechazada'}</p>
+                    <p className="text-slate-500">Cliente: {selectedVenta.clienteNombre || '-'}</p>
+                    <p className="text-slate-500">Sucursal: {SUCURSAL_LABELS[selectedVenta.sucursal || 'fanzolato']}</p>
+                    <p className="text-slate-500">
+                      Modalidad:{' '}
+                      {selectedVenta.modalidadEntrega === 'delivery' ? 'Delivery' : 'Retiro por local'}
+                    </p>
+                    {selectedVenta.modalidadEntrega === 'delivery' && (
+                      <>
+                        <p className="text-slate-500">Direccion: {selectedVenta.direccionEntrega || '-'}</p>
+                        <p className="text-slate-500">Pin mapa: {selectedVenta.ubicacionPin || '-'}</p>
+                      </>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">

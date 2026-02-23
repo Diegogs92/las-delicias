@@ -9,6 +9,8 @@ export type TiendaOrderItem = {
 };
 
 export type TiendaOrderStatus = 'pendiente_comprobante' | 'confirmada' | 'rechazada';
+export type TiendaOrderFulfillment = 'takeaway' | 'delivery';
+export type TiendaOrderBranch = 'fanzolato' | 'don_bosco';
 
 export type TiendaOrder = {
   id: string;
@@ -16,6 +18,11 @@ export type TiendaOrder = {
   total: number;
   totalUnidades: number;
   canal: 'manual';
+  clienteNombre: string;
+  modalidadEntrega: TiendaOrderFulfillment;
+  sucursal: TiendaOrderBranch;
+  direccionEntrega: string | null;
+  ubicacionPin: string | null;
   estado: TiendaOrderStatus;
   comprobanteRecibido: boolean;
   comprobanteMonto: number | null;
@@ -38,6 +45,10 @@ type CommentRow = {
 export const ORDER_AUTHOR_USER = 'tienda_virtual_order';
 const ORDER_PREFIX = 'TV_ORDER:';
 const STOCK_COLUMNS = ['stock', 'cantidad_stock', 'cantidad_disponible'] as const;
+const BRANCH_STOCK_COLUMNS: Record<TiendaOrderBranch, string> = {
+  fanzolato: 'stock_fanzolato',
+  don_bosco: 'stock_don_bosco',
+};
 
 const normalizeOrder = (input: any): TiendaOrder => {
   const items: TiendaOrderItem[] = Array.isArray(input?.items)
@@ -64,6 +75,11 @@ const normalizeOrder = (input: any): TiendaOrder => {
     total,
     totalUnidades,
     canal: 'manual',
+    clienteNombre: String(input?.clienteNombre || '').trim(),
+    modalidadEntrega: input?.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway',
+    sucursal: input?.sucursal === 'don_bosco' ? 'don_bosco' : 'fanzolato',
+    direccionEntrega: input?.direccionEntrega ? String(input.direccionEntrega) : null,
+    ubicacionPin: input?.ubicacionPin ? String(input.ubicacionPin) : null,
     estado,
     comprobanteRecibido: Boolean(input?.comprobanteRecibido ?? estado === 'confirmada'),
     comprobanteMonto: input?.comprobanteMonto == null ? null : Number(input.comprobanteMonto),
@@ -175,8 +191,16 @@ export const detectStockColumn = async () => {
   return null;
 };
 
+const detectBranchStockColumn = async (sucursal: TiendaOrderBranch) => {
+  const column = BRANCH_STOCK_COLUMNS[sucursal];
+  const supabase = getSupabaseAdmin();
+  const { error } = await (supabase as any).from('reventa_productos_salon').select(`id, ${column}`).limit(1);
+  if (!error) return column;
+  return null;
+};
+
 export const discountStockForOrder = async (order: TiendaOrder) => {
-  const stockColumn = await detectStockColumn();
+  const stockColumn = (await detectBranchStockColumn(order.sucursal)) ?? (await detectStockColumn());
   if (!stockColumn) {
     throw new Error('No se encontro una columna de stock en reventa_productos_salon.');
   }

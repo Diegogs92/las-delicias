@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     }
     if (!order.comprobanteRecibido) {
       return NextResponse.json(
-        { ok: false, error: 'El comprobante todavia no fue recibido en Telegram.' },
+        { ok: false, error: 'El comprobante todavia no fue cargado.' },
         { status: 400 }
       );
     }
@@ -55,4 +55,3 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }
-

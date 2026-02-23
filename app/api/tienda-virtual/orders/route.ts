@@ -26,12 +26,33 @@ export async function POST(request: Request) {
     const nowIso = new Date().toISOString();
     const total = Math.round(Number(input.total || 0));
     const totalUnidades = Math.round(Number(input.totalUnidades || 0));
+    const clienteNombre = String(input.clienteNombre || '').trim();
+    const modalidadEntrega = input.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway';
+    const sucursal = input.sucursal === 'don_bosco' ? 'don_bosco' : 'fanzolato';
+    const direccionEntrega = modalidadEntrega === 'delivery' ? String(input.direccionEntrega || '').trim() : '';
+    const ubicacionPin = modalidadEntrega === 'delivery' ? String(input.ubicacionPin || '').trim() : '';
+
+    if (!clienteNombre) {
+      return NextResponse.json({ ok: false, error: 'Nombre del cliente requerido.' }, { status: 400 });
+    }
+    if (modalidadEntrega === 'delivery' && !direccionEntrega && !ubicacionPin) {
+      return NextResponse.json(
+        { ok: false, error: 'Para delivery indica direccion o pin de mapa.' },
+        { status: 400 }
+      );
+    }
+
     const order: TiendaOrder = {
       id: String(input.id || `ped-${Date.now()}`),
       createdAt: String(input.createdAt || nowIso),
       total,
       totalUnidades,
       canal: 'manual',
+      clienteNombre,
+      modalidadEntrega,
+      sucursal,
+      direccionEntrega: direccionEntrega || null,
+      ubicacionPin: ubicacionPin || null,
       estado: 'pendiente_comprobante',
       comprobanteRecibido: false,
       comprobanteMonto: null,

@@ -22,7 +22,7 @@ type CatalogItem = {
   precio: number;
   categoria: string;
   imagenUrl: string | null;
-  stock: number;
+  stockByBranch: Record<SucursalTienda, number>;
 };
 
 type VentaItem = {
@@ -41,10 +41,25 @@ type VentaRegistro = {
   canal: 'manual';
   estado: 'pendiente_comprobante' | 'confirmada';
   items: VentaItem[];
+  clienteNombre: string;
+  modalidadEntrega: 'takeaway' | 'delivery';
+  sucursal: SucursalTienda;
+  direccionEntrega: string | null;
+  ubicacionPin: string | null;
 };
+
+type SucursalTienda = 'fanzolato' | 'don_bosco';
 
 const IMAGE_COLUMNS = ['imagen_url', 'image_url', 'foto_url'] as const;
 const STOCK_COLUMNS = ['stock', 'cantidad_stock', 'cantidad_disponible'] as const;
+const SUCURSAL_COLUMNS = {
+  fanzolato: 'stock_fanzolato',
+  don_bosco: 'stock_don_bosco',
+} as const;
+const SUCURSAL_LABELS: Record<SucursalTienda, string> = {
+  fanzolato: 'Fanzolato y Avellaneda',
+  don_bosco: 'Don Bosco 1715',
+};
 const LOCAL_IMAGE_MAP_KEY = 'tienda_virtual_salon_image_map_v1';
 const LOCAL_STOCK_MAP_KEY = 'tienda_virtual_salon_stock_map_v1';
 const WHATSAPP_PHONE = '+543815151163';
@@ -60,9 +75,17 @@ export default function TiendaVirtualClientesPage() {
   const [carrito, setCarrito] = useState<Record<string, number>>({});
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [selectedBranch, setSelectedBranch] = useState<SucursalTienda>('fanzolato');
+  const [clienteNombre, setClienteNombre] = useState('');
+  const [modalidadEntrega, setModalidadEntrega] = useState<'takeaway' | 'delivery'>('takeaway');
+  const [direccionEntrega, setDireccionEntrega] = useState('');
+  const [ubicacionPin, setUbicacionPin] = useState('');
+  const [obtainingLocation, setObtainingLocation] = useState(false);
 
   const [imageColumn, setImageColumn] = useState<string | null>(null);
   const [stockColumn, setStockColumn] = useState<string | null>(null);
+  const [stockFanzolatoColumn, setStockFanzolatoColumn] = useState<string | null>(null);
+  const [stockDonBoscoColumn, setStockDonBoscoColumn] = useState<string | null>(null);
 
   const [localImageMap, setLocalImageMap] = useState<Record<string, string>>({});
   const [localStockMap, setLocalStockMap] = useState<Record<string, number>>({});
@@ -101,6 +124,8 @@ export default function TiendaVirtualClientesPage() {
     async (
       detectedImageColumn: string | null,
       detectedStockColumn: string | null,
+      detectedStockFanzolatoColumn: string | null,
+      detectedStockDonBoscoColumn: string | null,
       imageMap: Record<string, string>,
       stockMap: Record<string, number>
     ) => {
@@ -109,6 +134,8 @@ export default function TiendaVirtualClientesPage() {
         const columns = ['id', 'nombre', 'precio', 'categoria', 'activo'];
         if (detectedImageColumn) columns.push(detectedImageColumn);
         if (detectedStockColumn) columns.push(detectedStockColumn);
+        if (detectedStockFanzolatoColumn) columns.push(detectedStockFanzolatoColumn);
+        if (detectedStockDonBoscoColumn) columns.push(detectedStockDonBoscoColumn);
 
         const { data, error } = await supabase
           .from('reventa_productos_salon')
@@ -122,13 +149,23 @@ export default function TiendaVirtualClientesPage() {
         const mapped: CatalogItem[] = rows.map((row) => {
           const dbStock = detectedStockColumn ? Number(row[detectedStockColumn] ?? 0) : 0;
           const fallbackStock = Number(stockMap[row.id] ?? 0);
+          const stockFallback = Math.max(0, detectedStockColumn ? dbStock : fallbackStock);
+          const stockFanzolato = detectedStockFanzolatoColumn
+            ? Math.max(0, Number(row[detectedStockFanzolatoColumn] ?? 0))
+            : stockFallback;
+          const stockDonBosco = detectedStockDonBoscoColumn
+            ? Math.max(0, Number(row[detectedStockDonBoscoColumn] ?? 0))
+            : stockFallback;
           return {
             id: row.id,
             nombre: String(row.nombre || ''),
             precio: Number(row.precio || 0),
             categoria: String(row.categoria || 'Sin categoria'),
             imagenUrl: detectedImageColumn ? (row[detectedImageColumn] as string | null) ?? null : null,
-            stock: Math.max(0, detectedStockColumn ? dbStock : fallbackStock),
+            stockByBranch: {
+              fanzolato: stockFanzolato,
+              don_bosco: stockDonBosco,
+            },
           };
         });
 
@@ -155,7 +192,14 @@ export default function TiendaVirtualClientesPage() {
         const nextStockMap = loadLocalStockMap();
         setLocalImageMap(nextImageMap);
         setLocalStockMap(nextStockMap);
-        void fetchCatalogo(imageColumn, stockColumn, nextImageMap, nextStockMap);
+        void fetchCatalogo(
+          imageColumn,
+          stockColumn,
+          stockFanzolatoColumn,
+          stockDonBoscoColumn,
+          nextImageMap,
+          nextStockMap
+        );
       }
     };
 
@@ -164,13 +208,33 @@ export default function TiendaVirtualClientesPage() {
     void (async () => {
       const detectedImage = await detectColumn('reventa_productos_salon', IMAGE_COLUMNS);
       const detectedStock = await detectColumn('reventa_productos_salon', STOCK_COLUMNS);
+      const detectedStockFanzolato = await detectColumn('reventa_productos_salon', [SUCURSAL_COLUMNS.fanzolato]);
+      const detectedStockDonBosco = await detectColumn('reventa_productos_salon', [SUCURSAL_COLUMNS.don_bosco]);
       setImageColumn(detectedImage);
       setStockColumn(detectedStock);
-      await fetchCatalogo(detectedImage, detectedStock, imageMap, stockMap);
+      setStockFanzolatoColumn(detectedStockFanzolato);
+      setStockDonBoscoColumn(detectedStockDonBosco);
+      await fetchCatalogo(
+        detectedImage,
+        detectedStock,
+        detectedStockFanzolato,
+        detectedStockDonBosco,
+        imageMap,
+        stockMap
+      );
     })();
 
     return () => window.removeEventListener('storage', onStorage);
-  }, [detectColumn, fetchCatalogo, imageColumn, stockColumn, loadLocalImageMap, loadLocalStockMap]);
+  }, [
+    detectColumn,
+    fetchCatalogo,
+    imageColumn,
+    stockColumn,
+    stockFanzolatoColumn,
+    stockDonBoscoColumn,
+    loadLocalImageMap,
+    loadLocalStockMap,
+  ]);
 
   const filteredCatalogo = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -199,9 +263,10 @@ export default function TiendaVirtualClientesPage() {
   const addToCart = (productId: string) => {
     const product = catalogo.find((p) => p.id === productId);
     if (!product) return;
+    const branchStock = product.stockByBranch[selectedBranch] ?? 0;
 
     const current = carrito[productId] || 0;
-    if (current >= product.stock) {
+    if (current >= branchStock) {
       showToast('No hay mas stock disponible para ese producto.', 'info');
       return;
     }
@@ -230,6 +295,11 @@ export default function TiendaVirtualClientesPage() {
       totalUnidades,
       canal: 'manual',
       estado: 'pendiente_comprobante',
+      clienteNombre: clienteNombre.trim(),
+      modalidadEntrega,
+      sucursal: selectedBranch,
+      direccionEntrega: modalidadEntrega === 'delivery' ? direccionEntrega.trim() || null : null,
+      ubicacionPin: modalidadEntrega === 'delivery' ? ubicacionPin.trim() || null : null,
       items: items.map((item) => ({
         id: item.id,
         nombre: item.nombre,
@@ -257,14 +327,54 @@ export default function TiendaVirtualClientesPage() {
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
+  const useCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      showToast('Tu navegador no soporta geolocalizacion.', 'error');
+      return;
+    }
+    setObtainingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude.toFixed(6);
+        const lng = position.coords.longitude.toFixed(6);
+        setUbicacionPin(`${lat},${lng}`);
+        setObtainingLocation(false);
+      },
+      () => {
+        showToast('No se pudo obtener tu ubicacion.', 'error');
+        setObtainingLocation(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const changeBranch = (nextBranch: SucursalTienda) => {
+    if (nextBranch === selectedBranch) return;
+    if (cartItems.length > 0) {
+      const proceed = window.confirm('Cambiar de sucursal vaciara el carrito actual. Deseas continuar?');
+      if (!proceed) return;
+      setCarrito({});
+    }
+    setSelectedBranch(nextBranch);
+  };
+
   const confirmarCompra = async () => {
     if (cartItems.length === 0) {
       showToast('El carrito esta vacio.', 'info');
       return;
     }
+    if (!clienteNombre.trim()) {
+      showToast('Ingresa tu nombre para continuar.', 'error');
+      return;
+    }
+    if (modalidadEntrega === 'delivery' && !direccionEntrega.trim() && !ubicacionPin.trim()) {
+      showToast('Para delivery indica direccion o pin en mapa.', 'error');
+      return;
+    }
 
     for (const item of cartItems) {
-      if (item.qty > item.stock) {
+      const branchStock = item.stockByBranch[selectedBranch] ?? 0;
+      if (item.qty > branchStock) {
         showToast(`Stock insuficiente para ${item.nombre}.`, 'error');
         return;
       }
@@ -280,6 +390,16 @@ export default function TiendaVirtualClientesPage() {
       const message = [
         'Hola! Quiero realizar este pedido:',
         '',
+        `Cliente: ${clienteNombre.trim()}`,
+        `Sucursal: ${SUCURSAL_LABELS[selectedBranch]}`,
+        `Modalidad: ${modalidadEntrega === 'takeaway' ? 'Retiro por local' : 'Delivery'}`,
+        ...(modalidadEntrega === 'delivery'
+          ? [
+              `Direccion: ${direccionEntrega.trim() || '-'}`,
+              `Pin mapa: ${ubicacionPin.trim() || '-'}`,
+            ]
+          : []),
+        '',
         `Codigo de pedido: ${pedido.id}`,
         '',
         ...lines,
@@ -290,6 +410,10 @@ export default function TiendaVirtualClientesPage() {
 
       setCarrito({});
       setShowConfirmModal(false);
+      setClienteNombre('');
+      setModalidadEntrega('takeaway');
+      setDireccionEntrega('');
+      setUbicacionPin('');
       showToast(`Pedido ${pedido.id} generado. Enviando mensaje por WhatsApp...`, 'success');
       openWhatsApp(message);
     } catch (error) {
@@ -306,9 +430,9 @@ export default function TiendaVirtualClientesPage() {
 
       <header className="module-hero flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
-            <img src="/logo-las-delicias.svg" alt="Las Delicias" className="h-10 w-10 rounded-full object-contain" />
-            <span>Tienda virtual</span>
+          <h1 className="flex items-center gap-2 text-xl font-extrabold text-primary dark:text-amber-300 sm:text-3xl">
+            <img src="/logo-las-delicias.svg" alt="Las Delicias" className="h-[80px] w-[80px] rounded-full object-contain" />
+            <span>Bienvenidos a la nueva tienda virtual de Las Delicias</span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo online y envio de pedido por WhatsApp.</p>
         </div>
@@ -324,6 +448,34 @@ export default function TiendaVirtualClientesPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Catalogo por sucursal</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => changeBranch('fanzolato')}
+                className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                  selectedBranch === 'fanzolato'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                {SUCURSAL_LABELS.fanzolato}
+              </button>
+              <button
+                type="button"
+                onClick={() => changeBranch('don_bosco')}
+                className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                  selectedBranch === 'don_bosco'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                {SUCURSAL_LABELS.don_bosco}
+              </button>
+            </div>
+          </div>
+
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -343,7 +495,8 @@ export default function TiendaVirtualClientesPage() {
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {filteredCatalogo.map((item) => {
                 const inCart = carrito[item.id] || 0;
-                const agotado = item.stock <= 0;
+                const stockActivo = item.stockByBranch[selectedBranch] ?? 0;
+                const agotado = stockActivo <= 0;
                 return (
                   <article
                     key={item.id}
@@ -366,7 +519,11 @@ export default function TiendaVirtualClientesPage() {
                     <p className="mt-0.5 text-xs text-slate-500">{item.categoria}</p>
                     <p className="mt-1 text-sm font-black text-primary">{formatCurrency(item.precio)}</p>
                     <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
-                      {agotado ? 'Sin stock' : `Disponible: ${item.stock}`}
+                      {agotado ? 'Sin stock' : `Disponible: ${stockActivo}`}
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {SUCURSAL_LABELS.fanzolato}: {item.stockByBranch.fanzolato} | {SUCURSAL_LABELS.don_bosco}:{' '}
+                      {item.stockByBranch.don_bosco}
                     </p>
 
                     <div className="mt-3 flex items-center justify-between">
@@ -464,6 +621,112 @@ export default function TiendaVirtualClientesPage() {
               <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
                 Realiza una transferencia a este alias: <strong>"{TRANSFER_ALIAS}"</strong>. Luego envia el pedido por WhatsApp y el personal del local revisara y cargara el comprobante en la seccion Ventas.
               </p>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                    Nombre del cliente
+                  </label>
+                  <input
+                    type="text"
+                    value={clienteNombre}
+                    onChange={(e) => setClienteNombre(e.target.value)}
+                    placeholder="Escribe tu nombre"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                    Modalidad
+                  </label>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalidadEntrega('takeaway')}
+                      className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                        modalidadEntrega === 'takeaway'
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      Retiro por local
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setModalidadEntrega('delivery')}
+                      className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                        modalidadEntrega === 'delivery'
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      Delivery
+                    </button>
+                  </div>
+                </div>
+
+                {modalidadEntrega === 'takeaway' ? (
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                      Sucursal de retiro
+                    </label>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {(['fanzolato', 'don_bosco'] as SucursalTienda[]).map((sucursal) => (
+                        <button
+                          key={sucursal}
+                          type="button"
+                          onClick={() => setSelectedBranch(sucursal)}
+                          className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                            selectedBranch === sucursal
+                              ? 'border-primary bg-primary/10 text-primary'
+                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          {SUCURSAL_LABELS[sucursal]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                        Direccion
+                      </label>
+                      <input
+                        type="text"
+                        value={direccionEntrega}
+                        onChange={(e) => setDireccionEntrega(e.target.value)}
+                        placeholder="Calle, numero, referencia"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                        Pin en mapa (opcional)
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={ubicacionPin}
+                          onChange={(e) => setUbicacionPin(e.target.value)}
+                          placeholder="-26.8,-65.2"
+                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                        <button
+                          type="button"
+                          onClick={useCurrentLocation}
+                          disabled={obtainingLocation}
+                          className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                        >
+                          {obtainingLocation ? '...' : 'Usar mi ubicacion'}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
 
               <div className="mt-5 flex justify-end gap-3">
                 <button
