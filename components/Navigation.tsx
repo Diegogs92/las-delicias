@@ -7,6 +7,7 @@ import { useState } from 'react';
 import {
   BarChart3,
   Package,
+  Store,
   ChevronDown,
   Circle,
   LogOut,
@@ -52,6 +53,7 @@ export default function Navigation() {
     { href: '/pedidos', label: 'Pedidos', icon: Package, enabled: true },
     { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
     { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
+    { href: '/tienda-virtual', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
     { href: '/empleados', label: 'Empleados', icon: Users, enabled: isAdmin },
     { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: isAdmin },
   ];

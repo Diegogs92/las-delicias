@@ -14,6 +14,7 @@ import {
   Moon,
   Package,
   Repeat,
+  Store,
   Circle,
   Settings,
   Sun,
@@ -71,6 +72,7 @@ export default function Sidebar() {
         { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: isAdmin },
         { href: '/empleados', label: 'Empleados', icon: Users, enabled: isAdmin },
         { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
+        { href: '/tienda-virtual', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
       ],
     },
     {
