@@ -339,18 +339,22 @@ export default function TiendaVirtualClientesPage() {
           ) : filteredCatalogo.length === 0 ? (
             <p className="py-10 text-center text-sm text-slate-500">No hay productos para mostrar.</p>
           ) : (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {filteredCatalogo.map((item) => {
                 const inCart = carrito[item.id] || 0;
                 const agotado = item.stock <= 0;
                 return (
                   <article
                     key={item.id}
-                    className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60"
+                    className="group rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60"
                   >
                     <div className="mb-2 aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                       {item.imagenUrl ? (
-                        <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover" />
+                        <img
+                          src={item.imagenUrl}
+                          alt={item.nombre}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-110"
+                        />
                       ) : (
                         <div className="flex h-full items-center justify-center text-slate-400">
                           <Store className="h-8 w-8" />

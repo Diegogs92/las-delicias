@@ -95,6 +95,12 @@ export default function TiendaVirtualConfigPage() {
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
 
+  const formatThousands = (value: string) => {
+    const digits = value.replace(/\D/g, '');
+    if (!digits) return '';
+    return Number(digits).toLocaleString('es-AR');
+  };
+
   const normalizeVenta = (venta: any): VentaRegistro => {
     const items = Array.isArray(venta?.items)
       ? venta.items.map((item: any) => ({
@@ -699,15 +705,19 @@ export default function TiendaVirtualConfigPage() {
             ) : filteredCatalogo.length === 0 ? (
               <p className="py-10 text-center text-sm text-slate-500">No hay productos para mostrar.</p>
             ) : (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                 {filteredCatalogo.map((item) => (
                   <article
                     key={item.id}
-                    className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60"
+                    className="group rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60"
                   >
                     <div className="mb-2 aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                       {item.imagenUrl ? (
-                        <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover" />
+                        <img
+                          src={item.imagenUrl}
+                          alt={item.nombre}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-110"
+                        />
                       ) : (
                         <div className="flex h-full items-center justify-center text-slate-400">
                           <Store className="h-8 w-8" />
@@ -1000,14 +1010,17 @@ export default function TiendaVirtualConfigPage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Precio</label>
-                    <input
-                      type="number"
-                      min="0"
-                      required
-                      value={precio}
-                      onChange={(e) => setPrecio(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    />
+                    <div className="relative">
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">$</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        required
+                        value={formatThousands(precio)}
+                        onChange={(e) => setPrecio(e.target.value.replace(/\D/g, ''))}
+                        className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-7 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                    </div>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Categoria</label>
