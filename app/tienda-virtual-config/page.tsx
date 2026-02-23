@@ -355,13 +355,18 @@ export default function TiendaVirtualConfigPage() {
 
     setUploadingProof(true);
     try {
-      const ext = proofFile.name.split('.').pop() || (proofFile.type.includes('pdf') ? 'pdf' : 'jpg');
-      const path = `tienda-virtual/comprobantes/${selectedVenta.id}_${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from('empleados-documentos').upload(path, proofFile, { upsert: true });
-      if (error) throw error;
+      const formData = new FormData();
+      formData.append('file', proofFile);
+      formData.append('orderId', selectedVenta.id);
 
-      const { data } = supabase.storage.from('empleados-documentos').getPublicUrl(path);
-      const fileType: 'pdf' | 'imagen' = proofFile.type.includes('pdf') ? 'pdf' : 'imagen';
+      const uploadResponse = await fetch('/api/tienda-virtual/orders/proof/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const uploadJson = await uploadResponse.json().catch(() => ({}));
+      if (!uploadResponse.ok || !uploadJson?.ok) {
+        throw new Error(String(uploadJson?.error || 'No se pudo subir el comprobante.'));
+      }
 
       const response = await fetch('/api/tienda-virtual/orders/proof', {
         method: 'POST',
@@ -369,8 +374,8 @@ export default function TiendaVirtualConfigPage() {
         body: JSON.stringify({
           orderId: selectedVenta.id,
           monto: amount,
-          fileUrl: data.publicUrl,
-          fileType,
+          fileUrl: String(uploadJson.fileUrl || ''),
+          fileType: uploadJson.fileType === 'pdf' ? 'pdf' : 'imagen',
         }),
       });
       const json = await response.json().catch(() => ({}));
