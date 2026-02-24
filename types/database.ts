@@ -274,6 +274,19 @@ export interface Recordatorio {
   created_at: string;
 }
 
+export interface Gasto {
+  id: string;
+  anio: number;
+  mes: number;
+  concepto: string;
+  detalle?: string | null;
+  forma_pago: string;
+  monto: number;
+  observaciones?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface RawMaterial {
   id: string;
   name: string;
@@ -453,6 +466,11 @@ export interface Database {
         Row: Comentario;
         Insert: Omit<Comentario, 'id' | 'created_at'>;
         Update: Partial<Omit<Comentario, 'id' | 'created_at'>>;
+      };
+      gastos: {
+        Row: Gasto;
+        Insert: Omit<Gasto, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<Gasto, 'id' | 'created_at' | 'updated_at'>>;
       };
       recordatorios: {
         Row: Recordatorio;

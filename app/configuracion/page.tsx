@@ -23,6 +23,12 @@ const SECCIONES_BASE = [
     description: 'Gestionar usuarios y permisos.',
     icon: UserCog,
   },
+  {
+    href: '/gastos',
+    label: 'Gastos',
+    description: 'Registrar y resumir gastos mensuales.',
+    icon: DollarSign,
+  },
 ];
 
 export default function ConfiguracionPage() {
@@ -89,4 +95,3 @@ export default function ConfiguracionPage() {
     </div>
   );
 }
-
