@@ -127,6 +127,10 @@ export default function TiendaVirtualClientesPage() {
     return option?.direccion ?? SUCURSAL_DEFAULTS[branch].direccion;
   }, [branchOptions]);
 
+  const branchMapUrl = useCallback((address: string) => {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+  }, []);
+
   const loadLocalImageMap = useCallback(() => {
     if (typeof window === 'undefined') return {};
     try {
@@ -705,21 +709,33 @@ export default function TiendaVirtualClientesPage() {
 
               <div className="mt-4 grid gap-2">
                 {branchOptions.map((option) => (
-                  <button
+                  <div
                     key={option.key}
-                    type="button"
-                    onClick={() => changeBranch(option.key)}
-                    className={`rounded-lg border px-4 py-3 text-left transition ${
+                    className={`rounded-lg border px-4 py-3 transition ${
                       currentBranch === option.key
                         ? 'border-primary bg-primary/10'
-                        : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'
+                        : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
                     }`}
                   >
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">{option.nombre}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-300">
-                      {option.codigo} · {option.direccion}
-                    </p>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => changeBranch(option.key)}
+                      className="w-full text-left"
+                    >
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">{option.nombre}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-300">{option.direccion}</p>
+                    </button>
+                    <div className="mt-2">
+                      <a
+                        href={branchMapUrl(option.direccion)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-primary hover:underline"
+                      >
+                        Ver en el mapa
+                      </a>
+                    </div>
+                  </div>
                 ))}
               </div>
 
@@ -885,3 +901,4 @@ export default function TiendaVirtualClientesPage() {
     </div>
   );
 }
+
