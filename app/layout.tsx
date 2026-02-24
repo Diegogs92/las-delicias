@@ -11,6 +11,7 @@ import { getSeasonalLogo } from "@/lib/seasonalAssets";
 import { EmployeePanelProvider } from "@/contexts/EmployeePanelContext";
 import ActionButtonNormalizer from "@/components/ActionButtonNormalizer";
 import ModalStyleNormalizer from "@/components/ModalStyleNormalizer";
+import TopRightUserActions from "@/components/TopRightUserActions";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -62,6 +63,9 @@ export default function RootLayout({
                 <Sidebar />
                 {/* Main content area offset by sidebar */}
                 <div className="sidebar-offset flex min-h-screen flex-col transition-all duration-200">
+                  <div className="w-full px-3 pt-3 sm:px-6 lg:px-8">
+                    <TopRightUserActions />
+                  </div>
                   <main className="flex-1 w-full px-3 pb-8 pt-14 sm:px-6 sm:pb-10 sm:pt-4 lg:px-8 lg:pt-4">
                     {children}
                   </main>

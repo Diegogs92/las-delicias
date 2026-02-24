@@ -82,7 +82,7 @@ export default function SucursalesPage() {
   }, []);
 
   const handleSubmit = async () => {
-    const codigo = form.codigo.trim().toLowerCase();
+    const codigo = form.codigo.trim().toUpperCase();
     const nombre = form.nombre.trim();
     const direccion = form.direccion.trim();
 
@@ -183,8 +183,8 @@ export default function SucursalesPage() {
             <label className="label-field">Codigo</label>
             <input
               value={form.codigo}
-              onChange={(e) => setForm((prev) => ({ ...prev, codigo: e.target.value }))}
-              placeholder="fanzolato"
+              onChange={(e) => setForm((prev) => ({ ...prev, codigo: e.target.value.toUpperCase() }))}
+              placeholder="YB"
               className="input-field"
             />
           </div>
@@ -337,4 +337,3 @@ export default function SucursalesPage() {
     </div>
   );
 }
-

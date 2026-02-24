@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Moon, Search, ShoppingCart, Store, Sun } from 'lucide-react';
+import { Check, ChevronDown, Moon, Search, ShoppingCart, Store, Sun } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -49,6 +49,18 @@ type VentaRegistro = {
 };
 
 type SucursalTienda = 'fanzolato' | 'don_bosco';
+type SucursalRow = {
+  codigo: string;
+  nombre: string;
+  direccion: string | null;
+  activo: boolean;
+};
+type SucursalOption = {
+  key: SucursalTienda;
+  codigo: string;
+  nombre: string;
+  direccion: string;
+};
 
 const IMAGE_COLUMNS = ['imagen_url', 'image_url', 'foto_url'] as const;
 const STOCK_COLUMNS = ['stock', 'cantidad_stock', 'cantidad_disponible'] as const;
@@ -56,9 +68,19 @@ const SUCURSAL_COLUMNS = {
   fanzolato: 'stock_fanzolato',
   don_bosco: 'stock_don_bosco',
 } as const;
-const SUCURSAL_LABELS: Record<SucursalTienda, string> = {
-  fanzolato: 'Fanzolato y Avellaneda',
-  don_bosco: 'Don Bosco 1715',
+const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
+  fanzolato: {
+    key: 'fanzolato',
+    codigo: 'YB',
+    nombre: 'Yerba Buena',
+    direccion: 'Fanzolato y Avellaneda, Yerba Buena',
+  },
+  don_bosco: {
+    key: 'don_bosco',
+    codigo: 'DB',
+    nombre: 'Don Bosco',
+    direccion: 'Don Bosco 1715, San Miguel de Tucuman',
+  },
 };
 const LOCAL_IMAGE_MAP_KEY = 'tienda_virtual_salon_image_map_v1';
 const LOCAL_STOCK_MAP_KEY = 'tienda_virtual_salon_stock_map_v1';
@@ -75,7 +97,12 @@ export default function TiendaVirtualClientesPage() {
   const [carrito, setCarrito] = useState<Record<string, number>>({});
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [selectedBranch, setSelectedBranch] = useState<SucursalTienda>('fanzolato');
+  const [selectedBranch, setSelectedBranch] = useState<SucursalTienda | null>(null);
+  const [showBranchSelector, setShowBranchSelector] = useState(true);
+  const [branchOptions, setBranchOptions] = useState<SucursalOption[]>([
+    SUCURSAL_DEFAULTS.fanzolato,
+    SUCURSAL_DEFAULTS.don_bosco,
+  ]);
   const [clienteNombre, setClienteNombre] = useState('');
   const [modalidadEntrega, setModalidadEntrega] = useState<'takeaway' | 'delivery'>('takeaway');
   const [direccionEntrega, setDireccionEntrega] = useState('');
@@ -89,6 +116,16 @@ export default function TiendaVirtualClientesPage() {
 
   const [localImageMap, setLocalImageMap] = useState<Record<string, string>>({});
   const [localStockMap, setLocalStockMap] = useState<Record<string, number>>({});
+
+  const branchLabel = useCallback((branch: SucursalTienda) => {
+    const option = branchOptions.find((item) => item.key === branch);
+    return option?.nombre ?? SUCURSAL_DEFAULTS[branch].nombre;
+  }, [branchOptions]);
+
+  const branchAddress = useCallback((branch: SucursalTienda) => {
+    const option = branchOptions.find((item) => item.key === branch);
+    return option?.direccion ?? SUCURSAL_DEFAULTS[branch].direccion;
+  }, [branchOptions]);
 
   const loadLocalImageMap = useCallback(() => {
     if (typeof window === 'undefined') return {};
@@ -119,6 +156,47 @@ export default function TiendaVirtualClientesPage() {
     }
     return null;
   }, []);
+
+  const branchFromCode = useCallback((codigo: string): SucursalTienda | null => {
+    const normalized = codigo.trim().toUpperCase();
+    if (normalized === 'YB' || normalized === 'FANZOLATO') return 'fanzolato';
+    if (normalized === 'DB' || normalized === 'DON_BOSCO') return 'don_bosco';
+    return null;
+  }, []);
+
+  const loadBranchOptions = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('sucursales')
+        .select('codigo, nombre, direccion, activo')
+        .eq('activo', true)
+        .order('nombre', { ascending: true });
+
+      if (error) throw error;
+
+      const rows = (data ?? []) as SucursalRow[];
+      if (rows.length === 0) return;
+
+      const next: Partial<Record<SucursalTienda, SucursalOption>> = {};
+      rows.forEach((row) => {
+        const key = branchFromCode(String(row.codigo || ''));
+        if (!key) return;
+        next[key] = {
+          key,
+          codigo: String(row.codigo || SUCURSAL_DEFAULTS[key].codigo).toUpperCase(),
+          nombre: String(row.nombre || SUCURSAL_DEFAULTS[key].nombre),
+          direccion: String(row.direccion || SUCURSAL_DEFAULTS[key].direccion),
+        };
+      });
+
+      setBranchOptions([
+        next.fanzolato ?? SUCURSAL_DEFAULTS.fanzolato,
+        next.don_bosco ?? SUCURSAL_DEFAULTS.don_bosco,
+      ]);
+    } catch (error) {
+      console.error('Error cargando sucursales para tienda virtual:', error);
+    }
+  }, [branchFromCode]);
 
   const fetchCatalogo = useCallback(
     async (
@@ -185,6 +263,7 @@ export default function TiendaVirtualClientesPage() {
     const stockMap = loadLocalStockMap();
     setLocalImageMap(imageMap);
     setLocalStockMap(stockMap);
+    void loadBranchOptions();
 
     const onStorage = (event: StorageEvent) => {
       if (event.key === LOCAL_STOCK_MAP_KEY || event.key === LOCAL_IMAGE_MAP_KEY) {
@@ -234,6 +313,7 @@ export default function TiendaVirtualClientesPage() {
     stockDonBoscoColumn,
     loadLocalImageMap,
     loadLocalStockMap,
+    loadBranchOptions,
   ]);
 
   const filteredCatalogo = useMemo(() => {
@@ -256,11 +336,17 @@ export default function TiendaVirtualClientesPage() {
 
   const totalCarrito = useMemo(() => cartItems.reduce((acc, item) => acc + item.precio * item.qty, 0), [cartItems]);
   const totalUnidadesCarrito = useMemo(() => cartItems.reduce((acc, item) => acc + item.qty, 0), [cartItems]);
+  const currentBranch: SucursalTienda = selectedBranch ?? 'fanzolato';
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
 
   const addToCart = (productId: string) => {
+    if (!selectedBranch) {
+      setShowBranchSelector(true);
+      showToast('Primero elige una sucursal.', 'info');
+      return;
+    }
     const product = catalogo.find((p) => p.id === productId);
     if (!product) return;
     const branchStock = product.stockByBranch[selectedBranch] ?? 0;
@@ -297,7 +383,7 @@ export default function TiendaVirtualClientesPage() {
       estado: 'pendiente_comprobante',
       clienteNombre: clienteNombre.trim(),
       modalidadEntrega,
-      sucursal: selectedBranch,
+      sucursal: currentBranch,
       direccionEntrega: modalidadEntrega === 'delivery' ? direccionEntrega.trim() || null : null,
       ubicacionPin: modalidadEntrega === 'delivery' ? ubicacionPin.trim() || null : null,
       items: items.map((item) => ({
@@ -356,6 +442,7 @@ export default function TiendaVirtualClientesPage() {
       setCarrito({});
     }
     setSelectedBranch(nextBranch);
+    setShowBranchSelector(false);
   };
 
   const confirmarCompra = async () => {
@@ -373,7 +460,7 @@ export default function TiendaVirtualClientesPage() {
     }
 
     for (const item of cartItems) {
-      const branchStock = item.stockByBranch[selectedBranch] ?? 0;
+      const branchStock = item.stockByBranch[currentBranch] ?? 0;
       if (item.qty > branchStock) {
         showToast(`Stock insuficiente para ${item.nombre}.`, 'error');
         return;
@@ -391,7 +478,7 @@ export default function TiendaVirtualClientesPage() {
         'Hola! Quiero realizar este pedido:',
         '',
         `Cliente: ${clienteNombre.trim()}`,
-        `Sucursal: ${SUCURSAL_LABELS[selectedBranch]}`,
+        `Sucursal: ${branchLabel(currentBranch)} - ${branchAddress(currentBranch)}`,
         `Modalidad: ${modalidadEntrega === 'takeaway' ? 'Retiro por local' : 'Delivery'}`,
         ...(modalidadEntrega === 'delivery'
           ? [
@@ -436,44 +523,34 @@ export default function TiendaVirtualClientesPage() {
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo online y envio de pedido por WhatsApp.</p>
         </div>
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          {isDark ? 'Modo claro' : 'Modo oscuro'}
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setShowBranchSelector(true)}
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <span className="hidden sm:inline">Sucursal:</span>
+            <span>{branchLabel(currentBranch)}</span>
+            <ChevronDown className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {isDark ? 'Modo claro' : 'Modo oscuro'}
+          </button>
+        </div>
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Catalogo por sucursal</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => changeBranch('fanzolato')}
-                className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                  selectedBranch === 'fanzolato'
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                }`}
-              >
-                {SUCURSAL_LABELS.fanzolato}
-              </button>
-              <button
-                type="button"
-                onClick={() => changeBranch('don_bosco')}
-                className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                  selectedBranch === 'don_bosco'
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                }`}
-              >
-                {SUCURSAL_LABELS.don_bosco}
-              </button>
-            </div>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Catalogo por sucursal</p>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              {branchLabel(currentBranch)} - {branchAddress(currentBranch)}
+            </p>
           </div>
 
           <div className="relative">
@@ -495,7 +572,7 @@ export default function TiendaVirtualClientesPage() {
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {filteredCatalogo.map((item) => {
                 const inCart = carrito[item.id] || 0;
-                const stockActivo = item.stockByBranch[selectedBranch] ?? 0;
+                const stockActivo = item.stockByBranch[currentBranch] ?? 0;
                 const agotado = stockActivo <= 0;
                 return (
                   <article
@@ -522,7 +599,7 @@ export default function TiendaVirtualClientesPage() {
                       {agotado ? 'Sin stock' : `Disponible: ${stockActivo}`}
                     </p>
                     <p className="mt-1 text-[11px] text-slate-500">
-                      {SUCURSAL_LABELS.fanzolato}: {item.stockByBranch.fanzolato} | {SUCURSAL_LABELS.don_bosco}:{' '}
+                      {branchLabel('fanzolato')}: {item.stockByBranch.fanzolato} | {branchLabel('don_bosco')}:{' '}
                       {item.stockByBranch.don_bosco}
                     </p>
 
@@ -607,6 +684,61 @@ export default function TiendaVirtualClientesPage() {
         </aside>
       </div>
 
+      {showBranchSelector && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={() => {
+              if (selectedBranch) setShowBranchSelector(false);
+            }}
+          >
+            <div
+              className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">Elegi tu sucursal</h3>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                {selectedBranch
+                  ? 'Podes cambiar de sucursal cuando quieras.'
+                  : 'Para continuar, primero selecciona una sucursal.'}
+              </p>
+
+              <div className="mt-4 grid gap-2">
+                {branchOptions.map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => changeBranch(option.key)}
+                    className={`rounded-lg border px-4 py-3 text-left transition ${
+                      currentBranch === option.key
+                        ? 'border-primary bg-primary/10'
+                        : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">{option.nombre}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-300">
+                      {option.codigo} · {option.direccion}
+                    </p>
+                  </button>
+                ))}
+              </div>
+
+              {selectedBranch && (
+                <div className="mt-5 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setShowBranchSelector(false)}
+                    className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
       {showConfirmModal && (
         <ModalPortal>
           <div
@@ -676,14 +808,14 @@ export default function TiendaVirtualClientesPage() {
                         <button
                           key={sucursal}
                           type="button"
-                          onClick={() => setSelectedBranch(sucursal)}
+                          onClick={() => changeBranch(sucursal)}
                           className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                            selectedBranch === sucursal
+                            currentBranch === sucursal
                               ? 'border-primary bg-primary/10 text-primary'
                               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                           }`}
                         >
-                          {SUCURSAL_LABELS[sucursal]}
+                          {branchLabel(sucursal)}
                         </button>
                       ))}
                     </div>

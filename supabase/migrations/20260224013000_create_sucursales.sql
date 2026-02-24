@@ -61,8 +61,8 @@ END $$;
 
 INSERT INTO public.sucursales (codigo, nombre, direccion, activo)
 VALUES
-  ('fanzolato', 'Fanzolato', 'Fanzolato y Avellaneda', true),
-  ('don_bosco', 'Don Bosco', 'Don Bosco 1715', true)
+  ('YB', 'Yerba Buena', 'Fanzolato y Avellaneda, Yerba Buena', true),
+  ('DB', 'Don Bosco', 'Don Bosco 1715, San Miguel de Tucuman', true)
 ON CONFLICT (codigo) DO UPDATE
 SET
   nombre = EXCLUDED.nombre,
