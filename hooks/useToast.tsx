@@ -16,7 +16,8 @@ export function useToast() {
 
   const showToast = useCallback((message: string, type: ToastType = 'info') => {
     const id = toastId++;
-    setToasts((prev) => [...prev, { id, message, type }]);
+    // Keep only one visible toast at a time to avoid overlap.
+    setToasts([{ id, message, type }]);
   }, []);
 
   const removeToast = useCallback((id: number) => {

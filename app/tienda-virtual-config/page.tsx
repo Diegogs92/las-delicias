@@ -69,8 +69,8 @@ const SUCURSAL_STOCK_COLUMNS = {
   don_bosco: 'stock_don_bosco',
 } as const;
 const SUCURSAL_LABELS: Record<SucursalTienda, string> = {
-  fanzolato: 'Fanzolato y Avellaneda',
-  don_bosco: 'Don Bosco 1715',
+  fanzolato: 'Yerba Buena',
+  don_bosco: 'Don Bosco',
 };
 const LOCAL_IMAGE_MAP_KEY = 'tienda_virtual_salon_image_map_v1';
 const LOCAL_STOCK_MAP_KEY = 'tienda_virtual_salon_stock_map_v1';
@@ -1166,7 +1166,7 @@ export default function TiendaVirtualConfigPage() {
                         onClick={() => void confirmarVentaPendiente()}
                         className="mt-2 inline-flex h-10 items-center justify-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
                       >
-                        {confirmingVenta ? 'Confirmando...' : 'Confirmar venta y descontar stock'}
+                        {confirmingVenta ? 'Confirmando...' : 'Confirmar venta'}
                       </button>
                     </div>
                   )}

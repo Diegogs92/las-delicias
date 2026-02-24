@@ -155,8 +155,8 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         const entregado = Number(row.monto_entregado ?? row.monto ?? 0);
         return monto > 0 || (row.cadete_id ? entregado > 0 : false);
       });
-      setSinMovimientos(!hayCobros && !hayEgresos);
-      setTotalRendiciones(totalCobrado + totalDevoluciones - totalEgresos);
+      const nextSinMovimientos = !hayCobros && !hayEgresos;
+      const nextTotalRendiciones = totalCobrado + totalDevoluciones - totalEgresos;
 
       const { data, error } = await (supabase as any)
         .from('reventa_arqueos')
@@ -166,24 +166,26 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
       if (error && error.code !== 'PGRST116') throw error;
 
-      if (data) {
-        setArqueoGuardado(data);
-        setCounts(data.conteos ?? {});
-      } else {
-        setArqueoGuardado(null);
-        setCounts({
-          10: 0,
-          20: 0,
-          50: 0,
-          100: 0,
-          200: 0,
-          500: 0,
-          1000: 0,
-          2000: 0,
-          10000: 0,
-          20000: 0,
-        });
-      }
+      const nextCounts = data
+        ? (data.conteos ?? {})
+        : {
+            10: 0,
+            20: 0,
+            50: 0,
+            100: 0,
+            200: 0,
+            500: 0,
+            1000: 0,
+            2000: 0,
+            10000: 0,
+            20000: 0,
+          };
+
+      // Commit all dependent values together to avoid transient mismatch in "diferencia".
+      setSinMovimientos(nextSinMovimientos);
+      setTotalRendiciones(nextTotalRendiciones);
+      setArqueoGuardado(data ?? null);
+      setCounts(nextCounts);
     } catch (err) {
       console.error('Error cargando arqueo:', err);
       showToast('Error al cargar arqueo', 'error');
@@ -325,6 +327,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const total = calcularTotal();
   const diferencia = total - totalRendiciones;
   const arqueoBloqueado = sinMovimientos && !arqueoGuardado;
+  const resumenCargando = loading;
 
   // Handler para cambiar cantidad
   const handleChangeCantidad = (denom: number, valor: string) => {
@@ -426,7 +429,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
             Total rendido
           </p>
           <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
-            {formatCurrency(totalRendiciones)}
+            {resumenCargando ? '...' : formatCurrency(totalRendiciones)}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
             Cobros netos del día.
@@ -437,7 +440,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
             Total en caja
           </p>
           <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
-            {formatCurrency(total)}
+            {resumenCargando ? '...' : formatCurrency(total)}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
             Conteo de efectivo actual.
@@ -449,10 +452,14 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
           </p>
           <p
             className={`mt-2 text-2xl font-semibold ${
-              diferencia >= 0 ? 'text-emerald-600 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'
+              resumenCargando
+                ? 'text-slate-500 dark:text-dark-text-secondary'
+                : diferencia >= 0
+                ? 'text-emerald-600 dark:text-emerald-300'
+                : 'text-red-600 dark:text-red-300'
             }`}
           >
-            {formatCurrency(diferencia)}
+            {resumenCargando ? '...' : formatCurrency(diferencia)}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
             Caja vs. rendición.
@@ -486,16 +493,18 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/30 dark:text-emerald-100">
                 Arqueo realizado
               </span>
-              <span>Total rendido: {formatCurrency(totalRendiciones)}</span>
-              <span>Total en caja: {formatCurrency(total)}</span>
+              <span>Total rendido: {resumenCargando ? '...' : formatCurrency(totalRendiciones)}</span>
+              <span>Total en caja: {resumenCargando ? '...' : formatCurrency(total)}</span>
               <span
                 className={
-                  diferencia >= 0
+                  resumenCargando
+                    ? 'text-slate-500 dark:text-dark-text-secondary'
+                    : diferencia >= 0
                     ? 'text-green-600 dark:text-green-300'
                     : 'text-red-600 dark:text-red-300'
                 }
               >
-                Diferencia: {formatCurrency(diferencia)}
+                Diferencia: {resumenCargando ? '...' : formatCurrency(diferencia)}
               </span>
             </div>
           ) : sinMovimientos ? (
