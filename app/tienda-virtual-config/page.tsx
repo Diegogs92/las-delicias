@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Eye, Pencil, Search, Store, Trash2, X } from 'lucide-react';
+import { Eye, Pencil, Printer, Search, Store, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -1017,6 +1017,16 @@ export default function TiendaVirtualConfigPage() {
                     >
                       {deletingVentaId === venta.id ? '...' : 'Eliminar'}
                     </button>
+                    {venta.estado === 'confirmada' && (
+                      <button
+                        type="button"
+                        onClick={() => printVentaTicket(venta)}
+                        className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                        Imprimir
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -1169,6 +1179,14 @@ export default function TiendaVirtualConfigPage() {
                       <p className="text-emerald-700/90 dark:text-emerald-300/90">
                         Monto comprobante: {selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'}
                       </p>
+                      <button
+                        type="button"
+                        onClick={() => printVentaTicket(selectedVenta)}
+                        className="mt-2 inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200 dark:hover:bg-emerald-900/60"
+                      >
+                        <Printer className="h-4 w-4" />
+                        Imprimir ticket
+                      </button>
                     </div>
                   )}
                 </div>
