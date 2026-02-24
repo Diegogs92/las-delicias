@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Moon, Search, ShoppingCart, Store, Sun } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -99,6 +99,7 @@ export default function TiendaVirtualClientesPage() {
   const [confirming, setConfirming] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState<SucursalTienda | null>(null);
   const [showBranchSelector, setShowBranchSelector] = useState(true);
+  const [showBranchDropdown, setShowBranchDropdown] = useState(false);
   const [branchOptions, setBranchOptions] = useState<SucursalOption[]>([
     SUCURSAL_DEFAULTS.fanzolato,
     SUCURSAL_DEFAULTS.don_bosco,
@@ -116,6 +117,7 @@ export default function TiendaVirtualClientesPage() {
 
   const [localImageMap, setLocalImageMap] = useState<Record<string, string>>({});
   const [localStockMap, setLocalStockMap] = useState<Record<string, number>>({});
+  const branchDropdownRef = useRef<HTMLDivElement | null>(null);
 
   const branchLabel = useCallback((branch: SucursalTienda) => {
     const option = branchOptions.find((item) => item.key === branch);
@@ -320,6 +322,18 @@ export default function TiendaVirtualClientesPage() {
     loadBranchOptions,
   ]);
 
+  useEffect(() => {
+    if (!showBranchDropdown) return;
+    const onClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (branchDropdownRef.current && !branchDropdownRef.current.contains(target)) {
+        setShowBranchDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, [showBranchDropdown]);
+
   const filteredCatalogo = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return catalogo;
@@ -348,7 +362,7 @@ export default function TiendaVirtualClientesPage() {
   const addToCart = (productId: string) => {
     if (!selectedBranch) {
       setShowBranchSelector(true);
-      showToast('Primero elige una sucursal.', 'info');
+      showToast('Antes de agregar, elegi una sucursal.', 'info');
       return;
     }
     const product = catalogo.find((p) => p.id === productId);
@@ -357,7 +371,7 @@ export default function TiendaVirtualClientesPage() {
 
     const current = carrito[productId] || 0;
     if (current >= branchStock) {
-      showToast('No hay mas stock disponible para ese producto.', 'info');
+      showToast('Este producto ya no tiene mas stock disponible.', 'info');
       return;
     }
 
@@ -441,25 +455,26 @@ export default function TiendaVirtualClientesPage() {
   const changeBranch = (nextBranch: SucursalTienda) => {
     if (nextBranch === selectedBranch) return;
     if (cartItems.length > 0) {
-      const proceed = window.confirm('Cambiar de sucursal vaciara el carrito actual. Deseas continuar?');
+      const proceed = window.confirm('Si cambias la sucursal, se vaciara tu carrito actual. Queres continuar?');
       if (!proceed) return;
       setCarrito({});
     }
     setSelectedBranch(nextBranch);
     setShowBranchSelector(false);
+    setShowBranchDropdown(false);
   };
 
   const confirmarCompra = async () => {
     if (cartItems.length === 0) {
-      showToast('El carrito esta vacio.', 'info');
+      showToast('Tu carrito esta vacio.', 'info');
       return;
     }
     if (!clienteNombre.trim()) {
-      showToast('Ingresa tu nombre para continuar.', 'error');
+      showToast('Escribi tu nombre para continuar.', 'error');
       return;
     }
     if (modalidadEntrega === 'delivery' && !direccionEntrega.trim() && !ubicacionPin.trim()) {
-      showToast('Para delivery indica direccion o pin en mapa.', 'error');
+      showToast('Para delivery, agrega direccion o un pin en el mapa.', 'error');
       return;
     }
 
@@ -479,24 +494,20 @@ export default function TiendaVirtualClientesPage() {
         return `- ${item.nombre} x${item.qty} (${formatCurrency(item.precio)} c/u) = ${formatCurrency(subtotal)}`;
       });
       const message = [
-        'Hola! Quiero realizar este pedido:',
-        '',
-        `Cliente: ${clienteNombre.trim()}`,
-        `Sucursal: ${branchLabel(currentBranch)} - ${branchAddress(currentBranch)}`,
-        `Modalidad: ${modalidadEntrega === 'takeaway' ? 'Retiro por local' : 'Delivery'}`,
+        `¡Hola, Soy ${clienteNombre.trim()}! Quiero realizar el siguiente pedido por favor:`,
+        ...lines,
+        `- Total productos: ${pedido.totalUnidades}`,
+        `- Total: ${formatCurrency(pedido.total)}`,
+        modalidadEntrega === 'takeaway'
+          ? `Voy a retirarlo por la sucursal de ${branchLabel(currentBranch)}.`
+          : 'Quiero recibirlo por delivery.',
         ...(modalidadEntrega === 'delivery'
           ? [
               `Direccion: ${direccionEntrega.trim() || '-'}`,
               `Pin mapa: ${ubicacionPin.trim() || '-'}`,
             ]
           : []),
-        '',
-        `Codigo de pedido: ${pedido.id}`,
-        '',
-        ...lines,
-        '',
-        `Total productos: ${pedido.totalUnidades}`,
-        `Total estimado: ${formatCurrency(pedido.total)}`,
+        '¡Muchas gracias!',
       ].join('\n');
 
       setCarrito({});
@@ -523,20 +534,45 @@ export default function TiendaVirtualClientesPage() {
         <div>
           <h1 className="flex items-center gap-2 text-xl font-extrabold text-primary dark:text-amber-300 sm:text-3xl">
             <img src="/logo-las-delicias.svg" alt="Las Delicias" className="h-[80px] w-[80px] rounded-full object-contain" />
-            <span>Bienvenidos a la nueva tienda virtual de Las Delicias</span>
+            <span>Hace tu pedido online en Las Delicias</span>
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo online y envio de pedido por WhatsApp.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Elegi tus productos y finaliza tu pedido por WhatsApp en minutos.</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => setShowBranchSelector(true)}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            <span className="hidden sm:inline">Sucursal:</span>
-            <span>{branchLabel(currentBranch)}</span>
-            <ChevronDown className="h-4 w-4" />
-          </button>
+          <div ref={branchDropdownRef} className="relative">
+            <div className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+              <span className="px-3">
+                <span className="hidden sm:inline">Sucursal:</span> {branchLabel(currentBranch)}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowBranchDropdown((prev) => !prev)}
+                aria-label="Desplegar sucursales"
+                className="inline-flex h-full items-center border-l border-slate-200 px-2.5 transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              >
+                <ChevronDown className={`h-4 w-4 transition-transform ${showBranchDropdown ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+            {showBranchDropdown && (
+              <div className="absolute right-0 z-40 mt-1.5 w-64 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                {branchOptions.map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => changeBranch(option.key)}
+                    className={`w-full px-3 py-2.5 text-left text-sm transition ${
+                      currentBranch === option.key
+                        ? 'bg-primary/10 font-semibold text-primary'
+                        : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <p>{option.nombre}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{option.direccion}</p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <button
             type="button"
             onClick={toggleTheme}
@@ -551,7 +587,7 @@ export default function TiendaVirtualClientesPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-3">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Catalogo por sucursal</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Estas comprando en</p>
             <p className="text-sm text-slate-600 dark:text-slate-300">
               {branchLabel(currentBranch)} - {branchAddress(currentBranch)}
             </p>
@@ -563,15 +599,15 @@ export default function TiendaVirtualClientesPage() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar producto o categoria..."
+              placeholder="Buscar producto o categoria"
               className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
 
           {loading ? (
-            <p className="py-10 text-center text-sm text-slate-500">Cargando catalogo...</p>
+            <p className="py-10 text-center text-sm text-slate-500">Cargando productos...</p>
           ) : filteredCatalogo.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-500">No hay productos para mostrar.</p>
+            <p className="py-10 text-center text-sm text-slate-500">No encontramos productos con esa busqueda.</p>
           ) : (
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {filteredCatalogo.map((item) => {
@@ -602,11 +638,6 @@ export default function TiendaVirtualClientesPage() {
                     <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
                       {agotado ? 'Sin stock' : `Disponible: ${stockActivo}`}
                     </p>
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      {branchLabel('fanzolato')}: {item.stockByBranch.fanzolato} | {branchLabel('don_bosco')}:{' '}
-                      {item.stockByBranch.don_bosco}
-                    </p>
-
                     <div className="mt-3 flex items-center justify-between">
                       <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                         <button
@@ -640,17 +671,17 @@ export default function TiendaVirtualClientesPage() {
               <div>
                 <h2 className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.14em] text-slate-500">
                   <ShoppingCart className="h-4 w-4" />
-                  Carrito
+                  Tu carrito
                 </h2>
-                <p className="text-sm text-slate-500">Se actualiza al agregar productos.</p>
+                <p className="text-sm text-slate-500">Revisa tu pedido antes de enviarlo.</p>
               </div>
               <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                {totalUnidadesCarrito} items
+                {totalUnidadesCarrito} productos
               </span>
             </div>
 
             {cartItems.length === 0 ? (
-              <p className="mt-4 text-sm text-slate-500">Todavia no agregaste productos.</p>
+              <p className="mt-4 text-sm text-slate-500">Todavia no agregaste productos a tu carrito.</p>
             ) : (
               <div className="mt-4 space-y-2">
                 {cartItems.map((item) => (
@@ -682,7 +713,7 @@ export default function TiendaVirtualClientesPage() {
               className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Check className="h-4 w-4" />
-              Confirmar compra
+              Finalizar pedido
             </button>
           </section>
         </aside>
@@ -703,8 +734,8 @@ export default function TiendaVirtualClientesPage() {
               <h3 className="text-xl font-bold text-slate-900 dark:text-white">Elegi tu sucursal</h3>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                 {selectedBranch
-                  ? 'Podes cambiar de sucursal cuando quieras.'
-                  : 'Para continuar, primero selecciona una sucursal.'}
+                  ? 'Podes cambiarla cuando quieras.'
+                  : 'Para empezar, selecciona la sucursal desde donde queres comprar.'}
               </p>
 
               <div className="mt-4 grid gap-2">
@@ -765,9 +796,9 @@ export default function TiendaVirtualClientesPage() {
               className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
               onClick={(e) => e.stopPropagation()}
             >
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white">Enviar pedido</h3>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">Finalizar pedido</h3>
               <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
-                Realiza una transferencia a este alias: <strong>"{TRANSFER_ALIAS}"</strong>. Luego envia el pedido por WhatsApp y el personal del local revisara y cargara el comprobante en la seccion Ventas.
+                Para confirmar tu compra, realiza una transferencia al alias <strong>"{TRANSFER_ALIAS}"</strong>. Luego envia tu pedido por WhatsApp y te responderemos a la brevedad.
               </p>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -798,7 +829,7 @@ export default function TiendaVirtualClientesPage() {
                           : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                       }`}
                     >
-                      Retiro por local
+                      Retiro en sucursal
                     </button>
                     <button
                       type="button"
@@ -891,7 +922,7 @@ export default function TiendaVirtualClientesPage() {
                   onClick={() => void confirmarCompra()}
                   className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
                 >
-                  {confirming ? 'Procesando...' : 'Generar y enviar por WhatsApp'}
+                  {confirming ? 'Procesando...' : 'Enviar pedido por WhatsApp'}
                 </button>
               </div>
             </div>

@@ -120,6 +120,82 @@ export default function TiendaVirtualConfigPage() {
     return Number(digits).toLocaleString('es-AR');
   };
 
+  const escapeHtml = (value: string) =>
+    value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+  const printVentaTicket = (venta: VentaRegistro) => {
+    if (typeof window === 'undefined') return;
+
+    const detalleItems = venta.items
+      .map((item) => {
+        return `<tr><td>${escapeHtml(item.nombre)}</td><td class="qty">x${item.cantidad}</td><td class="amt">${escapeHtml(
+          formatCurrency(item.subtotal)
+        )}</td></tr>`;
+      })
+      .join('');
+
+    const fecha = new Date(venta.createdAt).toLocaleString('es-AR');
+    const sucursalLabel = venta.sucursal ? SUCURSAL_LABELS[venta.sucursal] : '-';
+    const modalidadTexto =
+      venta.modalidadEntrega === 'delivery' ? 'Delivery' : `Retiro en ${sucursalLabel}`;
+    const deliveryExtra =
+      venta.modalidadEntrega === 'delivery'
+        ? `<p><strong>Direccion:</strong> ${escapeHtml(venta.direccionEntrega || '-')}</p><p><strong>Pin:</strong> ${escapeHtml(
+            venta.ubicacionPin || '-'
+          )}</p>`
+        : '';
+
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${escapeHtml(
+      venta.id
+    )}</title><style>@page{size:58mm auto;margin:3mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111827;margin:0}.center{text-align:center}.muted{color:#6b7280}.sep{border-top:1px dashed #9ca3af;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}.qty{text-align:center;width:34px}.amt{text-align:right;white-space:nowrap;width:72px}.total{font-weight:700;font-size:13px}</style></head><body><div class="center"><div><strong>LAS DELICIAS</strong></div><div class="muted">Ticket de venta confirmada</div></div><div class="sep"></div><p><strong>Pedido:</strong> ${escapeHtml(
+      venta.id
+    )}</p><p><strong>Fecha:</strong> ${escapeHtml(fecha)}</p><p><strong>Cliente:</strong> ${escapeHtml(
+      venta.clienteNombre || '-'
+    )}</p><p><strong>Modalidad:</strong> ${escapeHtml(modalidadTexto)}</p>${deliveryExtra}<div class="sep"></div><table>${detalleItems}</table><div class="sep"></div><p><strong>Total productos:</strong> ${
+      venta.totalUnidades
+    }</p><p class="total"><strong>Total:</strong> ${escapeHtml(
+      formatCurrency(venta.total)
+    )}</p><div class="sep"></div><p class="center">Venta confirmada</p></body></html>`;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const cleanup = () => {
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    };
+
+    iframe.onload = () => {
+      setTimeout(() => {
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } finally {
+          setTimeout(cleanup, 700);
+        }
+      }, 120);
+    };
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      cleanup();
+      return;
+    }
+    doc.open();
+    doc.write(html);
+    doc.close();
+  };
+
   const normalizeVenta = (venta: any): VentaRegistro => {
     const items = Array.isArray(venta?.items)
       ? venta.items.map((item: any) => ({
@@ -526,6 +602,7 @@ export default function TiendaVirtualConfigPage() {
       const updated = normalizeVenta(json.order);
       setVentas((prev) => prev.map((venta) => (venta.id === updated.id ? updated : venta)));
       setSelectedVenta(updated);
+      printVentaTicket(updated);
       showToast('Venta confirmada. Stock descontado correctamente.', 'success');
       await fetchCatalogo(
         imageColumn,
