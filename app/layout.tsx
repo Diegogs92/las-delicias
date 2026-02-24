@@ -64,14 +64,16 @@ export default function RootLayout({
                 {/* Main content area offset by sidebar */}
                 <div className="sidebar-offset flex min-h-screen flex-col transition-all duration-200">
                   <div className="w-full px-3 pt-3 sm:px-6 lg:px-8">
-                    <TopRightUserActions />
+                    <div className="flex items-start justify-between gap-3">
+                      <RecordatoriosFloating inline />
+                      <TopRightUserActions />
+                    </div>
                   </div>
                   <main className="flex-1 w-full px-3 pb-8 pt-14 sm:px-6 sm:pb-10 sm:pt-4 lg:px-8 lg:pt-4">
                     {children}
                   </main>
                   <Footer />
                 </div>
-                <RecordatoriosFloating />
                 <ActionButtonNormalizer />
                 <ModalStyleNormalizer />
                 <SpeedInsights />

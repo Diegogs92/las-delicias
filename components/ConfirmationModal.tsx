@@ -12,6 +12,7 @@ interface ConfirmationModalProps {
     confirmText?: string;
     cancelText?: string;
     isDangerous?: boolean;
+    forceDarkText?: boolean;
 }
 
 export default function ConfirmationModal({
@@ -23,6 +24,7 @@ export default function ConfirmationModal({
     confirmText = 'Confirmar',
     cancelText = 'Cancelar',
     isDangerous = false,
+    forceDarkText = false,
 }: ConfirmationModalProps) {
     if (!isOpen) return null;
 
@@ -35,8 +37,8 @@ export default function ConfirmationModal({
                             <AlertTriangle className="h-6 w-6" />
                         </div>
                         <div className="flex-1">
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">{title}</h3>
-                            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{message}</p>
+                            <h3 className={`text-lg font-bold ${forceDarkText ? 'text-slate-900' : 'text-slate-900 dark:text-white'}`}>{title}</h3>
+                            <p className={`mt-1 text-sm ${forceDarkText ? 'text-slate-700' : 'text-slate-500 dark:text-slate-400'}`}>{message}</p>
                         </div>
                     </div>
 

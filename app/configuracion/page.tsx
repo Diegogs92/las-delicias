@@ -51,7 +51,7 @@ export default function ConfiguracionPage() {
       <div className="app-module max-w-3xl mx-auto py-12">
         <div className="card text-center">
           <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Acceso restringido</h1>
-          <p className="text-slate-600 dark:text-slate-400">Solo administradores pueden acceder a Configuracion.</p>
+          <p className="text-slate-600 dark:text-slate-400">Solo administradores pueden acceder a Configuración.</p>
         </div>
       </div>
     );
@@ -60,19 +60,9 @@ export default function ConfiguracionPage() {
   return (
     <div className="app-module max-w-screen-2xl mx-auto space-y-6">
       <header className="module-hero space-y-1">
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Configuracion</h1>
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Configuración</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">Selecciona una subseccion para administrar.</p>
       </header>
-
-      <div className="inline-flex max-w-full rounded-xl border border-slate-200 bg-white/80 p-2 dark:border-slate-700 dark:bg-slate-900/70">
-        <div className="module-subnav">
-          {secciones.map((item) => (
-            <Link key={item.href} href={item.href} className="module-tab">
-              {item.label}
-            </Link>
-          ))}
-        </div>
-      </div>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {secciones.map((item) => {

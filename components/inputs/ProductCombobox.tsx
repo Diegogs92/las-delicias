@@ -17,6 +17,7 @@ type ProductComboboxProps = {
   allowCustomValue?: boolean;
   placeholder?: string;
   disabled?: boolean;
+  forceDarkText?: boolean;
 } & Omit<
   InputHTMLAttributes<HTMLInputElement>,
   'value' | 'onChange' | 'list' | 'placeholder' | 'disabled'
@@ -30,6 +31,7 @@ export function ProductCombobox({
   allowCustomValue = false,
   placeholder = 'Selecciona producto',
   disabled = false,
+  forceDarkText = false,
   onBlur,
   onKeyDown,
   ...inputProps
@@ -241,14 +243,18 @@ export function ProductCombobox({
               <ul role="listbox" className="py-1 text-sm">
                 {filteredOptions.map((option, index) => {
                   const active = index === activeIndex;
+                  const activeClasses = forceDarkText
+                    ? 'bg-slate-100 text-slate-900'
+                    : 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white';
+                  const baseClasses = forceDarkText
+                    ? 'text-slate-900 hover:bg-slate-100'
+                    : 'text-primary-dark hover:bg-primary/5 dark:text-dark-text';
                   return (
                     <li key={option.id}>
                       <button
                         type="button"
                         className={`w-full px-3 py-2 text-left transition ${
-                          active
-                            ? 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white'
-                            : 'text-primary-dark hover:bg-primary/5 dark:text-dark-text'
+                          active ? activeClasses : baseClasses
                         }`}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => selectOption(option)}

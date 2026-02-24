@@ -108,7 +108,7 @@ export default function Footer() {
 
   return (
     <footer className="mt-auto border-t border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
-      <div className="container relative mx-auto flex max-w-screen-2xl flex-col gap-4 px-4 py-4 text-sm sm:px-6 lg:px-8">
+      <div className="relative w-full flex flex-col gap-2 px-3 py-[15px] text-sm sm:px-6 lg:px-8">
         <div className="grid gap-4 text-center sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           <div className="flex justify-center sm:justify-start">
             <button
