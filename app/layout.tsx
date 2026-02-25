@@ -30,6 +30,11 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Las Delicias - Panel Operativo",
   description: "Sistema de gestion de pedidos de sandwiches",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Las Delicias",
+  },
   icons: {
     icon: getSeasonalLogo(),
     apple: getSeasonalLogo(),
