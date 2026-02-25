@@ -603,7 +603,17 @@ export default function GastosPage() {
                     <td className="px-3 py-2">
                       {MESES.find((mes) => mes.value === row.mes)?.label ?? row.mes} {row.anio}
                     </td>
-                    <td className="px-3 py-2 text-right font-semibold">{formatCurrency(row.saldo)}</td>
+                    <td
+                      className={`px-3 py-2 text-right font-semibold ${
+                        row.saldo > 0
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : row.saldo < 0
+                            ? 'text-rose-700 dark:text-rose-300'
+                            : 'text-slate-900 dark:text-white'
+                      }`}
+                    >
+                      {formatCurrency(row.saldo)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
