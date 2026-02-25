@@ -68,7 +68,7 @@ export default function Sidebar() {
         { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
         { href: '/estadisticas', label: 'Estadisticas', icon: BarChart3, enabled: isAdmin },
         { href: '/empleados', label: 'Empleados', icon: Users, enabled: isAdmin },
-        { href: '/gastos', label: 'Gastos', icon: DollarSign, enabled: isAdmin || isDeveloper },
+        { href: '/gastos', label: 'Contabilidad', icon: DollarSign, enabled: isAdmin || isDeveloper },
         { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
         { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
       ],

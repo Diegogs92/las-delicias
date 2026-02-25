@@ -25,8 +25,8 @@ const SECCIONES_BASE = [
   },
   {
     href: '/gastos',
-    label: 'Gastos',
-    description: 'Registrar y resumir gastos mensuales.',
+    label: 'Contabilidad',
+    description: 'Registrar gastos diarios y resumir por mes.',
     icon: DollarSign,
   },
 ];
