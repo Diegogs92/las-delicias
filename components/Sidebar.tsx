@@ -175,7 +175,8 @@ export default function Sidebar() {
       <button
         type="button"
         onClick={() => setMobileOpen(true)}
-        className="fixed left-3 top-3 z-50 rounded-md border border-slate-200 bg-white p-2 text-slate-600 shadow-sm lg:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+        className="fixed left-3 z-50 rounded-md border border-slate-200 bg-white p-2 text-slate-600 shadow-sm lg:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+        style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
         aria-label="Abrir menu"
       >
         <Menu className="h-5 w-5" />
@@ -193,7 +194,8 @@ export default function Sidebar() {
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="absolute right-3 top-3 rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+          className="absolute right-3 rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
           aria-label="Cerrar menu"
         >
           <X className="h-5 w-5" />

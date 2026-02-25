@@ -59,7 +59,7 @@ export default function RootLayout({
         <AuthProvider>
           <EmployeePanelProvider>
             <AuthGuard>
-              <div className="min-h-screen bg-app-canvas text-app-ink dark:bg-app-canvas-dark dark:text-app-ink-dark">
+              <div className="safe-top min-h-screen bg-app-canvas text-app-ink dark:bg-app-canvas-dark dark:text-app-ink-dark">
                 <Sidebar />
                 {/* Main content area offset by sidebar */}
                 <div className="sidebar-offset flex min-h-screen flex-col transition-all duration-200">

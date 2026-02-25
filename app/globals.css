@@ -521,6 +521,16 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 @layer utilities {
+  .safe-top {
+    padding-top: 0;
+  }
+
+  @media (max-width: 1023px) {
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+  }
+
   /* Sidebar offset for main content */
   .sidebar-offset {
     padding-left: 0;
