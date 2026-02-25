@@ -1,0 +1,895 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pencil, Plus, Save, Search, Settings, Trash2, X } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/useToast';
+import { supabase } from '@/lib/supabase';
+import ModalPortal from '@/components/ModalPortal';
+import { ProductCombobox } from '@/components/inputs/ProductCombobox';
+import ConfirmationModal from '@/components/ConfirmationModal';
+
+type Gasto = {
+  id: string;
+  fecha: string;
+  anio: number;
+  mes: number;
+  concepto: string;
+  detalle: string | null;
+  forma_pago: string;
+  monto: number;
+  observaciones: string | null;
+  created_at: string;
+};
+
+type ParamItem = {
+  id: string;
+  nombre: string;
+};
+
+type GastoForm = {
+  tipo: 'gasto' | 'cierre_z';
+  fecha: string;
+  concepto: string;
+  detalle: string;
+  forma_pago: string;
+  monto: string;
+  observaciones: string;
+};
+
+const MESES = [
+  { value: 1, label: 'Enero' },
+  { value: 2, label: 'Febrero' },
+  { value: 3, label: 'Marzo' },
+  { value: 4, label: 'Abril' },
+  { value: 5, label: 'Mayo' },
+  { value: 6, label: 'Junio' },
+  { value: 7, label: 'Julio' },
+  { value: 8, label: 'Agosto' },
+  { value: 9, label: 'Septiembre' },
+  { value: 10, label: 'Octubre' },
+  { value: 11, label: 'Noviembre' },
+  { value: 12, label: 'Diciembre' },
+];
+
+const CONCEPTOS_DEFAULT = [
+  'Casa',
+  'Cuenta Marcela',
+  'Gastos generales',
+  'Gastos sucursal',
+  'Mantenimiento',
+  'Otros gastos Panaderia',
+  'Semanal',
+  'Gastos personales',
+  'Proveedores',
+  'Servicios Panaderia',
+];
+
+const FORMAS_PAGO_DEFAULT = [
+  'Cheque BBVA',
+  'Deposito Macro',
+  'Efectivo',
+  'Transferencia Macro',
+  'Transferencia SAS',
+  'Transferencia Mercado Pago Panaderia',
+  'Transferencia Mercado Pago Yerba Buena',
+  'Transferencia BBVA',
+  'Servicios Panaderia',
+];
+
+const toDateInputValue = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const parseDateParts = (dateValue: string): { year: number; month: number; day: number } | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateValue);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return null;
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return { year, month, day };
+};
+
+const formatDateDisplay = (dateValue: string) => {
+  const parts = parseDateParts(dateValue);
+  if (!parts) return '-';
+  const date = new Date(parts.year, parts.month - 1, parts.day);
+  if (Number.isNaN(date.getTime())) return '-';
+  return new Intl.DateTimeFormat('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+};
+
+const isMissingTableError = (error: any) => {
+  const message = String(error?.message ?? '').toLowerCase();
+  const details = String(error?.details ?? '').toLowerCase();
+  return error?.code === '42P01' || message.includes('does not exist') || details.includes('does not exist');
+};
+
+const CIERRE_Z_CONCEPTO = 'Cierre Z';
+const CIERRE_Z_FORMA_PAGO = '-';
+const CIERRE_Z_DETALLE = 'Cierre Z';
+const CIERRE_Z_MOVIMIENTO_LABEL = 'Cierre Z';
+
+const isCierreZConcepto = (concepto: string | null | undefined) =>
+  ['cierre z', 'ingreso'].includes(String(concepto ?? '').trim().toLowerCase());
+
+const isIngresoConcepto = (concepto: string | null | undefined) =>
+  isCierreZConcepto(concepto);
+
+const createInitialForm = (): GastoForm => ({
+  tipo: 'gasto',
+  fecha: toDateInputValue(new Date()),
+  concepto: '',
+  detalle: '',
+  forma_pago: '',
+  monto: '',
+  observaciones: '',
+});
+
+export default function GastosPage() {
+  const { isAdmin, isDeveloper } = useAuth();
+  const { showToast, ToastContainer } = useToast();
+  const [items, setItems] = useState<Gasto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState('');
+  const [form, setForm] = useState<GastoForm>(createInitialForm);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isTipoModalOpen, setIsTipoModalOpen] = useState(false);
+  const [isParamsModalOpen, setIsParamsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Gasto | null>(null);
+  const [conceptosCatalogo, setConceptosCatalogo] = useState<ParamItem[]>([]);
+  const [formasPagoCatalogo, setFormasPagoCatalogo] = useState<ParamItem[]>([]);
+  const [parametrosLoading, setParametrosLoading] = useState(true);
+  const [paramSaving, setParamSaving] = useState(false);
+  const [nuevoConcepto, setNuevoConcepto] = useState('');
+  const [nuevaFormaPago, setNuevaFormaPago] = useState('');
+
+  const fetchGastos = useCallback(async () => {
+    try {
+      setLoading(true);
+      let { data, error } = await (supabase as any)
+        .from('gastos')
+        .select('*')
+        .order('fecha', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        const message = String(error?.message ?? '').toLowerCase();
+        if (message.includes('fecha')) {
+          const fallback = await (supabase as any)
+            .from('gastos')
+            .select('*')
+            .order('anio', { ascending: false })
+            .order('mes', { ascending: false })
+            .order('created_at', { ascending: false });
+          data = fallback.data;
+          error = fallback.error;
+        }
+      }
+
+      if (error) throw error;
+      const mapped = ((data ?? []) as any[]).map((item) => ({
+        ...item,
+        fecha:
+          item.fecha ??
+          `${String(Number(item.anio ?? new Date().getFullYear())).padStart(4, '0')}-${String(
+            Number(item.mes ?? new Date().getMonth() + 1)
+          ).padStart(2, '0')}-01`,
+      }));
+      setItems(mapped as Gasto[]);
+    } catch (error) {
+      console.error('Error cargando gastos:', error);
+      showToast('No se pudieron cargar los gastos.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
+
+  const fetchParametros = useCallback(async () => {
+    try {
+      setParametrosLoading(true);
+      const [conceptosRes, formasRes] = await Promise.all([
+        (supabase as any).from('gastos_conceptos').select('id, nombre').order('nombre'),
+        (supabase as any).from('gastos_formas_pago').select('id, nombre').order('nombre'),
+      ]);
+
+      if (conceptosRes.error && !isMissingTableError(conceptosRes.error)) throw conceptosRes.error;
+      if (formasRes.error && !isMissingTableError(formasRes.error)) throw formasRes.error;
+
+      setConceptosCatalogo(((conceptosRes.data ?? []) as ParamItem[]) || []);
+      setFormasPagoCatalogo(((formasRes.data ?? []) as ParamItem[]) || []);
+    } catch (error) {
+      console.error('Error cargando parametros de contabilidad:', error);
+      showToast('No se pudieron cargar los parametros.', 'error');
+    } finally {
+      setParametrosLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    if (!isAdmin && !isDeveloper) return;
+    void Promise.all([fetchGastos(), fetchParametros()]);
+  }, [isAdmin, isDeveloper, fetchGastos, fetchParametros]);
+
+  const conceptosOptions = useMemo(() => {
+    const dynamicGastos = items.map((item) => item.concepto).filter(Boolean);
+    const catalogo = conceptosCatalogo.map((item) => item.nombre).filter(Boolean);
+    return Array.from(new Set([...CONCEPTOS_DEFAULT, ...catalogo, ...dynamicGastos]));
+  }, [items, conceptosCatalogo]);
+
+  const formaPagoOptions = useMemo(() => {
+    const dynamicGastos = items.map((item) => item.forma_pago).filter(Boolean);
+    const catalogo = formasPagoCatalogo.map((item) => item.nombre).filter(Boolean);
+    return Array.from(new Set([...FORMAS_PAGO_DEFAULT, ...catalogo, ...dynamicGastos]));
+  }, [items, formasPagoCatalogo]);
+
+  const filteredItems = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return items;
+    return items.filter((item) =>
+      [
+        item.fecha,
+        formatDateDisplay(item.fecha),
+        item.concepto,
+        item.detalle,
+        item.forma_pago,
+        item.observaciones,
+      ]
+        .map((value) => String(value ?? '').toLowerCase())
+        .some((value) => value.includes(term))
+    );
+  }, [items, query]);
+
+  const resumenMensual = useMemo(() => {
+    const map = new Map<string, { anio: number; mes: number; saldo: number }>();
+    items.forEach((item) => {
+      const parsed = parseDateParts(item.fecha);
+      const anio = Number(item.anio ?? parsed?.year ?? 0);
+      const mes = Number(item.mes ?? parsed?.month ?? 0);
+      if (!anio || !mes) return;
+      const key = `${anio}-${mes}`;
+      const monto = Number(item.monto ?? 0);
+      const signedMonto = isIngresoConcepto(item.concepto) ? monto : -monto;
+      const prev = map.get(key);
+      if (prev) {
+        prev.saldo += signedMonto;
+      } else {
+        map.set(key, { anio, mes, saldo: signedMonto });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.anio !== b.anio) return b.anio - a.anio;
+      return b.mes - a.mes;
+    });
+  }, [items]);
+
+  const formatCurrency = (value: number) =>
+    new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(value);
+
+  const closeModal = () => {
+    if (saving) return;
+    setIsModalOpen(false);
+    setIsTipoModalOpen(false);
+    setEditingId(null);
+    setForm(createInitialForm());
+  };
+
+  const openTipoMovimientoModal = () => {
+    setIsTipoModalOpen(true);
+  };
+
+  const openCreateModal = (tipo: 'gasto' | 'cierre_z') => {
+    setEditingId(null);
+    if (tipo === 'cierre_z') {
+      setForm({
+        tipo,
+        fecha: toDateInputValue(new Date()),
+        concepto: CIERRE_Z_CONCEPTO,
+        detalle: CIERRE_Z_DETALLE,
+        forma_pago: CIERRE_Z_FORMA_PAGO,
+        monto: '',
+        observaciones: '',
+      });
+    } else {
+      setForm(createInitialForm());
+    }
+    setIsTipoModalOpen(false);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (item: Gasto) => {
+    setEditingId(item.id);
+    const tipo = isCierreZConcepto(item.concepto) ? 'cierre_z' : 'gasto';
+    setForm({
+      tipo,
+      fecha: item.fecha ?? `${String(item.anio).padStart(4, '0')}-${String(item.mes).padStart(2, '0')}-01`,
+      concepto: item.concepto,
+      detalle: item.detalle ?? '',
+      forma_pago: item.forma_pago,
+      monto: String(Number(item.monto ?? 0)),
+      observaciones: item.observaciones ?? '',
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleSave = async () => {
+    const fecha = form.fecha.trim();
+    const isCierreZ = form.tipo === 'cierre_z';
+    const concepto = isCierreZ ? CIERRE_Z_CONCEPTO : form.concepto.trim();
+    const formaPago = isCierreZ ? CIERRE_Z_FORMA_PAGO : form.forma_pago.trim();
+    const detalle = isCierreZ ? CIERRE_Z_DETALLE : form.detalle.trim();
+    const monto = Number(form.monto);
+    const fechaParts = parseDateParts(fecha);
+
+    if (!fechaParts || !Number.isFinite(monto)) {
+      showToast('Completa fecha y monto.', 'error');
+      return;
+    }
+    if (!isCierreZ && (!concepto || !formaPago)) {
+      showToast('Completa concepto, forma de pago y monto.', 'error');
+      return;
+    }
+    if (monto < 0) {
+      showToast('El monto debe ser mayor o igual a 0.', 'error');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        fecha,
+        anio: fechaParts.year,
+        mes: fechaParts.month,
+        concepto,
+        detalle: detalle || null,
+        forma_pago: formaPago,
+        monto: Number(monto.toFixed(2)),
+        observaciones: form.observaciones.trim() || null,
+      };
+
+      if (editingId) {
+        const { error } = await (supabase as any).from('gastos').update(payload).eq('id', editingId);
+        if (error) throw error;
+        showToast(isCierreZ ? 'Ingreso actualizado.' : 'Gasto actualizado.', 'success');
+      } else {
+        const { error } = await (supabase as any).from('gastos').insert(payload);
+        if (error) throw error;
+        showToast(isCierreZ ? 'Ingreso registrado.' : 'Gasto agregado.', 'success');
+      }
+
+      closeModal();
+      await fetchGastos();
+    } catch (error) {
+      console.error('Error guardando gasto:', error);
+      showToast('No se pudo guardar el gasto.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addConcepto = async () => {
+    const nombre = nuevoConcepto.trim();
+    if (!nombre) return;
+    setParamSaving(true);
+    try {
+      const { error } = await (supabase as any).from('gastos_conceptos').insert({ nombre });
+      if (error) throw error;
+      setNuevoConcepto('');
+      await fetchParametros();
+      showToast('Concepto agregado.', 'success');
+    } catch (error: any) {
+      console.error('Error agregando concepto:', error);
+      if (error?.code === '23505') {
+        showToast('Ese concepto ya existe.', 'info');
+      } else {
+        showToast('No se pudo agregar el concepto.', 'error');
+      }
+    } finally {
+      setParamSaving(false);
+    }
+  };
+
+  const addFormaPago = async () => {
+    const nombre = nuevaFormaPago.trim();
+    if (!nombre) return;
+    setParamSaving(true);
+    try {
+      const { error } = await (supabase as any).from('gastos_formas_pago').insert({ nombre });
+      if (error) throw error;
+      setNuevaFormaPago('');
+      await fetchParametros();
+      showToast('Forma de pago agregada.', 'success');
+    } catch (error: any) {
+      console.error('Error agregando forma de pago:', error);
+      if (error?.code === '23505') {
+        showToast('Esa forma de pago ya existe.', 'info');
+      } else {
+        showToast('No se pudo agregar la forma de pago.', 'error');
+      }
+    } finally {
+      setParamSaving(false);
+    }
+  };
+
+  const removeConcepto = async (id: string) => {
+    setParamSaving(true);
+    try {
+      const { error } = await (supabase as any).from('gastos_conceptos').delete().eq('id', id);
+      if (error) throw error;
+      await fetchParametros();
+      showToast('Concepto eliminado.', 'success');
+    } catch (error) {
+      console.error('Error eliminando concepto:', error);
+      showToast('No se pudo eliminar el concepto.', 'error');
+    } finally {
+      setParamSaving(false);
+    }
+  };
+
+  const removeFormaPago = async (id: string) => {
+    setParamSaving(true);
+    try {
+      const { error } = await (supabase as any).from('gastos_formas_pago').delete().eq('id', id);
+      if (error) throw error;
+      await fetchParametros();
+      showToast('Forma de pago eliminada.', 'success');
+    } catch (error) {
+      console.error('Error eliminando forma de pago:', error);
+      showToast('No se pudo eliminar la forma de pago.', 'error');
+    } finally {
+      setParamSaving(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeletingId(deleteTarget.id);
+    try {
+      const { error } = await (supabase as any).from('gastos').delete().eq('id', deleteTarget.id);
+      if (error) throw error;
+      showToast('Gasto eliminado.', 'success');
+      await fetchGastos();
+      setDeleteTarget(null);
+    } catch (error) {
+      console.error('Error eliminando gasto:', error);
+      showToast('No se pudo eliminar el gasto.', 'error');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  if (!isAdmin && !isDeveloper) {
+    return (
+      <div className="app-module max-w-3xl mx-auto py-12">
+        <div className="card text-center">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Acceso restringido</h1>
+          <p className="text-slate-600 dark:text-slate-400">Solo administradores y desarrolladores pueden acceder.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-module max-w-screen-2xl mx-auto space-y-6">
+      <header className="module-hero flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Contabilidad</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Registro diario y control mensual de gastos.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsParamsModalOpen(true)}
+            className="btn-secondary inline-flex items-center gap-2"
+          >
+            <Settings className="h-4 w-4" />
+            Parametros
+          </button>
+          <button type="button" onClick={openTipoMovimientoModal} className="btn-primary inline-flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            Agregar movimiento
+          </button>
+        </div>
+      </header>
+
+      <section className="card space-y-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="input-field pl-10"
+            placeholder="Buscar por fecha, concepto, forma de pago o detalle..."
+          />
+        </div>
+        {loading ? (
+          <p className="text-sm text-slate-500 dark:text-slate-400">Cargando gastos...</p>
+        ) : filteredItems.length === 0 ? (
+          <p className="text-sm text-slate-500 dark:text-slate-400">No hay gastos registrados.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+            <table className="min-w-full text-sm">
+              <thead className="bg-slate-100 dark:bg-slate-800">
+                <tr>
+                  <th className="px-3 py-2 text-left font-semibold">Fecha</th>
+                  <th className="px-3 py-2 text-left font-semibold">Tipo</th>
+                  <th className="px-3 py-2 text-left font-semibold">Concepto</th>
+                  <th className="px-3 py-2 text-left font-semibold">Detalle</th>
+                  <th className="px-3 py-2 text-left font-semibold">Forma de pago</th>
+                  <th className="px-3 py-2 text-right font-semibold">Monto</th>
+                  <th className="px-3 py-2 text-left font-semibold">Observaciones</th>
+                  <th className="px-3 py-2 text-right font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredItems.map((item) => (
+                  <tr key={item.id} className="border-t border-slate-200 dark:border-slate-700">
+                    <td className="px-3 py-2">{formatDateDisplay(item.fecha)}</td>
+                    <td className="px-3 py-2">
+                      {isIngresoConcepto(item.concepto) ? 'Ingreso' : 'Egreso'}
+                    </td>
+                    <td className="px-3 py-2">{isIngresoConcepto(item.concepto) ? CIERRE_Z_CONCEPTO : item.concepto}</td>
+                    <td className="px-3 py-2">{isIngresoConcepto(item.concepto) ? CIERRE_Z_DETALLE : item.detalle || '-'}</td>
+                    <td className="px-3 py-2">{isIngresoConcepto(item.concepto) ? '-' : item.forma_pago}</td>
+                    <td
+                      className={`px-3 py-2 text-right font-semibold ${
+                        isIngresoConcepto(item.concepto)
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-rose-700 dark:text-rose-300'
+                      }`}
+                    >
+                      {formatCurrency(Number(item.monto ?? 0))}
+                    </td>
+                    <td className="px-3 py-2">{item.observaciones || '-'}</td>
+                    <td className="px-3 py-2">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          className="btn-icon btn-icon-sm btn-icon-ghost text-slate-700 dark:text-slate-200"
+                          title="Editar gasto"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(item)}
+                          disabled={deletingId === item.id}
+                          className="btn-icon btn-icon-sm btn-icon-ghost text-rose-600 dark:text-rose-300"
+                          title="Eliminar gasto"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="card space-y-4">
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Resumen mensual</h2>
+        {resumenMensual.length === 0 ? (
+          <p className="text-sm text-slate-500 dark:text-slate-400">Todavia no hay datos para el resumen mensual.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+            <table className="min-w-full text-sm">
+              <thead className="bg-slate-100 dark:bg-slate-800">
+                <tr>
+                  <th className="px-3 py-2 text-left font-semibold">Periodo</th>
+                  <th className="px-3 py-2 text-right font-semibold">Saldo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {resumenMensual.map((row) => (
+                  <tr key={`${row.anio}-${row.mes}`} className="border-t border-slate-200 dark:border-slate-700">
+                    <td className="px-3 py-2">
+                      {MESES.find((mes) => mes.value === row.mes)?.label ?? row.mes} {row.anio}
+                    </td>
+                    <td className="px-3 py-2 text-right font-semibold">{formatCurrency(row.saldo)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {isModalOpen && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+            <div className="card w-full max-w-4xl space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                  {editingId
+                    ? form.tipo === 'cierre_z'
+                      ? 'Editar cierre Z'
+                      : 'Editar gasto'
+                    : form.tipo === 'cierre_z'
+                      ? 'Agregar cierre Z'
+                      : 'Agregar gasto'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="btn-icon btn-icon-sm btn-icon-ghost text-slate-700 dark:text-slate-200"
+                  title="Cerrar"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+                <div className="space-y-1">
+                  <label className="label-field">Fecha</label>
+                  <input
+                    type="date"
+                    value={form.fecha}
+                    onChange={(e) => setForm((prev) => ({ ...prev, fecha: e.target.value }))}
+                    className="input-field"
+                  />
+                </div>
+                {form.tipo === 'gasto' ? (
+                  <>
+                    <div className="space-y-1">
+                      <label className="label-field">Concepto</label>
+                      <ProductCombobox
+                        value={form.concepto}
+                        options={conceptosOptions.map((option) => ({ id: option, nombre: option }))}
+                        onChange={(value) => setForm((prev) => ({ ...prev, concepto: value }))}
+                        allowCustomValue
+                        forceDarkText
+                        placeholder="Selecciona o escribe"
+                        className="input-field"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="label-field">Forma de pago</label>
+                      <ProductCombobox
+                        value={form.forma_pago}
+                        options={formaPagoOptions.map((option) => ({ id: option, nombre: option }))}
+                        onChange={(value) => setForm((prev) => ({ ...prev, forma_pago: value }))}
+                        allowCustomValue
+                        forceDarkText
+                        placeholder="Selecciona o escribe"
+                        className="input-field"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-1 md:col-span-2">
+                    <label className="label-field">Movimiento</label>
+                    <input value={CIERRE_Z_MOVIMIENTO_LABEL} readOnly className="input-field bg-slate-50 dark:bg-slate-800/70" />
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <label className="label-field">Monto</label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">$</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={form.monto}
+                      onChange={(e) => setForm((prev) => ({ ...prev, monto: e.target.value }))}
+                      className="input-field pl-7"
+                      placeholder="0.00"
+                    />
+                  </div>
+                </div>
+                {form.tipo === 'gasto' && (
+                  <div className="space-y-1 lg:col-span-2">
+                    <label className="label-field">Detalle</label>
+                    <input
+                      value={form.detalle}
+                      onChange={(e) => setForm((prev) => ({ ...prev, detalle: e.target.value }))}
+                      className="input-field"
+                      placeholder="Detalle del gasto"
+                    />
+                  </div>
+                )}
+                <div className="space-y-1 lg:col-span-2">
+                  <label className="label-field">Observaciones</label>
+                  <input
+                    value={form.observaciones}
+                    onChange={(e) => setForm((prev) => ({ ...prev, observaciones: e.target.value }))}
+                    className="input-field"
+                    placeholder="Opcional"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={closeModal} disabled={saving} className="btn-secondary">
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSave()}
+                  disabled={saving}
+                  className="btn-primary inline-flex items-center gap-2"
+                >
+                  <Save className="h-4 w-4" />
+                  {saving
+                    ? 'Guardando...'
+                    : editingId
+                      ? 'Guardar cambios'
+                      : form.tipo === 'cierre_z'
+                        ? 'Registrar ingreso'
+                        : 'Agregar gasto'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {isTipoModalOpen && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+            <div className="card w-full max-w-md space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Agregar movimiento</h3>
+                <button
+                  type="button"
+                  onClick={() => setIsTipoModalOpen(false)}
+                  className="btn-icon btn-icon-sm btn-icon-ghost text-slate-700 dark:text-slate-200"
+                  title="Cerrar"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Selecciona el tipo de movimiento a registrar.</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button type="button" onClick={() => openCreateModal('cierre_z')} className="btn-primary">
+                  Cierre Z
+                </button>
+                <button type="button" onClick={() => openCreateModal('gasto')} className="btn-secondary">
+                  Gasto
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {isParamsModalOpen && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+            <div className="card w-full max-w-5xl space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Parametros</h3>
+                <button
+                  type="button"
+                  onClick={() => setIsParamsModalOpen(false)}
+                  className="btn-icon btn-icon-sm btn-icon-ghost text-slate-700 dark:text-slate-200"
+                  title="Cerrar"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">Conceptos</p>
+                  <div className="flex gap-2">
+                    <input
+                      value={nuevoConcepto}
+                      onChange={(e) => setNuevoConcepto(e.target.value)}
+                      className="input-field"
+                      placeholder="Nuevo concepto"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void addConcepto()}
+                      disabled={paramSaving}
+                      className="btn-secondary"
+                    >
+                      Agregar
+                    </button>
+                  </div>
+                  {parametrosLoading ? (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">Cargando...</p>
+                  ) : conceptosCatalogo.length === 0 ? (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">Sin conceptos parametrizados.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {conceptosCatalogo.map((item) => (
+                        <span
+                          key={item.id}
+                          className="inline-flex items-center gap-1 rounded-full border border-slate-300 px-2 py-1 text-xs dark:border-slate-600"
+                        >
+                          {item.nombre}
+                          <button
+                            type="button"
+                            onClick={() => void removeConcepto(item.id)}
+                            className="text-rose-600 dark:text-rose-300"
+                            title="Eliminar concepto"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">Formas de pago</p>
+                  <div className="flex gap-2">
+                    <input
+                      value={nuevaFormaPago}
+                      onChange={(e) => setNuevaFormaPago(e.target.value)}
+                      className="input-field"
+                      placeholder="Nueva forma de pago"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void addFormaPago()}
+                      disabled={paramSaving}
+                      className="btn-secondary"
+                    >
+                      Agregar
+                    </button>
+                  </div>
+                  {parametrosLoading ? (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">Cargando...</p>
+                  ) : formasPagoCatalogo.length === 0 ? (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">Sin formas de pago parametrizadas.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {formasPagoCatalogo.map((item) => (
+                        <span
+                          key={item.id}
+                          className="inline-flex items-center gap-1 rounded-full border border-slate-300 px-2 py-1 text-xs dark:border-slate-600"
+                        >
+                          {item.nombre}
+                          <button
+                            type="button"
+                            onClick={() => void removeFormaPago(item.id)}
+                            className="text-rose-600 dark:text-rose-300"
+                            title="Eliminar forma de pago"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      <ConfirmationModal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDelete()}
+        title="Eliminar gasto"
+        message={deleteTarget ? `Se eliminara el gasto "${deleteTarget.concepto}".` : ''}
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+        isDangerous
+        forceDarkText
+      />
+
+      <ToastContainer />
+    </div>
+  );
+}

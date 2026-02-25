@@ -24,7 +24,7 @@ const SECCIONES_BASE = [
     icon: UserCog,
   },
   {
-    href: '/gastos',
+    href: '/contabilidad',
     label: 'Contabilidad',
     description: 'Registrar gastos diarios y resumir por mes.',
     icon: DollarSign,
