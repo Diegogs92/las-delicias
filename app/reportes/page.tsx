@@ -397,10 +397,6 @@ export default function ReportesPage() {
             <FileText className="h-4 w-4" />
             Imprimir reporte empleados
           </Link>
-          <Link href="/empleados" className="btn-secondary inline-flex items-center gap-2">
-            <FileText className="h-4 w-4" />
-            Ir a reportes de empleados
-          </Link>
         </div>
       </section>
 
