@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, FormEvent, useMemo } from 'react';
+import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Moon, Sun, User } from 'lucide-react';
+import { Eye, EyeOff, Moon, Sun, User } from 'lucide-react';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
-import { getSeasonalLogo, isNavidad } from '@/lib/seasonalAssets';
+import { getSeasonalLogo } from '@/lib/seasonalAssets';
 
 export default function LoginForm() {
   const [username, setUsername] = useState('');
@@ -14,18 +14,10 @@ export default function LoginForm() {
   const [error, setError] = useState('');
   const [isShaking, setIsShaking] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { login } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const router = useRouter();
-  const navidadStyle = useMemo(() => {
-    if (!isNavidad()) return undefined;
-    const overlayLight = 'rgba(255,255,255,0.82)';
-    const overlayDark = 'rgba(0,0,0,0.62)';
-    const overlay = isDark ? overlayDark : overlayLight;
-    return {
-      backgroundImage: `linear-gradient(${overlay}, ${overlay})`,
-    } as const;
-  }, [isDark]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -48,10 +40,7 @@ export default function LoginForm() {
   };
 
   return (
-    <div
-      className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-light/60 via-white to-primary/15 dark:from-dark-bg dark:via-dark-card dark:to-black px-4 py-10"
-      style={navidadStyle}
-    >
+    <div className="relative min-h-screen flex items-center justify-center bg-transparent px-4 py-10">
       <button
         type="button"
         onClick={toggleTheme}
@@ -118,15 +107,25 @@ export default function LoginForm() {
               >
                 Contraseña
               </label>
-              <input
-                type="password"
-                id="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-primary/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-slate-400 transition-all duration-200"
-                placeholder="Ingresa tu contraseña"
-                required
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  id="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="w-full px-4 pr-12 py-3 rounded-xl border border-primary/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-slate-400 transition-all duration-200"
+                  placeholder="Ingresa tu contraseña"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                >
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
             </div>
 
             {error && (
