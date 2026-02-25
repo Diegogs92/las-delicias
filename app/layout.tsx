@@ -54,12 +54,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
-      <body className={`${inter.variable} ${plexMono.variable} font-sans`}>
+    <html lang="es" className="bg-app-canvas">
+      <body
+        className={`${inter.variable} ${plexMono.variable} font-sans bg-app-canvas text-app-ink dark:bg-app-canvas-dark dark:text-app-ink-dark`}
+      >
         <AuthProvider>
           <EmployeePanelProvider>
             <AuthGuard>
-              <div className="safe-top min-h-screen bg-app-canvas text-app-ink dark:bg-app-canvas-dark dark:text-app-ink-dark">
+              <div className="safe-top min-h-screen">
                 <Sidebar />
                 {/* Main content area offset by sidebar */}
                 <div className="sidebar-offset flex min-h-screen flex-col transition-all duration-200">
