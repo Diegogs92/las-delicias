@@ -819,7 +819,10 @@ export default function TiendaVirtualConfigPage() {
 
       <header className="module-hero flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Tienda virtual</h1>
+          <div className="flex items-center gap-2">
+            <Store className="h-5 w-5 text-primary dark:text-dark-accent" />
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Tienda virtual</h1>
+          </div>
           <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo de salon, gestion de stock y ventas.</p>
         </div>
         <Link

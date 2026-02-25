@@ -7,6 +7,7 @@ import {
   ArrowRight,
   CheckCircle,
   Clock,
+  Home as HomeIcon,
   Package,
   TrendingUp,
   Users,
@@ -410,9 +411,12 @@ export default function Home() {
     <div className="max-w-screen-xl mx-auto space-y-6 pb-8">
       {/* Header */}
       <header>
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
-          {`Hola, ${userName?.trim() || 'Operador'}`}
-        </h1>
+        <div className="flex items-center gap-2">
+          <HomeIcon className="h-5 w-5 text-primary dark:text-dark-accent" />
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+            {`Hola, ${userName?.trim() || 'Operador'}`}
+          </h1>
+        </div>
         <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400 capitalize">
           {hoyFormateado}
         </p>

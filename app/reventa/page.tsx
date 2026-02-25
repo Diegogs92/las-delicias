@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
-import { ChevronDown, Printer, X } from 'lucide-react';
+import { ChevronDown, Printer, Repeat, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import SkeletonLoader from '@/components/SkeletonLoader';
@@ -56,6 +56,7 @@ const MONTH_NAMES = [
 export default function ReventaPage() {
   const { isDeveloper, isAdmin, role } = useAuth();
   const { showToast, ToastContainer } = useToast();
+  const router = useRouter();
   const searchParams = useSearchParams();
 
   // State
@@ -863,9 +864,12 @@ export default function ReventaPage() {
   useEffect(() => {
     const tab = searchParams.get('tab')?.toLowerCase();
     if (!tab) return;
+    if (tab === 'reportes') {
+      router.replace('/reportes');
+      return;
+    }
     const allowedTabs: ActiveTab[] = [
       'resumen',
-      'reportes',
       'clientes',
       'cantina',
       'fanzolato',
@@ -879,7 +883,7 @@ export default function ReventaPage() {
     if (allowedTabs.includes(tab as ActiveTab)) {
       setActiveTab(tab as ActiveTab);
     }
-  }, [searchParams]);
+  }, [router, searchParams]);
 
   // Solo usuarios autenticados con rol valido pueden acceder
   if (!role) {
@@ -903,9 +907,12 @@ export default function ReventaPage() {
       <ToastContainer />
       {/* Header con pestañas */}
       <div className="module-hero space-y-2">
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
-          Reventa
-        </h1>
+        <div className="flex items-center gap-2">
+          <Repeat className="h-5 w-5 text-primary dark:text-dark-accent" />
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+            Reventa
+          </h1>
+        </div>
 
         <div className="mx-auto w-full rounded-xl border border-slate-200 bg-white/80 p-2 dark:border-slate-700 dark:bg-slate-900/70">
           <div className="module-subnav">
@@ -920,7 +927,6 @@ export default function ReventaPage() {
               { key: 'egresos', label: 'Egresos' },
               { key: 'rendiciones', label: 'Rendiciones' },
               { key: 'arqueos', label: 'Arqueo de caja' },
-              { key: 'reportes', label: 'Reportes' },
             ].map((tab) => {
               if (tab.key === 'reportes') {
                 return (

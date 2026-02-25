@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { Briefcase } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { hash } from 'bcryptjs';
@@ -32,6 +32,7 @@ function EmpleadosPageContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const autoOpenPrintReportToken = searchParams.get('openPrintReport');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
@@ -200,14 +201,21 @@ function EmpleadosPageContent() {
 
       {/* Header */}
       <header className="module-hero">
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Empleados</h1>
+        <div className="flex items-center gap-2">
+          <Users className="h-5 w-5 text-primary dark:text-dark-accent" />
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Empleados</h1>
+        </div>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           Liquidación, descuentos e incidencias del personal.
         </p>
       </header>
 
       <div className="w-full xl:w-[calc(100%-6rem)] 2xl:w-[calc(100%-7rem)] xl:mx-auto">
-        <EmpleadosDashboard empleadosCount={empleados.length} refreshTrigger={dashboardRefresh} />
+        <EmpleadosDashboard
+          empleadosCount={empleados.length}
+          refreshTrigger={dashboardRefresh}
+          autoOpenPrintReportToken={autoOpenPrintReportToken}
+        />
       </div>
 
       <EmployeeCompactList

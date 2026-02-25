@@ -5,14 +5,15 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  BarChart3,
   ChevronLeft,
   ChevronRight,
   DollarSign,
+  FileText,
   Home,
   Menu,
   Package,
   Repeat,
+  Sandwich,
   Settings,
   Store,
   Users,
@@ -31,6 +32,7 @@ type NavItem = {
   label: string;
   icon: LucideIcon;
   enabled: boolean;
+  subItem?: boolean;
 };
 
 type NavGroup = {
@@ -64,13 +66,13 @@ export default function Sidebar() {
     {
       items: [
         { href: '/', label: 'Inicio', icon: Home, enabled: true },
-        { href: '/pedidos', label: 'Pedidos', icon: Package, enabled: true },
+        { href: '/pedidos', label: 'Sanguchitos', icon: Sandwich, enabled: true },
         { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
-        { href: '/estadisticas', label: 'Estadisticas', icon: BarChart3, enabled: isAdmin },
+        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
+        { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
         { href: '/empleados', label: 'Empleados', icon: Users, enabled: isAdmin },
         { href: '/contabilidad', label: 'Contabilidad', icon: DollarSign, enabled: isAdmin || isDeveloper },
-        { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
-        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
+        { href: '/reportes', label: 'Reportes', icon: FileText, enabled: isAdmin },
       ],
     },
     {
@@ -95,6 +97,8 @@ export default function Sidebar() {
         href={item.href}
         title={collapsed ? item.label : undefined}
         className={`group flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 ${
+          item.subItem && !collapsed ? 'ml-6 py-1.5 text-xs' : ''
+        } ${
           active
             ? 'bg-primary/10 text-primary font-semibold dark:bg-amber-950/40 dark:text-amber-300'
             : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'

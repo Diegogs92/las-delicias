@@ -26,6 +26,7 @@ import {
   PlusCircle,
   DollarSign,
   ChefHat,
+  Sandwich,
   PackageCheck,
   CheckCheck,
   XCircle,
@@ -1210,7 +1211,10 @@ export default function PedidosPage() {
       <div className="app-module module-pedidos max-w-screen-2xl mx-auto space-y-6">
         <header className="module-hero flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Pedidos</h1>
+            <div className="flex items-center gap-2">
+              <Sandwich className="h-5 w-5 text-primary dark:text-dark-accent" />
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Sanguchitos</h1>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">

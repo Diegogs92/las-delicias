@@ -497,9 +497,12 @@ export default function EstadisticasPage() {
   return (
     <div className="app-module module-estadisticas mx-auto max-w-screen-2xl space-y-6">
       <header className="module-hero flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
-          Estadísticas
-        </h1>
+        <div className="flex items-center gap-2">
+          <BarChart3 className="h-5 w-5 text-primary dark:text-dark-accent" />
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+            Estadísticas
+          </h1>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {[7, 30, 90].map((days) => {
             const label = `\u00daltimos ${days} d\u00edas`;

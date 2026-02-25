@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Pizza, Wallet, Users, X, Printer } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
@@ -118,10 +118,12 @@ export default function EmpleadosDashboard({
   empleadosCount,
   refreshTrigger = 0,
   compact = false,
+  autoOpenPrintReportToken = null,
 }: {
   empleadosCount: number;
   refreshTrigger?: number;
   compact?: boolean;
+  autoOpenPrintReportToken?: string | null;
 }) {
   const initialPeriodo = getPeriodoLiquidacionRange();
   const initialPeriodEnd = parseYearMonth(initialPeriodo.fecha_fin);
@@ -147,6 +149,7 @@ export default function EmpleadosDashboard({
   const [reportEmployees, setReportEmployees] = useState<Array<{ id: string; nombre: string; apellido: string | null }>>([]);
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [reportEmployeeQuery, setReportEmployeeQuery] = useState('');
+  const autoOpenTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     fetchStats();
@@ -164,6 +167,24 @@ export default function EmpleadosDashboard({
     setReportPeriodMonth(parsed.month);
     setReportPeriodYear(parsed.year);
   }, [reportTo]);
+
+  useEffect(() => {
+    if (!autoOpenPrintReportToken) return;
+    if (autoOpenTokenRef.current === autoOpenPrintReportToken) return;
+
+    autoOpenTokenRef.current = autoOpenPrintReportToken;
+    setReportFrom(dateFrom);
+    setReportTo(dateTo);
+    const parsed = parseYearMonth(dateTo);
+    setReportPeriodMonth(parsed.month);
+    setReportPeriodYear(parsed.year);
+    setReportError('');
+    setReportScope('all');
+    setSelectedEmployeeIds([]);
+    setReportEmployeeQuery('');
+    setShowPrintReportModal(true);
+    void loadReportEmployees();
+  }, [autoOpenPrintReportToken, dateFrom, dateTo]);
 
   const yearOptions = (() => {
     const currentYear = new Date().getFullYear();

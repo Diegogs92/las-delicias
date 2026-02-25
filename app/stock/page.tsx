@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Package, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -350,7 +350,10 @@ export default function StockPage() {
       <div className="mx-auto w-full max-w-screen-2xl space-y-5">
         <header className="module-hero flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Stock</h1>
+            <div className="flex items-center gap-2">
+              <Package className="h-5 w-5 text-primary dark:text-dark-accent" />
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Stock</h1>
+            </div>
             <p className="text-sm text-slate-500 dark:text-slate-400">
               Ingreso y egreso de materia prima.
             </p>

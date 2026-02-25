@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pencil, Plus, Save, Search, Settings, Trash2, X } from 'lucide-react';
+import { DollarSign, Pencil, Plus, Save, Search, Settings, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
@@ -484,7 +484,10 @@ export default function GastosPage() {
     <div className="app-module max-w-screen-2xl mx-auto space-y-6">
       <header className="module-hero flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Contabilidad</h1>
+          <div className="flex items-center gap-2">
+            <DollarSign className="h-5 w-5 text-primary dark:text-dark-accent" />
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Contabilidad</h1>
+          </div>
           <p className="text-sm text-slate-500 dark:text-slate-400">Registro diario y control mensual de gastos.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
