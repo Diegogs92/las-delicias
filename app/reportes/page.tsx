@@ -4,33 +4,13 @@ import { useMemo, useState } from 'react';
 import { CalendarDays, FileText } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 const todayISO = new Date().toISOString().split('T')[0];
-const now = new Date();
-const monthNames = [
-  'Enero',
-  'Febrero',
-  'Marzo',
-  'Abril',
-  'Mayo',
-  'Junio',
-  'Julio',
-  'Agosto',
-  'Septiembre',
-  'Octubre',
-  'Noviembre',
-  'Diciembre',
-];
 
 const toIso = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-const getMonthRange = (year: number, month: number) => {
-  const from = new Date(year, month, 1);
-  const to = new Date(year, month + 1, 0);
-  return { from: toIso(from), to: toIso(to) };
-};
 
 const weekStart = (() => {
   const d = new Date();
@@ -48,6 +28,7 @@ const weekEnd = (() => {
 
 export default function ReportesPage() {
   const { isAdmin } = useAuth();
+  const router = useRouter();
   const [date, setDate] = useState(todayISO);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,13 +37,10 @@ export default function ReportesPage() {
   const [isWorkingRev, setIsWorkingRev] = useState(false);
   const [revFrom, setRevFrom] = useState(weekStart);
   const [revTo, setRevTo] = useState(weekEnd);
-  const [revMonth, setRevMonth] = useState(now.getMonth());
-  const [revYear, setRevYear] = useState(now.getFullYear());
 
   const disableMovimientos = useMemo(() => !date || isWorkingMov, [date, isWorkingMov]);
   const disableEntregas = useMemo(() => !date || isWorkingEnt, [date, isWorkingEnt]);
-  const disableReventaSemanal = useMemo(() => !revFrom || !revTo || isWorkingRev, [revFrom, revTo, isWorkingRev]);
-  const disableReventaMensual = useMemo(() => isWorkingRev, [isWorkingRev]);
+  const disableReventa = useMemo(() => !revFrom || !revTo || isWorkingRev, [revFrom, revTo, isWorkingRev]);
 
   const printBlob = async (response: Response) => {
     if (!response.ok) {
@@ -115,7 +93,7 @@ export default function ReportesPage() {
 
   const buildReventaResumenPeriodo = async (from: string, to: string) => {
     const pedidoSelect =
-      'id, fecha_entrega, entregado, monto_pagado, items:reventa_pedido_items(cantidad, reventa_productos(precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))';
+      'id, fecha_entrega, entregado, cadete_id, monto_pagado, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))';
 
     const { data: pedidosData, error: pedidosError } = await (supabase as any)
       .from('reventa_pedidos_dia')
@@ -126,7 +104,7 @@ export default function ReportesPage() {
 
     const { data: devolucionesData, error: devolucionesError } = await (supabase as any)
       .from('reventa_pedido_movimientos')
-      .select('id, fecha_entrega, tipo, cantidad, precio_unitario, subtotal')
+      .select('id, fecha_entrega, tipo, cantidad, precio_unitario, subtotal, cliente:reventa_clientes(nombre)')
       .eq('tipo', 'devolucion')
       .gte('fecha_entrega', from)
       .lte('fecha_entrega', to);
@@ -134,14 +112,14 @@ export default function ReportesPage() {
 
     let { data: egresosData, error: egresosError } = await (supabase as any)
       .from('reventa_egresos')
-      .select('id, fecha, concepto, monto, egreso_realizado')
+      .select('id, fecha, concepto, monto, egreso_realizado, cadete_id')
       .gte('fecha', from)
       .lte('fecha', to);
 
     if (egresosError) {
       const fallback = await (supabase as any)
         .from('reventa_egresos')
-        .select('id, fecha, concepto, monto')
+        .select('id, fecha, concepto, monto, cadete_id')
         .gte('fecha', from)
         .lte('fecha', to);
       egresosError = fallback.error;
@@ -155,8 +133,11 @@ export default function ReportesPage() {
 
     let totalVendidoProductos = 0;
     let totalVendidoDinero = 0;
+    let totalVendidoCadetesDinero = 0;
+    let totalVendidoLocalDinero = 0;
     let mercaderiaEntregadaProductos = 0;
-    let mercaderiaEntregadaDinero = 0;
+    let mercaderiaEntregadaFanzolatoDinero = 0;
+    let mercaderiaEntregadaCantinaDinero = 0;
 
     pedidos.forEach((pedido) => {
       const qtyItems = (pedido.items ?? []).reduce((acc: number, item: any) => acc + Number(item.cantidad ?? 0), 0);
@@ -164,18 +145,34 @@ export default function ReportesPage() {
       const productos = qtyItems + qtyPromos;
       const dineroCalculado = calcularTotalPedido(pedido);
       const dinero = Number(pedido.monto_pagado ?? dineroCalculado);
+      const clienteNombre = String(pedido.cliente?.nombre ?? '').trim().toLowerCase();
+      const esCadete = Boolean(pedido.cadete_id);
 
       totalVendidoProductos += productos;
-      totalVendidoDinero += dinero;
+      if (pedido.entregado && esCadete) {
+        totalVendidoCadetesDinero += Number(pedido.monto_pagado ?? 0);
+      }
+      if (pedido.entregado && !esCadete) {
+        totalVendidoLocalDinero += dinero;
+      }
 
       if (pedido.entregado) {
         mercaderiaEntregadaProductos += productos;
-        mercaderiaEntregadaDinero += dinero;
+        if (clienteNombre === 'fanzolato') mercaderiaEntregadaFanzolatoDinero += dinero;
+        if (clienteNombre === 'cantina') mercaderiaEntregadaCantinaDinero += dinero;
       }
     });
+    totalVendidoDinero = totalVendidoCadetesDinero + totalVendidoLocalDinero;
+    const mercaderiaEntregadaDinero = mercaderiaEntregadaFanzolatoDinero + mercaderiaEntregadaCantinaDinero;
 
     const mercaderiaDevueltaProductos = devoluciones.reduce((acc: number, item: any) => acc + Number(item.cantidad ?? 0), 0);
     const mercaderiaDevueltaDinero = devoluciones.reduce((acc: number, item: any) => {
+      const subtotal = Number(item.subtotal ?? Number(item.precio_unitario ?? 0) * Number(item.cantidad ?? 0));
+      return acc + (Number.isFinite(subtotal) ? subtotal : 0);
+    }, 0);
+    const mercaderiaDevueltaFanzolatoDinero = devoluciones.reduce((acc: number, item: any) => {
+      const clienteNombre = String(item.cliente?.nombre ?? '').trim().toLowerCase();
+      if (clienteNombre !== 'fanzolato') return acc;
       const subtotal = Number(item.subtotal ?? Number(item.precio_unitario ?? 0) * Number(item.cantidad ?? 0));
       return acc + (Number.isFinite(subtotal) ? subtotal : 0);
     }, 0);
@@ -200,11 +197,16 @@ export default function ReportesPage() {
       summary: {
         totalVendidoProductos,
         totalVendidoDinero,
+        totalVendidoCadetesDinero,
+        totalVendidoLocalDinero,
         egresosTotales,
         mercaderiaEntregadaProductos,
         mercaderiaEntregadaDinero,
+        mercaderiaEntregadaFanzolatoDinero,
+        mercaderiaEntregadaCantinaDinero,
         mercaderiaDevueltaProductos,
         mercaderiaDevueltaDinero,
+        mercaderiaDevueltaFanzolatoDinero,
       },
       egresosPorConcepto,
     };
@@ -244,19 +246,16 @@ export default function ReportesPage() {
     }
   };
 
-  const triggerReventaDownload = async (mode: 'semanal' | 'mensual') => {
+  const triggerReventaDownload = async () => {
     setIsWorkingRev(true);
     setError(null);
     setStatus(null);
     try {
-      const range = mode === 'mensual' ? getMonthRange(revYear, revMonth) : { from: revFrom, to: revTo };
+      const range = { from: revFrom, to: revTo };
       if (range.from > range.to) throw new Error('La fecha desde no puede ser mayor que la fecha hasta.');
 
       const { summary, egresosPorConcepto } = await buildReventaResumenPeriodo(range.from, range.to);
-      const period =
-        mode === 'mensual'
-          ? `${monthNames[revMonth]} ${revYear}`
-          : `${new Date(`${range.from}T00:00:00`).toLocaleDateString('es-AR')} - ${new Date(`${range.to}T00:00:00`).toLocaleDateString('es-AR')}`;
+      const period = `${new Date(`${range.from}T00:00:00`).toLocaleDateString('es-AR')} - ${new Date(`${range.to}T00:00:00`).toLocaleDateString('es-AR')}`;
 
       const response = await fetch('/api/reportes/reventa/pdf', {
         method: 'POST',
@@ -270,7 +269,7 @@ export default function ReportesPage() {
       });
 
       await printBlob(response);
-      setStatus(`Reporte de reventa (${mode}) enviado a impresión.`);
+      setStatus('Reporte de reventa enviado a impresión.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al generar el reporte de reventa.');
     } finally {
@@ -331,7 +330,6 @@ export default function ReportesPage() {
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Reventa</h2>
 
           <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-            <p className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Reporte semanal</p>
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="flex flex-col">
                 <span className="mb-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Desde</span>
@@ -343,45 +341,12 @@ export default function ReportesPage() {
               </label>
             </div>
             <button
-              disabled={disableReventaSemanal}
-              onClick={() => void triggerReventaDownload('semanal')}
+              disabled={disableReventa}
+              onClick={() => void triggerReventaDownload()}
               className="btn-secondary mt-2 inline-flex items-center gap-2"
             >
               <CalendarDays className="h-4 w-4" />
-              {isWorkingRev ? 'Generando...' : 'Imprimir semanal'}
-            </button>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-            <p className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Reporte mensual</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <label className="flex flex-col">
-                <span className="mb-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Mes</span>
-                <select value={revMonth} onChange={(e) => setRevMonth(Number(e.target.value))} className="input-field">
-                  {monthNames.map((name, idx) => (
-                    <option key={name} value={idx}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col">
-                <span className="mb-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Año</span>
-                <input
-                  type="number"
-                  value={revYear}
-                  onChange={(e) => setRevYear(Number(e.target.value) || now.getFullYear())}
-                  className="input-field"
-                />
-              </label>
-            </div>
-            <button
-              disabled={disableReventaMensual}
-              onClick={() => void triggerReventaDownload('mensual')}
-              className="btn-secondary mt-2 inline-flex items-center gap-2"
-            >
-              <CalendarDays className="h-4 w-4" />
-              {isWorkingRev ? 'Generando...' : 'Imprimir mensual'}
+              {isWorkingRev ? 'Generando...' : 'Imprimir reporte'}
             </button>
           </div>
         </section>
@@ -393,10 +358,14 @@ export default function ReportesPage() {
           Los reportes de empleados se mantienen en su módulo original y también están accesibles desde acá.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Link href="/empleados?openPrintReport=from-reportes" className="btn-primary inline-flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => router.push(`/empleados?openPrintReport=from-reportes-${Date.now()}`)}
+            className="btn-primary inline-flex items-center gap-2"
+          >
             <FileText className="h-4 w-4" />
             Imprimir reporte empleados
-          </Link>
+          </button>
         </div>
       </section>
 

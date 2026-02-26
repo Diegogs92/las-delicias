@@ -664,7 +664,7 @@ export default function EmpleadosDashboard({
     }
   };
 
-  const loadReportEmployees = async () => {
+  async function loadReportEmployees() {
     try {
       const { data, error } = await supabaseAny
         .from('empleados')
@@ -677,7 +677,7 @@ export default function EmpleadosDashboard({
       console.error('Error loading empleados for report:', error);
       setReportEmployees([]);
     }
-  };
+  }
 
   const toggleEmployeeSelection = (employeeId: string) => {
     setSelectedEmployeeIds((prev) =>

@@ -13,11 +13,22 @@ const isFiniteNumber = (value: unknown) => typeof value === 'number' && Number.i
 const sanitizeSummary = (summary: any): ReventaReportSummary => ({
   totalVendidoProductos: isFiniteNumber(summary?.totalVendidoProductos) ? summary.totalVendidoProductos : 0,
   totalVendidoDinero: isFiniteNumber(summary?.totalVendidoDinero) ? summary.totalVendidoDinero : 0,
+  totalVendidoCadetesDinero: isFiniteNumber(summary?.totalVendidoCadetesDinero) ? summary.totalVendidoCadetesDinero : 0,
+  totalVendidoLocalDinero: isFiniteNumber(summary?.totalVendidoLocalDinero) ? summary.totalVendidoLocalDinero : 0,
   egresosTotales: isFiniteNumber(summary?.egresosTotales) ? summary.egresosTotales : 0,
   mercaderiaEntregadaProductos: isFiniteNumber(summary?.mercaderiaEntregadaProductos) ? summary.mercaderiaEntregadaProductos : 0,
   mercaderiaEntregadaDinero: isFiniteNumber(summary?.mercaderiaEntregadaDinero) ? summary.mercaderiaEntregadaDinero : 0,
+  mercaderiaEntregadaFanzolatoDinero: isFiniteNumber(summary?.mercaderiaEntregadaFanzolatoDinero)
+    ? summary.mercaderiaEntregadaFanzolatoDinero
+    : 0,
+  mercaderiaEntregadaCantinaDinero: isFiniteNumber(summary?.mercaderiaEntregadaCantinaDinero)
+    ? summary.mercaderiaEntregadaCantinaDinero
+    : 0,
   mercaderiaDevueltaProductos: isFiniteNumber(summary?.mercaderiaDevueltaProductos) ? summary.mercaderiaDevueltaProductos : 0,
   mercaderiaDevueltaDinero: isFiniteNumber(summary?.mercaderiaDevueltaDinero) ? summary.mercaderiaDevueltaDinero : 0,
+  mercaderiaDevueltaFanzolatoDinero: isFiniteNumber(summary?.mercaderiaDevueltaFanzolatoDinero)
+    ? summary.mercaderiaDevueltaFanzolatoDinero
+    : 0,
 });
 
 const sanitizeConceptos = (rows: any[]): ReventaEgresoConcepto[] =>

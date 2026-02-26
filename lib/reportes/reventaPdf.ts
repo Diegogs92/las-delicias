@@ -5,11 +5,16 @@ type PdfDoc = InstanceType<typeof PDFDocument>;
 export interface ReventaReportSummary {
   totalVendidoProductos: number;
   totalVendidoDinero: number;
+  totalVendidoCadetesDinero: number;
+  totalVendidoLocalDinero: number;
   egresosTotales: number;
   mercaderiaEntregadaProductos: number;
   mercaderiaEntregadaDinero: number;
+  mercaderiaEntregadaFanzolatoDinero: number;
+  mercaderiaEntregadaCantinaDinero: number;
   mercaderiaDevueltaProductos: number;
   mercaderiaDevueltaDinero: number;
+  mercaderiaDevueltaFanzolatoDinero: number;
 }
 
 export interface ReventaEgresoConcepto {
@@ -26,8 +31,6 @@ const colors = {
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
-const formatProducts = (value: number) =>
-  new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(Math.ceil(Number(value || 0)));
 
 const drawCell = (
   doc: PdfDoc,
@@ -65,32 +68,34 @@ export const generateReventaPdf = (params: {
 
     const { period, generatedAt, summary, egresosPorConcepto } = params;
 
-    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(16).text('Reporte mensual de Reventas y Egresos');
+    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(16).text('Reporte de Reventa y egresos');
     doc.moveDown(0.2);
     doc.fillColor(colors.muted).font('Helvetica').fontSize(9).text(`Periodo: ${period} | Generado: ${generatedAt}`);
 
     let y = doc.y + 14;
     const x = doc.page.margins.left;
     const rowH = 28;
-    const widths = [235, 130, 130];
+    const widths = [365, 130];
 
     const rows = [
-      ['Total vendido', formatProducts(summary.totalVendidoProductos), formatCurrency(summary.totalVendidoDinero)],
-      ['Egresos totales', '-', formatCurrency(summary.egresosTotales)],
-      ['Mercaderia entregada', formatProducts(summary.mercaderiaEntregadaProductos), formatCurrency(summary.mercaderiaEntregadaDinero)],
-      ['Mercaderia devuelta', formatProducts(summary.mercaderiaDevueltaProductos), formatCurrency(summary.mercaderiaDevueltaDinero)],
+      ['Total vendido', formatCurrency(summary.totalVendidoDinero)],
+      ['  - Entregado por cadetes', formatCurrency(summary.totalVendidoCadetesDinero)],
+      ['  - Entregado en local', formatCurrency(summary.totalVendidoLocalDinero)],
+      ['Egresos totales', formatCurrency(summary.egresosTotales)],
+      ['Mercaderia entregada', formatCurrency(summary.mercaderiaEntregadaDinero)],
+      ['  - Fanzolato', formatCurrency(summary.mercaderiaEntregadaFanzolatoDinero)],
+      ['  - Cantina', formatCurrency(summary.mercaderiaEntregadaCantinaDinero)],
+      ['  - Mercaderia devuelta por Fanzolato', formatCurrency(summary.mercaderiaDevueltaFanzolatoDinero)],
     ];
 
     doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Reventa', x, y - 18);
     drawCell(doc, x, y, widths[0], rowH, { text: 'Concepto', bold: true, bg: colors.headerBg });
-    drawCell(doc, x + widths[0], y, widths[1], rowH, { text: 'Productos', bold: true, bg: colors.headerBg, align: 'right' });
-    drawCell(doc, x + widths[0] + widths[1], y, widths[2], rowH, { text: 'Dinero', bold: true, bg: colors.headerBg, align: 'right' });
+    drawCell(doc, x + widths[0], y, widths[1], rowH, { text: 'Dinero', bold: true, bg: colors.headerBg, align: 'right' });
     y += rowH;
 
     rows.forEach((row) => {
       drawCell(doc, x, y, widths[0], rowH, { text: row[0], bold: true });
       drawCell(doc, x + widths[0], y, widths[1], rowH, { text: row[1], align: 'right', bold: true });
-      drawCell(doc, x + widths[0] + widths[1], y, widths[2], rowH, { text: row[2], align: 'right', bold: true });
       y += rowH;
     });
 

@@ -17,18 +17,20 @@ export default function TopRightUserActions() {
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   const isPublicStoreRoute = pathname === '/tienda-virtual';
-  if (!isAuthenticated || isPublicStoreRoute) return null;
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
+  const showUserControls = isAuthenticated && !isPublicStoreRoute;
 
   const displayName = userName || username || 'Operador';
 
   return (
     <div className="flex items-center justify-end gap-2">
-      <div className="hidden max-w-[220px] rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-right shadow-sm backdrop-blur md:block dark:border-slate-700 dark:bg-slate-900/95">
-        <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{displayName}</p>
-      </div>
+      {showUserControls && (
+        <div className="hidden max-w-[220px] rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-right shadow-sm backdrop-blur md:block dark:border-slate-700 dark:bg-slate-900/95">
+          <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{displayName}</p>
+        </div>
+      )}
 
-      {isDeveloper && (
+      {showUserControls && isDeveloper && (
         <div className="relative">
           <button
             type="button"
@@ -67,15 +69,17 @@ export default function TopRightUserActions() {
         {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       </button>
 
-      <button
-        type="button"
-        onClick={logout}
-        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 text-sm font-semibold text-red-600 shadow-sm hover:bg-red-50 dark:border-red-900/40 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/30"
-        title="Cerrar sesion"
-      >
-        <LogOut className="h-4 w-4" />
-        <span className="hidden sm:inline">Salir</span>
-      </button>
+      {showUserControls && (
+        <button
+          type="button"
+          onClick={logout}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 text-sm font-semibold text-red-600 shadow-sm hover:bg-red-50 dark:border-red-900/40 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/30"
+          title="Cerrar sesion"
+        >
+          <LogOut className="h-4 w-4" />
+          <span className="hidden sm:inline">Salir</span>
+        </button>
+      )}
     </div>
   );
 }
