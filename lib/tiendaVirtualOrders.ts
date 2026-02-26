@@ -11,6 +11,7 @@ export type TiendaOrderItem = {
 export type TiendaOrderStatus = 'pendiente_comprobante' | 'confirmada' | 'rechazada';
 export type TiendaOrderFulfillment = 'takeaway' | 'delivery';
 export type TiendaOrderBranch = 'fanzolato' | 'don_bosco';
+export type TiendaOrderPayment = 'transferencia' | 'efectivo';
 
 export type TiendaOrder = {
   id: string;
@@ -20,6 +21,7 @@ export type TiendaOrder = {
   canal: 'manual';
   clienteNombre: string;
   modalidadEntrega: TiendaOrderFulfillment;
+  medioPago: TiendaOrderPayment;
   sucursal: TiendaOrderBranch;
   direccionEntrega: string | null;
   ubicacionPin: string | null;
@@ -68,6 +70,13 @@ const normalizeOrder = (input: any): TiendaOrder => {
     estadoRaw === 'confirmada' || estadoRaw === 'rechazada' || estadoRaw === 'pendiente_comprobante'
       ? estadoRaw
       : 'pendiente_comprobante';
+  const modalidadEntrega: TiendaOrderFulfillment = input?.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway';
+  const medioPago: TiendaOrderPayment =
+    modalidadEntrega === 'delivery'
+      ? 'transferencia'
+      : input?.medioPago === 'efectivo'
+        ? 'efectivo'
+        : 'transferencia';
 
   return {
     id: String(input?.id || `ped-${Date.now()}`),
@@ -76,7 +85,8 @@ const normalizeOrder = (input: any): TiendaOrder => {
     totalUnidades,
     canal: 'manual',
     clienteNombre: String(input?.clienteNombre || '').trim(),
-    modalidadEntrega: input?.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway',
+    modalidadEntrega,
+    medioPago,
     sucursal: input?.sucursal === 'don_bosco' ? 'don_bosco' : 'fanzolato',
     direccionEntrega: input?.direccionEntrega ? String(input.direccionEntrega) : null,
     ubicacionPin: input?.ubicacionPin ? String(input.ubicacionPin) : null,

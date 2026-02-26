@@ -54,6 +54,7 @@ type VentaRegistro = {
   comprobanteArchivoUrl?: string | null;
   clienteNombre?: string;
   modalidadEntrega?: 'takeaway' | 'delivery';
+  medioPago?: 'transferencia' | 'efectivo';
   sucursal?: SucursalTienda;
   direccionEntrega?: string | null;
   ubicacionPin?: string | null;
@@ -143,6 +144,7 @@ export default function TiendaVirtualConfigPage() {
     const sucursalLabel = venta.sucursal ? SUCURSAL_LABELS[venta.sucursal] : '-';
     const modalidadTexto =
       venta.modalidadEntrega === 'delivery' ? 'Delivery' : `Retiro en ${sucursalLabel}`;
+    const medioPagoTexto = venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia';
     const deliveryExtra =
       venta.modalidadEntrega === 'delivery'
         ? `<p><strong>Direccion:</strong> ${escapeHtml(venta.direccionEntrega || '-')}</p><p><strong>Pin:</strong> ${escapeHtml(
@@ -156,7 +158,7 @@ export default function TiendaVirtualConfigPage() {
       venta.id
     )}</p><p><strong>Fecha:</strong> ${escapeHtml(fecha)}</p><p><strong>Cliente:</strong> ${escapeHtml(
       venta.clienteNombre || '-'
-    )}</p><p><strong>Modalidad:</strong> ${escapeHtml(modalidadTexto)}</p>${deliveryExtra}<div class="sep"></div><table>${detalleItems}</table><div class="sep"></div><p><strong>Total productos:</strong> ${
+    )}</p><p><strong>Modalidad:</strong> ${escapeHtml(modalidadTexto)}</p><p><strong>Medio de pago:</strong> ${escapeHtml(medioPagoTexto)}</p>${deliveryExtra}<div class="sep"></div><table>${detalleItems}</table><div class="sep"></div><p><strong>Total productos:</strong> ${
       venta.totalUnidades
     }</p><p class="total"><strong>Total:</strong> ${escapeHtml(
       formatCurrency(venta.total)
@@ -217,6 +219,14 @@ export default function TiendaVirtualConfigPage() {
       estadoRaw === 'pendiente_comprobante' || estadoRaw === 'confirmada' || estadoRaw === 'rechazada'
         ? (estadoRaw as VentaRegistro['estado'])
         : 'confirmada';
+    const modalidadEntrega: VentaRegistro['modalidadEntrega'] =
+      venta?.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway';
+    const medioPago: VentaRegistro['medioPago'] =
+      modalidadEntrega === 'delivery'
+        ? 'transferencia'
+        : venta?.medioPago === 'efectivo'
+          ? 'efectivo'
+          : 'transferencia';
 
     return {
       id: String(venta?.id || `vta-${Date.now()}`),
@@ -225,7 +235,8 @@ export default function TiendaVirtualConfigPage() {
       totalUnidades,
       canal: 'telegram',
       clienteNombre: venta?.clienteNombre ? String(venta.clienteNombre) : '',
-      modalidadEntrega: venta?.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway',
+      modalidadEntrega,
+      medioPago,
       sucursal: venta?.sucursal === 'don_bosco' ? 'don_bosco' : 'fanzolato',
       direccionEntrega: venta?.direccionEntrega ? String(venta.direccionEntrega) : null,
       ubicacionPin: venta?.ubicacionPin ? String(venta.ubicacionPin) : null,
@@ -989,7 +1000,8 @@ export default function TiendaVirtualConfigPage() {
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-slate-900 dark:text-white">Venta {venta.id}</p>
                         <p className="text-xs text-slate-500">
-                          {new Date(venta.createdAt).toLocaleString('es-AR')} | {venta.totalUnidades} productos
+                          {new Date(venta.createdAt).toLocaleString('es-AR')} | {venta.totalUnidades} productos |{' '}
+                          {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}
                         </p>
                       </div>
                       <div className="ml-2 flex shrink-0 items-center gap-3">
@@ -1005,7 +1017,9 @@ export default function TiendaVirtualConfigPage() {
                           {venta.estado === 'confirmada'
                             ? 'Confirmada'
                             : venta.estado === 'pendiente_comprobante'
-                            ? 'Pendiente'
+                            ? venta.medioPago === 'efectivo'
+                              ? 'Pendiente confirm.'
+                              : 'Pendiente'
                             : 'Rechazada'}
                         </span>
                         <p className="text-sm font-black text-primary">{formatCurrency(venta.total)}</p>
@@ -1064,12 +1078,15 @@ export default function TiendaVirtualConfigPage() {
                   <div className="mb-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/60">
                     <p className="font-semibold text-slate-700 dark:text-slate-200">ID: {selectedVenta.id}</p>
                     <p className="text-slate-500">Fecha: {new Date(selectedVenta.createdAt).toLocaleString('es-AR')}</p>
-                    <p className="text-slate-500">Estado: {selectedVenta.estado === 'pendiente_comprobante' ? 'Pendiente de comprobante' : selectedVenta.estado === 'confirmada' ? 'Confirmada' : 'Rechazada'}</p>
+                    <p className="text-slate-500">Estado: {selectedVenta.estado === 'pendiente_comprobante' ? (selectedVenta.medioPago === 'efectivo' ? 'Pendiente de confirmacion manual' : 'Pendiente de comprobante') : selectedVenta.estado === 'confirmada' ? 'Confirmada' : 'Rechazada'}</p>
                     <p className="text-slate-500">Cliente: {selectedVenta.clienteNombre || '-'}</p>
                     <p className="text-slate-500">Sucursal: {SUCURSAL_LABELS[selectedVenta.sucursal || 'fanzolato']}</p>
                     <p className="text-slate-500">
                       Modalidad:{' '}
                       {selectedVenta.modalidadEntrega === 'delivery' ? 'Delivery' : 'Retiro por local'}
+                    </p>
+                    <p className="text-slate-500">
+                      Medio de pago: {selectedVenta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}
                     </p>
                     {selectedVenta.modalidadEntrega === 'delivery' && (
                       <>
@@ -1109,67 +1126,82 @@ export default function TiendaVirtualConfigPage() {
                 <div>
                   {selectedVenta.estado === 'pendiente_comprobante' && (
                     <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 dark:border-amber-900/40 dark:bg-amber-900/20">
-                      <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
-                        Carga y validacion de comprobante
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300">
-                        Adjunta comprobante en PDF o imagen. El monto se toma automaticamente del total de la venta.
-                      </p>
-                      <div className="mt-2 space-y-1.5">
-                        <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Comprobante</label>
-                        <input
-                          type="file"
-                          accept="image/*,.pdf,application/pdf"
-                          onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                          className="w-full text-sm text-slate-500 file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/20"
-                        />
-                        <button
-                          type="button"
-                          disabled={uploadingProof}
-                          onClick={() => void registrarComprobante()}
-                          className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                        >
-                          {uploadingProof ? 'Cargando...' : 'Guardar comprobante'}
-                        </button>
-                      </div>
-                      <div className="mt-2 rounded-lg border border-amber-200 bg-white/80 px-3 py-2 text-xs dark:border-amber-800/40 dark:bg-slate-900/40">
-                        <p className="text-slate-700 dark:text-slate-200">
-                          Comprobante recibido: <strong>{selectedVenta.comprobanteRecibido ? 'SI' : 'NO'}</strong>
-                        </p>
-                        <p className="text-slate-700 dark:text-slate-200">
-                          Monto del comprobante:{' '}
-                          <strong>{selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'}</strong>
-                        </p>
-                        <p className="text-slate-700 dark:text-slate-200">
-                          Archivo recibido: <strong>{selectedVenta.comprobanteArchivoTipo || '-'}</strong>
-                        </p>
-                        {selectedVenta.comprobanteArchivoUrl && (
-                          <p className="text-slate-700 dark:text-slate-200">
-                            Archivo:
-                            {' '}
-                            <a
-                              href={selectedVenta.comprobanteArchivoUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="font-semibold text-primary underline"
-                            >
-                              Ver comprobante
-                            </a>
+                      {selectedVenta.medioPago === 'efectivo' ? (
+                        <>
+                          <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
+                            Confirmacion manual de venta en efectivo
                           </p>
-                        )}
-                      </div>
+                          <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300">
+                            Este pedido se paga en caja al retirar. No requiere comprobante.
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
+                            Carga y validacion de comprobante
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300">
+                            Adjunta comprobante en PDF o imagen. El monto se toma automaticamente del total de la venta.
+                          </p>
+                          <div className="mt-2 space-y-1.5">
+                            <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Comprobante</label>
+                            <input
+                              type="file"
+                              accept="image/*,.pdf,application/pdf"
+                              onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                              className="w-full text-sm text-slate-500 file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/20"
+                            />
+                            <button
+                              type="button"
+                              disabled={uploadingProof}
+                              onClick={() => void registrarComprobante()}
+                              className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            >
+                              {uploadingProof ? 'Cargando...' : 'Guardar comprobante'}
+                            </button>
+                          </div>
+                          <div className="mt-2 rounded-lg border border-amber-200 bg-white/80 px-3 py-2 text-xs dark:border-amber-800/40 dark:bg-slate-900/40">
+                            <p className="text-slate-700 dark:text-slate-200">
+                              Comprobante recibido: <strong>{selectedVenta.comprobanteRecibido ? 'SI' : 'NO'}</strong>
+                            </p>
+                            <p className="text-slate-700 dark:text-slate-200">
+                              Monto del comprobante:{' '}
+                              <strong>{selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'}</strong>
+                            </p>
+                            <p className="text-slate-700 dark:text-slate-200">
+                              Archivo recibido: <strong>{selectedVenta.comprobanteArchivoTipo || '-'}</strong>
+                            </p>
+                            {selectedVenta.comprobanteArchivoUrl && (
+                              <p className="text-slate-700 dark:text-slate-200">
+                                Archivo:
+                                {' '}
+                                <a
+                                  href={selectedVenta.comprobanteArchivoUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-semibold text-primary underline"
+                                >
+                                  Ver comprobante
+                                </a>
+                              </p>
+                            )}
+                          </div>
+                        </>
+                      )}
                       <button
                         type="button"
                         disabled={
                           confirmingVenta ||
-                          !selectedVenta.comprobanteRecibido ||
-                          selectedVenta.comprobanteMonto == null ||
-                          Math.round(selectedVenta.comprobanteMonto) !== Math.round(selectedVenta.total)
+                          (selectedVenta.medioPago !== 'efectivo' && (
+                            !selectedVenta.comprobanteRecibido ||
+                            selectedVenta.comprobanteMonto == null ||
+                            Math.round(selectedVenta.comprobanteMonto) !== Math.round(selectedVenta.total)
+                          ))
                         }
                         onClick={() => void confirmarVentaPendiente()}
                         className="mt-2 inline-flex h-10 items-center justify-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
                       >
-                        {confirmingVenta ? 'Confirmando...' : 'Confirmar venta'}
+                        {confirmingVenta ? 'Confirmando...' : selectedVenta.medioPago === 'efectivo' ? 'Confirmar venta manualmente' : 'Confirmar venta'}
                       </button>
                     </div>
                   )}
@@ -1177,10 +1209,12 @@ export default function TiendaVirtualConfigPage() {
                   {selectedVenta.estado === 'confirmada' && (
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm dark:border-emerald-900/40 dark:bg-emerald-900/20">
                       <p className="font-semibold text-emerald-700 dark:text-emerald-300">
-                        Comprobante validado
+                        {selectedVenta.medioPago === 'efectivo' ? 'Venta confirmada manualmente' : 'Comprobante validado'}
                       </p>
                       <p className="text-emerald-700/90 dark:text-emerald-300/90">
-                        Monto comprobante: {selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'}
+                        {selectedVenta.medioPago === 'efectivo'
+                          ? 'Pago en efectivo al retirar'
+                          : `Monto comprobante: ${selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'}`}
                       </p>
                       <button
                         type="button"

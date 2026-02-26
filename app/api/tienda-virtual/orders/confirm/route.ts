@@ -22,19 +22,28 @@ export async function POST(request: Request) {
     if (order.estado === 'confirmada') {
       return NextResponse.json({ ok: true, order });
     }
-    if (!order.comprobanteRecibido) {
+    if (order.modalidadEntrega === 'delivery' && order.medioPago === 'efectivo') {
       return NextResponse.json(
-        { ok: false, error: 'El comprobante todavia no fue cargado.' },
+        { ok: false, error: 'Efectivo no es valido para pedidos con delivery.' },
         { status: 400 }
       );
     }
+    const requiereComprobante = order.medioPago !== 'efectivo';
+    if (requiereComprobante) {
+      if (!order.comprobanteRecibido) {
+        return NextResponse.json(
+          { ok: false, error: 'El comprobante todavia no fue cargado.' },
+          { status: 400 }
+        );
+      }
 
-    const proofAmount = order.comprobanteMonto == null ? null : Math.round(order.comprobanteMonto);
-    if (proofAmount == null || proofAmount !== Math.round(order.total)) {
-      return NextResponse.json(
-        { ok: false, error: 'El monto del comprobante no coincide con el total del pedido.' },
-        { status: 400 }
-      );
+      const proofAmount = order.comprobanteMonto == null ? null : Math.round(order.comprobanteMonto);
+      if (proofAmount == null || proofAmount !== Math.round(order.total)) {
+        return NextResponse.json(
+          { ok: false, error: 'El monto del comprobante no coincide con el total del pedido.' },
+          { status: 400 }
+        );
+      }
     }
 
     await discountStockForOrder(order);

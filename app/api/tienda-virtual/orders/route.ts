@@ -28,6 +28,12 @@ export async function POST(request: Request) {
     const totalUnidades = Math.round(Number(input.totalUnidades || 0));
     const clienteNombre = String(input.clienteNombre || '').trim();
     const modalidadEntrega = input.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway';
+    const medioPago =
+      modalidadEntrega === 'delivery'
+        ? 'transferencia'
+        : input.medioPago === 'efectivo'
+          ? 'efectivo'
+          : 'transferencia';
     const sucursal = input.sucursal === 'don_bosco' ? 'don_bosco' : 'fanzolato';
     const direccionEntrega = modalidadEntrega === 'delivery' ? String(input.direccionEntrega || '').trim() : '';
     const ubicacionPin = modalidadEntrega === 'delivery' ? String(input.ubicacionPin || '').trim() : '';
@@ -35,9 +41,15 @@ export async function POST(request: Request) {
     if (!clienteNombre) {
       return NextResponse.json({ ok: false, error: 'Nombre del cliente requerido.' }, { status: 400 });
     }
-    if (modalidadEntrega === 'delivery' && !direccionEntrega && !ubicacionPin) {
+    if (modalidadEntrega === 'delivery' && !direccionEntrega) {
       return NextResponse.json(
-        { ok: false, error: 'Para delivery indica direccion o pin de mapa.' },
+        { ok: false, error: 'Para delivery indica una direccion.' },
+        { status: 400 }
+      );
+    }
+    if (modalidadEntrega === 'delivery' && medioPago === 'efectivo') {
+      return NextResponse.json(
+        { ok: false, error: 'Efectivo solo esta disponible para retiro en sucursal.' },
         { status: 400 }
       );
     }
@@ -50,6 +62,7 @@ export async function POST(request: Request) {
       canal: 'manual',
       clienteNombre,
       modalidadEntrega,
+      medioPago,
       sucursal,
       direccionEntrega: direccionEntrega || null,
       ubicacionPin: ubicacionPin || null,

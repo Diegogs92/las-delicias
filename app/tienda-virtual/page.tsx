@@ -43,6 +43,7 @@ type VentaRegistro = {
   items: VentaItem[];
   clienteNombre: string;
   modalidadEntrega: 'takeaway' | 'delivery';
+  medioPago: 'transferencia' | 'efectivo';
   sucursal: SucursalTienda;
   direccionEntrega: string | null;
   ubicacionPin: string | null;
@@ -105,10 +106,9 @@ export default function TiendaVirtualClientesPage() {
     SUCURSAL_DEFAULTS.don_bosco,
   ]);
   const [clienteNombre, setClienteNombre] = useState('');
-  const [modalidadEntrega, setModalidadEntrega] = useState<'takeaway' | 'delivery'>('takeaway');
+  const [modalidadEntrega, setModalidadEntrega] = useState<'takeaway' | 'delivery' | null>(null);
+  const [medioPago, setMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
   const [direccionEntrega, setDireccionEntrega] = useState('');
-  const [ubicacionPin, setUbicacionPin] = useState('');
-  const [obtainingLocation, setObtainingLocation] = useState(false);
 
   const [imageColumn, setImageColumn] = useState<string | null>(null);
   const [stockColumn, setStockColumn] = useState<string | null>(null);
@@ -391,6 +391,9 @@ export default function TiendaVirtualClientesPage() {
   };
 
   const createPendingOrder = async (items: Array<CatalogItem & { qty: number }>) => {
+    if (!modalidadEntrega || !medioPago) {
+      throw new Error('Falta modalidad o medio de pago.');
+    }
     const totalUnidades = items.reduce((acc, item) => acc + item.qty, 0);
     const registro: VentaRegistro = {
       id: `ped-${Date.now()}`,
@@ -401,9 +404,10 @@ export default function TiendaVirtualClientesPage() {
       estado: 'pendiente_comprobante',
       clienteNombre: clienteNombre.trim(),
       modalidadEntrega,
+      medioPago,
       sucursal: currentBranch,
       direccionEntrega: modalidadEntrega === 'delivery' ? direccionEntrega.trim() || null : null,
-      ubicacionPin: modalidadEntrega === 'delivery' ? ubicacionPin.trim() || null : null,
+      ubicacionPin: null,
       items: items.map((item) => ({
         id: item.id,
         nombre: item.nombre,
@@ -431,26 +435,11 @@ export default function TiendaVirtualClientesPage() {
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  const useCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      showToast('Tu navegador no soporta geolocalizacion.', 'error');
-      return;
+  useEffect(() => {
+    if (modalidadEntrega === 'delivery' && medioPago === 'efectivo') {
+      setMedioPago(null);
     }
-    setObtainingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const lat = position.coords.latitude.toFixed(6);
-        const lng = position.coords.longitude.toFixed(6);
-        setUbicacionPin(`${lat},${lng}`);
-        setObtainingLocation(false);
-      },
-      () => {
-        showToast('No se pudo obtener tu ubicacion.', 'error');
-        setObtainingLocation(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  };
+  }, [medioPago, modalidadEntrega]);
 
   const changeBranch = (nextBranch: SucursalTienda) => {
     if (nextBranch === selectedBranch) return;
@@ -473,8 +462,20 @@ export default function TiendaVirtualClientesPage() {
       showToast('Escribi tu nombre para continuar.', 'error');
       return;
     }
-    if (modalidadEntrega === 'delivery' && !direccionEntrega.trim() && !ubicacionPin.trim()) {
-      showToast('Para delivery, agrega direccion o un pin en el mapa.', 'error');
+    if (!modalidadEntrega) {
+      showToast('Selecciona una modalidad para continuar.', 'error');
+      return;
+    }
+    if (modalidadEntrega === 'delivery' && !direccionEntrega.trim()) {
+      showToast('Para delivery, agrega una direccion.', 'error');
+      return;
+    }
+    if (!medioPago) {
+      showToast('Selecciona un medio de pago para continuar.', 'error');
+      return;
+    }
+    if (modalidadEntrega === 'delivery' && medioPago === 'efectivo') {
+      showToast('Efectivo solo esta disponible para retiro en sucursal.', 'error');
       return;
     }
 
@@ -501,10 +502,16 @@ export default function TiendaVirtualClientesPage() {
         modalidadEntrega === 'takeaway'
           ? `Voy a retirarlo por la sucursal de ${branchLabel(currentBranch)}.`
           : 'Quiero recibirlo por delivery.',
+        `Medio de pago: ${
+          modalidadEntrega === 'delivery'
+            ? 'Transferencia'
+            : medioPago === 'efectivo'
+              ? 'Efectivo al retirar'
+              : 'Transferencia'
+        }.`,
         ...(modalidadEntrega === 'delivery'
           ? [
               `Direccion: ${direccionEntrega.trim() || '-'}`,
-              `Pin mapa: ${ubicacionPin.trim() || '-'}`,
             ]
           : []),
         '¡Muchas gracias!',
@@ -513,9 +520,9 @@ export default function TiendaVirtualClientesPage() {
       setCarrito({});
       setShowConfirmModal(false);
       setClienteNombre('');
-      setModalidadEntrega('takeaway');
+      setModalidadEntrega(null);
+      setMedioPago(null);
       setDireccionEntrega('');
-      setUbicacionPin('');
       showToast(`Pedido ${pedido.id} generado. Enviando mensaje por WhatsApp...`, 'success');
       openWhatsApp(message);
     } catch (error) {
@@ -708,7 +715,11 @@ export default function TiendaVirtualClientesPage() {
 
             <button
               type="button"
-              onClick={() => setShowConfirmModal(true)}
+              onClick={() => {
+                setModalidadEntrega(null);
+                setMedioPago(null);
+                setShowConfirmModal(true);
+              }}
               disabled={cartItems.length === 0}
               className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -797,9 +808,6 @@ export default function TiendaVirtualClientesPage() {
               onClick={(e) => e.stopPropagation()}
             >
               <h3 className="text-xl font-bold text-slate-900 dark:text-white">Finalizar pedido</h3>
-              <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
-                Para confirmar tu compra, realiza una transferencia al alias <strong>"{TRANSFER_ALIAS}"</strong>. Luego envia tu pedido por WhatsApp y te responderemos a la brevedad.
-              </p>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
@@ -822,52 +830,79 @@ export default function TiendaVirtualClientesPage() {
                   <div className="grid gap-2 sm:grid-cols-2">
                     <button
                       type="button"
-                      onClick={() => setModalidadEntrega('takeaway')}
+                      onClick={() => {
+                        setModalidadEntrega('takeaway');
+                        setMedioPago(null);
+                      }}
+                      disabled={!clienteNombre.trim()}
                       className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
                         modalidadEntrega === 'takeaway'
                           ? 'border-primary bg-primary/10 text-primary'
                           : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                      }`}
+                      } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
                       Retiro en sucursal
                     </button>
                     <button
                       type="button"
-                      onClick={() => setModalidadEntrega('delivery')}
+                      onClick={() => {
+                        setModalidadEntrega('delivery');
+                        setMedioPago(null);
+                      }}
+                      disabled={!clienteNombre.trim()}
                       className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
                         modalidadEntrega === 'delivery'
                           ? 'border-primary bg-primary/10 text-primary'
                           : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                      }`}
+                      } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
                       Delivery
                     </button>
                   </div>
                 </div>
 
-                {modalidadEntrega === 'takeaway' ? (
+                {modalidadEntrega && (
                   <div className="sm:col-span-2">
                     <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                      Sucursal de retiro
+                      Medio de pago
                     </label>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {(['fanzolato', 'don_bosco'] as SucursalTienda[]).map((sucursal) => (
+                    <div className={`grid gap-2 ${modalidadEntrega === 'takeaway' ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMedioPago('transferencia');
+                      }}
+                      className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                        medioPago === 'transferencia'
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        Transferencia
+                      </button>
+                      {modalidadEntrega === 'takeaway' && (
                         <button
-                          key={sucursal}
                           type="button"
-                          onClick={() => changeBranch(sucursal)}
+                          onClick={() => setMedioPago('efectivo')}
                           className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                            currentBranch === sucursal
+                            medioPago === 'efectivo'
                               ? 'border-primary bg-primary/10 text-primary'
                               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                           }`}
                         >
-                          {branchLabel(sucursal)}
-                        </button>
-                      ))}
-                    </div>
+                          Efectivo
+                      </button>
+                    )}
                   </div>
-                ) : (
+                  {medioPago === 'transferencia' && (
+                    <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+                      Para confirmar tu compra, realiza una transferencia al alias <strong>"{TRANSFER_ALIAS}"</strong>.
+                    </p>
+                  )}
+                </div>
+                )}
+
+                {modalidadEntrega === 'delivery' && (
                   <>
                     <div className="sm:col-span-2">
                       <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
@@ -880,28 +915,6 @@ export default function TiendaVirtualClientesPage() {
                         placeholder="Calle, numero, referencia"
                         className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                       />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                        Pin en mapa (opcional)
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={ubicacionPin}
-                          onChange={(e) => setUbicacionPin(e.target.value)}
-                          placeholder="-26.8,-65.2"
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                        />
-                        <button
-                          type="button"
-                          onClick={useCurrentLocation}
-                          disabled={obtainingLocation}
-                          className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                        >
-                          {obtainingLocation ? '...' : 'Usar mi ubicacion'}
-                        </button>
-                      </div>
                     </div>
                   </>
                 )}
