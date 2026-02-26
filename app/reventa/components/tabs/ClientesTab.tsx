@@ -4085,35 +4085,37 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             )}
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
-                Saldo pendiente total
-              </p>
-              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-                {formatCurrency(saldoPendienteTotal)}
-              </p>
-              <p className="text-xs text-rose-600">{formatNumber(clientesConSaldo)} clientes con deuda</p>
+          {!isSpecialTab && (
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                  Saldo pendiente total
+                </p>
+                <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                  {formatCurrency(saldoPendienteTotal)}
+                </p>
+                <p className="text-xs text-rose-600">{formatNumber(clientesConSaldo)} clientes con deuda</p>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                  Clientes activos
+                </p>
+                <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                  {formatNumber(clientesVisibles.length)}
+                </p>
+                <p className="text-xs text-emerald-600">Total registrados</p>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                  Clientes con deuda
+                </p>
+                <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                  {formatNumber(clientesConSaldo)}
+                </p>
+                <p className="text-xs text-slate-500">Saldo negativo</p>
+              </div>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
-                Clientes activos
-              </p>
-              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-                {formatNumber(clientesVisibles.length)}
-              </p>
-              <p className="text-xs text-emerald-600">Total registrados</p>
-            </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
-                Clientes con deuda
-              </p>
-              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-                {formatNumber(clientesConSaldo)}
-              </p>
-              <p className="text-xs text-slate-500">Saldo negativo</p>
-            </div>
-          </div>
+          )}
 
           {loading ? (
             <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
