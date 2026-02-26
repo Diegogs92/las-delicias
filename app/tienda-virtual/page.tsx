@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Moon, Search, ShoppingCart, Store, Sun } from 'lucide-react';
+import { Check, ChevronDown, Moon, Search, ShoppingCart, Store, Sun, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -101,6 +101,7 @@ export default function TiendaVirtualClientesPage() {
   const [selectedBranch, setSelectedBranch] = useState<SucursalTienda | null>(null);
   const [showBranchSelector, setShowBranchSelector] = useState(true);
   const [showBranchDropdown, setShowBranchDropdown] = useState(false);
+  const [showMobileCart, setShowMobileCart] = useState(false);
   const [branchOptions, setBranchOptions] = useState<SucursalOption[]>([
     SUCURSAL_DEFAULTS.fanzolato,
     SUCURSAL_DEFAULTS.don_bosco,
@@ -431,8 +432,20 @@ export default function TiendaVirtualClientesPage() {
 
   const openWhatsApp = (message: string) => {
     const phone = WHATSAPP_PHONE.replace(/\D/g, '');
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const text = encodeURIComponent(message);
+    const appUrl = `whatsapp://send?phone=${phone}&text=${text}`;
+    const webUrl = `https://wa.me/${phone}?text=${text}`;
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent);
+
+    if (isMobile) {
+      window.location.href = appUrl;
+      window.setTimeout(() => {
+        window.open(webUrl, '_blank', 'noopener,noreferrer');
+      }, 1200);
+      return;
+    }
+
+    window.open(webUrl, '_blank', 'noopener,noreferrer');
   };
 
   useEffect(() => {
@@ -531,6 +544,13 @@ export default function TiendaVirtualClientesPage() {
     } finally {
       setConfirming(false);
     }
+  };
+
+  const openCheckout = () => {
+    setModalidadEntrega(null);
+    setMedioPago(null);
+    setShowMobileCart(false);
+    setShowConfirmModal(true);
   };
 
   return (
@@ -672,7 +692,7 @@ export default function TiendaVirtualClientesPage() {
           )}
         </section>
 
-        <aside className="xl:sticky xl:top-6 xl:h-fit">
+        <aside className="hidden xl:block xl:sticky xl:top-6 xl:h-fit">
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -715,11 +735,7 @@ export default function TiendaVirtualClientesPage() {
 
             <button
               type="button"
-              onClick={() => {
-                setModalidadEntrega(null);
-                setMedioPago(null);
-                setShowConfirmModal(true);
-              }}
+              onClick={openCheckout}
               disabled={cartItems.length === 0}
               className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -729,6 +745,84 @@ export default function TiendaVirtualClientesPage() {
           </section>
         </aside>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setShowMobileCart(true)}
+        className="fixed bottom-4 right-4 z-[80] inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-xl transition hover:bg-emerald-700 xl:hidden"
+      >
+        <ShoppingCart className="h-4 w-4" />
+        <span>Carrito</span>
+        <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{totalUnidadesCarrito}</span>
+      </button>
+
+      {showMobileCart && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm xl:hidden"
+            onClick={() => setShowMobileCart(false)}
+          >
+            <div
+              className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-2 flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.14em] text-slate-500">
+                    <ShoppingCart className="h-4 w-4" />
+                    Tu carrito
+                  </h2>
+                  <p className="text-sm text-slate-500">Revisa tu pedido antes de enviarlo.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMobileCart(false)}
+                  className="rounded-full border border-slate-200 p-1.5 text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                  aria-label="Cerrar carrito"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {cartItems.length === 0 ? (
+                <p className="mt-4 text-sm text-slate-500">Todavia no agregaste productos a tu carrito.</p>
+              ) : (
+                <div className="mt-4 space-y-2">
+                  {cartItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
+                        <p className="text-xs text-slate-500">
+                          {item.qty} x {formatCurrency(item.precio)}
+                        </p>
+                      </div>
+                      <p className="text-sm font-black text-primary">{formatCurrency(item.precio * item.qty)}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+                <span className="text-sm font-bold text-slate-700 dark:text-slate-200">Total</span>
+                <span className="text-base font-black text-slate-900 dark:text-white">{formatCurrency(totalCarrito)}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={openCheckout}
+                disabled={cartItems.length === 0}
+                className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Check className="h-4 w-4" />
+                Finalizar pedido
+              </button>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {showBranchSelector && (
         <ModalPortal>
