@@ -4040,15 +4040,17 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       {mode !== 'mensuales' && (
         <div className="card space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
-                Gestion de clientes
-              </p>
-              <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Clientes Reventa</h2>
-              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
-                Administrar cuentas, ver saldos y rastrear historial de pedidos.
-              </p>
-            </div>
+            {!isSpecialTab && (
+              <div>
+                <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                  Gestion de clientes
+                </p>
+                <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Clientes Reventa</h2>
+                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                  Administrar cuentas, ver saldos y rastrear historial de pedidos.
+                </p>
+              </div>
+            )}
             {(allowBuscarCliente || allowCrearCliente) && (
               <div className="w-full max-w-2xl space-y-2 rounded-xl border border-primary/15 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-hover">
                 {allowBuscarCliente && (
