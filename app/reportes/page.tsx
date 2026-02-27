@@ -27,7 +27,8 @@ const weekEnd = (() => {
 })();
 
 export default function ReportesPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isReader } = useAuth();
+  const canView = isAdmin || isReader;
   const router = useRouter();
   const [date, setDate] = useState(todayISO);
   const [status, setStatus] = useState<string | null>(null);
@@ -277,11 +278,11 @@ export default function ReportesPage() {
     }
   };
 
-  if (!isAdmin) {
+  if (!canView) {
     return (
       <div className="max-w-3xl mx-auto mt-10 card">
         <p className="text-lg font-semibold text-primary-dark dark:text-white">
-          Solo el administrador puede ver esta sección de reportes.
+          Solo administrador, desarrollador o lector puede ver esta sección de reportes.
         </p>
       </div>
     );

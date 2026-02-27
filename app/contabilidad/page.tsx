@@ -142,7 +142,9 @@ const createInitialForm = (): GastoForm => ({
 });
 
 export default function GastosPage() {
-  const { isAdmin, isDeveloper } = useAuth();
+  const { isAdmin, isDeveloper, isReader } = useAuth();
+  const canManageMovements = isAdmin || isDeveloper;
+  const canAccess = canManageMovements || isReader;
   const { showToast, ToastContainer } = useToast();
   const [items, setItems] = useState<Gasto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -226,9 +228,9 @@ export default function GastosPage() {
   }, [showToast]);
 
   useEffect(() => {
-    if (!isAdmin && !isDeveloper) return;
+    if (!canAccess) return;
     void Promise.all([fetchGastos(), fetchParametros()]);
-  }, [isAdmin, isDeveloper, fetchGastos, fetchParametros]);
+  }, [canAccess, fetchGastos, fetchParametros]);
 
   const conceptosOptions = useMemo(() => {
     const dynamicGastos = items.map((item) => item.concepto).filter(Boolean);
@@ -295,11 +297,13 @@ export default function GastosPage() {
   };
 
   const openTipoMovimientoModal = () => {
+    if (!canManageMovements) return;
     setShowIngresoSubopciones(false);
     setIsTipoModalOpen(true);
   };
 
   const openCreateModal = (tipo: 'gasto' | 'cierre_z', ingresoConcepto?: string) => {
+    if (!canManageMovements) return;
     setEditingId(null);
     if (tipo === 'cierre_z') {
       setForm({
@@ -320,6 +324,7 @@ export default function GastosPage() {
   };
 
   const openEditModal = (item: Gasto) => {
+    if (!canManageMovements) return;
     setEditingId(item.id);
     const tipo = isIngresoMovimiento(item) ? 'cierre_z' : 'gasto';
     setForm({
@@ -335,6 +340,10 @@ export default function GastosPage() {
   };
 
   const handleSave = async () => {
+    if (!canManageMovements) {
+      showToast('Tu perfil es de solo lectura.', 'info');
+      return;
+    }
     const fecha = form.fecha.trim();
     const isCierreZ = form.tipo === 'cierre_z';
     const concepto = isCierreZ ? CIERRE_Z_CONCEPTO : form.concepto.trim();
@@ -390,6 +399,7 @@ export default function GastosPage() {
   };
 
   const addConcepto = async () => {
+    if (!canManageMovements) return;
     const nombre = nuevoConcepto.trim();
     if (!nombre) return;
     setParamSaving(true);
@@ -412,6 +422,7 @@ export default function GastosPage() {
   };
 
   const addFormaPago = async () => {
+    if (!canManageMovements) return;
     const nombre = nuevaFormaPago.trim();
     if (!nombre) return;
     setParamSaving(true);
@@ -434,6 +445,7 @@ export default function GastosPage() {
   };
 
   const removeConcepto = async (id: string) => {
+    if (!canManageMovements) return;
     setParamSaving(true);
     try {
       const { error } = await (supabase as any).from('gastos_conceptos').delete().eq('id', id);
@@ -449,6 +461,7 @@ export default function GastosPage() {
   };
 
   const removeFormaPago = async (id: string) => {
+    if (!canManageMovements) return;
     setParamSaving(true);
     try {
       const { error } = await (supabase as any).from('gastos_formas_pago').delete().eq('id', id);
@@ -464,6 +477,7 @@ export default function GastosPage() {
   };
 
   const confirmDelete = async () => {
+    if (!canManageMovements) return;
     if (!deleteTarget) return;
     setDeletingId(deleteTarget.id);
     try {
@@ -480,12 +494,12 @@ export default function GastosPage() {
     }
   };
 
-  if (!isAdmin && !isDeveloper) {
+  if (!canAccess) {
     return (
       <div className="app-module max-w-3xl mx-auto py-12">
         <div className="card text-center">
           <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Acceso restringido</h1>
-          <p className="text-slate-600 dark:text-slate-400">Solo administradores y desarrolladores pueden acceder.</p>
+          <p className="text-slate-600 dark:text-slate-400">Solo administrador, desarrollador o lector puede acceder.</p>
         </div>
       </div>
     );
@@ -502,18 +516,26 @@ export default function GastosPage() {
           <p className="text-sm text-slate-500 dark:text-slate-400">Registro diario y control mensual de gastos.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsParamsModalOpen(true)}
-            className="btn-secondary inline-flex items-center gap-2"
-          >
-            <Settings className="h-4 w-4" />
-            Parametros
-          </button>
-          <button type="button" onClick={openTipoMovimientoModal} className="btn-primary inline-flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            Agregar movimiento
-          </button>
+          {canManageMovements ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setIsParamsModalOpen(true)}
+                className="btn-secondary inline-flex items-center gap-2"
+              >
+                <Settings className="h-4 w-4" />
+                Parametros
+              </button>
+              <button type="button" onClick={openTipoMovimientoModal} className="btn-primary inline-flex items-center gap-2">
+                <Plus className="h-4 w-4" />
+                Agregar movimiento
+              </button>
+            </>
+          ) : (
+            <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+              Perfil lector: solo lectura
+            </span>
+          )}
         </div>
       </header>
 
@@ -567,25 +589,29 @@ export default function GastosPage() {
                     </td>
                     <td className="px-3 py-2">{item.observaciones || '-'}</td>
                     <td className="px-3 py-2">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(item)}
-                          className="btn-icon btn-icon-sm btn-icon-ghost text-slate-700 dark:text-slate-200"
-                          title="Editar gasto"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(item)}
-                          disabled={deletingId === item.id}
-                          className="btn-icon btn-icon-sm btn-icon-ghost text-rose-600 dark:text-rose-300"
-                          title="Eliminar gasto"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
+                      {canManageMovements ? (
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            className="btn-icon btn-icon-sm btn-icon-ghost text-slate-700 dark:text-slate-200"
+                            title="Editar gasto"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(item)}
+                            disabled={deletingId === item.id}
+                            className="btn-icon btn-icon-sm btn-icon-ghost text-rose-600 dark:text-rose-300"
+                            title="Eliminar gasto"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400 dark:text-slate-500">-</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -633,7 +659,7 @@ export default function GastosPage() {
         )}
       </section>
 
-      {isModalOpen && (
+      {canManageMovements && isModalOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div className="card w-full max-w-4xl space-y-4">
@@ -762,7 +788,7 @@ export default function GastosPage() {
         </ModalPortal>
       )}
 
-      {isTipoModalOpen && (
+      {canManageMovements && isTipoModalOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div className="card w-full max-w-md space-y-4">
@@ -800,7 +826,7 @@ export default function GastosPage() {
               {showIngresoSubopciones && (
                 <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-800 dark:bg-emerald-950/30">
                   <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                    Subopciones de ingreso
+                    Opciones de ingreso
                   </p>
                   <div className="grid grid-cols-1 gap-2">
                     {INGRESO_SUBOPCIONES.map((option) => (
@@ -821,7 +847,7 @@ export default function GastosPage() {
         </ModalPortal>
       )}
 
-      {isParamsModalOpen && (
+      {canManageMovements && isParamsModalOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div className="card w-full max-w-5xl space-y-4">

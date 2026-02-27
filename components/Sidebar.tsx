@@ -43,7 +43,8 @@ type NavGroup = {
 export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isAuthenticated, isAdmin, isDeveloper } = useAuth();
+  const { isAuthenticated, isAdmin, isDeveloper, isReader } = useAuth();
+  const canViewBackoffice = isAdmin || isReader;
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const isPublicStoreRoute = pathname === '/tienda-virtual';
@@ -70,9 +71,9 @@ export default function Sidebar() {
         { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
         { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
         { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
-        { href: '/empleados', label: 'Empleados', icon: Users, enabled: isAdmin },
-        { href: '/contabilidad', label: 'Contabilidad', icon: DollarSign, enabled: isAdmin || isDeveloper },
-        { href: '/reportes', label: 'Reportes', icon: FileText, enabled: isAdmin },
+        { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice },
+        { href: '/contabilidad', label: 'Contabilidad', icon: DollarSign, enabled: isAdmin || isDeveloper || isReader },
+        { href: '/reportes', label: 'Reportes', icon: FileText, enabled: canViewBackoffice },
       ],
     },
     {

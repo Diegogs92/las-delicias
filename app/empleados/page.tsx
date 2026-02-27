@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { hash } from 'bcryptjs';
 import { useToast } from '@/hooks/useToast';
+import { useAuth } from '@/contexts/AuthContext';
 import EmployeeProfilePanel from './components/EmployeeProfilePanel';
 import EmployeeCompactList from './components/EmployeeCompactList';
 import EmpleadosDashboard from './components/EmpleadosDashboard';
@@ -28,6 +29,8 @@ interface Empleado {
 }
 
 function EmpleadosPageContent() {
+  const { isReader } = useAuth();
+  const canManage = !isReader;
   const { showToast, ToastContainer } = useToast();
   const router = useRouter();
   const pathname = usePathname();
@@ -121,6 +124,10 @@ function EmpleadosPageContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManage) {
+      showToast('Tu perfil es de solo lectura.', 'info');
+      return;
+    }
     if (!formData.nombre) return;
 
     setSaving(true);
@@ -172,6 +179,10 @@ function EmpleadosPageContent() {
   };
 
   const handleDelete = async (id: string) => {
+    if (!canManage) {
+      showToast('Tu perfil es de solo lectura.', 'info');
+      return;
+    }
     if (!confirm('¿Eliminar empleado? Esta acción no se puede deshacer.')) return;
     const { error } = await supabaseAny.from('empleados').delete().eq('id', id);
     if (error) showToast('Error al eliminar', 'error');
@@ -183,6 +194,10 @@ function EmpleadosPageContent() {
   };
 
   const handleEdit = (emp: any) => {
+    if (!canManage) {
+      showToast('Tu perfil es de solo lectura.', 'info');
+      return;
+    }
     setFormData(emp);
     setFormOpen(true);
   };
@@ -227,6 +242,7 @@ function EmpleadosPageContent() {
         onNewEmployee={() => { setFormData({}); setFormOpen(true); }}
         search={search}
         onSearchChange={setSearch}
+        readOnly={!canManage}
       />
 
       <LateArrivalModal
@@ -252,8 +268,8 @@ function EmpleadosPageContent() {
               <EmployeeProfilePanel
                 empleado={selectedEmpleado}
                 onClose={() => handleSelectEmpleado(null)}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
+                onEdit={canManage ? handleEdit : undefined}
+                onDelete={canManage ? handleDelete : undefined}
                 onDataChange={triggerDashboardRefresh}
                 onShowToast={showToast}
               />
@@ -263,7 +279,7 @@ function EmpleadosPageContent() {
       )}
 
       {/* Employee Form Modal */}
-      {formOpen && (
+      {canManage && formOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
@@ -382,4 +398,5 @@ function EmpleadosPageContent() {
 export default function EmpleadosPage() {
   return <EmpleadosPageContent />;
 }
+
 

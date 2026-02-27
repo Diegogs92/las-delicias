@@ -354,7 +354,8 @@ const computeStats = (
 };
 
 export default function EstadisticasPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isReader } = useAuth();
+  const canView = isAdmin || isReader;
   const [rangeDays, setRangeDays] = useState(30);
   const [dateFrom, setDateFrom] = useState(() => {
     const end = new Date();
@@ -423,10 +424,10 @@ export default function EstadisticasPage() {
   }, [prevStart, rangeEnd, rangeStart]);
 
   useEffect(() => {
-    if (isAdmin) {
+    if (canView) {
       void fetchStats();
     }
-  }, [fetchStats, isAdmin]);
+  }, [fetchStats, canView]);
 
   const dayLabels = useMemo(() => buildDateRange(rangeStart, rangeEnd), [rangeStart, rangeEnd]);
 
@@ -483,12 +484,12 @@ export default function EstadisticasPage() {
     [holidayLabels, holidayPedidos, holidayPrevios]
   );
 
-  if (!isAdmin) {
+  if (!canView) {
     return (
       <div className="app-module module-estadisticas card max-w-3xl mx-auto text-center space-y-4">
         <h1 className="text-xl font-bold text-slate-900 dark:text-white">Acceso restringido</h1>
         <p className="text-slate-600 dark:text-dark-text-secondary">
-          Solo administradores pueden ver las estadísticas.
+          Solo administrador, desarrollador o lector puede ver las estadísticas.
         </p>
       </div>
     );

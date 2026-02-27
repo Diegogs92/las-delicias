@@ -13,7 +13,7 @@ import { supabase } from '@/lib/supabase';
 import type { Empleado } from '@/types/database';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-type UserRole = 'admin' | 'user' | 'developer';
+type UserRole = 'admin' | 'user' | 'developer' | 'lector';
 
 interface AuthSession {
   role: UserRole;
@@ -37,6 +37,7 @@ interface AuthContextType {
   role: UserRole | null;
   isAdmin: boolean;
   isDeveloper: boolean;
+  isReader: boolean;
   userName: string | null;
   username: string | null;
   employeeId: string | null;
@@ -62,7 +63,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(AUTH_STORAGE_KEY);
       if (raw) {
         const stored = JSON.parse(raw) as AuthSession;
-        if (stored?.role === 'admin' || stored?.role === 'user' || stored?.role === 'developer') {
+        if (
+          stored?.role === 'admin' ||
+          stored?.role === 'user' ||
+          stored?.role === 'developer' ||
+          stored?.role === 'lector'
+        ) {
           if (stored.username === 'dgarcias') {
             stored.role = 'developer';
           }
@@ -125,6 +131,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             ? 'admin'
             : empleado.rol === 'developer'
             ? 'developer'
+            : empleado.rol === 'lector'
+            ? 'lector'
             : 'user';
 
         // For now, force the special user "dgarcias" to have developer privileges
@@ -179,7 +187,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           key,
           username: latest.username || key,
           name: latest.name || latest.username || key,
-          role: latest.role === 'admin' || latest.role === 'developer' || latest.role === 'user' ? latest.role : 'user',
+          role:
+            latest.role === 'admin' ||
+            latest.role === 'developer' ||
+            latest.role === 'user' ||
+            latest.role === 'lector'
+              ? latest.role
+              : 'user',
           onlineAt: latest.online_at || '',
           connections: metas.length,
         };
@@ -217,6 +231,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       role,
       isAdmin: role === 'admin' || role === 'developer',
       isDeveloper: role === 'developer',
+      isReader: role === 'lector',
       userName: session?.name ?? null,
       username: session?.username ?? null,
       employeeId: session?.employeeId ?? null,

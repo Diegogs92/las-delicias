@@ -37,7 +37,7 @@ export default function Navigation() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isDark, toggleTheme } = useTheme();
-  const { isAdmin, isDeveloper, role, logout, userName, onlineUsers, onlineCount } = useAuth();
+  const { isAdmin, isDeveloper, isReader, role, logout, userName, onlineUsers, onlineCount } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSessionOpen, setIsSessionOpen] = useState(false);
   const [isOnlineOpen, setIsOnlineOpen] = useState(false);
@@ -46,7 +46,16 @@ export default function Navigation() {
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
 
   const roleLabel =
-    role === 'admin' ? 'Administrador' : role === 'developer' ? 'Desarrollador' : role === 'user' ? 'Empleado' : '';
+    role === 'admin'
+      ? 'Administrador'
+      : role === 'developer'
+      ? 'Desarrollador'
+      : role === 'lector'
+      ? 'Lector'
+      : role === 'user'
+      ? 'Empleado'
+      : '';
+  const canViewBackoffice = isAdmin || isReader;
   const displayName = userName || roleLabel || 'Operador';
 
   const navItems: NavItem[] = [
@@ -54,8 +63,8 @@ export default function Navigation() {
     { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
     { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
     { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
-    { href: '/empleados', label: 'Empleados', icon: Users, enabled: isAdmin },
-    { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: isAdmin },
+    { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice },
+    { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: canViewBackoffice },
   ];
 
   const hasConfigAccess = isAdmin;

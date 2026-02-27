@@ -43,7 +43,7 @@ export interface Empleado {
   usuario: string;
   usuario_id?: string | null;
   password_hash: string;
-  rol: 'admin' | 'user' | 'developer';
+  rol: 'admin' | 'user' | 'developer' | 'lector';
   dni?: string | null;
   legajo?: string | null;
   lugar_trabajo?: string | null;

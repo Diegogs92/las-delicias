@@ -12,6 +12,7 @@ interface EmployeeCompactListProps {
   onNewEmployee: () => void;
   search: string;
   onSearchChange: (s: string) => void;
+  readOnly?: boolean;
 }
 
 export default function EmployeeCompactList({
@@ -23,6 +24,7 @@ export default function EmployeeCompactList({
   onNewEmployee,
   search,
   onSearchChange,
+  readOnly = false,
 }: EmployeeCompactListProps) {
   return (
     <aside className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 flex flex-col xl:w-[calc(100%-6rem)] 2xl:w-[calc(100%-7rem)] xl:mx-auto">
@@ -41,15 +43,17 @@ export default function EmployeeCompactList({
             aria-label="Buscar empleado"
           />
         </div>
-        <button
-          onClick={onNewEmployee}
-          className="btn-primary btn-sm flex w-full shrink-0 items-center justify-center gap-2 sm:w-auto"
-          aria-label="Crear nuevo empleado"
-        >
-          <UserPlus aria-hidden="true" className="h-4 w-4" />
-          <span className="hidden xl:inline">Nuevo Empleado</span>
-          <span className="xl:hidden">Nuevo</span>
-        </button>
+        {!readOnly && (
+          <button
+            onClick={onNewEmployee}
+            className="btn-primary btn-sm flex w-full shrink-0 items-center justify-center gap-2 sm:w-auto"
+            aria-label="Crear nuevo empleado"
+          >
+            <UserPlus aria-hidden="true" className="h-4 w-4" />
+            <span className="hidden xl:inline">Nuevo Empleado</span>
+            <span className="xl:hidden">Nuevo</span>
+          </button>
+        )}
       </div>
 
       {/* Table Header */}
@@ -110,18 +114,20 @@ export default function EmployeeCompactList({
                         <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
                           {formatNombreCompleto(empleado as any)}
                         </p>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onQuickLateArrival(empleado);
-                          }}
-                          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-bold text-white transition-colors hover:bg-white hover:text-primary dark:hover:bg-slate-900"
-                          aria-label={`Registrar llegada tarde de ${formatNombreCompleto(empleado as any)}`}
-                        >
-                          <AlarmClockPlus aria-hidden="true" className="h-4 w-4" />
-                          <span className="hidden sm:inline">Llegada tarde</span>
-                        </button>
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onQuickLateArrival(empleado);
+                            }}
+                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-bold text-white transition-colors hover:bg-white hover:text-primary dark:hover:bg-slate-900"
+                            aria-label={`Registrar llegada tarde de ${formatNombreCompleto(empleado as any)}`}
+                          >
+                            <AlarmClockPlus aria-hidden="true" className="h-4 w-4" />
+                            <span className="hidden sm:inline">Llegada tarde</span>
+                          </button>
+                        )}
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs sm:hidden">
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-300">
