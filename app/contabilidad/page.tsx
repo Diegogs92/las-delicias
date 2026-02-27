@@ -115,14 +115,21 @@ const isMissingTableError = (error: any) => {
 
 const CIERRE_Z_CONCEPTO = 'Cierre Z';
 const CIERRE_Z_FORMA_PAGO = '-';
-const CIERRE_Z_DETALLE = 'Cierre Z';
-const CIERRE_Z_MOVIMIENTO_LABEL = 'Cierre Z';
+const CIERRE_Z_DETALLE = 'Ingreso';
+const CIERRE_Z_MOVIMIENTO_LABEL = 'Ingreso';
+const INGRESO_SUBOPCIONES = ['Cierre Z Don Bosco', 'Cierre Yerba Buena', 'Reventa'] as const;
+const INGRESO_CONCEPTOS = new Set(
+  [CIERRE_Z_CONCEPTO, 'Ingreso', ...INGRESO_SUBOPCIONES].map((item) => item.trim().toLowerCase())
+);
 
 const isCierreZConcepto = (concepto: string | null | undefined) =>
-  ['cierre z', 'ingreso'].includes(String(concepto ?? '').trim().toLowerCase());
+  INGRESO_CONCEPTOS.has(String(concepto ?? '').trim().toLowerCase());
 
 const isIngresoConcepto = (concepto: string | null | undefined) =>
   isCierreZConcepto(concepto);
+
+const isIngresoMovimiento = (item: Pick<Gasto, 'concepto' | 'forma_pago'>) =>
+  isIngresoConcepto(item.concepto) || String(item.forma_pago ?? '').trim() === CIERRE_Z_FORMA_PAGO;
 
 const createInitialForm = (): GastoForm => ({
   tipo: 'gasto',
@@ -144,6 +151,7 @@ export default function GastosPage() {
   const [form, setForm] = useState<GastoForm>(createInitialForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isTipoModalOpen, setIsTipoModalOpen] = useState(false);
+  const [showIngresoSubopciones, setShowIngresoSubopciones] = useState(false);
   const [isParamsModalOpen, setIsParamsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -260,7 +268,7 @@ export default function GastosPage() {
       if (!anio || !mes) return;
       const key = `${anio}-${mes}`;
       const monto = Number(item.monto ?? 0);
-      const signedMonto = isIngresoConcepto(item.concepto) ? monto : -monto;
+      const signedMonto = isIngresoMovimiento(item) ? monto : -monto;
       const prev = map.get(key);
       if (prev) {
         prev.saldo += signedMonto;
@@ -281,21 +289,23 @@ export default function GastosPage() {
     if (saving) return;
     setIsModalOpen(false);
     setIsTipoModalOpen(false);
+    setShowIngresoSubopciones(false);
     setEditingId(null);
     setForm(createInitialForm());
   };
 
   const openTipoMovimientoModal = () => {
+    setShowIngresoSubopciones(false);
     setIsTipoModalOpen(true);
   };
 
-  const openCreateModal = (tipo: 'gasto' | 'cierre_z') => {
+  const openCreateModal = (tipo: 'gasto' | 'cierre_z', ingresoConcepto?: string) => {
     setEditingId(null);
     if (tipo === 'cierre_z') {
       setForm({
         tipo,
         fecha: toDateInputValue(new Date()),
-        concepto: CIERRE_Z_CONCEPTO,
+        concepto: ingresoConcepto?.trim() || INGRESO_SUBOPCIONES[0],
         detalle: CIERRE_Z_DETALLE,
         forma_pago: CIERRE_Z_FORMA_PAGO,
         monto: '',
@@ -304,19 +314,20 @@ export default function GastosPage() {
     } else {
       setForm(createInitialForm());
     }
+    setShowIngresoSubopciones(false);
     setIsTipoModalOpen(false);
     setIsModalOpen(true);
   };
 
   const openEditModal = (item: Gasto) => {
     setEditingId(item.id);
-    const tipo = isCierreZConcepto(item.concepto) ? 'cierre_z' : 'gasto';
+    const tipo = isIngresoMovimiento(item) ? 'cierre_z' : 'gasto';
     setForm({
       tipo,
       fecha: item.fecha ?? `${String(item.anio).padStart(4, '0')}-${String(item.mes).padStart(2, '0')}-01`,
       concepto: item.concepto,
-      detalle: item.detalle ?? '',
-      forma_pago: item.forma_pago,
+      detalle: isIngresoMovimiento(item) ? CIERRE_Z_DETALLE : item.detalle ?? '',
+      forma_pago: isIngresoMovimiento(item) ? CIERRE_Z_FORMA_PAGO : item.forma_pago,
       monto: String(Number(item.monto ?? 0)),
       observaciones: item.observaciones ?? '',
     });
@@ -540,14 +551,14 @@ export default function GastosPage() {
                   <tr key={item.id} className="border-t border-slate-200 dark:border-slate-700">
                     <td className="px-3 py-2">{formatDateDisplay(item.fecha)}</td>
                     <td className="px-3 py-2">
-                      {isIngresoConcepto(item.concepto) ? 'Ingreso' : 'Egreso'}
+                      {isIngresoMovimiento(item) ? 'Ingreso' : 'Egreso'}
                     </td>
-                    <td className="px-3 py-2">{isIngresoConcepto(item.concepto) ? CIERRE_Z_CONCEPTO : item.concepto}</td>
-                    <td className="px-3 py-2">{isIngresoConcepto(item.concepto) ? CIERRE_Z_DETALLE : item.detalle || '-'}</td>
-                    <td className="px-3 py-2">{isIngresoConcepto(item.concepto) ? '-' : item.forma_pago}</td>
+                    <td className="px-3 py-2">{item.concepto}</td>
+                    <td className="px-3 py-2">{isIngresoMovimiento(item) ? '-' : item.detalle || '-'}</td>
+                    <td className="px-3 py-2">{isIngresoMovimiento(item) ? '-' : item.forma_pago}</td>
                     <td
                       className={`px-3 py-2 text-right font-semibold ${
-                        isIngresoConcepto(item.concepto)
+                        isIngresoMovimiento(item)
                           ? 'text-emerald-700 dark:text-emerald-300'
                           : 'text-rose-700 dark:text-rose-300'
                       }`}
@@ -630,11 +641,11 @@ export default function GastosPage() {
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                   {editingId
                     ? form.tipo === 'cierre_z'
-                      ? 'Editar cierre Z'
-                      : 'Editar gasto'
+                      ? 'Editar ingreso'
+                      : 'Editar egreso'
                     : form.tipo === 'cierre_z'
-                      ? 'Agregar cierre Z'
-                      : 'Agregar gasto'}
+                      ? 'Agregar ingreso'
+                      : 'Agregar egreso'}
                 </h3>
                 <button
                   type="button"
@@ -685,8 +696,8 @@ export default function GastosPage() {
                   </>
                 ) : (
                   <div className="space-y-1 md:col-span-2">
-                    <label className="label-field">Movimiento</label>
-                    <input value={CIERRE_Z_MOVIMIENTO_LABEL} readOnly className="input-field bg-slate-50 dark:bg-slate-800/70" />
+                    <label className="label-field">Subopcion de ingreso</label>
+                    <input value={form.concepto || CIERRE_Z_MOVIMIENTO_LABEL} readOnly className="input-field bg-slate-50 dark:bg-slate-800/70" />
                   </div>
                 )}
                 <div className="space-y-1">
@@ -743,7 +754,7 @@ export default function GastosPage() {
                       ? 'Guardar cambios'
                       : form.tipo === 'cierre_z'
                         ? 'Registrar ingreso'
-                        : 'Agregar gasto'}
+                        : 'Agregar egreso'}
                 </button>
               </div>
             </div>
@@ -759,7 +770,10 @@ export default function GastosPage() {
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Agregar movimiento</h3>
                 <button
                   type="button"
-                  onClick={() => setIsTipoModalOpen(false)}
+                  onClick={() => {
+                    setIsTipoModalOpen(false);
+                    setShowIngresoSubopciones(false);
+                  }}
                   className="btn-icon btn-icon-sm btn-icon-ghost text-slate-700 dark:text-slate-200"
                   title="Cerrar"
                 >
@@ -768,13 +782,40 @@ export default function GastosPage() {
               </div>
               <p className="text-sm text-slate-500 dark:text-slate-400">Selecciona el tipo de movimiento a registrar.</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <button type="button" onClick={() => openCreateModal('cierre_z')} className="btn-primary">
-                  Cierre Z
+                <button
+                  type="button"
+                  onClick={() => setShowIngresoSubopciones((prev) => !prev)}
+                  className="rounded-lg border border-emerald-600 bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                >
+                  Ingreso
                 </button>
-                <button type="button" onClick={() => openCreateModal('gasto')} className="btn-secondary">
-                  Gasto
+                <button
+                  type="button"
+                  onClick={() => openCreateModal('gasto')}
+                  className="rounded-lg border border-rose-600 bg-rose-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-rose-700"
+                >
+                  Egreso
                 </button>
               </div>
+              {showIngresoSubopciones && (
+                <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-800 dark:bg-emerald-950/30">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                    Subopciones de ingreso
+                  </p>
+                  <div className="grid grid-cols-1 gap-2">
+                    {INGRESO_SUBOPCIONES.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => openCreateModal('cierre_z', option)}
+                        className="rounded-lg border border-emerald-600/40 bg-white px-3 py-2 text-left text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-900/40"
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </ModalPortal>
