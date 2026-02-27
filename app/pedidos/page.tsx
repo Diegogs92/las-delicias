@@ -262,7 +262,8 @@ export default function PedidosPage() {
   const [ordenamiento, setOrdenamiento] = useState<'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido' | 'sena'>('reciente');
   const [showNewPedidoModal, setShowNewPedidoModal] = useState(false);
   const { showToast, ToastContainer } = useToast();
-  const { isAdmin, isDeveloper, employeeId, userName } = useAuth();
+  const { isAdmin, isDeveloper, isReader, employeeId, userName } = useAuth();
+  const readOnlyPedidos = isReader;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const pedidosSeleccionados = useMemo(
     () => pedidos.filter((pedido) => selectedPedidos.includes(pedido.id)),
@@ -734,8 +735,16 @@ export default function PedidosPage() {
 
   const appliedFiltersCount = appliedFilters.length;
 
+  const notifyReadOnly = useCallback(() => {
+    showToast('Tu perfil lector es solo lectura en Sanguchitos.', 'info');
+  }, [showToast]);
+
   const handleMarcarEntregado = useCallback(
     async (pedido: Pedido) => {
+      if (readOnlyPedidos) {
+        notifyReadOnly();
+        return;
+      }
       const estadoActual = normalizeEstado(pedido.estado_pedido);
       const estabaEnEspera = Boolean(pedido.en_espera);
 
@@ -785,11 +794,15 @@ export default function PedidosPage() {
         setPedidoEntregadoEnProgreso(null);
       }
     },
-    [fetchPedidos, showToast, employeeId, userName]
+    [fetchPedidos, showToast, employeeId, userName, readOnlyPedidos, notifyReadOnly]
   );
 
   const handleRevertirEntrega = useCallback(
     async (pedido: Pedido) => {
+      if (readOnlyPedidos) {
+        notifyReadOnly();
+        return;
+      }
       if (!isAdmin && !isDeveloper) {
         showToast('Solo administradores o desarrolladores pueden revertir entregas.', 'error');
         return;
@@ -804,10 +817,14 @@ export default function PedidosPage() {
       setPedidoParaRevertir(pedido);
       setShowRevertConfirm(true);
     },
-    [isAdmin, isDeveloper, showToast]
+    [isAdmin, isDeveloper, showToast, readOnlyPedidos, notifyReadOnly]
   );
 
   const confirmRevertirEntrega = useCallback(async () => {
+    if (readOnlyPedidos) {
+      notifyReadOnly();
+      return;
+    }
     if (!pedidoParaRevertir) return;
 
     try {
@@ -835,10 +852,14 @@ export default function PedidosPage() {
       setShowRevertConfirm(false);
       setPedidoParaRevertir(null);
     }
-  }, [fetchPedidos, pedidoParaRevertir, showToast]);
+  }, [fetchPedidos, pedidoParaRevertir, showToast, readOnlyPedidos, notifyReadOnly]);
 
   const handleToggleEspera = useCallback(
     async (pedido: Pedido) => {
+      if (readOnlyPedidos) {
+        notifyReadOnly();
+        return;
+      }
       // Solo validar que esté pagado totalmente
       if (pedido.estado_pago !== 'Pagado totalmente') {
         showToast('El pedido debe estar pagado totalmente para agregarlo a la lista de espera.', 'info');
@@ -887,10 +908,14 @@ export default function PedidosPage() {
         showToast(mensaje, 'error');
       }
     },
-    [fetchPedidos, showToast]
+    [fetchPedidos, showToast, readOnlyPedidos, notifyReadOnly]
   );
 
   const handleDelete = (id: string) => {
+    if (readOnlyPedidos) {
+      notifyReadOnly();
+      return;
+    }
     if (!isAdmin) {
       showToast('Sólo un administrador puede eliminar pedidos.', 'error');
       return;
@@ -910,6 +935,10 @@ export default function PedidosPage() {
   };
 
   const handleImprimirComanda = async () => {
+    if (readOnlyPedidos) {
+      notifyReadOnly();
+      return;
+    }
     if (pedidosElegiblesComanda.length === 0) {
       showToast('Seleccioná al menos un pedido pendiente para imprimir la comanda.', 'error');
       return;
@@ -1029,6 +1058,10 @@ export default function PedidosPage() {
   };
 
   const handleAgregarSalon = async () => {
+    if (readOnlyPedidos) {
+      notifyReadOnly();
+      return;
+    }
     if (selectedPedidos.length === 0) {
       showToast('Seleccioná al menos un pedido para agregarlo a salón.', 'error');
       return;
@@ -1065,6 +1098,10 @@ export default function PedidosPage() {
   };
 
   const confirmDelete = async () => {
+    if (readOnlyPedidos) {
+      notifyReadOnly();
+      return;
+    }
     if (!deletingPedidoId) return;
 
     try {
@@ -1129,6 +1166,10 @@ export default function PedidosPage() {
 
   const handleEditarPedido = useCallback(
     (pedido: Pedido) => {
+      if (readOnlyPedidos) {
+        notifyReadOnly();
+        return;
+      }
       if (normalizeEstado(pedido.estado_pedido) === 'entregado') {
         showToast('No se puede editar un pedido entregado.', 'info');
         return;
@@ -1136,15 +1177,23 @@ export default function PedidosPage() {
       setPaymentOnlyMode(false);
       setEditingPedido(pedido);
     },
-    [showToast]
+    [showToast, readOnlyPedidos, notifyReadOnly]
   );
 
   const handleSolicitarPagoSaldo = (pedido: Pedido) => {
+    if (readOnlyPedidos) {
+      notifyReadOnly();
+      return;
+    }
     setPedidoParaPagar(pedido);
     setShowPaymentConfirm(true);
   };
 
   const handleConfirmarPago = () => {
+    if (readOnlyPedidos) {
+      notifyReadOnly();
+      return;
+    }
     if (pedidoParaPagar) {
       if (normalizeEstado(pedidoParaPagar.estado_pedido) === 'entregado') {
         showToast('No se puede editar un pedido entregado.', 'info');
@@ -1165,6 +1214,10 @@ export default function PedidosPage() {
   };
 
   const handlePedidoActualizado = (esNuevo?: boolean) => {
+    if (readOnlyPedidos) {
+      notifyReadOnly();
+      return;
+    }
     setEditingPedido(null);
     setPaymentOnlyMode(false);
     if (esNuevo) {
@@ -1190,6 +1243,10 @@ export default function PedidosPage() {
 
   const handleNewPedidoCreado = useCallback(
     (esNuevo?: boolean) => {
+      if (readOnlyPedidos) {
+        notifyReadOnly();
+        return;
+      }
       if (esNuevo) {
         showToast('Pedido guardado con exito', 'success');
       }
@@ -1197,14 +1254,14 @@ export default function PedidosPage() {
       limpiarFlagNuevo();
       void fetchPedidos();
     },
-    [fetchPedidos, limpiarFlagNuevo, showToast]
+    [fetchPedidos, limpiarFlagNuevo, showToast, readOnlyPedidos, notifyReadOnly]
   );
 
   useEffect(() => {
-    if (searchParams.get('nuevo') === '1') {
+    if (!readOnlyPedidos && searchParams.get('nuevo') === '1') {
       setShowNewPedidoModal(true);
     }
-  }, [searchParams]);
+  }, [searchParams, readOnlyPedidos]);
 
   return (
     <>
@@ -1241,14 +1298,16 @@ export default function PedidosPage() {
                 </span>
               )}
             </button>
-            <button
-              type="button"
-              onClick={() => setShowNewPedidoModal(true)}
-              className="btn-primary btn-sm inline-flex h-10 items-center gap-2"
-            >
-              <PlusCircle className="h-4 w-4" />
-              Nuevo Pedido
-            </button>
+            {!readOnlyPedidos && (
+              <button
+                type="button"
+                onClick={() => setShowNewPedidoModal(true)}
+                className="btn-primary btn-sm inline-flex h-10 items-center gap-2"
+              >
+                <PlusCircle className="h-4 w-4" />
+                Nuevo Pedido
+              </button>
+            )}
           </div>
         </header>
 
@@ -1559,9 +1618,9 @@ export default function PedidosPage() {
                                     onChange={(e) => togglePedidoSeleccion(pedido.id, e.target.checked)}
                                     className="mt-1 h-5 w-5 rounded-full border-2 border-primary/40 text-primary accent-primary focus:ring-primary"
                                   />
-                                ) : (
+                                ) : !readOnlyPedidos ? (
                                   <span className="mt-1 h-5 w-5" aria-hidden="true" />
-                                )}
+                                ) : null}
                                 <div className="space-y-2">
                                   <div className="flex flex-wrap items-center gap-2">
                                     <h3 className="text-3xl font-black text-slate-900 dark:text-primary-dark-light">
@@ -1633,20 +1692,22 @@ export default function PedidosPage() {
                               </div >
                               <div className="flex flex-col items-end gap-3">
                                 <div className="flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleEditarPedido(pedido)}
-                                    disabled={estaEntregado}
-                                    className={`btn-icon btn-icon-sm btn-icon-ghost ${estaEntregado
-                                      ? 'cursor-not-allowed opacity-40'
-                                      : ''
-                                      }`}
-                                    title="Editar pedido"
-                                    aria-label="Editar pedido"
-                                  >
-                                    <Edit className="h-4 w-4" />
-                                  </button>
-                                  {isAdmin && (
+                                  {!readOnlyPedidos && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleEditarPedido(pedido)}
+                                      disabled={estaEntregado}
+                                      className={`btn-icon btn-icon-sm btn-icon-ghost ${estaEntregado
+                                        ? 'cursor-not-allowed opacity-40'
+                                        : ''
+                                        }`}
+                                      title="Editar pedido"
+                                      aria-label="Editar pedido"
+                                    >
+                                      <Edit className="h-4 w-4" />
+                                    </button>
+                                  )}
+                                  {!readOnlyPedidos && isAdmin && (
                                     <button
                                       type="button"
                                       onClick={() => handleDelete(pedido.id)}
@@ -1658,7 +1719,7 @@ export default function PedidosPage() {
                                     </button>
                                   )}
                                 </div>
-                                {telefonoWa ? (
+                                {!readOnlyPedidos && telefonoWa ? (
                                   <a
                                     href={`${telefonoWa}?text=${generarMensajeWhatsApp(pedido)}`}
                                     target="_blank"
@@ -1748,7 +1809,7 @@ export default function PedidosPage() {
                             </div>
 
                             <div className="mt-3 flex flex-wrap gap-2 border-t border-primary/10 pt-3">
-                              {pedido.estado_pago !== 'Pagado totalmente' && (
+                              {!readOnlyPedidos && pedido.estado_pago !== 'Pagado totalmente' && (
                                 <button
                                   type="button"
                                   onClick={() => handleSolicitarPagoSaldo(pedido)}
@@ -1759,7 +1820,7 @@ export default function PedidosPage() {
                                   Completar pago
                                 </button>
                               )}
-                              {puedeEstarEnEspera && !pedido.en_espera && (
+                              {!readOnlyPedidos && puedeEstarEnEspera && !pedido.en_espera && (
                                 <button
                                   type="button"
                                   onClick={() => handleToggleEspera(pedido)}
@@ -1770,7 +1831,7 @@ export default function PedidosPage() {
                                   Poner en espera
                                 </button>
                               )}
-                              {dynamicAction.action && dynamicAction.label && dynamicAction.label !== 'Ver comanda' && (
+                              {!readOnlyPedidos && dynamicAction.action && dynamicAction.label && dynamicAction.label !== 'Ver comanda' && (
                                 <button
                                   type="button"
                                   onClick={() => dynamicAction.action?.()}
@@ -1782,7 +1843,7 @@ export default function PedidosPage() {
                                   {dynamicAction.label}
                                 </button>
                               )}
-                              {puedeRevertirEntrega && (
+                              {!readOnlyPedidos && puedeRevertirEntrega && (
                                 <button
                                   type="button"
                                   onClick={() => handleRevertirEntrega(pedido)}
@@ -1817,7 +1878,7 @@ export default function PedidosPage() {
           )}
         </div >
 
-        {editingPedido && (
+        {!readOnlyPedidos && editingPedido && (
           <ModalPortal>
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 px-4 py-6 overflow-y-auto">
               <div className="w-full max-w-4xl max-h-[95vh] my-auto overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-dark-card">
@@ -1843,7 +1904,7 @@ export default function PedidosPage() {
           </ModalPortal>
         )}
 
-        {showNewPedidoModal && (
+        {!readOnlyPedidos && showNewPedidoModal && (
           <ModalPortal>
             <div className="fixed inset-0 z-[100000] overflow-y-auto bg-black/55 p-2 backdrop-blur-[2px] sm:p-4">
               <div className="mx-auto my-2 flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:my-4">
@@ -1872,7 +1933,7 @@ export default function PedidosPage() {
         )}
 
         {
-          showPaymentConfirm && pedidoParaPagar && (
+          !readOnlyPedidos && showPaymentConfirm && pedidoParaPagar && (
             <ModalPortal>
               <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
                 <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
@@ -1933,7 +1994,7 @@ export default function PedidosPage() {
         }
 
         {
-          showDeleteConfirm && (
+          !readOnlyPedidos && showDeleteConfirm && (
             <ModalPortal>
               <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
                 <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
@@ -1967,7 +2028,7 @@ export default function PedidosPage() {
         }
 
         {
-          showRevertConfirm && pedidoParaRevertir && (
+          !readOnlyPedidos && showRevertConfirm && pedidoParaRevertir && (
             <ModalPortal>
               <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
                 <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
@@ -2122,7 +2183,7 @@ export default function PedidosPage() {
 
       {/* Botón flotante de imprimir comanda */}
       {
-        !loading && selectedPedidos.length > 0 && (
+        !readOnlyPedidos && !loading && selectedPedidos.length > 0 && (
           <ModalPortal>
             <div className="fixed left-4 sm:left-6 bottom-24 sm:bottom-14 lg:bottom-10 z-[10000] flex flex-col gap-2">
               <button
@@ -2162,4 +2223,6 @@ export default function PedidosPage() {
     </>
   );
 }
+
+
 
