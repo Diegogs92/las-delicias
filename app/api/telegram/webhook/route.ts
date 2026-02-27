@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { discountStockForOrder, listOrders, updateOrderById } from '@/lib/tiendaVirtualOrders';
+import { discountStockForOrder, getOrderPayableTotal, listOrders, updateOrderById } from '@/lib/tiendaVirtualOrders';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -140,10 +140,11 @@ export async function POST(request: Request) {
       await sendBotMessage(chatId, `Recibi el comprobante de ${nextOrder.id}. Ahora envia el monto exacto en el mismo mensaje.`);
       return NextResponse.json({ ok: true, orderId: nextOrder.id, status: nextOrder.estado });
     }
-    if (Math.round(amount) !== Math.round(nextOrder.total)) {
+    const expectedTotal = getOrderPayableTotal(nextOrder);
+    if (Math.round(amount) !== expectedTotal) {
       await sendBotMessage(
         chatId,
-        `El monto no coincide para ${nextOrder.id}. Esperado: $${Math.round(nextOrder.total)}. Recibido: $${Math.round(amount)}.`
+        `El monto no coincide para ${nextOrder.id}. Esperado: $${expectedTotal}. Recibido: $${Math.round(amount)}.`
       );
       return NextResponse.json({ ok: true, orderId: nextOrder.id, status: nextOrder.estado });
     }

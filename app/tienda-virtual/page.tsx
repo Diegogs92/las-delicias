@@ -37,6 +37,7 @@ type VentaRegistro = {
   id: string;
   createdAt: string;
   total: number;
+  costoEnvio: number;
   totalUnidades: number;
   canal: 'manual';
   estado: 'pendiente_comprobante' | 'confirmada';
@@ -157,6 +158,7 @@ export default function TiendaVirtualClientesPage() {
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
   const [addressLoading, setAddressLoading] = useState(false);
   const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
+  const [deliveryCost, setDeliveryCost] = useState(0);
 
   const [imageColumn, setImageColumn] = useState<string | null>(null);
   const [stockColumn, setStockColumn] = useState<string | null>(null);
@@ -371,6 +373,19 @@ export default function TiendaVirtualClientesPage() {
     loadBranchOptions,
   ]);
 
+  useEffect(() => {
+    void (async () => {
+      try {
+        const response = await fetch('/api/tienda-virtual/settings', { cache: 'no-store' });
+        const json = await response.json().catch(() => ({}));
+        if (!response.ok || !json?.ok) return;
+        setDeliveryCost(Math.max(0, Math.round(Number(json?.settings?.deliveryCost || 0))));
+      } catch {
+        setDeliveryCost(0);
+      }
+    })();
+  }, []);
+
   const filteredCatalogo = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return catalogo;
@@ -431,10 +446,12 @@ export default function TiendaVirtualClientesPage() {
       throw new Error('Falta modalidad o medio de pago.');
     }
     const totalUnidades = items.reduce((acc, item) => acc + item.qty, 0);
+    const costoEnvio = modalidadEntrega === 'delivery' ? deliveryCost : 0;
     const registro: VentaRegistro = {
       id: generateSixDigitOrderId(),
       createdAt: new Date().toISOString(),
       total: items.reduce((acc, item) => acc + item.precio * item.qty, 0),
+      costoEnvio,
       totalUnidades,
       canal: 'manual',
       estado: 'pendiente_comprobante',
@@ -604,8 +621,8 @@ export default function TiendaVirtualClientesPage() {
         return `• ${item.qty} x ${item.nombre} = ${formatCurrency(subtotal)}`;
       });
       const esDelivery = modalidadEntrega === 'delivery';
-      const costoEnvio = 0;
-      const totalPagar = pedido.total + (esDelivery ? costoEnvio : 0);
+      const costoEnvio = esDelivery ? Math.max(0, Math.round(Number((pedido as any).costoEnvio || 0))) : 0;
+      const totalPagar = pedido.total + costoEnvio;
       const mapQuery = encodeURIComponent(
         esDelivery ? direccionEntrega.trim() || '-' : `${branchLabel(currentBranch)} - ${branchAddress(currentBranch)}`
       );
@@ -616,7 +633,7 @@ export default function TiendaVirtualClientesPage() {
           ? 'Efectivo'
           : 'Transferencia';
       const message = [
-        `\u{1F44B} ¡Hola ${branchLabel(currentBranch)}!`,
+        `\u{1F44B} Hola Las Delicias...`,
         '',
         `\u{1F4DD} Nuevo pedido #${pedido.id}`,
         '',
@@ -1051,6 +1068,11 @@ export default function TiendaVirtualClientesPage() {
                   {medioPago === 'transferencia' && (
                     <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
                       Para confirmar tu compra, realiza una transferencia al alias <strong>"{TRANSFER_ALIAS}"</strong>.
+                    </p>
+                  )}
+                  {modalidadEntrega === 'delivery' && (
+                    <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+                      Costo de envio: <strong>{formatCurrency(deliveryCost)}</strong>
                     </p>
                   )}
                 </div>

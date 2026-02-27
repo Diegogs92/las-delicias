@@ -38,6 +38,8 @@ export async function POST(request: Request) {
     const sucursal = input.sucursal === 'don_bosco' ? 'don_bosco' : 'fanzolato';
     const direccionEntrega = modalidadEntrega === 'delivery' ? String(input.direccionEntrega || '').trim() : '';
     const ubicacionPin = modalidadEntrega === 'delivery' ? String(input.ubicacionPin || '').trim() : '';
+    const costoEnvio =
+      modalidadEntrega === 'delivery' ? Math.max(0, Math.round(Number(input.costoEnvio || 0))) : 0;
 
     if (!clienteNombre) {
       return NextResponse.json({ ok: false, error: 'Nombre del cliente requerido.' }, { status: 400 });
@@ -63,6 +65,7 @@ export async function POST(request: Request) {
       id: orderId,
       createdAt: String(input.createdAt || nowIso),
       total,
+      costoEnvio,
       totalUnidades,
       canal: 'manual',
       clienteNombre,

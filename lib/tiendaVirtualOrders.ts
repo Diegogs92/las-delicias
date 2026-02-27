@@ -18,6 +18,7 @@ export type TiendaOrder = {
   id: string;
   createdAt: string;
   total: number;
+  costoEnvio: number;
   totalUnidades: number;
   canal: 'manual';
   clienteNombre: string;
@@ -65,6 +66,8 @@ const normalizeOrder = (input: any): TiendaOrder => {
     : [];
 
   const total = Number(input?.total || 0);
+  const costoEnvioRaw = Number(input?.costoEnvio || 0);
+  const costoEnvio = Math.max(0, costoEnvioRaw);
   const totalUnidades = Number(input?.totalUnidades || items.reduce((acc, item) => acc + item.cantidad, 0));
   const estadoRaw = String(input?.estado || '').toLowerCase();
   const estado: TiendaOrderStatus =
@@ -83,6 +86,7 @@ const normalizeOrder = (input: any): TiendaOrder => {
     id: String(input?.id || generateSixDigitOrderId()),
     createdAt: String(input?.createdAt || new Date().toISOString()),
     total,
+    costoEnvio: modalidadEntrega === 'delivery' ? costoEnvio : 0,
     totalUnidades,
     canal: 'manual',
     clienteNombre: String(input?.clienteNombre || '').trim(),
@@ -105,6 +109,9 @@ const normalizeOrder = (input: any): TiendaOrder => {
     items,
   };
 };
+
+export const getOrderPayableTotal = (order: Pick<TiendaOrder, 'total' | 'costoEnvio'>) =>
+  Math.round(Number(order.total || 0) + Number(order.costoEnvio || 0));
 
 const encodeOrderMessage = (order: TiendaOrder) => `${ORDER_PREFIX}${JSON.stringify(order)}`;
 

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { discountStockForOrder, listOrders, updateOrderById } from '@/lib/tiendaVirtualOrders';
+import { discountStockForOrder, getOrderPayableTotal, listOrders, updateOrderById } from '@/lib/tiendaVirtualOrders';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       }
 
       const proofAmount = order.comprobanteMonto == null ? null : Math.round(order.comprobanteMonto);
-      if (proofAmount == null || proofAmount !== Math.round(order.total)) {
+      if (proofAmount == null || proofAmount !== getOrderPayableTotal(order)) {
         return NextResponse.json(
           { ok: false, error: 'El monto del comprobante no coincide con el total del pedido.' },
           { status: 400 }

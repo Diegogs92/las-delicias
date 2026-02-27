@@ -42,6 +42,7 @@ type VentaRegistro = {
   id: string;
   createdAt: string;
   total: number;
+  costoEnvio: number;
   totalUnidades: number;
   canal: 'telegram';
   estado: 'pendiente_comprobante' | 'confirmada' | 'rechazada';
@@ -112,6 +113,8 @@ export default function TiendaVirtualConfigPage() {
   const [imagenPreview, setImagenPreview] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
+  const [deliveryCostInput, setDeliveryCostInput] = useState('0');
+  const [savingDeliveryCost, setSavingDeliveryCost] = useState(false);
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
@@ -120,6 +123,41 @@ export default function TiendaVirtualConfigPage() {
     const digits = value.replace(/\D/g, '');
     if (!digits) return '';
     return Number(digits).toLocaleString('es-AR');
+  };
+
+  const loadDeliveryCost = useCallback(async () => {
+    try {
+      const response = await fetch('/api/tienda-virtual/settings', { cache: 'no-store' });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !json?.ok) return;
+      const cost = Math.max(0, Math.round(Number(json?.settings?.deliveryCost || 0)));
+      setDeliveryCostInput(String(cost));
+    } catch (error) {
+      console.error('Error cargando costo de envio:', error);
+    }
+  }, []);
+
+  const saveDeliveryCost = async () => {
+    const cost = Math.max(0, Math.round(Number(deliveryCostInput.replace(/\D/g, '') || 0)));
+    setSavingDeliveryCost(true);
+    try {
+      const response = await fetch('/api/tienda-virtual/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deliveryCost: cost }),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !json?.ok) {
+        throw new Error(String(json?.error || 'No se pudo guardar el costo de envio.'));
+      }
+      setDeliveryCostInput(String(cost));
+      showToast('Costo de envio actualizado.', 'success');
+    } catch (error) {
+      console.error('Error guardando costo de envio:', error);
+      showToast('No se pudo guardar el costo de envio.', 'error');
+    } finally {
+      setSavingDeliveryCost(false);
+    }
   };
 
   const escapeHtml = (value: string) =>
@@ -146,6 +184,8 @@ export default function TiendaVirtualConfigPage() {
     const modalidadTexto =
       venta.modalidadEntrega === 'delivery' ? 'Delivery' : `Retiro en ${sucursalLabel}`;
     const medioPagoTexto = venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia';
+    const costoEnvio = venta.modalidadEntrega === 'delivery' ? Math.max(0, Number(venta.costoEnvio || 0)) : 0;
+    const totalFinal = Number(venta.total || 0) + costoEnvio;
     const deliveryExtra =
       venta.modalidadEntrega === 'delivery'
         ? `<p><strong>Direccion:</strong> ${escapeHtml(venta.direccionEntrega || '-')}</p><p><strong>Pin:</strong> ${escapeHtml(
@@ -161,8 +201,8 @@ export default function TiendaVirtualConfigPage() {
       venta.clienteNombre || '-'
     )}</p><p><strong>Modalidad:</strong> ${escapeHtml(modalidadTexto)}</p><p><strong>Medio de pago:</strong> ${escapeHtml(medioPagoTexto)}</p>${deliveryExtra}<div class="sep"></div><table>${detalleItems}</table><div class="sep"></div><p><strong>Total productos:</strong> ${
       venta.totalUnidades
-    }</p><p class="total"><strong>Total:</strong> ${escapeHtml(
-      formatCurrency(venta.total)
+    }</p>${costoEnvio > 0 ? `<p><strong>Costo envio:</strong> ${escapeHtml(formatCurrency(costoEnvio))}</p>` : ''}<p class="total"><strong>Total:</strong> ${escapeHtml(
+      formatCurrency(totalFinal)
     )}</p><div class="sep"></div><p class="center">Venta confirmada</p></body></html>`;
 
     const iframe = document.createElement('iframe');
@@ -233,6 +273,7 @@ export default function TiendaVirtualConfigPage() {
       id: String(venta?.id || `vta-${Date.now()}`),
       createdAt: String(venta?.createdAt || new Date().toISOString()),
       total,
+      costoEnvio: Math.max(0, Number(venta?.costoEnvio || 0)),
       totalUnidades,
       canal: 'telegram',
       clienteNombre: venta?.clienteNombre ? String(venta.clienteNombre) : '',
@@ -410,6 +451,7 @@ export default function TiendaVirtualConfigPage() {
     setLocalImageMap(initialImageMap);
     setLocalStockMap(initialStockMap);
     void loadVentas();
+    void loadDeliveryCost();
 
     const onStorage = (event: StorageEvent) => {
       if (event.key === LOCAL_IMAGE_MAP_KEY || event.key === LOCAL_STOCK_MAP_KEY) {
@@ -467,6 +509,7 @@ export default function TiendaVirtualConfigPage() {
     loadLocalImageMap,
     loadLocalStockMap,
     loadVentas,
+    loadDeliveryCost,
     syncLocalImageMapToDb,
   ]);
 
@@ -587,7 +630,7 @@ export default function TiendaVirtualConfigPage() {
       return;
     }
 
-    const amount = Math.round(Number(selectedVenta.total || 0));
+    const amount = Math.round(Number(selectedVenta.total || 0) + Number(selectedVenta.costoEnvio || 0));
     if (!Number.isFinite(amount) || amount < 0) {
       showToast('No se pudo calcular el monto del comprobante.', 'error');
       return;
@@ -941,6 +984,31 @@ export default function TiendaVirtualConfigPage() {
 
         {tab === 'catalogo' && (
           <>
+            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Costo de envio (delivery)</p>
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative w-full sm:max-w-[220px]">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">$</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatThousands(deliveryCostInput)}
+                    onChange={(e) => setDeliveryCostInput(e.target.value.replace(/\D/g, ''))}
+                    className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-7 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    aria-label="Costo de envio para delivery"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void saveDeliveryCost()}
+                  disabled={savingDeliveryCost}
+                  className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
+                >
+                  {savingDeliveryCost ? 'Guardando...' : 'Guardar costo'}
+                </button>
+              </div>
+            </div>
+
             {loading ? (
               <p className="py-10 text-center text-sm text-slate-500">Cargando catalogo...</p>
             ) : filteredCatalogo.length === 0 ? (
@@ -1062,7 +1130,9 @@ export default function TiendaVirtualConfigPage() {
                               : 'Pendiente'
                             : 'Rechazada'}
                         </span>
-                        <p className="text-sm font-black text-primary">{formatCurrency(venta.total)}</p>
+                        <p className="text-sm font-black text-primary">
+                          {formatCurrency(Number(venta.total || 0) + Number(venta.costoEnvio || 0))}
+                        </p>
                         <Eye className="h-4 w-4 text-slate-500" />
                       </div>
                     </button>
@@ -1158,8 +1228,18 @@ export default function TiendaVirtualConfigPage() {
                     </div>
                     <div className="mt-1 flex items-center justify-between">
                       <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Total</span>
-                      <span className="text-base font-black text-slate-900 dark:text-white">{formatCurrency(selectedVenta.total)}</span>
+                      <span className="text-base font-black text-slate-900 dark:text-white">
+                        {formatCurrency(Number(selectedVenta.total || 0) + Number(selectedVenta.costoEnvio || 0))}
+                      </span>
                     </div>
+                    {Number(selectedVenta.costoEnvio || 0) > 0 && (
+                      <div className="mt-1 flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Incluye envio</span>
+                        <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                          {formatCurrency(Number(selectedVenta.costoEnvio || 0))}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1235,7 +1315,8 @@ export default function TiendaVirtualConfigPage() {
                           (selectedVenta.medioPago !== 'efectivo' && (
                             !selectedVenta.comprobanteRecibido ||
                             selectedVenta.comprobanteMonto == null ||
-                            Math.round(selectedVenta.comprobanteMonto) !== Math.round(selectedVenta.total)
+                            Math.round(selectedVenta.comprobanteMonto) !==
+                              Math.round(Number(selectedVenta.total || 0) + Number(selectedVenta.costoEnvio || 0))
                           ))
                         }
                         onClick={() => void confirmarVentaPendiente()}
@@ -1254,7 +1335,7 @@ export default function TiendaVirtualConfigPage() {
                       <p className="text-emerald-700/90 dark:text-emerald-300/90">
                         {selectedVenta.medioPago === 'efectivo'
                           ? 'Pago en efectivo al retirar'
-                          : `Monto comprobante: ${selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'}`}
+                          : `Monto comprobante: ${selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'} (esperado: ${formatCurrency(Number(selectedVenta.total || 0) + Number(selectedVenta.costoEnvio || 0))})`}
                       </p>
                       <button
                         type="button"
