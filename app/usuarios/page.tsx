@@ -126,7 +126,12 @@ export default function UsuariosPage() {
       await fetchEmpleados();
     } catch (error) {
       console.error('Error creating empleado:', error);
-      showToast('No se pudo crear el usuario. Verificá que el nombre de usuario no exista.', 'error');
+      const message = error instanceof Error ? error.message : '';
+      if (message) {
+        showToast(`No se pudo crear el usuario: ${message}`, 'error');
+      } else {
+        showToast('No se pudo crear el usuario. Verificá que el nombre de usuario no exista.', 'error');
+      }
     }
   };
 
@@ -195,7 +200,12 @@ export default function UsuariosPage() {
       await fetchEmpleados();
     } catch (error) {
       console.error('Error updating empleado:', error);
-      showToast('No se pudo actualizar el usuario. Probá con otro nombre de usuario.', 'error');
+      const message = error instanceof Error ? error.message : '';
+      if (message) {
+        showToast(`No se pudo actualizar el usuario: ${message}`, 'error');
+      } else {
+        showToast('No se pudo actualizar el usuario. Probá con otro nombre de usuario.', 'error');
+      }
     }
   };
 
