@@ -160,7 +160,7 @@ export default function ResumenCaja() {
       {/* Pedidos Section */}
       <div className="mb-4">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary mb-3">
-          Pedidos
+          Sanguchitos
         </p>
         <div className="space-y-1.5">
           {pedidosMedios.map(({ label, value, icon: Icon }) => (

@@ -5,6 +5,7 @@ import { Banknote, Bike, Check, Landmark, MessageCircle, Search, ShoppingCart, S
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
+import { generateSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 
 type SalonProductRow = {
   id: string;
@@ -147,10 +148,8 @@ export default function TiendaVirtualClientesPage() {
   const [confirming, setConfirming] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState<SucursalTienda | null>(null);
   const [showMobileCart, setShowMobileCart] = useState(false);
-  const [branchOptions, setBranchOptions] = useState<SucursalOption[]>([
-    SUCURSAL_DEFAULTS.fanzolato,
-    SUCURSAL_DEFAULTS.don_bosco,
-  ]);
+  const [branchOptions, setBranchOptions] = useState<SucursalOption[]>([]);
+  const [branchOptionsLoaded, setBranchOptionsLoaded] = useState(false);
   const [clienteNombre, setClienteNombre] = useState('');
   const [modalidadEntrega, setModalidadEntrega] = useState<'takeaway' | 'delivery' | null>(null);
   const [medioPago, setMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
@@ -225,7 +224,10 @@ export default function TiendaVirtualClientesPage() {
       if (error) throw error;
 
       const rows = (data ?? []) as SucursalRow[];
-      if (rows.length === 0) return;
+      if (rows.length === 0) {
+        setBranchOptions([SUCURSAL_DEFAULTS.fanzolato, SUCURSAL_DEFAULTS.don_bosco]);
+        return;
+      }
 
       const next: Partial<Record<SucursalTienda, SucursalOption>> = {};
       rows.forEach((row) => {
@@ -245,6 +247,9 @@ export default function TiendaVirtualClientesPage() {
       ]);
     } catch (error) {
       console.error('Error cargando sucursales para tienda virtual:', error);
+      setBranchOptions([SUCURSAL_DEFAULTS.fanzolato, SUCURSAL_DEFAULTS.don_bosco]);
+    } finally {
+      setBranchOptionsLoaded(true);
     }
   }, [branchFromCode]);
 
@@ -427,7 +432,7 @@ export default function TiendaVirtualClientesPage() {
     }
     const totalUnidades = items.reduce((acc, item) => acc + item.qty, 0);
     const registro: VentaRegistro = {
-      id: `ped-${Date.now()}`,
+      id: generateSixDigitOrderId(),
       createdAt: new Date().toISOString(),
       total: items.reduce((acc, item) => acc + item.precio * item.qty, 0),
       totalUnidades,
@@ -667,16 +672,22 @@ export default function TiendaVirtualClientesPage() {
             {'Eleg\u00ED tu sucursal para comenzar tu pedido.'}
           </p>
           <div className="mx-auto mt-6 grid max-w-3xl gap-3">
-            {branchOptions.map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                onClick={() => changeBranch(option.key)}
-                className="mx-auto w-full max-w-2xl rounded-full border-2 border-primary bg-white px-5 py-3 text-center text-sm font-bold text-primary shadow-[4px_4px_0_rgba(15,23,42,0.08)] transition hover:bg-primary hover:text-white dark:border-dark-accent dark:bg-slate-900 dark:text-dark-accent dark:hover:bg-dark-accent dark:hover:text-slate-900 sm:text-base"
-              >
-                {'\u{1F4F1} '} {option.nombre.toUpperCase()} - {normalizeAddressLabel(option.direccion)}
-              </button>
-            ))}
+            {!branchOptionsLoaded ? (
+              <div className="mx-auto w-full max-w-2xl rounded-full border-2 border-slate-200 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 sm:text-base">
+                Cargando sucursales...
+              </div>
+            ) : (
+              branchOptions.map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  onClick={() => changeBranch(option.key)}
+                  className="mx-auto w-full max-w-2xl rounded-full border-2 border-primary bg-white px-5 py-3 text-center text-sm font-bold text-primary shadow-[4px_4px_0_rgba(15,23,42,0.08)] transition hover:bg-primary hover:text-white dark:border-dark-accent dark:bg-slate-900 dark:text-dark-accent dark:hover:bg-dark-accent dark:hover:text-slate-900 sm:text-base"
+                >
+                  {'\u{1F4F1} '} {option.nombre.toUpperCase()} - {normalizeAddressLabel(option.direccion)}
+                </button>
+              ))
+            )}
           </div>
         </section>
       </div>

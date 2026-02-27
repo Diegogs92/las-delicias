@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
+import { generateSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 
 export type TiendaOrderItem = {
   id: string;
@@ -79,7 +80,7 @@ const normalizeOrder = (input: any): TiendaOrder => {
         : 'transferencia';
 
   return {
-    id: String(input?.id || `ped-${Date.now()}`),
+    id: String(input?.id || generateSixDigitOrderId()),
     createdAt: String(input?.createdAt || new Date().toISOString()),
     total,
     totalUnidades,

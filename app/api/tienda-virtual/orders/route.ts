@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { clearOrders, createOrder, listOrders, type TiendaOrder } from '@/lib/tiendaVirtualOrders';
+import { ensureSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -54,8 +55,12 @@ export async function POST(request: Request) {
       );
     }
 
+    const existingOrders = await listOrders();
+    const existingIds = new Set(existingOrders.map((row) => row.order.id));
+    const orderId = ensureSixDigitOrderId(input.id, existingIds);
+
     const order: TiendaOrder = {
-      id: String(input.id || `ped-${Date.now()}`),
+      id: orderId,
       createdAt: String(input.createdAt || nowIso),
       total,
       totalUnidades,
