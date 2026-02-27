@@ -518,7 +518,7 @@ export default function TiendaVirtualClientesPage() {
         });
         if (!response.ok) throw new Error('Error consultando sugerencias de direcciones.');
         const data = (await response.json()) as NominatimSuggestion[];
-        const unique = new Set<string>();
+        const uniqueLabels = new Set<string>();
         const parsed = (data ?? [])
           .map((item) => ({
             displayName: formatAddressSuggestion(query, item),
@@ -527,10 +527,9 @@ export default function TiendaVirtualClientesPage() {
           }))
           .filter((item) => item.displayName.length > 0)
           .filter((item) => {
-            const coordKey = `${Number(item.lat).toFixed(6)}:${Number(item.lon).toFixed(6)}`;
-            const key = `${normalizeSuggestionKey(item.displayName)}|${coordKey}`;
-            if (unique.has(key)) return false;
-            unique.add(key);
+            const labelKey = normalizeSuggestionKey(item.displayName);
+            if (uniqueLabels.has(labelKey)) return false;
+            uniqueLabels.add(labelKey);
             return true;
           });
         setAddressSuggestions(parsed);

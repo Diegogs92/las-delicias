@@ -1,7 +1,8 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { Heart, Loader2, Send, X } from 'lucide-react';
+import { Loader2, Send, X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { useSearchParams } from 'next/navigation';
 import type { Database } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
@@ -13,6 +14,7 @@ const VISTAS_SIN_CHROME = new Set(['tablet', 'tv']);
 const COMENTARIOS_TABLE = 'comentarios' as const;
 
 export default function Footer() {
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const { userName, username } = useAuth();
   const [commentOpen, setCommentOpen] = useState(false);
@@ -22,6 +24,7 @@ export default function Footer() {
   const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' } | null>(null);
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
+  const hideCommentButton = pathname?.startsWith('/tienda-virtual') ?? false;
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) {
     return null;
   }
@@ -111,19 +114,19 @@ export default function Footer() {
       <div className="relative w-full flex flex-col gap-2 px-3 py-[15px] text-sm sm:px-6 lg:px-8">
         <div className="grid gap-4 text-center sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           <div className="flex justify-center sm:justify-start">
-            <button
-              onClick={openCommentForm}
-              className="btn-ghost flex items-center gap-2 text-xs uppercase tracking-wider"
-            >
-              <span>Deja tu comentario</span>
-            </button>
+            {!hideCommentButton && (
+              <button
+                onClick={openCommentForm}
+                className="btn-ghost flex items-center gap-2 text-xs uppercase tracking-wider"
+              >
+                <span>Deja tu comentario</span>
+              </button>
+            )}
           </div>
 
           <div className="flex items-center justify-center gap-1.5 text-xs">
-            <span>Creado con</span>
-            <Heart className="h-3 w-3 text-red-500 fill-red-500" />
-            <span>por</span>
-            <a href="https://dgssolutions.com" target="_blank" rel="noopener noreferrer" className="font-bold text-slate-700 transition-colors hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400">
+            <span>Desarrollado por</span>
+            <a href="https://wa.me/54315151163" target="_blank" rel="noopener noreferrer" className="font-bold text-slate-700 transition-colors hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400">
               DGS Solutions
             </a>
           </div>
