@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Eye, Pencil, Printer, Search, Store, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -111,6 +111,7 @@ export default function TiendaVirtualConfigPage() {
   const [imagenFile, setImagenFile] = useState<File | null>(null);
   const [imagenPreview, setImagenPreview] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
@@ -519,6 +520,31 @@ export default function TiendaVirtualConfigPage() {
   const adjustStock = async (item: CatalogItem, sucursal: SucursalTienda, delta: number) => {
     const current = item.stockByBranch[sucursal] ?? 0;
     const next = Math.max(0, current + delta);
+    const draftKey = `${item.id}:${sucursal}`;
+    try {
+      await updateStockValue(item, sucursal, next);
+      setCatalogo((prev) =>
+        prev.map((p) =>
+          p.id === item.id ? { ...p, stockByBranch: { ...p.stockByBranch, [sucursal]: next } } : p
+        )
+      );
+      setStockDrafts((prev) => {
+        if (!(draftKey in prev)) return prev;
+        const { [draftKey]: _ignored, ...rest } = prev;
+        return rest;
+      });
+    } catch (error) {
+      console.error('Error actualizando stock:', error);
+      showToast('No se pudo actualizar el stock.', 'error');
+    }
+  };
+
+  const commitTypedStock = async (item: CatalogItem, sucursal: SucursalTienda) => {
+    const draftKey = `${item.id}:${sucursal}`;
+    const raw = stockDrafts[draftKey];
+    if (raw == null) return;
+    const digits = raw.replace(/\D/g, '');
+    const next = digits ? Number(digits) : 0;
     try {
       await updateStockValue(item, sucursal, next);
       setCatalogo((prev) =>
@@ -527,8 +553,25 @@ export default function TiendaVirtualConfigPage() {
         )
       );
     } catch (error) {
-      console.error('Error actualizando stock:', error);
+      console.error('Error actualizando stock tipeado:', error);
       showToast('No se pudo actualizar el stock.', 'error');
+    } finally {
+      setStockDrafts((prev) => {
+        if (!(draftKey in prev)) return prev;
+        const { [draftKey]: _ignored, ...rest } = prev;
+        return rest;
+      });
+    }
+  };
+
+  const handleStockInputKeyDown = (
+    event: ReactKeyboardEvent<HTMLInputElement>,
+    item: CatalogItem,
+    sucursal: SucursalTienda
+  ) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void commitTypedStock(item, sucursal);
     }
   };
 
@@ -933,23 +976,20 @@ export default function TiendaVirtualConfigPage() {
                             {SUCURSAL_LABELS[sucursal]}
                           </span>
                           <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => void adjustStock(item, sucursal, -1)}
-                              className="rounded px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-                            >
-                              -
-                            </button>
-                            <span className="min-w-[28px] text-center text-sm font-bold text-slate-900 dark:text-white">
-                              {item.stockByBranch[sucursal]}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => void adjustStock(item, sucursal, 1)}
-                              className="rounded px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-                            >
-                              +
-                            </button>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={stockDrafts[`${item.id}:${sucursal}`] ?? String(item.stockByBranch[sucursal] ?? 0)}
+                              onChange={(e) => {
+                                const draftKey = `${item.id}:${sucursal}`;
+                                const digits = e.target.value.replace(/\D/g, '');
+                                setStockDrafts((prev) => ({ ...prev, [draftKey]: digits }));
+                              }}
+                              onBlur={() => void commitTypedStock(item, sucursal)}
+                              onKeyDown={(event) => handleStockInputKeyDown(event, item, sucursal)}
+                              className="h-7 w-14 rounded border border-slate-200 bg-white px-1 text-center text-sm font-bold text-slate-900 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                              aria-label={`Stock ${SUCURSAL_LABELS[sucursal]} de ${item.nombre}`}
+                            />
                           </div>
                         </div>
                       ))}

@@ -1,11 +1,10 @@
-'use client';
+﻿'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Moon, Search, ShoppingCart, Store, Sun, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Banknote, Bike, Check, Landmark, MessageCircle, Search, ShoppingCart, Store, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
-import { useTheme } from '@/hooks/useTheme';
 
 type SalonProductRow = {
   id: string;
@@ -63,6 +62,29 @@ type SucursalOption = {
   direccion: string;
 };
 
+type AddressSuggestion = {
+  displayName: string;
+  lat: string;
+  lon: string;
+};
+
+type NominatimSuggestion = {
+  display_name?: string;
+  lat?: string;
+  lon?: string;
+  address?: {
+    house_number?: string;
+    road?: string;
+    neighbourhood?: string;
+    suburb?: string;
+    city?: string;
+    town?: string;
+    village?: string;
+    state?: string;
+    country?: string;
+  };
+};
+
 const IMAGE_COLUMNS = ['imagen_url', 'image_url', 'foto_url'] as const;
 const STOCK_COLUMNS = ['stock', 'cantidad_stock', 'cantidad_disponible'] as const;
 const SUCURSAL_COLUMNS = {
@@ -87,10 +109,35 @@ const LOCAL_IMAGE_MAP_KEY = 'tienda_virtual_salon_image_map_v1';
 const LOCAL_STOCK_MAP_KEY = 'tienda_virtual_salon_stock_map_v1';
 const WHATSAPP_PHONE = '+543815151163';
 const TRANSFER_ALIAS = 'DIEGOGS92';
+const normalizeAddressLabel = (address: string) => address.replace(/\bTucuman\b/gi, 'Tucum\u00E1n');
+const normalizeSuggestionKey = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\w\s]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+const formatAddressSuggestion = (typedQuery: string, item: NominatimSuggestion) => {
+  const raw = String(item.display_name ?? '').trim();
+  const address = item.address ?? {};
+  const typedNumber = (typedQuery.match(/\b\d+[A-Za-z]?\b/) ?? [])[0] ?? '';
+  const houseNumber = String(address.house_number ?? '').trim() || typedNumber;
+  const road = String(address.road ?? '').trim();
+  const city = String(address.city ?? address.town ?? address.village ?? '').trim();
+  const state = String(address.state ?? '').trim();
+  const country = String(address.country ?? 'Argentina').trim();
+
+  if (!road && !houseNumber) return raw;
+
+  const firstLine = [road, houseNumber].filter(Boolean).join(' ');
+  const locality = [city, state || 'Tucum\u00E1n', country].filter(Boolean).join(', ');
+  const label = [firstLine, locality].filter(Boolean).join(', ');
+  return normalizeAddressLabel(label || raw);
+};
 
 export default function TiendaVirtualClientesPage() {
   const { showToast, ToastContainer } = useToast();
-  const { isDark, toggleTheme } = useTheme();
 
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -99,8 +146,6 @@ export default function TiendaVirtualClientesPage() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState<SucursalTienda | null>(null);
-  const [showBranchSelector, setShowBranchSelector] = useState(true);
-  const [showBranchDropdown, setShowBranchDropdown] = useState(false);
   const [showMobileCart, setShowMobileCart] = useState(false);
   const [branchOptions, setBranchOptions] = useState<SucursalOption[]>([
     SUCURSAL_DEFAULTS.fanzolato,
@@ -110,6 +155,9 @@ export default function TiendaVirtualClientesPage() {
   const [modalidadEntrega, setModalidadEntrega] = useState<'takeaway' | 'delivery' | null>(null);
   const [medioPago, setMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
   const [direccionEntrega, setDireccionEntrega] = useState('');
+  const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
+  const [addressLoading, setAddressLoading] = useState(false);
+  const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
 
   const [imageColumn, setImageColumn] = useState<string | null>(null);
   const [stockColumn, setStockColumn] = useState<string | null>(null);
@@ -118,7 +166,6 @@ export default function TiendaVirtualClientesPage() {
 
   const [localImageMap, setLocalImageMap] = useState<Record<string, string>>({});
   const [localStockMap, setLocalStockMap] = useState<Record<string, number>>({});
-  const branchDropdownRef = useRef<HTMLDivElement | null>(null);
 
   const branchLabel = useCallback((branch: SucursalTienda) => {
     const option = branchOptions.find((item) => item.key === branch);
@@ -129,10 +176,6 @@ export default function TiendaVirtualClientesPage() {
     const option = branchOptions.find((item) => item.key === branch);
     return option?.direccion ?? SUCURSAL_DEFAULTS[branch].direccion;
   }, [branchOptions]);
-
-  const branchMapUrl = useCallback((address: string) => {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
-  }, []);
 
   const loadLocalImageMap = useCallback(() => {
     if (typeof window === 'undefined') return {};
@@ -323,18 +366,6 @@ export default function TiendaVirtualClientesPage() {
     loadBranchOptions,
   ]);
 
-  useEffect(() => {
-    if (!showBranchDropdown) return;
-    const onClickOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (branchDropdownRef.current && !branchDropdownRef.current.contains(target)) {
-        setShowBranchDropdown(false);
-      }
-    };
-    document.addEventListener('mousedown', onClickOutside);
-    return () => document.removeEventListener('mousedown', onClickOutside);
-  }, [showBranchDropdown]);
-
   const filteredCatalogo = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return catalogo;
@@ -362,7 +393,6 @@ export default function TiendaVirtualClientesPage() {
 
   const addToCart = (productId: string) => {
     if (!selectedBranch) {
-      setShowBranchSelector(true);
       showToast('Antes de agregar, elegi una sucursal.', 'info');
       return;
     }
@@ -454,6 +484,70 @@ export default function TiendaVirtualClientesPage() {
     }
   }, [medioPago, modalidadEntrega]);
 
+  useEffect(() => {
+    if (!showConfirmModal || modalidadEntrega !== 'delivery') {
+      setAddressSuggestions([]);
+      setShowAddressSuggestions(false);
+      setAddressLoading(false);
+      return;
+    }
+
+    const query = direccionEntrega.trim();
+    if (query.length < 3) {
+      setAddressSuggestions([]);
+      setAddressLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setAddressLoading(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({
+          q: `${query}, Tucuman, Argentina`,
+          format: 'jsonv2',
+          addressdetails: '1',
+          countrycodes: 'ar',
+          limit: '5',
+        });
+        const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
+          signal: controller.signal,
+          headers: {
+            Accept: 'application/json',
+          },
+        });
+        if (!response.ok) throw new Error('Error consultando sugerencias de direcciones.');
+        const data = (await response.json()) as NominatimSuggestion[];
+        const unique = new Set<string>();
+        const parsed = (data ?? [])
+          .map((item) => ({
+            displayName: formatAddressSuggestion(query, item),
+            lat: String(item.lat ?? ''),
+            lon: String(item.lon ?? ''),
+          }))
+          .filter((item) => item.displayName.length > 0)
+          .filter((item) => {
+            const coordKey = `${Number(item.lat).toFixed(6)}:${Number(item.lon).toFixed(6)}`;
+            const key = `${normalizeSuggestionKey(item.displayName)}|${coordKey}`;
+            if (unique.has(key)) return false;
+            unique.add(key);
+            return true;
+          });
+        setAddressSuggestions(parsed);
+      } catch (error) {
+        if ((error as Error)?.name === 'AbortError') return;
+        setAddressSuggestions([]);
+      } finally {
+        setAddressLoading(false);
+      }
+    }, 320);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [direccionEntrega, modalidadEntrega, showConfirmModal]);
+
   const changeBranch = (nextBranch: SucursalTienda) => {
     if (nextBranch === selectedBranch) return;
     if (cartItems.length > 0) {
@@ -462,8 +556,6 @@ export default function TiendaVirtualClientesPage() {
       setCarrito({});
     }
     setSelectedBranch(nextBranch);
-    setShowBranchSelector(false);
-    setShowBranchDropdown(false);
   };
 
   const confirmarCompra = async () => {
@@ -503,31 +595,43 @@ export default function TiendaVirtualClientesPage() {
     setConfirming(true);
     try {
       const pedido = await createPendingOrder(cartItems);
-      const lines = cartItems.map((item) => {
+      const detalleItems = cartItems.map((item) => {
         const subtotal = item.precio * item.qty;
-        return `- ${item.nombre} x${item.qty} (${formatCurrency(item.precio)} c/u) = ${formatCurrency(subtotal)}`;
+        return `• ${item.qty} x ${item.nombre} = ${formatCurrency(subtotal)}`;
       });
+      const esDelivery = modalidadEntrega === 'delivery';
+      const costoEnvio = 0;
+      const totalPagar = pedido.total + (esDelivery ? costoEnvio : 0);
+      const mapQuery = encodeURIComponent(
+        esDelivery ? direccionEntrega.trim() || '-' : `${branchLabel(currentBranch)} - ${branchAddress(currentBranch)}`
+      );
+      const mapUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
+      const metodoPagoTexto = esDelivery
+        ? 'Transferencia'
+        : medioPago === 'efectivo'
+          ? 'Efectivo'
+          : 'Transferencia';
       const message = [
-        `¡Hola, Soy ${clienteNombre.trim()}! Quiero realizar el siguiente pedido por favor:`,
-        ...lines,
-        `- Total productos: ${pedido.totalUnidades}`,
-        `- Total: ${formatCurrency(pedido.total)}`,
-        modalidadEntrega === 'takeaway'
-          ? `Voy a retirarlo por la sucursal de ${branchLabel(currentBranch)}.`
-          : 'Quiero recibirlo por delivery.',
-        `Medio de pago: ${
-          modalidadEntrega === 'delivery'
-            ? 'Transferencia'
-            : medioPago === 'efectivo'
-              ? 'Efectivo al retirar'
-              : 'Transferencia'
-        }.`,
-        ...(modalidadEntrega === 'delivery'
-          ? [
-              `Direccion: ${direccionEntrega.trim() || '-'}`,
-            ]
-          : []),
-        '¡Muchas gracias!',
+        `\u{1F44B} ¡Hola ${branchLabel(currentBranch)}!`,
+        '',
+        `\u{1F4DD} Nuevo pedido #${pedido.id}`,
+        '',
+        `\u{1F464} Cliente: ${clienteNombre.trim()}`,
+        `\u{1F6F5} Envío: ${esDelivery ? 'Envío a domicilio' : 'Retiro en sucursal'}`,
+        ...(esDelivery
+          ? [`\u{1F3E0} Dirección: ${direccionEntrega.trim() || '-'}`]
+          : [`\u{1F3EA} Sucursal: ${branchLabel(currentBranch)} - ${branchAddress(currentBranch)}`]),
+        `\u{1F4CD} Ver en mapa: ${mapUrl}`,
+        '',
+        `\u{1F4B5} Subtotal: ${formatCurrency(pedido.total)}`,
+        ...(esDelivery ? [`\u{1F6F5} Costo de envío: ${formatCurrency(costoEnvio)}`] : []),
+        `\u{1F4B0} Total a pagar: ${formatCurrency(totalPagar)}`,
+        '',
+        '\u{1F4B3} Método de pago:',
+        metodoPagoTexto,
+        '',
+        '\u{1F6D2} Detalle del pedido:',
+        ...detalleItems,
       ].join('\n');
 
       setCarrito({});
@@ -553,61 +657,63 @@ export default function TiendaVirtualClientesPage() {
     setShowConfirmModal(true);
   };
 
+  if (!selectedBranch) {
+    return (
+      <div className="app-module mx-auto flex min-h-[80vh] w-full max-w-5xl items-center px-3 py-8 sm:px-6 lg:px-8">
+        <ToastContainer />
+        <section className="module-hero w-full rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+          <img src="/logo-las-delicias.svg" alt="Las Delicias" className="mx-auto h-20 w-20 rounded-full object-contain" />
+          <h1 className="mt-3 text-2xl font-extrabold text-primary dark:text-dark-accent sm:text-3xl">Tienda Virtual</h1>
+          <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300 sm:text-base">
+            {'Eleg\u00ED tu sucursal para comenzar tu pedido.'}
+          </p>
+          <div className="mx-auto mt-6 grid max-w-3xl gap-3">
+            {branchOptions.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                onClick={() => changeBranch(option.key)}
+                className="mx-auto w-full max-w-2xl rounded-full border-2 border-primary bg-white px-5 py-3 text-center text-sm font-bold text-primary shadow-[4px_4px_0_rgba(15,23,42,0.08)] transition hover:bg-primary hover:text-white dark:border-dark-accent dark:bg-slate-900 dark:text-dark-accent dark:hover:bg-dark-accent dark:hover:text-slate-900 sm:text-base"
+              >
+                {'\u{1F4F1} '} {option.nombre.toUpperCase()} - {normalizeAddressLabel(option.direccion)}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="app-module mx-auto w-full max-w-screen-2xl space-y-6 px-3 pb-8 pt-6 sm:px-6 lg:px-8">
       <ToastContainer />
-
       <header className="module-hero flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-extrabold text-primary dark:text-amber-300 sm:text-3xl">
+          <h1 className="flex items-center gap-2 text-xl font-extrabold text-primary dark:text-dark-accent sm:text-3xl">
             <img src="/logo-las-delicias.svg" alt="Las Delicias" className="h-[80px] w-[80px] rounded-full object-contain" />
             <span>Hace tu pedido online en Las Delicias</span>
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Elegi tus productos y finaliza tu pedido por WhatsApp en minutos.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {'Est\u00E1s comprando en'} {branchLabel(currentBranch)} - {normalizeAddressLabel(branchAddress(currentBranch))}
+          </p>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <div ref={branchDropdownRef} className="relative">
-            <div className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-              <span className="px-3">
-                <span className="hidden sm:inline">Sucursal:</span> {branchLabel(currentBranch)}
-              </span>
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+          <div className="flex flex-wrap items-center gap-2">
+            {branchOptions.map((option) => (
               <button
+                key={option.key}
                 type="button"
-                onClick={() => setShowBranchDropdown((prev) => !prev)}
-                aria-label="Desplegar sucursales"
-                className="inline-flex h-full items-center border-l border-slate-200 px-2.5 transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                onClick={() => changeBranch(option.key)}
+                className={`rounded-full border px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+                  currentBranch === option.key
+                    ? 'border-primary bg-primary text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
               >
-                <ChevronDown className={`h-4 w-4 transition-transform ${showBranchDropdown ? 'rotate-180' : ''}`} />
+                {option.nombre}
               </button>
-            </div>
-            {showBranchDropdown && (
-              <div className="absolute right-0 z-40 mt-1.5 w-64 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
-                {branchOptions.map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    onClick={() => changeBranch(option.key)}
-                    className={`w-full px-3 py-2.5 text-left text-sm transition ${
-                      currentBranch === option.key
-                        ? 'bg-primary/10 font-semibold text-primary'
-                        : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <p>{option.nombre}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{option.direccion}</p>
-                  </button>
-                ))}
-              </div>
-            )}
+            ))}
           </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            {isDark ? 'Modo claro' : 'Modo oscuro'}
-          </button>
         </div>
       </header>
 
@@ -823,74 +929,6 @@ export default function TiendaVirtualClientesPage() {
           </div>
         </ModalPortal>
       )}
-
-      {showBranchSelector && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => {
-              if (selectedBranch) setShowBranchSelector(false);
-            }}
-          >
-            <div
-              className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white">Elegi tu sucursal</h3>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                {selectedBranch
-                  ? 'Podes cambiarla cuando quieras.'
-                  : 'Para empezar, selecciona la sucursal desde donde queres comprar.'}
-              </p>
-
-              <div className="mt-4 grid gap-2">
-                {branchOptions.map((option) => (
-                  <div
-                    key={option.key}
-                    className={`rounded-lg border px-4 py-3 transition ${
-                      currentBranch === option.key
-                        ? 'border-primary bg-primary/10'
-                        : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => changeBranch(option.key)}
-                      className="w-full text-left"
-                    >
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">{option.nombre}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-300">{option.direccion}</p>
-                    </button>
-                    <div className="mt-2">
-                      <a
-                        href={branchMapUrl(option.direccion)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs font-semibold text-primary hover:underline"
-                      >
-                        Ver en el mapa
-                      </a>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {selectedBranch && (
-                <div className="mt-5 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setShowBranchSelector(false)}
-                    className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                  >
-                    Cerrar
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
       {showConfirmModal && (
         <ModalPortal>
           <div
@@ -906,7 +944,7 @@ export default function TiendaVirtualClientesPage() {
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                    Nombre del cliente
+                    {'\u00BFC\u00F3mo es tu nombre?'}
                   </label>
                   <input
                     type="text"
@@ -935,13 +973,16 @@ export default function TiendaVirtualClientesPage() {
                           : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                       } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
-                      Retiro en sucursal
+                      <span className="inline-flex items-center gap-2">
+                        <Store className="h-4 w-4" />
+                        <span>Retiro en sucursal</span>
+                      </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         setModalidadEntrega('delivery');
-                        setMedioPago(null);
+                        setMedioPago('transferencia');
                       }}
                       disabled={!clienteNombre.trim()}
                       className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
@@ -950,7 +991,10 @@ export default function TiendaVirtualClientesPage() {
                           : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                       } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
-                      Delivery
+                      <span className="inline-flex items-center gap-2">
+                        <Bike className="h-4 w-4" />
+                        <span>Delivery</span>
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -972,7 +1016,10 @@ export default function TiendaVirtualClientesPage() {
                           : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                         }`}
                       >
-                        Transferencia
+                        <span className="inline-flex items-center gap-2">
+                          <Landmark className="h-4 w-4" />
+                          <span>Transferencia</span>
+                        </span>
                       </button>
                       {modalidadEntrega === 'takeaway' && (
                         <button
@@ -984,7 +1031,10 @@ export default function TiendaVirtualClientesPage() {
                               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                           }`}
                         >
-                          Efectivo
+                          <span className="inline-flex items-center gap-2">
+                            <Banknote className="h-4 w-4" />
+                            <span>Efectivo</span>
+                          </span>
                       </button>
                     )}
                   </div>
@@ -1005,10 +1055,35 @@ export default function TiendaVirtualClientesPage() {
                       <input
                         type="text"
                         value={direccionEntrega}
-                        onChange={(e) => setDireccionEntrega(e.target.value)}
+                        onFocus={() => setShowAddressSuggestions(true)}
+                        onChange={(e) => {
+                          setDireccionEntrega(e.target.value);
+                          setShowAddressSuggestions(true);
+                        }}
                         placeholder="Calle, numero, referencia"
                         className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                       />
+                      {showAddressSuggestions && (addressLoading || addressSuggestions.length > 0) && (
+                        <div className="mt-1 max-h-44 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                          {addressLoading ? (
+                            <p className="px-3 py-2 text-xs text-slate-500">Buscando direcciones...</p>
+                          ) : (
+                            addressSuggestions.map((suggestion, index) => (
+                              <button
+                                key={`${suggestion.lat}-${suggestion.lon}-${index}`}
+                                type="button"
+                                onClick={() => {
+                                  setDireccionEntrega(suggestion.displayName);
+                                  setShowAddressSuggestions(false);
+                                }}
+                                className="block w-full border-b border-slate-100 px-3 py-2 text-left text-xs text-slate-700 transition hover:bg-slate-50 last:border-b-0 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800"
+                              >
+                                {suggestion.displayName}
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
                     </div>
                   </>
                 )}
@@ -1027,8 +1102,9 @@ export default function TiendaVirtualClientesPage() {
                   type="button"
                   disabled={confirming}
                   onClick={() => void confirmarCompra()}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
                 >
+                  {!confirming && <MessageCircle className="h-4 w-4" />}
                   {confirming ? 'Procesando...' : 'Enviar pedido por WhatsApp'}
                 </button>
               </div>
@@ -1039,4 +1115,7 @@ export default function TiendaVirtualClientesPage() {
     </div>
   );
 }
+
+
+
 

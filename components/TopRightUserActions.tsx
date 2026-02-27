@@ -23,7 +23,7 @@ export default function TopRightUserActions() {
   const displayName = userName || username || 'Operador';
 
   return (
-    <div className="flex items-center justify-end gap-2">
+    <div className={isPublicStoreRoute ? 'fixed right-4 top-4 z-[120] flex items-center gap-2' : 'flex items-center justify-end gap-2'}>
       {showUserControls && (
         <div className="hidden max-w-[220px] rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-right shadow-sm backdrop-blur md:block dark:border-slate-700 dark:bg-slate-900/95">
           <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{displayName}</p>
