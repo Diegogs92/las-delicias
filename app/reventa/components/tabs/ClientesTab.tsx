@@ -3477,6 +3477,117 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     window.setTimeout(doPrint, 0);
   }, []);
 
+  const handleImprimirSalonResumenProductos = useCallback(
+    (
+      rows: Array<{ variedad: string; cantidadTotal: number; montoTotal: number }>,
+      clienteNombre: string,
+      monthKey: string
+    ) => {
+      if (!rows.length) return;
+
+      const periodoLabel = formatMonthLabel(monthKey);
+      const totalCantidad = rows.reduce((acc, row) => acc + Number(row.cantidadTotal || 0), 0);
+      const totalMonto = rows.reduce((acc, row) => acc + Number(row.montoTotal || 0), 0);
+      const generado = new Date().toLocaleString('es-AR');
+
+      const bodyRows = rows
+        .map(
+          (row) => `<tr>
+            <td>${String(row.variedad ?? 'Producto')
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')}</td>
+            <td class="num">${Number(row.cantidadTotal || 0).toLocaleString('es-AR')}</td>
+            <td class="num">${formatCurrency(Number(row.montoTotal || 0)).replace(/&/g, '&amp;')}</td>
+          </tr>`
+        )
+        .join('');
+
+      const html = `<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Total por producto - ${clienteNombre}</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 24px; font-family: Arial, Helvetica, sans-serif; color: #0f172a; }
+      h1 { margin: 0; font-size: 20px; }
+      .meta { margin-top: 6px; font-size: 12px; color: #475569; }
+      table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+      th, td { border: 1px solid #cbd5e1; padding: 8px 10px; font-size: 13px; }
+      th { background: #f8fafc; text-align: left; }
+      .num { text-align: right; white-space: nowrap; }
+      tfoot td { font-weight: 700; background: #f8fafc; }
+      @page { size: landscape; margin: 12mm; }
+      @media print { body { padding: 0; } }
+    </style>
+  </head>
+  <body>
+    <h1>Total por producto</h1>
+    <div class="meta">Cliente: ${clienteNombre}</div>
+    <div class="meta">Periodo: ${periodoLabel}</div>
+    <div class="meta">Generado: ${generado}</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th class="num">Cantidad</th>
+          <th class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${bodyRows}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>Total</td>
+          <td class="num">${totalCantidad.toLocaleString('es-AR')}</td>
+          <td class="num">${formatCurrency(totalMonto)}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </body>
+</html>`;
+
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.style.opacity = '0';
+      iframe.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(iframe);
+      const iframeWindow = iframe.contentWindow;
+      if (!iframeWindow) {
+        document.body.removeChild(iframe);
+        return;
+      }
+      const iframeDoc = iframeWindow.document;
+      iframeDoc.open();
+      iframeDoc.write(html);
+      iframeDoc.close();
+
+      let printed = false;
+      const cleanup = () => {
+        if (iframe.parentNode) {
+          iframe.parentNode.removeChild(iframe);
+        }
+      };
+      const doPrint = () => {
+        if (printed) return;
+        printed = true;
+        iframeWindow.focus();
+        iframeWindow.print();
+        window.setTimeout(cleanup, 1000);
+      };
+      iframe.addEventListener('load', doPrint);
+      window.setTimeout(doPrint, 0);
+    },
+    []
+  );
+
   const handleImprimirHistorialPedido = useCallback((pedido: {
     id: string;
     pedido_reventa?: number | null;
@@ -5805,9 +5916,24 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               if (resumenProductos.length === 0) return null;
               return (
                 <div className="mb-3 rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
-                  <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary mb-2">
-                    Total por producto — {formatMonthLabel(salonMonth)}
-                  </p>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                      Total por producto - {formatMonthLabel(salonMonth)}
+                    </p>
+                    <button
+                      type="button"
+                      className="btn-secondary h-9 px-3 text-xs"
+                      onClick={() =>
+                        handleImprimirSalonResumenProductos(
+                          resumenProductos,
+                          salonHistorialCliente.nombre,
+                          salonMonth
+                        )
+                      }
+                    >
+                      Imprimir resumen
+                    </button>
+                  </div>
                   <div className="overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
                     <table className="min-w-full text-sm">
                       <thead className="bg-primary/5 dark:bg-dark-hover">
@@ -6101,7 +6227,3 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     </div>
   );
 });
-
-
-
-
