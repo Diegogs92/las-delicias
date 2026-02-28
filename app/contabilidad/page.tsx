@@ -117,7 +117,7 @@ const CIERRE_Z_CONCEPTO = 'Cierre Z';
 const CIERRE_Z_FORMA_PAGO = '-';
 const CIERRE_Z_DETALLE = 'Ingreso';
 const CIERRE_Z_MOVIMIENTO_LABEL = 'Ingreso';
-const INGRESO_SUBOPCIONES = ['Cierre Z Don Bosco', 'Cierre Yerba Buena', 'Reventa'] as const;
+const INGRESO_SUBOPCIONES = ['Cierre Z Don Bosco', 'Cierre Z Yerba Buena', 'Reventa'] as const;
 const INGRESO_CONCEPTOS = new Set(
   [CIERRE_Z_CONCEPTO, 'Ingreso', ...INGRESO_SUBOPCIONES].map((item) => item.trim().toLowerCase())
 );

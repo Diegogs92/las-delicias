@@ -3,7 +3,7 @@ import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun,
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
-import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
+import { getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
@@ -25,14 +25,6 @@ const MONTH_NAMES = Array.from({ length: 12 }, (_, month) => {
     const name = MONTH_FORMATTER.format(new Date(2026, month, 1));
     return name.charAt(0).toUpperCase() + name.slice(1);
 });
-
-function getPeriodoRangeByMonthYear(year: number, month: number) {
-    const fromDate = new Date(year, month - 1, 26);
-    const toDate = new Date(year, month, 25);
-    const from = `${fromDate.getFullYear()}-${String(fromDate.getMonth() + 1).padStart(2, '0')}-${String(fromDate.getDate()).padStart(2, '0')}`;
-    const to = `${toDate.getFullYear()}-${String(toDate.getMonth() + 1).padStart(2, '0')}-${String(toDate.getDate()).padStart(2, '0')}`;
-    return { from, to };
-}
 
 function parseYearMonth(isoDate: string) {
     const [yearRaw, monthRaw] = isoDate.split('-');
@@ -246,15 +238,29 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     }, [showVacacionesModal, editingItem]);
 
     useEffect(() => {
-        const range = getPeriodoRangeByMonthYear(periodYear, periodMonth);
-        setDateFrom(range.from);
-        setDateTo(range.to);
+        void (async () => {
+            try {
+                const range = await getPeriodoRangeByMonthYearConfigured(periodYear, periodMonth + 1);
+                if (!range) return;
+                setDateFrom(range.from);
+                setDateTo(range.to);
+            } catch (error) {
+                console.error('Error resolviendo periodo configurable:', error);
+            }
+        })();
     }, [periodMonth, periodYear]);
 
     useEffect(() => {
-        const range = getPeriodoRangeByMonthYear(printPeriodYear, printPeriodMonth);
-        setPrintPeriodFrom(range.from);
-        setPrintPeriodTo(range.to);
+        void (async () => {
+            try {
+                const range = await getPeriodoRangeByMonthYearConfigured(printPeriodYear, printPeriodMonth + 1);
+                if (!range) return;
+                setPrintPeriodFrom(range.from);
+                setPrintPeriodTo(range.to);
+            } catch (error) {
+                console.error('Error resolviendo periodo configurable de impresion:', error);
+            }
+        })();
     }, [printPeriodMonth, printPeriodYear]);
 
     const handleDeleteClick = (item: any) => {
@@ -673,9 +679,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const handleOpenPrintPeriodModal = () => {
         setPrintPeriodMonth(periodMonth);
         setPrintPeriodYear(periodYear);
-        const range = getPeriodoRangeByMonthYear(periodYear, periodMonth);
-        setPrintPeriodFrom(range.from);
-        setPrintPeriodTo(range.to);
+        setPrintPeriodFrom(dateFrom);
+        setPrintPeriodTo(dateTo);
         setPrintPeriodError('');
         setShowPrintPeriodModal(true);
     };

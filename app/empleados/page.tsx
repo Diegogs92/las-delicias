@@ -29,8 +29,9 @@ interface Empleado {
 }
 
 function EmpleadosPageContent() {
-  const { isReader } = useAuth();
+  const { isReader, isAdmin, isDeveloper } = useAuth();
   const canManage = !isReader;
+  const canConfigurePeriods = isAdmin || isDeveloper;
   const { showToast, ToastContainer } = useToast();
   const router = useRouter();
   const pathname = usePathname();
@@ -230,6 +231,7 @@ function EmpleadosPageContent() {
           empleadosCount={empleados.length}
           refreshTrigger={dashboardRefresh}
           autoOpenPrintReportToken={autoOpenPrintReportToken}
+          canConfigurePeriods={canConfigurePeriods}
         />
       </div>
 
