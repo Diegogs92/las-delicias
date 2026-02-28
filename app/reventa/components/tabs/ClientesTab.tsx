@@ -3486,7 +3486,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       if (!rows.length) return;
 
       const periodoLabel = formatMonthLabel(monthKey);
-      const totalCantidad = rows.reduce((acc, row) => acc + Number(row.cantidadTotal || 0), 0);
       const totalMonto = rows.reduce((acc, row) => acc + Number(row.montoTotal || 0), 0);
       const generado = new Date().toLocaleString('es-AR');
 
@@ -3541,7 +3540,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       <tfoot>
         <tr>
           <td>Total</td>
-          <td class="num">${totalCantidad.toLocaleString('es-AR')}</td>
+          <td class="num"></td>
           <td class="num">${formatCurrency(totalMonto)}</td>
         </tr>
       </tfoot>
@@ -5955,9 +5954,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       <tfoot>
                         <tr className="border-t-2 border-primary/20 dark:border-dark-border bg-primary/5 dark:bg-dark-hover">
                           <td className="px-3 py-1.5 font-bold text-slate-900 dark:text-white">Total</td>
-                          <td className="px-3 py-1.5 text-right font-bold text-slate-900 dark:text-white">
-                            {resumenProductos.reduce((acc, r) => acc + r.cantidadTotal, 0)}
-                          </td>
+                          <td className="px-3 py-1.5 text-right font-bold text-slate-900 dark:text-white"></td>
                           <td className="px-3 py-1.5 text-right font-bold text-slate-900 dark:text-white">
                             {formatCurrency(resumenProductos.reduce((acc, r) => acc + r.montoTotal, 0))}
                           </td>

@@ -127,6 +127,9 @@ export default function EmpleadosDashboard({
 }) {
   const initialPeriodo = getPeriodoLiquidacionRange();
   const initialPeriodEnd = parseYearMonth(initialPeriodo.fecha_fin);
+  const currentDate = new Date();
+  const currentMonth = currentDate.getMonth();
+  const currentYear = currentDate.getFullYear();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [dateFrom, setDateFrom] = useState(initialPeriodo.fecha_inicio);
@@ -140,10 +143,10 @@ export default function EmpleadosDashboard({
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [printingReport, setPrintingReport] = useState(false);
   const [showPrintReportModal, setShowPrintReportModal] = useState(false);
-  const [reportFrom, setReportFrom] = useState(dateFrom);
-  const [reportTo, setReportTo] = useState(dateTo);
-  const [reportPeriodMonth, setReportPeriodMonth] = useState(initialPeriodEnd.month);
-  const [reportPeriodYear, setReportPeriodYear] = useState(initialPeriodEnd.year);
+  const [reportFrom, setReportFrom] = useState('');
+  const [reportTo, setReportTo] = useState('');
+  const [reportPeriodMonth, setReportPeriodMonth] = useState(currentMonth);
+  const [reportPeriodYear, setReportPeriodYear] = useState(currentYear);
   const [reportError, setReportError] = useState('');
   const [reportScope, setReportScope] = useState<ReportScope>('all');
   const [reportEmployees, setReportEmployees] = useState<Array<{ id: string; nombre: string; apellido: string | null }>>([]);
@@ -177,22 +180,27 @@ export default function EmpleadosDashboard({
   }, [reportTo]);
 
   useEffect(() => {
+    if (!showPrintReportModal) return;
+    void applyReportPeriodoSelection(reportPeriodMonth + 1, reportPeriodYear);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showPrintReportModal, reportPeriodMonth, reportPeriodYear]);
+
+  useEffect(() => {
     if (!autoOpenPrintReportToken) return;
     if (autoOpenTokenRef.current === autoOpenPrintReportToken) return;
 
     autoOpenTokenRef.current = autoOpenPrintReportToken;
-    setReportFrom(dateFrom);
-    setReportTo(dateTo);
-    const parsed = parseYearMonth(dateTo);
-    setReportPeriodMonth(parsed.month);
-    setReportPeriodYear(parsed.year);
+    setReportFrom('');
+    setReportTo('');
+    setReportPeriodMonth(currentMonth);
+    setReportPeriodYear(currentYear);
     setReportError('');
     setReportScope('all');
     setSelectedEmployeeIds([]);
     setReportEmployeeQuery('');
     setShowPrintReportModal(true);
     void loadReportEmployees();
-  }, [autoOpenPrintReportToken, dateFrom, dateTo]);
+  }, [autoOpenPrintReportToken, currentMonth, currentYear]);
 
   useEffect(() => {
     void (async () => {
@@ -848,11 +856,10 @@ export default function EmpleadosDashboard({
             <button
               type="button"
               onClick={() => {
-                setReportFrom(dateFrom);
-                setReportTo(dateTo);
-                const parsed = parseYearMonth(dateTo);
-                setReportPeriodMonth(parsed.month);
-                setReportPeriodYear(parsed.year);
+                setReportFrom('');
+                setReportTo('');
+                setReportPeriodMonth(currentMonth);
+                setReportPeriodYear(currentYear);
                 setReportError('');
                 setReportScope('all');
                 setSelectedEmployeeIds([]);
@@ -1019,11 +1026,7 @@ export default function EmpleadosDashboard({
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={reportPeriodMonth}
-                    onChange={(e) => {
-                      const nextMonth = Number(e.target.value);
-                      setReportPeriodMonth(nextMonth);
-                      void applyReportPeriodoSelection(nextMonth + 1, reportPeriodYear);
-                    }}
+                    onChange={(e) => setReportPeriodMonth(Number(e.target.value))}
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   >
                     {MONTH_NAMES.map((name, idx) => (
@@ -1034,11 +1037,7 @@ export default function EmpleadosDashboard({
                   </select>
                   <select
                     value={reportPeriodYear}
-                    onChange={(e) => {
-                      const nextYear = Number(e.target.value);
-                      setReportPeriodYear(nextYear);
-                      void applyReportPeriodoSelection(reportPeriodMonth + 1, nextYear);
-                    }}
+                    onChange={(e) => setReportPeriodYear(Number(e.target.value))}
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   >
                     {yearOptions.map((year) => (
