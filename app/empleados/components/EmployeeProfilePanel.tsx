@@ -18,6 +18,7 @@ interface EmployeeProfilePanelProps {
     onDelete?: (id: string) => void;
     onDataChange?: () => void;
     onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
+    canLiquidarVacaciones?: boolean;
 }
 
 const MONTH_FORMATTER = new Intl.DateTimeFormat('es-AR', { month: 'long' });
@@ -37,7 +38,15 @@ function parseYearMonth(isoDate: string) {
     return { year, month };
 }
 
-export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDelete, onDataChange, onShowToast }: EmployeeProfilePanelProps) {
+export default function EmployeeProfilePanel({
+    empleado,
+    onClose,
+    onEdit,
+    onDelete,
+    onDataChange,
+    onShowToast,
+    canLiquidarVacaciones = false,
+}: EmployeeProfilePanelProps) {
     const showToast = onShowToast ?? (() => undefined);
     const initialPeriodo = getPeriodoLiquidacionRange();
     const initialPeriodEnd = parseYearMonth(initialPeriodo.fecha_fin);
@@ -47,7 +56,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [dateTo, setDateTo] = useState(initialPeriodo.fecha_fin);
     const [periodMonth, setPeriodMonth] = useState(initialPeriodEnd.month);
     const [periodYear, setPeriodYear] = useState(initialPeriodEnd.year);
-    const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'descuento' | 'falta' | 'llegada_tarde' | 'feriado' | 'vacaciones'>('all');
+    const [showAllHistory, setShowAllHistory] = useState(false);
+    const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'descuento' | 'falta' | 'llegada_tarde' | 'feriado' | 'vacaciones' | 'liquidacion_vacaciones'>('all');
 
     // Modals state
     const [showConsumption, setShowConsumption] = useState(false);
@@ -63,6 +73,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const [vacacionesDesde, setVacacionesDesde] = useState('');
     const [vacacionesHasta, setVacacionesHasta] = useState('');
     const [vacacionesSaving, setVacacionesSaving] = useState(false);
+    const [showLiquidarVacacionesModal, setShowLiquidarVacacionesModal] = useState(false);
+    const [liquidarVacacionesSeleccionKey, setLiquidarVacacionesSeleccionKey] = useState('');
+    const [liquidarVacacionesMonto, setLiquidarVacacionesMonto] = useState('');
+    const [liquidarVacacionesObs, setLiquidarVacacionesObs] = useState('');
+    const [liquidarVacacionesSaving, setLiquidarVacacionesSaving] = useState(false);
     const [showTimelineModal, setShowTimelineModal] = useState(false);
     const [showPrintPeriodModal, setShowPrintPeriodModal] = useState(false);
     const [printPeriodFrom, setPrintPeriodFrom] = useState(initialPeriodo.fecha_inicio);
@@ -193,7 +208,11 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 ...(consumos || []).map((c: any) => ({ ...c, type: 'consumo' })),
                 ...(vales || []).map((v: any) => ({
                     ...v,
-                    type: String(v.tipo || '').toLowerCase().includes('descuento') ? 'descuento' : 'adelanto'
+                    type: String(v.tipo || '').toLowerCase().includes('descuento')
+                        ? 'descuento'
+                        : String(v.tipo || '').toLowerCase().includes('vacaciones')
+                            ? 'liquidacion_vacaciones'
+                            : 'adelanto'
                 })),
                 ...faltas.map((f: any) => ({ ...f, type: 'falta' })),
                 ...llegadasTarde.map((lt: any) => ({ ...lt, type: 'llegada_tarde' })),
@@ -273,7 +292,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
 
         let table = '';
         if (itemToDelete.type === 'consumo') table = 'empleados_consumos';
-        else if (itemToDelete.type === 'adelanto' || itemToDelete.type === 'descuento') table = 'empleados_vales';
+        else if (itemToDelete.type === 'adelanto' || itemToDelete.type === 'descuento' || itemToDelete.type === 'liquidacion_vacaciones') table = 'empleados_vales';
         else if (itemToDelete.type === 'falta' || itemToDelete.type === 'llegada_tarde' || itemToDelete.type === 'feriado' || itemToDelete.type === 'vacaciones') {
             table = 'empleados_planilla_dias';
         }
@@ -298,6 +317,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         setEditingItem(item);
         if (item.type === 'consumo') setShowConsumption(true);
         else if (item.type === 'adelanto' || item.type === 'descuento') setShowAdvance(true);
+        else if (item.type === 'liquidacion_vacaciones') setShowLiquidarVacacionesModal(true);
         else if (item.type === 'falta') setShowAbsence(true);
         else if (item.type === 'llegada_tarde') setShowLateArrivalConfirm(true);
         else if (item.type === 'feriado') setShowFeriadoModal(true);
@@ -591,16 +611,36 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
     const filteredHistory = useMemo(() => {
         return history.filter(item => {
             if (typeFilter !== 'all' && item.type !== typeFilter) return false;
-            if (dateFrom && item.fecha < dateFrom) return false;
-            if (dateTo && item.fecha > dateTo) return false;
+            if (!showAllHistory) {
+                if (dateFrom && item.fecha < dateFrom) return false;
+                if (dateTo && item.fecha > dateTo) return false;
+            }
             return true;
         });
-    }, [history, dateFrom, dateTo, typeFilter]);
+    }, [history, dateFrom, dateTo, typeFilter, showAllHistory]);
 
     const periodHistory = useMemo(() => {
-        if (!periodoAbiertoId) return history;
+        if (!periodoAbiertoId) {
+            return history.filter((item) => {
+                const itemDate = String(item?.fecha || '');
+                if (!itemDate) return false;
+                if (dateFrom && itemDate < dateFrom) return false;
+                if (dateTo && itemDate > dateTo) return false;
+                return true;
+            });
+        }
         return history.filter((item) => item.periodo_id === periodoAbiertoId);
-    }, [history, periodoAbiertoId]);
+    }, [history, periodoAbiertoId, dateFrom, dateTo]);
+
+    const rangeHistory = useMemo(() => {
+        return history.filter((item) => {
+            const itemDate = String(item?.fecha || '');
+            if (!itemDate) return false;
+            if (dateFrom && itemDate < dateFrom) return false;
+            if (dateTo && itemDate > dateTo) return false;
+            return true;
+        });
+    }, [history, dateFrom, dateTo]);
 
     const totalMercaderia = useMemo(() => {
         return periodHistory.filter(i => i.type === 'consumo').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
@@ -634,8 +674,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         return periodHistory.filter((i) => i.type === 'feriado').length;
     }, [periodHistory]);
     const totalVacacionesPeriodo = useMemo(() => {
-        return periodHistory.filter((i) => i.type === 'vacaciones').length;
-    }, [periodHistory]);
+        return rangeHistory.filter((i) => i.type === 'vacaciones').length;
+    }, [rangeHistory]);
     const liquidacionYaRealizada = useMemo(() => {
         return periodHistory.some((i) => i.type === 'descuento');
     }, [periodHistory]);
@@ -656,6 +696,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         if (item.type === 'consumo') return 'Consumo de mercaderia';
         if (item.type === 'adelanto') return 'Adelanto';
         if (item.type === 'descuento') return 'Descuento';
+        if (item.type === 'liquidacion_vacaciones') return 'Liquidacion vacaciones';
         if (item.type === 'llegada_tarde') return 'Llegada tarde';
         if (item.type === 'feriado') return 'Feriado trabajado';
         if (item.type === 'vacaciones') return 'Vacaciones';
@@ -676,6 +717,107 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         return parsed.toISOString().split('T')[0];
     };
 
+    const parseVacationRangeFromDescription = (descripcion: string) => {
+        const match = String(descripcion || '').match(/\[desde=(\d{4}-\d{2}-\d{2})\].*\[hasta=(\d{4}-\d{2}-\d{2})\]/i);
+        if (!match) return null;
+        return { desde: match[1], hasta: match[2], key: `${match[1]}|${match[2]}` };
+    };
+
+    const vacacionesLiquidadasKeys = useMemo(() => {
+        const keys = new Set<string>();
+        history.forEach((item) => {
+            const tipoRaw = String(item?.tipo || '').toLowerCase();
+            if (!tipoRaw.includes('vacaciones')) return;
+            const descripcion = String(item?.descripcion || '');
+            const match = descripcion.match(/\[desde=(\d{4}-\d{2}-\d{2})\].*\[hasta=(\d{4}-\d{2}-\d{2})\]/i);
+            if (!match) return;
+            keys.add(`${match[1]}|${match[2]}`);
+        });
+        return keys;
+    }, [history]);
+
+    const vacacionesCreadasOpciones = useMemo(() => {
+        const uniqueDates = Array.from(
+            new Set(
+                history
+                    .filter((item) => item.type === 'vacaciones')
+                    .map((item) => getItemDateIso(item))
+                    .filter(Boolean)
+            )
+        ).sort((a, b) => a.localeCompare(b));
+
+        if (!uniqueDates.length) return [] as Array<{
+            key: string;
+            desde: string;
+            hasta: string;
+            dias: number;
+            liquidada: boolean;
+            label: string;
+        }>;
+
+        const ranges: Array<{ desde: string; hasta: string; dias: number }> = [];
+        let start = uniqueDates[0];
+        let prev = uniqueDates[0];
+
+        for (let i = 1; i < uniqueDates.length; i += 1) {
+            const current = uniqueDates[i];
+            const prevDate = new Date(`${prev}T00:00:00`);
+            const currentDate = new Date(`${current}T00:00:00`);
+            const diffDays = (currentDate.getTime() - prevDate.getTime()) / (1000 * 60 * 60 * 24);
+
+            if (diffDays === 1) {
+                prev = current;
+                continue;
+            }
+
+            const dias = Math.floor((new Date(`${prev}T00:00:00`).getTime() - new Date(`${start}T00:00:00`).getTime()) / (1000 * 60 * 60 * 24)) + 1;
+            ranges.push({ desde: start, hasta: prev, dias });
+            start = current;
+            prev = current;
+        }
+
+        const diasFinal = Math.floor((new Date(`${prev}T00:00:00`).getTime() - new Date(`${start}T00:00:00`).getTime()) / (1000 * 60 * 60 * 24)) + 1;
+        ranges.push({ desde: start, hasta: prev, dias: diasFinal });
+
+        return ranges.map((range) => {
+            const key = `${range.desde}|${range.hasta}`;
+            const liquidada = vacacionesLiquidadasKeys.has(key);
+            return {
+                key,
+                desde: range.desde,
+                hasta: range.hasta,
+                dias: range.dias,
+                liquidada,
+                label: `${formatDateDisplay(range.desde)} - ${formatDateDisplay(range.hasta)} (${range.dias} dia${range.dias === 1 ? '' : 's'})`,
+            };
+        });
+    }, [history, vacacionesLiquidadasKeys]);
+
+    const vacacionesPendientesLiquidar = useMemo(
+        () => vacacionesCreadasOpciones.filter((item) => !item.liquidada),
+        [vacacionesCreadasOpciones]
+    );
+
+    const vacacionSeleccionada = useMemo(() => {
+        const source = editingItem?.type === 'liquidacion_vacaciones' ? vacacionesCreadasOpciones : vacacionesPendientesLiquidar;
+        return source.find((item) => item.key === liquidarVacacionesSeleccionKey) ?? null;
+    }, [vacacionesPendientesLiquidar, vacacionesCreadasOpciones, liquidarVacacionesSeleccionKey, editingItem]);
+
+    useEffect(() => {
+        if (!showLiquidarVacacionesModal) return;
+        if (editingItem?.type === 'liquidacion_vacaciones') {
+            const parsed = parseVacationRangeFromDescription(String(editingItem.descripcion || ''));
+            setLiquidarVacacionesSeleccionKey(parsed?.key ?? '');
+            setLiquidarVacacionesMonto(String(Number(editingItem.monto || 0)));
+            setLiquidarVacacionesObs('');
+            return;
+        }
+        const firstPending = vacacionesPendientesLiquidar[0];
+        setLiquidarVacacionesSeleccionKey(firstPending?.key ?? '');
+        setLiquidarVacacionesMonto('');
+        setLiquidarVacacionesObs('');
+    }, [showLiquidarVacacionesModal, vacacionesPendientesLiquidar, editingItem]);
+
     const handleOpenPrintPeriodModal = () => {
         setPrintPeriodMonth(periodMonth);
         setPrintPeriodYear(periodYear);
@@ -683,6 +825,96 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
         setPrintPeriodTo(dateTo);
         setPrintPeriodError('');
         setShowPrintPeriodModal(true);
+    };
+
+    const handleLiquidarVacaciones = async () => {
+        if (!canLiquidarVacaciones) {
+            showToast('Solo admin o desarrollador puede liquidar vacaciones.', 'error');
+            return;
+        }
+        if (!vacacionesCreadasOpciones.length) {
+            showToast('Primero debes crear vacaciones.', 'error');
+            return;
+        }
+        if (!vacacionesPendientesLiquidar.length && editingItem?.type !== 'liquidacion_vacaciones') {
+            showToast('No hay vacaciones pendientes para liquidar.', 'info');
+            return;
+        }
+        if (!vacacionSeleccionada) {
+            showToast('Selecciona una vacacion para liquidar.', 'error');
+            return;
+        }
+        const monto = Number(liquidarVacacionesMonto);
+        if (!Number.isFinite(monto) || monto <= 0) {
+            showToast('Ingresa un monto en pesos mayor a 0.', 'error');
+            return;
+        }
+
+        setLiquidarVacacionesSaving(true);
+        try {
+            const { data: periodData, error: periodError } = await (supabase as any)
+                .from('empleados_periodos')
+                .select('id')
+                .eq('abierto', true)
+                .single();
+
+            if (periodError || !periodData) {
+                throw new Error('No hay un periodo de liquidacion abierto.');
+            }
+
+            const detalle = `Liquidacion vacaciones (${formatDateDisplay(vacacionSeleccionada.desde)} - ${formatDateDisplay(vacacionSeleccionada.hasta)}) [desde=${vacacionSeleccionada.desde}] [hasta=${vacacionSeleccionada.hasta}]`;
+            const descripcion = liquidarVacacionesObs.trim()
+                ? `${detalle} - ${liquidarVacacionesObs.trim()}`
+                : detalle;
+
+            if (editingItem?.type === 'liquidacion_vacaciones' && editingItem?.id) {
+                const { error: updateError } = await (supabase as any)
+                    .from('empleados_vales')
+                    .update({
+                        monto,
+                        descripcion,
+                        tipo: 'vacaciones',
+                    })
+                    .eq('id', editingItem.id);
+                if (updateError) throw updateError;
+                showToast('Liquidacion de vacaciones actualizada.', 'success');
+            } else {
+                const { data: existing, error: existingError } = await (supabase as any)
+                    .from('empleados_vales')
+                    .select('id')
+                    .eq('empleado_id', empleado.id)
+                    .ilike('tipo', '%vacaciones%')
+                    .ilike('descripcion', `%desde=${vacacionSeleccionada.desde}%`)
+                    .ilike('descripcion', `%hasta=${vacacionSeleccionada.hasta}%`)
+                    .limit(1);
+                if (existingError) throw existingError;
+                if (Array.isArray(existing) && existing.length > 0) {
+                    throw new Error('Ya existe una liquidacion de vacaciones para ese rango.');
+                }
+
+                const { error: insertError } = await (supabase as any)
+                    .from('empleados_vales')
+                    .insert([{
+                        empleado_id: empleado.id,
+                        periodo_id: periodData.id,
+                        fecha: new Date().toISOString().split('T')[0],
+                        monto,
+                        tipo: 'vacaciones',
+                        descripcion,
+                    }]);
+                if (insertError) throw insertError;
+                showToast('Vacaciones liquidadas.', 'success');
+            }
+
+            setShowLiquidarVacacionesModal(false);
+            setEditingItem(null);
+            await handleDataSuccess();
+        } catch (error: any) {
+            console.error('Error liquidando vacaciones:', error);
+            showToast(error?.message || 'No se pudo liquidar vacaciones.', 'error');
+        } finally {
+            setLiquidarVacacionesSaving(false);
+        }
     };
 
     const handlePrintHistoryPdf = async () => {
@@ -927,6 +1159,15 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                 {planillaSaving ? 'Liquidando...' : liquidacionYaRealizada ? 'Liquidado' : 'Liquidar'}
                                             </button>
                                         </div>
+                                        {canLiquidarVacaciones && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowLiquidarVacacionesModal(true)}
+                                                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
+                                            >
+                                                Liquidar vacaciones
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -985,11 +1226,25 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                             </div>
                         </div>
                         <div className="mb-2">
-                            <label className="mb-1 ml-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Periodo (mes/año)</label>
+                            <div className="mb-1 flex items-center justify-between gap-2">
+                                <label className="ml-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Periodo (mes/año)</label>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAllHistory((prev) => !prev)}
+                                    className={`rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                                        showAllHistory
+                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-900/20 dark:text-emerald-300'
+                                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                    {showAllHistory ? 'Viendo todos' : 'Ver todos'}
+                                </button>
+                            </div>
                             <div className="grid grid-cols-2 gap-2">
                                 <select
                                     value={periodMonth}
                                     onChange={(e) => setPeriodMonth(Number(e.target.value))}
+                                    disabled={showAllHistory}
                                     className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                                 >
                                     {MONTH_NAMES.map((name, idx) => (
@@ -1001,6 +1256,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 <select
                                     value={periodYear}
                                     onChange={(e) => setPeriodYear(Number(e.target.value))}
+                                    disabled={showAllHistory}
                                     className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                                 >
                                     {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
@@ -1045,7 +1301,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                         </div>
                                         <div className="mt-1 flex items-center justify-end">
                                             {item.monto !== undefined ? (
-                                                <span className={`text-sm font-semibold ${item.type === 'descuento' ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-300'}`}>
+                                                <span className={`text-sm font-semibold ${item.type === 'descuento' ? 'text-indigo-700 dark:text-indigo-300' : item.type === 'liquidacion_vacaciones' ? 'text-teal-700 dark:text-teal-300' : 'text-slate-700 dark:text-slate-300'}`}>
                                                     {item.type === 'descuento' ? `-${formatCurrency(item.monto)}` : formatCurrency(item.monto)}
                                                 </span>
                                             ) : (
@@ -1056,9 +1312,6 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                 ))
                             )}
                         </div>
-                        <button type="button" onClick={() => setShowTimelineModal(true)} className="mt-auto pt-3 w-full rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700">
-                            {"Ver m\u00E1s"}
-                        </button>
                     </div>
                 </div>
 
@@ -1141,6 +1394,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                         { key: 'consumo', label: 'Mercaderia', color: 'orange' },
                                         { key: 'adelanto', label: 'Adelanto', color: 'emerald' },
                                         { key: 'descuento', label: 'Descuento', color: 'indigo' },
+                                        { key: 'liquidacion_vacaciones', label: 'Liquidacion vacaciones', color: 'teal' },
                                         { key: 'falta', label: 'Falta', color: 'red' },
                                         { key: 'llegada_tarde', label: 'Llegada tarde', color: 'blue' },
                                         { key: 'feriado', label: 'Feriado', color: 'purple' },
@@ -1166,6 +1420,8 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                                             ? 'bg-indigo-500 text-white'
                                                                             : color === 'amber'
                                                                                 ? 'bg-amber-500 text-white'
+                                                                                : color === 'teal'
+                                                                                    ? 'bg-teal-500 text-white'
                                                                                 : 'bg-red-500 text-white'
                                                     : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'
                                             }`}
@@ -1221,6 +1477,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                 ${item.type === 'consumo' ? 'bg-orange-100 text-orange-600' : ''}
                 ${item.type === 'adelanto' ? 'bg-emerald-100 text-emerald-600' : ''}
                 ${item.type === 'descuento' ? 'bg-indigo-100 text-indigo-600' : ''}
+                ${item.type === 'liquidacion_vacaciones' ? 'bg-teal-100 text-teal-600' : ''}
                 ${item.type === 'falta' ? 'bg-red-100 text-red-600' : ''}
                 ${item.type === 'llegada_tarde' ? 'bg-blue-100 text-blue-600' : ''}
                 ${item.type === 'feriado' ? 'bg-purple-100 text-purple-600' : ''}
@@ -1229,6 +1486,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                 {item.type === 'consumo' && <Pizza className="h-5 w-5" />}
                                                 {item.type === 'adelanto' && <Wallet className="h-5 w-5" />}
                                                 {item.type === 'descuento' && <Wallet className="h-5 w-5" />}
+                                                {item.type === 'liquidacion_vacaciones' && <Wallet className="h-5 w-5" />}
                                                 {item.type === 'falta' && <AlertCircle className="h-5 w-5" />}
                                                 {item.type === 'llegada_tarde' && <Clock className="h-5 w-5" />}
                                                 {item.type === 'feriado' && <PartyPopper className="h-5 w-5" />}
@@ -1241,6 +1499,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                         {item.type === 'consumo' ? 'Mercaderia'
                                                             : item.type === 'adelanto' ? 'Adelanto'
                                                             : item.type === 'descuento' ? 'Descuento'
+                                                            : item.type === 'liquidacion_vacaciones' ? 'Liquidacion vacaciones'
                                                             : item.type === 'llegada_tarde' ? 'Llegada tarde'
                                                                 : item.type === 'feriado' ? 'Feriado trabajado'
                                                                 : item.type === 'vacaciones' ? 'Vacaciones'
@@ -1267,7 +1526,7 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                                                 </div>
                                                 {item.monto !== undefined && (
                                                     <div className="mt-1 text-right">
-                                                        <span className={`font-bold text-sm ${item.type === 'descuento' ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-300'}`}>
+                                                        <span className={`font-bold text-sm ${item.type === 'descuento' ? 'text-indigo-700 dark:text-indigo-300' : item.type === 'liquidacion_vacaciones' ? 'text-teal-700 dark:text-teal-300' : 'text-slate-700 dark:text-slate-300'}`}>
                                                             {item.type === 'descuento' ? `-${formatCurrency(item.monto)}` : formatCurrency(item.monto)}
                                                         </span>
                                                     </div>
@@ -1394,6 +1653,99 @@ export default function EmployeeProfilePanel({ empleado, onClose, onEdit, onDele
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
+            )}
+
+            {showLiquidarVacacionesModal && (
+                <ModalPortal>
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                            <div className="mb-6 flex items-center justify-between">
+                                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Liquidar vacaciones</h2>
+                                <button
+                                    aria-label="Cerrar modal de liquidar vacaciones"
+                                    onClick={() => {
+                                        setShowLiquidarVacacionesModal(false);
+                                        setEditingItem(null);
+                                    }}
+                                    className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
+                                >
+                                    <X className="h-5 w-5 text-slate-500" />
+                                </button>
+                            </div>
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Vacaciones a liquidar</label>
+                                    <select
+                                        value={liquidarVacacionesSeleccionKey}
+                                        onChange={(e) => setLiquidarVacacionesSeleccionKey(e.target.value)}
+                                        disabled={editingItem?.type === 'liquidacion_vacaciones' || vacacionesPendientesLiquidar.length === 0}
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    >
+                                        {(editingItem?.type === 'liquidacion_vacaciones' ? vacacionesCreadasOpciones : vacacionesPendientesLiquidar).length === 0 ? (
+                                            <option value="">No hay vacaciones pendientes</option>
+                                        ) : (
+                                            (editingItem?.type === 'liquidacion_vacaciones' ? vacacionesCreadasOpciones : vacacionesPendientesLiquidar).map((item) => (
+                                                <option key={item.key} value={item.key}>
+                                                    {item.label}
+                                                </option>
+                                            ))
+                                        )}
+                                    </select>
+                                    {!vacacionesCreadasOpciones.length && (
+                                        <p className="mt-1 text-xs text-rose-600 dark:text-rose-300">
+                                            Primero debes crear vacaciones.
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Monto a liquidar</label>
+                                    <div className="relative">
+                                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">$</span>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            step="1"
+                                            value={liquidarVacacionesMonto}
+                                            onChange={(e) => setLiquidarVacacionesMonto(e.target.value)}
+                                            className="w-full rounded-lg border border-slate-200 py-2.5 pl-8 pr-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            placeholder="0"
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Observacion (opcional)</label>
+                                    <textarea
+                                        value={liquidarVacacionesObs}
+                                        onChange={(e) => setLiquidarVacacionesObs(e.target.value)}
+                                        rows={3}
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        placeholder="Detalle adicional"
+                                    />
+                                </div>
+                            </div>
+                            <div className="mt-6 flex justify-end gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowLiquidarVacacionesModal(false);
+                                        setEditingItem(null);
+                                    }}
+                                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => void handleLiquidarVacaciones()}
+                                    disabled={liquidarVacacionesSaving}
+                                    className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
+                                >
+                                    {liquidarVacacionesSaving ? 'Guardando...' : editingItem?.type === 'liquidacion_vacaciones' ? 'Guardar cambios' : 'Liquidar vacaciones'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </ModalPortal>
             )}
 

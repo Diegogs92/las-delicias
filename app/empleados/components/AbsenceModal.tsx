@@ -10,7 +10,7 @@ interface AbsenceModalProps {
     onClose: () => void;
     onSuccess: () => void;
     empleadoId: string;
-    initialData?: { id: string; tipo: string; certificado_url?: string; fecha?: string } | null;
+    initialData?: { id: string; tipo: string; certificado_url?: string; fecha?: string; fecha_hasta?: string | null } | null;
 }
 
 export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: AbsenceModalProps) {
@@ -20,6 +20,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
     const [absenceType, setAbsenceType] = useState<'falta_sin_aviso' | 'falta_con_cert' | 'falta_art'>('falta_sin_aviso');
     const [file, setFile] = useState<File | null>(null);
     const [fecha, setFecha] = useState('');
+    const [fechaHasta, setFechaHasta] = useState('');
 
     useEffect(() => {
         const today = new Date().toISOString().split('T')[0];
@@ -31,10 +32,12 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
             }
             setFile(null);
             setFecha(initialData.fecha || today);
+            setFechaHasta(initialData.fecha_hasta || initialData.fecha || today);
         } else if (isOpen) {
             setAbsenceType('falta_sin_aviso');
             setFile(null);
             setFecha(today);
+            setFechaHasta(today);
         }
     }, [isOpen, initialData]);
 
@@ -45,6 +48,10 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
         setLoading(true);
 
         try {
+            if ((absenceType === 'falta_con_cert' || absenceType === 'falta_art') && fecha > fechaHasta) {
+                throw new Error('La fecha desde no puede ser mayor que hasta.');
+            }
+
             let certificadoUrl = initialData?.certificado_url || null;
             let uploadFailed = false;
 
@@ -80,6 +87,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                 tipo: absenceType,
                 certificado_url: absenceType === 'falta_con_cert' ? certificadoUrl : null,
                 fecha,
+                fecha_hasta: absenceType === 'falta_con_cert' || absenceType === 'falta_art' ? fechaHasta : null,
             };
 
             if (initialData?.id) {
@@ -130,18 +138,47 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                Fecha
-                            </label>
-                            <input
-                                type="date"
-                                required
-                                value={fecha}
-                                onChange={(e) => setFecha(e.target.value)}
-                                className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                            />
-                        </div>
+                        {absenceType === 'falta_con_cert' || absenceType === 'falta_art' ? (
+                            <div className="grid gap-3 md:grid-cols-2">
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Desde
+                                    </label>
+                                    <input
+                                        type="date"
+                                        required
+                                        value={fecha}
+                                        onChange={(e) => setFecha(e.target.value)}
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        Hasta
+                                    </label>
+                                    <input
+                                        type="date"
+                                        required
+                                        value={fechaHasta}
+                                        onChange={(e) => setFechaHasta(e.target.value)}
+                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
+                            </div>
+                        ) : (
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    Fecha
+                                </label>
+                                <input
+                                    type="date"
+                                    required
+                                    value={fecha}
+                                    onChange={(e) => setFecha(e.target.value)}
+                                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                />
+                            </div>
+                        )}
                         <div>
                             <label className="mb-3 block text-sm font-medium text-slate-700 dark:text-slate-300">
                                 Tipo de Falta

@@ -274,6 +274,7 @@ function EmpleadosPageContent() {
                 onDelete={canManage ? handleDelete : undefined}
                 onDataChange={triggerDashboardRefresh}
                 onShowToast={showToast}
+                canLiquidarVacaciones={isAdmin || isDeveloper}
               />
             </div>
           </div>
