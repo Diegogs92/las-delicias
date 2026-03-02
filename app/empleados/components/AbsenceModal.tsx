@@ -13,6 +13,11 @@ interface AbsenceModalProps {
     initialData?: { id: string; tipo: string; certificado_url?: string; fecha?: string; fecha_hasta?: string | null } | null;
 }
 
+function normalizeDateOnly(value: string | null | undefined) {
+    if (!value) return '';
+    return String(value).split('T')[0];
+}
+
 export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: AbsenceModalProps) {
     const { showToast } = useToast();
     const [loading, setLoading] = useState(false);
@@ -89,6 +94,59 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                 fecha,
                 fecha_hasta: absenceType === 'falta_con_cert' || absenceType === 'falta_art' ? fechaHasta : null,
             };
+
+            if (absenceType === 'falta_con_cert' || absenceType === 'falta_art') {
+                const { data: existingAbsences, error: existingAbsencesError } = await (supabase as any)
+                    .from('empleados_planilla_dias')
+                    .select('id, fecha, fecha_hasta')
+                    .eq('empleado_id', empleadoId)
+                    .eq('tipo', absenceType)
+                    .lte('fecha', fechaHasta);
+
+                if (existingAbsencesError) throw existingAbsencesError;
+
+                const overlaps = (existingAbsences || []).filter((row: any) => {
+                    if (initialData?.id && row?.id === initialData.id) return false;
+                    const start = normalizeDateOnly(row?.fecha);
+                    const end = normalizeDateOnly(row?.fecha_hasta) || start;
+                    if (!start || !end) return false;
+                    return start <= fechaHasta && end >= fecha;
+                });
+
+                if (overlaps.length > 0) {
+                    const onlyLegacyDayRows = overlaps.every((row: any) => {
+                        const start = normalizeDateOnly(row?.fecha);
+                        const end = normalizeDateOnly(row?.fecha_hasta) || start;
+                        return start >= fecha && end <= fechaHasta && start === end;
+                    });
+
+                    if (onlyLegacyDayRows) {
+                        const ordered = [...overlaps].sort((a: any, b: any) =>
+                            String(a?.fecha || '').localeCompare(String(b?.fecha || ''))
+                        );
+                        const target = ordered[0];
+                        const restIds = ordered.slice(1).map((row: any) => row.id).filter(Boolean);
+                        const { error: mergeError } = await (supabase as any)
+                            .from('empleados_planilla_dias')
+                            .update(payload)
+                            .eq('id', target.id);
+                        if (mergeError) throw mergeError;
+                        if (restIds.length > 0) {
+                            const { error: deleteError } = await (supabase as any)
+                                .from('empleados_planilla_dias')
+                                .delete()
+                                .in('id', restIds);
+                            if (deleteError) throw deleteError;
+                        }
+                        showToast(initialData ? 'Falta actualizada' : 'Falta registrada', 'success');
+                        onSuccess();
+                        onClose();
+                        return;
+                    } else {
+                        throw new Error('Ya existe una falta con rango que se superpone con esas fechas.');
+                    }
+                }
+            }
 
             if (initialData?.id) {
                 const { error: updateError } = await (supabase as any).from('empleados_planilla_dias').update(payload).eq('id', initialData.id);

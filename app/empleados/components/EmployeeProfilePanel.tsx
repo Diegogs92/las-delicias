@@ -38,6 +38,34 @@ function parseYearMonth(isoDate: string) {
     return { year, month };
 }
 
+function normalizeDateOnly(value: string | null | undefined) {
+    if (!value) return '';
+    return String(value).split('T')[0];
+}
+
+function getInclusiveDays(start: string, end: string) {
+    const startDate = new Date(`${start}T00:00:00`);
+    const endDate = new Date(`${end}T00:00:00`);
+    const diff = (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24);
+    return Math.max(1, Math.floor(diff) + 1);
+}
+
+function resolveItemRange(item: any) {
+    const start = normalizeDateOnly(item?.fecha);
+    if (!start) return null;
+    const endRaw = normalizeDateOnly(item?.fecha_hasta);
+    const end = endRaw && endRaw >= start ? endRaw : start;
+    return { start, end };
+}
+
+function overlapsDateRange(item: any, from?: string, to?: string) {
+    const itemRange = resolveItemRange(item);
+    if (!itemRange) return false;
+    if (from && itemRange.end < from) return false;
+    if (to && itemRange.start > to) return false;
+    return true;
+}
+
 export default function EmployeeProfilePanel({
     empleado,
     onClose,
@@ -403,16 +431,6 @@ export default function EmployeeProfilePanel({
                 throw new Error('No hay un periodo de liquidacion abierto.');
             }
 
-            const start = new Date(`${vacacionesDesde}T00:00:00`);
-            const end = new Date(`${vacacionesHasta}T00:00:00`);
-            const fechas: string[] = [];
-            const cursor = new Date(start);
-
-            while (cursor <= end) {
-                fechas.push(cursor.toISOString().split('T')[0]);
-                cursor.setDate(cursor.getDate() + 1);
-            }
-
             let error;
             if (editingItem?.id && editingItem?.type === 'vacaciones') {
                 const { error: updateError } = await (supabase as any)
@@ -424,13 +442,71 @@ export default function EmployeeProfilePanel({
                     .eq('id', editingItem.id);
                 error = updateError;
             } else {
-                const payload = fechas.map((fecha) => ({
+                const { data: existingVacaciones, error: existingVacacionesError } = await (supabase as any)
+                    .from('empleados_planilla_dias')
+                    .select('id, fecha, fecha_hasta')
+                    .eq('empleado_id', empleado.id)
+                    .eq('tipo', 'vacaciones')
+                    .lte('fecha', vacacionesHasta);
+
+                if (existingVacacionesError) throw existingVacacionesError;
+
+                const overlaps = (existingVacaciones || []).filter((row: any) => {
+                    const start = normalizeDateOnly(row?.fecha);
+                    const end = normalizeDateOnly(row?.fecha_hasta) || start;
+                    if (!start || !end) return false;
+                    return start <= vacacionesHasta && end >= vacacionesDesde;
+                });
+
+                if (overlaps.length > 0) {
+                    const mergedStart = [vacacionesDesde, ...overlaps.map((row: any) => normalizeDateOnly(row?.fecha))]
+                        .filter(Boolean)
+                        .sort((a, b) => a.localeCompare(b))[0];
+                    const mergedEnd = [vacacionesHasta, ...overlaps.map((row: any) => normalizeDateOnly(row?.fecha_hasta) || normalizeDateOnly(row?.fecha))]
+                        .filter(Boolean)
+                        .sort((a, b) => b.localeCompare(a))[0];
+
+                    const ordered = [...overlaps].sort((a: any, b: any) =>
+                        String(a?.fecha || '').localeCompare(String(b?.fecha || ''))
+                    );
+                    const target = ordered[0];
+                    const restIds = ordered.slice(1).map((row: any) => row.id).filter(Boolean);
+
+                    const { error: mergeError } = await (supabase as any)
+                        .from('empleados_planilla_dias')
+                        .update({
+                            fecha: mergedStart,
+                            fecha_hasta: mergedEnd,
+                            tipo: 'vacaciones',
+                            trabajado: true,
+                            periodo_id: periodData.id,
+                        })
+                        .eq('id', target.id);
+                    if (mergeError) throw mergeError;
+
+                    if (restIds.length > 0) {
+                        const { error: deleteError } = await (supabase as any)
+                            .from('empleados_planilla_dias')
+                            .delete()
+                            .in('id', restIds);
+                        if (deleteError) throw deleteError;
+                    }
+
+                    await handleDataSuccess();
+                    showToast('Vacaciones registradas', 'success');
+                    setShowVacacionesModal(false);
+                    setEditingItem(null);
+                    return;
+                }
+
+                const payload = [{
                     empleado_id: empleado.id,
-                    fecha,
+                    fecha: vacacionesDesde,
+                    fecha_hasta: vacacionesHasta,
                     tipo: 'vacaciones',
                     trabajado: true,
                     periodo_id: periodData.id,
-                }));
+                }];
 
                 const { error: insertError } = await (supabase as any)
                     .from('empleados_planilla_dias')
@@ -612,8 +688,7 @@ export default function EmployeeProfilePanel({
         return history.filter(item => {
             if (typeFilter !== 'all' && item.type !== typeFilter) return false;
             if (!showAllHistory) {
-                if (dateFrom && item.fecha < dateFrom) return false;
-                if (dateTo && item.fecha > dateTo) return false;
+                if (!overlapsDateRange(item, dateFrom, dateTo)) return false;
             }
             return true;
         });
@@ -622,11 +697,7 @@ export default function EmployeeProfilePanel({
     const periodHistory = useMemo(() => {
         if (!periodoAbiertoId) {
             return history.filter((item) => {
-                const itemDate = String(item?.fecha || '');
-                if (!itemDate) return false;
-                if (dateFrom && itemDate < dateFrom) return false;
-                if (dateTo && itemDate > dateTo) return false;
-                return true;
+                return overlapsDateRange(item, dateFrom, dateTo);
             });
         }
         return history.filter((item) => item.periodo_id === periodoAbiertoId);
@@ -634,11 +705,7 @@ export default function EmployeeProfilePanel({
 
     const rangeHistory = useMemo(() => {
         return history.filter((item) => {
-            const itemDate = String(item?.fecha || '');
-            if (!itemDate) return false;
-            if (dateFrom && itemDate < dateFrom) return false;
-            if (dateTo && itemDate > dateTo) return false;
-            return true;
+            return overlapsDateRange(item, dateFrom, dateTo);
         });
     }, [history, dateFrom, dateTo]);
 
@@ -712,9 +779,22 @@ export default function EmployeeProfilePanel({
     const getItemDateIso = (item: any) => {
         const raw = item?.fecha || item?.created_at;
         if (!raw) return '';
+        const dateOnly = normalizeDateOnly(raw);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) return dateOnly;
         const parsed = new Date(raw);
         if (Number.isNaN(parsed.getTime())) return '';
         return parsed.toISOString().split('T')[0];
+    };
+
+    const getHistoryDateLabel = (item: any) => {
+        const desde = getItemDateIso(item);
+        if (!desde) return '-';
+        const hastaRaw = normalizeDateOnly(item?.fecha_hasta);
+        const hasta = hastaRaw && hastaRaw >= desde ? hastaRaw : '';
+        if (hasta && hasta !== desde) {
+            return `${formatDateDisplay(desde)} → ${formatDateDisplay(hasta)}`;
+        }
+        return formatDateDisplay(desde);
     };
 
     const parseVacationRangeFromDescription = (descripcion: string) => {
@@ -737,16 +817,24 @@ export default function EmployeeProfilePanel({
     }, [history]);
 
     const vacacionesCreadasOpciones = useMemo(() => {
-        const uniqueDates = Array.from(
-            new Set(
-                history
-                    .filter((item) => item.type === 'vacaciones')
-                    .map((item) => getItemDateIso(item))
-                    .filter(Boolean)
-            )
-        ).sort((a, b) => a.localeCompare(b));
+        const rangesMap = new Map<string, { desde: string; hasta: string; dias: number }>();
+        history
+            .filter((item) => item.type === 'vacaciones')
+            .forEach((item) => {
+                const desde = getItemDateIso(item);
+                if (!desde) return;
+                const hastaRaw = normalizeDateOnly(item?.fecha_hasta);
+                const hasta = hastaRaw && hastaRaw >= desde ? hastaRaw : desde;
+                const key = `${desde}|${hasta}`;
+                if (rangesMap.has(key)) return;
+                rangesMap.set(key, {
+                    desde,
+                    hasta,
+                    dias: getInclusiveDays(desde, hasta),
+                });
+            });
 
-        if (!uniqueDates.length) return [] as Array<{
+        if (!rangesMap.size) return [] as Array<{
             key: string;
             desde: string;
             hasta: string;
@@ -755,31 +843,9 @@ export default function EmployeeProfilePanel({
             label: string;
         }>;
 
-        const ranges: Array<{ desde: string; hasta: string; dias: number }> = [];
-        let start = uniqueDates[0];
-        let prev = uniqueDates[0];
-
-        for (let i = 1; i < uniqueDates.length; i += 1) {
-            const current = uniqueDates[i];
-            const prevDate = new Date(`${prev}T00:00:00`);
-            const currentDate = new Date(`${current}T00:00:00`);
-            const diffDays = (currentDate.getTime() - prevDate.getTime()) / (1000 * 60 * 60 * 24);
-
-            if (diffDays === 1) {
-                prev = current;
-                continue;
-            }
-
-            const dias = Math.floor((new Date(`${prev}T00:00:00`).getTime() - new Date(`${start}T00:00:00`).getTime()) / (1000 * 60 * 60 * 24)) + 1;
-            ranges.push({ desde: start, hasta: prev, dias });
-            start = current;
-            prev = current;
-        }
-
-        const diasFinal = Math.floor((new Date(`${prev}T00:00:00`).getTime() - new Date(`${start}T00:00:00`).getTime()) / (1000 * 60 * 60 * 24)) + 1;
-        ranges.push({ desde: start, hasta: prev, dias: diasFinal });
-
-        return ranges.map((range) => {
+        return Array.from(rangesMap.values())
+            .sort((a, b) => a.desde.localeCompare(b.desde))
+            .map((range) => {
             const key = `${range.desde}|${range.hasta}`;
             const liquidada = vacacionesLiquidadasKeys.has(key);
             return {
@@ -1278,7 +1344,7 @@ export default function EmployeeProfilePanel({
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{getHistoryItemLabel(item)}</p>
-                                                <p className="text-xs text-slate-500 dark:text-slate-400">{formatDateDisplay(item.fecha)}</p>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">{getHistoryDateLabel(item)}</p>
                                             </div>
                                             <div className="flex items-center gap-1">
                                                 <button
@@ -1515,7 +1581,7 @@ export default function EmployeeProfilePanel({
                                                         </p>
                                                     </div>
                                                     <div className="flex items-center gap-2">
-                                                        <span className="text-xs text-slate-400 font-mono">{formatDateDisplay(item.fecha)}</span>
+                                                        <span className="text-xs text-slate-400 font-mono">{getHistoryDateLabel(item)}</span>
                                                         <button aria-label={`Editar ${item.type}`} onClick={() => handleEditItem(item)} className="p-1 text-slate-400 hover:text-primary transition-colors" title="Editar">
                                                             <Pencil className="h-3.5 w-3.5" />
                                                         </button>
