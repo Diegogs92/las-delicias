@@ -27,6 +27,10 @@ const colors = {
   muted: '#475569',
   grid: '#dbe1ea',
   headerBg: '#f8fafc',
+  totalVendidoBg: '#dcfce7',
+  totalVendidoInk: '#166534',
+  egresosTotalesBg: '#fee2e2',
+  egresosTotalesInk: '#991b1b',
 };
 
 const formatCurrency = (value: number) =>
@@ -38,7 +42,7 @@ const drawCell = (
   y: number,
   w: number,
   h: number,
-  opts: { text: string; align?: 'left' | 'right' | 'center'; bold?: boolean; bg?: string | null; size?: number }
+  opts: { text: string; align?: 'left' | 'right' | 'center'; bold?: boolean; bg?: string | null; size?: number; color?: string }
 ) => {
   if (opts.bg) {
     doc.save();
@@ -47,7 +51,7 @@ const drawCell = (
   }
   doc.rect(x, y, w, h).stroke(colors.grid);
   doc
-    .fillColor(colors.ink)
+    .fillColor(opts.color ?? colors.ink)
     .font(opts.bold ? 'Helvetica-Bold' : 'Helvetica')
     .fontSize(opts.size ?? 9)
     .text(opts.text, x + 5, y + 7, { width: w - 10, align: opts.align ?? 'left', ellipsis: true });
@@ -78,13 +82,12 @@ export const generateReventaPdf = (params: {
     const widths = [365, 130];
 
     const rows = [
-      ['Total vendido', formatCurrency(summary.totalVendidoDinero)],
       ['  - Entregado por cadetes', formatCurrency(summary.totalVendidoCadetesDinero)],
       ['  - Entregado en local', formatCurrency(summary.totalVendidoLocalDinero)],
-      ['Egresos totales', formatCurrency(summary.egresosTotales)],
-      ['Mercaderia entregada', formatCurrency(summary.mercaderiaEntregadaDinero)],
-      ['  - Fanzolato', formatCurrency(summary.mercaderiaEntregadaFanzolatoDinero)],
-      ['  - Cantina', formatCurrency(summary.mercaderiaEntregadaCantinaDinero)],
+      ['Total vendido', formatCurrency(summary.totalVendidoDinero)],
+      ['  - Mercaderia entregada a Fanzolato', formatCurrency(summary.mercaderiaEntregadaFanzolatoDinero)],
+      ['  - Mercaderia entregada a Cantina', formatCurrency(summary.mercaderiaEntregadaCantinaDinero)],
+      ['Total mercaderia entregada', formatCurrency(summary.mercaderiaEntregadaDinero)],
       ['  - Mercaderia devuelta por Fanzolato', formatCurrency(summary.mercaderiaDevueltaFanzolatoDinero)],
     ];
 
@@ -94,8 +97,13 @@ export const generateReventaPdf = (params: {
     y += rowH;
 
     rows.forEach((row) => {
-      drawCell(doc, x, y, widths[0], rowH, { text: row[0], bold: true });
-      drawCell(doc, x + widths[0], y, widths[1], rowH, { text: row[1], align: 'right', bold: true });
+      const isTotalVendido = row[0] === 'Total vendido';
+      const isTotalMercaderiaEntregada = row[0] === 'Total mercaderia entregada';
+      const isGreenRow = isTotalVendido || isTotalMercaderiaEntregada;
+      const bg = isGreenRow ? colors.totalVendidoBg : undefined;
+      const color = isGreenRow ? colors.totalVendidoInk : undefined;
+      drawCell(doc, x, y, widths[0], rowH, { text: row[0], bold: true, bg, color });
+      drawCell(doc, x + widths[0], y, widths[1], rowH, { text: row[1], align: 'right', bold: true, bg, color });
       y += rowH;
     });
 
@@ -125,6 +133,26 @@ export const generateReventaPdf = (params: {
         y += rowH;
       });
     }
+    if (y + rowH > doc.page.height - doc.page.margins.bottom) {
+      doc.addPage({ size: 'A4', margin: 28 });
+      y = doc.page.margins.top;
+      drawCell(doc, x, y, conceptWidths[0], rowH, { text: 'Concepto', bold: true, bg: colors.headerBg });
+      drawCell(doc, x + conceptWidths[0], y, conceptWidths[1], rowH, { text: 'Total', bold: true, bg: colors.headerBg, align: 'right' });
+      y += rowH;
+    }
+    drawCell(doc, x, y, conceptWidths[0], rowH, {
+      text: 'Egresos totales',
+      bold: true,
+      bg: colors.egresosTotalesBg,
+      color: colors.egresosTotalesInk,
+    });
+    drawCell(doc, x + conceptWidths[0], y, conceptWidths[1], rowH, {
+      text: formatCurrency(summary.egresosTotales),
+      align: 'right',
+      bold: true,
+      bg: colors.egresosTotalesBg,
+      color: colors.egresosTotalesInk,
+    });
 
     doc.end();
   });
