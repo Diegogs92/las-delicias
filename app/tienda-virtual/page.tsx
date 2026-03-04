@@ -97,7 +97,7 @@ const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
   fanzolato: {
     key: 'fanzolato',
     codigo: 'YB',
-    nombre: 'Yerba Buena',
+    nombre: 'Proximamente',
     direccion: 'Fanzolato y Avellaneda, Yerba Buena',
   },
   don_bosco: {
@@ -701,7 +701,10 @@ export default function TiendaVirtualClientesPage() {
                   onClick={() => changeBranch(option.key)}
                   className="mx-auto w-full max-w-2xl rounded-full border-2 border-primary bg-white px-5 py-3 text-center text-sm font-bold text-primary shadow-[4px_4px_0_rgba(15,23,42,0.08)] transition hover:bg-primary hover:text-white dark:border-dark-accent dark:bg-slate-900 dark:text-dark-accent dark:hover:bg-dark-accent dark:hover:text-slate-900 sm:text-base"
                 >
-                  {'\u{1F4F1} '} {option.nombre.toUpperCase()} - {normalizeAddressLabel(option.direccion)}
+                  {'\u{1F4F1} '}{' '}
+                  {option.key === 'fanzolato'
+                    ? 'Próximamente en Yerba Buena'
+                    : `${option.nombre.toUpperCase()} - ${normalizeAddressLabel(option.direccion)}`}
                 </button>
               ))
             )}

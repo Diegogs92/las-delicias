@@ -30,6 +30,11 @@ type CatalogItem = {
   stockByBranch: Record<SucursalTienda, number>;
 };
 
+type ProductPhotoOption = {
+  name: string;
+  url: string;
+};
+
 type VentaItem = {
   id: string;
   nombre: string;
@@ -109,7 +114,9 @@ export default function TiendaVirtualConfigPage() {
   const [nombre, setNombre] = useState('');
   const [precio, setPrecio] = useState('');
   const [categoria, setCategoria] = useState('');
-  const [imagenFile, setImagenFile] = useState<File | null>(null);
+  const [photoOptions, setPhotoOptions] = useState<ProductPhotoOption[]>([]);
+  const [loadingPhotos, setLoadingPhotos] = useState(false);
+  const [selectedPhotoUrl, setSelectedPhotoUrl] = useState('');
   const [imagenPreview, setImagenPreview] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
@@ -134,6 +141,24 @@ export default function TiendaVirtualConfigPage() {
       setDeliveryCostInput(String(cost));
     } catch (error) {
       console.error('Error cargando costo de envio:', error);
+    }
+  }, []);
+
+  const loadProductPhotos = useCallback(async () => {
+    setLoadingPhotos(true);
+    try {
+      const response = await fetch('/api/tienda-virtual/fotos', { cache: 'no-store' });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !json?.ok) {
+        throw new Error(String(json?.error || 'No se pudo cargar el listado de fotos.'));
+      }
+      const fotos = Array.isArray(json?.photos) ? (json.photos as ProductPhotoOption[]) : [];
+      setPhotoOptions(fotos);
+    } catch (error) {
+      console.error('Error cargando fotos para tienda virtual:', error);
+      setPhotoOptions([]);
+    } finally {
+      setLoadingPhotos(false);
     }
   }, []);
 
@@ -452,6 +477,7 @@ export default function TiendaVirtualConfigPage() {
     setLocalStockMap(initialStockMap);
     void loadVentas();
     void loadDeliveryCost();
+    void loadProductPhotos();
 
     const onStorage = (event: StorageEvent) => {
       if (event.key === LOCAL_IMAGE_MAP_KEY || event.key === LOCAL_STOCK_MAP_KEY) {
@@ -510,6 +536,7 @@ export default function TiendaVirtualConfigPage() {
     loadLocalStockMap,
     loadVentas,
     loadDeliveryCost,
+    loadProductPhotos,
     syncLocalImageMapToDb,
   ]);
 
@@ -749,7 +776,7 @@ export default function TiendaVirtualConfigPage() {
     setNombre(item.nombre);
     setPrecio(String(item.precio || ''));
     setCategoria(item.categoria || '');
-    setImagenFile(null);
+    setSelectedPhotoUrl(item.imagenUrl || '');
     setImagenPreview(item.imagenUrl);
     setFormOpen(true);
   };
@@ -758,10 +785,11 @@ export default function TiendaVirtualConfigPage() {
     if (saving) return;
     setFormOpen(false);
     setEditando(null);
-    setImagenFile(null);
+    setSelectedPhotoUrl('');
+    setImagenPreview(null);
   };
 
-  const saveImageReference = async (productId: string, imageUrl: string) => {
+  const saveImageReference = async (productId: string, imageUrl: string | null) => {
     if (imageColumn) {
       const { error } = await supabaseAny
         .from('reventa_productos_salon')
@@ -772,24 +800,6 @@ export default function TiendaVirtualConfigPage() {
     }
 
     throw new Error('Falta columna de imagen en base de datos (foto_url).');
-  };
-
-  const uploadImage = async (productId: string) => {
-    if (!imagenFile) return;
-    const formData = new FormData();
-    formData.append('productId', productId);
-    formData.append('file', imagenFile);
-
-    const response = await fetch('/api/tienda-virtual/products/image', {
-      method: 'POST',
-      body: formData,
-    });
-    const json = await response.json().catch(() => ({}));
-    if (!response.ok || !json?.ok || !json?.imageUrl) {
-      throw new Error(String(json?.error || 'No se pudo subir la imagen.'));
-    }
-
-    await saveImageReference(productId, String(json.imageUrl));
   };
 
   const submitProducto = async (e: FormEvent) => {
@@ -815,7 +825,7 @@ export default function TiendaVirtualConfigPage() {
           .update({ nombre: nombreClean, precio: precioNum, categoria: categoriaClean })
           .eq('id', editando.id);
         if (error) throw error;
-        if (imagenFile) await uploadImage(editando.id);
+        await saveImageReference(editando.id, selectedPhotoUrl || null);
         showToast('Producto actualizado.', 'success');
       } else {
         const payload: Record<string, any> = {
@@ -845,7 +855,7 @@ export default function TiendaVirtualConfigPage() {
           setLocalStockMap(nextMap);
           persistLocalStockMap(nextMap);
         }
-        if (newId && imagenFile) await uploadImage(newId);
+        if (newId) await saveImageReference(newId, selectedPhotoUrl || null);
         showToast('Producto creado.', 'success');
       }
 
@@ -1424,17 +1434,51 @@ export default function TiendaVirtualConfigPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Imagen</label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0] || null;
-                      setImagenFile(file);
-                      if (!file) return;
-                      setImagenPreview(URL.createObjectURL(file));
-                    }}
-                    className="w-full text-sm text-slate-500 file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/20"
-                  />
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/50">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPhotoUrl('');
+                        setImagenPreview(null);
+                      }}
+                      className={`mb-2 inline-flex h-8 items-center justify-center rounded-md border px-3 text-xs font-semibold transition ${
+                        !selectedPhotoUrl
+                          ? 'border-primary bg-primary text-white'
+                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      Sin imagen
+                    </button>
+                    {loadingPhotos ? (
+                      <p className="py-4 text-center text-xs text-slate-500">Cargando miniaturas...</p>
+                    ) : photoOptions.length === 0 ? (
+                      <p className="py-4 text-center text-xs text-slate-500">No hay fotos disponibles en la carpeta.</p>
+                    ) : (
+                      <div className="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto pr-1">
+                        {photoOptions.map((photo) => {
+                          const selected = selectedPhotoUrl === photo.url;
+                          return (
+                            <button
+                              key={photo.url}
+                              type="button"
+                              onClick={() => {
+                                setSelectedPhotoUrl(photo.url);
+                                setImagenPreview(photo.url);
+                              }}
+                              title={photo.name}
+                              className={`overflow-hidden rounded-md border-2 transition ${
+                                selected
+                                  ? 'border-primary'
+                                  : 'border-transparent hover:border-slate-300 dark:hover:border-slate-600'
+                              }`}
+                            >
+                              <img src={photo.url} alt={photo.name} className="h-16 w-full object-cover" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                   {imagenPreview && (
                     <div className="mt-2 h-28 w-40 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
                       <img src={imagenPreview} alt="Vista previa" className="h-full w-full object-cover" />
