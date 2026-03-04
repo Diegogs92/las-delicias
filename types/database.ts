@@ -240,6 +240,8 @@ export interface ReventaPagoAjuste {
   alertar_en_fecha: string; // fecha en la que debe mostrarse la alerta (día siguiente)
   monto: number; // positivo: a favor, negativo: deuda
   nota: string | null;
+  created_by_username?: string | null;
+  created_by_nombre?: string | null;
   created_at: string;
 }
 

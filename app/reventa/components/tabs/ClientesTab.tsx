@@ -155,6 +155,22 @@ const parseSignedNumberInput = (value: string) => {
   const amount = digits ? Number(digits) : 0;
   return isNegative ? -amount : amount;
 };
+const isManualSaldoAjuste = (nota?: string | null) =>
+  (nota ?? '').trim().toLowerCase().startsWith('ajuste manual de saldo');
+const getAjusteAutorLabel = (ajuste: HistorialAjusteManual) => {
+  const nombre = (ajuste.created_by_nombre ?? '').trim();
+  if (nombre) return nombre;
+  const usuario = (ajuste.created_by_username ?? '').trim();
+  if (usuario) return usuario;
+  return 'Sin dato';
+};
+const isMissingAjusteAuthorColumnError = (error: any) => {
+  const message = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+  return (
+    error?.code === '42703' &&
+    (message.includes('created_by_username') || message.includes('created_by_nombre'))
+  );
+};
 const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
 const formatCantidadReventa = (nombre: string, cantidad: number) => {
   if (!Number.isFinite(cantidad)) return '0';
@@ -225,6 +241,16 @@ interface HistorialDevolucion {
   precio_unitario?: number | null;
   subtotal?: number | null;
   producto?: { nombre?: string | null } | null;
+}
+
+interface HistorialAjusteManual {
+  id: string;
+  pedido_fecha: string;
+  monto: number;
+  nota: string | null;
+  created_at?: string | null;
+  created_by_username?: string | null;
+  created_by_nombre?: string | null;
 }
 
 interface ReventaPromocion {
@@ -314,7 +340,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const { saldosMap, registrarAjusteEntrega, refetch: refetchSaldos } = saldosHook;
   const { productosActivos } = productosHook;
   const { cadetes } = cadetesHook;
-  const { isAdmin } = useAuth();
+  const { isAdmin, username, userName } = useAuth();
   const triggerResumenRefresh = useCallback(() => {
     onResumenRefresh?.();
   }, [onResumenRefresh]);
@@ -472,6 +498,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }>
   >([]);
   const [historialDevoluciones, setHistorialDevoluciones] = useState<HistorialDevolucion[]>([]);
+  const [historialAjustesManuales, setHistorialAjustesManuales] = useState<HistorialAjusteManual[]>([]);
   const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
   const [saldoEditTarget, setSaldoEditTarget] = useState<ReventaCliente | null>(null);
   const [saldoEditValue, setSaldoEditValue] = useState('');
@@ -1034,6 +1061,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
     return historialDevoluciones.filter((devolucion) => devolucion.fecha_entrega === historialFechaFiltro);
   }, [historialDevoluciones, historialFechaFiltro, isValidDateString]);
+  const historialAjustesManualesFiltrados = useMemo(() => {
+    if (!historialFechaFiltro || !isValidDateString(historialFechaFiltro)) {
+      return historialAjustesManuales;
+    }
+    return historialAjustesManuales.filter((ajuste) => ajuste.pedido_fecha === historialFechaFiltro);
+  }, [historialAjustesManuales, historialFechaFiltro, isValidDateString]);
 
   const entregaTotalPromos = useMemo(
     () =>
@@ -2395,6 +2428,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       setHistorialCliente(cliente);
       setHistorialLoading(true);
       setHistorialFechaFiltro('');
+      setHistorialAjustesManuales([]);
       try {
         const pedidosPromise = (supabase as any)
           .from('reventa_pedidos_dia')
@@ -2411,19 +2445,47 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             .eq('tipo', 'devolucion')
             .order('fecha_entrega', { ascending: false })
           : Promise.resolve({ data: [], error: null });
+        const ajustesPromise = (async () => {
+          const queryWithAuthor = await (supabase as any)
+            .from('reventa_pagos_ajustes')
+            .select('id, pedido_fecha, monto, nota, created_at, created_by_username, created_by_nombre')
+            .eq('cliente_id', cliente.id)
+            .order('pedido_fecha', { ascending: false })
+            .order('created_at', { ascending: false });
+          if (queryWithAuthor.error && isMissingAjusteAuthorColumnError(queryWithAuthor.error)) {
+            const queryLegacy = await (supabase as any)
+              .from('reventa_pagos_ajustes')
+              .select('id, pedido_fecha, monto, nota, created_at')
+              .eq('cliente_id', cliente.id)
+              .order('pedido_fecha', { ascending: false })
+              .order('created_at', { ascending: false });
+            if (queryLegacy.error) throw queryLegacy.error;
+            return queryLegacy;
+          }
+          return queryWithAuthor;
+        })();
 
-        const [pedidosRes, devolucionesRes] = await Promise.all([pedidosPromise, devolucionesPromise]);
+        const [pedidosRes, devolucionesRes, ajustesRes] = await Promise.all([
+          pedidosPromise,
+          devolucionesPromise,
+          ajustesPromise,
+        ]);
 
         if (pedidosRes.error) throw pedidosRes.error;
         if (devolucionesRes.error) throw devolucionesRes.error;
+        if (ajustesRes.error) throw ajustesRes.error;
 
         setHistorialPedidos(pedidosRes.data ?? []);
         setHistorialDevoluciones((devolucionesRes.data ?? []) as HistorialDevolucion[]);
+        setHistorialAjustesManuales(
+          ((ajustesRes.data ?? []) as HistorialAjusteManual[]).filter((ajuste) => isManualSaldoAjuste(ajuste.nota))
+        );
       } catch (err) {
         console.error('Error cargando historial de pedidos:', err);
         showToast('No se pudo cargar el historial.', 'error');
         setHistorialPedidos([]);
         setHistorialDevoluciones([]);
+        setHistorialAjustesManuales([]);
       } finally {
         setHistorialLoading(false);
       }
@@ -2540,6 +2602,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           nota: 'Ajuste manual de saldo',
           alertar_en_fecha: fechaAlerta,
           pedido_fecha: fechaPedido,
+          created_by_username: username ?? null,
+          created_by_nombre: userName ?? null,
         });
 
       if (error) throw error;
@@ -2554,7 +2618,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     } finally {
       setSaldoEditSaving(false);
     }
-  }, [refetchSaldos, saldoEditTarget, saldoEditValue, saldosMap, showToast]);
+  }, [refetchSaldos, saldoEditTarget, saldoEditValue, saldosMap, showToast, username, userName]);
 
   const resetEntregaData = useCallback(() => {
     setEntregaPedidoId(null);
@@ -4812,6 +4876,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     setHistorialCliente(null);
                     setHistorialPedidos([]);
                     setHistorialDevoluciones([]);
+                    setHistorialAjustesManuales([]);
                     setHistorialDevolucionDeleteTarget(null);
                   }}
                   className="rounded-md p-1 text-slate-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
@@ -5017,6 +5082,62 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     )}
                   </div>
                 )}
+
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-amber-700/80 dark:text-amber-200/70">
+                    Ajustes manuales de saldo
+                  </p>
+                  {historialAjustesManualesFiltrados.length === 0 ? (
+                    <p className="text-xs text-amber-800/70 dark:text-amber-200/70">
+                      No hay ajustes manuales registrados.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {historialAjustesManualesFiltrados.map((ajuste) => {
+                        const monto = Number(ajuste.monto ?? 0);
+                        const createdAt = ajuste.created_at
+                          ? new Date(ajuste.created_at).toLocaleString('es-AR', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                          : null;
+                        return (
+                          <div
+                            key={ajuste.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200/70 bg-white/70 p-2 text-xs dark:border-amber-900/50 dark:bg-dark-card"
+                          >
+                            <div>
+                              <div className="font-semibold">
+                                Fecha: {formatDateDisplay(ajuste.pedido_fecha)}
+                              </div>
+                              <div className="text-[11px] text-amber-800/80 dark:text-amber-200/70">
+                                Realizado por: {getAjusteAutorLabel(ajuste)}
+                              </div>
+                              {createdAt ? (
+                                <div className="text-[11px] text-amber-800/80 dark:text-amber-200/70">
+                                  Registrado: {createdAt}
+                                </div>
+                              ) : null}
+                              {ajuste.nota ? (
+                                <div className="text-[11px] text-amber-800/80 dark:text-amber-200/70">
+                                  Nota: {ajuste.nota}
+                                </div>
+                              ) : null}
+                            </div>
+                            <div
+                              className={`text-sm font-semibold ${monto >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-300'}`}
+                            >
+                              {monto >= 0 ? '+' : '-'}{formatCurrency(Math.abs(monto))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
