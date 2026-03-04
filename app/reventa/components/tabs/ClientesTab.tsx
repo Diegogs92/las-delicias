@@ -1092,7 +1092,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       }
 
       setEntregaLoadingPedido(true);
-      entregaItemsDirtyRef.current = false;
       if (forzarNuevo && vista === 'pedido') {
         setEntregaPedidoId(null);
         setEntregaPedidoEncontrado(true);

@@ -580,10 +580,6 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       showToast('Ingresa un monto valido.', 'info');
       return;
     }
-    if (monto - totalEsperadoPago > 0.01) {
-      showToast('El monto supera el saldo pendiente.', 'info');
-      return;
-    }
 
     setPagoSaving(true);
     try {
