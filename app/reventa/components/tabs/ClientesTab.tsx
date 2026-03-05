@@ -3217,13 +3217,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     ? 'Al día'
                     : `${saldoBadge.estado === 'a_favor' ? 'A favor: ' : 'Deuda: '}${formatCurrency(saldoBadge.monto)}`}
                 </span>
-                <button
-                  type="button"
-                  className="rounded-full border border-primary/20 px-2.5 py-1 text-[11px] font-semibold text-slate-900 transition hover:border-primary/40 hover:bg-primary/10 dark:border-dark-border dark:text-dark-text"
-                  onClick={() => openEditarSaldo(cliente)}
-                >
-                  Editar saldo
-                </button>
               </div>
             )}
 
