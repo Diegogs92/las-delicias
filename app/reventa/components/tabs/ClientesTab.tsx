@@ -156,7 +156,32 @@ const parseSignedNumberInput = (value: string) => {
   return isNegative ? -amount : amount;
 };
 const isManualSaldoAjuste = (nota?: string | null) =>
-  (nota ?? '').trim().toLowerCase().startsWith('ajuste manual de saldo');
+  (nota ?? '').trim().toLowerCase().includes('ajuste manual de saldo');
+const isSaldoEditFromButton = (ajuste: HistorialAjusteManual) =>
+  isManualSaldoAjuste(ajuste.nota) || !ajuste.pedido_id;
+type SaldoBadgeEstado = 'al_dia' | 'a_favor' | 'deuda';
+type SaldoBadgeInfo = { estado: SaldoBadgeEstado; monto: number };
+const computeSaldoBadgeFromPedido = (pedido: any): SaldoBadgeInfo => {
+  const totalItems = Array.isArray(pedido?.items)
+    ? pedido.items.reduce(
+      (acc: number, item: any) => acc + Number(item?.cantidad ?? 0) * Number(item?.reventa_productos?.precio ?? 0),
+      0
+    )
+    : 0;
+  const totalPromos = Array.isArray(pedido?.promos)
+    ? pedido.promos.reduce(
+      (acc: number, promo: any) => acc + Number(promo?.cantidad ?? 0) * Number(promo?.promocion?.precio ?? 0),
+      0
+    )
+    : 0;
+  const totalPedido = totalItems + totalPromos;
+  const totalEsperado = totalPedido - Number(pedido?.saldo_previo ?? 0);
+  const totalPagado = Number(pedido?.monto_pagado ?? 0);
+  const diferencia = totalPagado - totalEsperado;
+  if (Math.abs(diferencia) < 0.01) return { estado: 'al_dia', monto: 0 };
+  if (diferencia > 0) return { estado: 'a_favor', monto: diferencia };
+  return { estado: 'deuda', monto: Math.abs(diferencia) };
+};
 const getAjusteAutorLabel = (ajuste: HistorialAjusteManual) => {
   const nombre = (ajuste.created_by_nombre ?? '').trim();
   if (nombre) return nombre;
@@ -248,6 +273,7 @@ interface HistorialAjusteManual {
   pedido_fecha: string;
   monto: number;
   nota: string | null;
+  pedido_id?: string | null;
   created_at?: string | null;
   created_by_username?: string | null;
   created_by_nombre?: string | null;
@@ -396,6 +422,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [entregaCadeteId, setEntregaCadeteId] = useState('');
   const [pedidosDiaMap, setPedidosDiaMap] = useState<Record<string, boolean>>({});
   const [pedidosDiaEntregadoMap, setPedidosDiaEntregadoMap] = useState<Record<string, boolean>>({});
+  const [saldoBadgeMap, setSaldoBadgeMap] = useState<Record<string, SaldoBadgeInfo>>({});
   const [entregaCrearNuevo, setEntregaCrearNuevo] = useState(false);
   const [pedidosDiaFecha] = useState(() => formatDate(new Date()));
   const diaSemanaHoy = useMemo(() => getDayOfWeekFromDate(pedidosDiaFecha), [pedidosDiaFecha]);
@@ -662,6 +689,38 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     [prearmItems, productosOrdenados, prearmTotalPromos]
   );
 
+  const cargarSaldoBadges = useCallback(async () => {
+    if (!clientes.length) {
+      setSaldoBadgeMap({});
+      return;
+    }
+    try {
+      const { data, error } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .select(
+          'cliente_id, fecha_entrega, pedido_reventa, monto_pagado, saldo_previo, created_at, items:reventa_pedido_items(cantidad, reventa_productos(precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))'
+        )
+        .order('fecha_entrega', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('pedido_reventa', { ascending: false });
+
+      if (error) throw error;
+
+      const nextMap: Record<string, SaldoBadgeInfo> = {};
+      (data ?? []).forEach((pedido: any) => {
+        const clienteId = pedido?.cliente_id;
+        if (!clienteId || nextMap[clienteId]) return;
+        const hasItems = Array.isArray(pedido?.items) && pedido.items.length > 0;
+        const hasPromos = Array.isArray(pedido?.promos) && pedido.promos.length > 0;
+        if (!hasItems && !hasPromos) return;
+        nextMap[clienteId] = computeSaldoBadgeFromPedido(pedido);
+      });
+      setSaldoBadgeMap(nextMap);
+    } catch (err) {
+      console.error('Error cargando estado de saldo desde historial:', err);
+    }
+  }, [clientes.length]);
+
   const cargarPedidosDia = useCallback(
     async (fechaTarget?: string) => {
       const fechaConsulta = fechaTarget ?? pedidosDiaFecha;
@@ -707,6 +766,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   useEffect(() => {
     void cargarPedidosDia();
   }, [cargarPedidosDia]);
+
+  useEffect(() => {
+    void cargarSaldoBadges();
+  }, [cargarSaldoBadges]);
 
   const cargarPrearmados = useCallback(async () => {
     if (!clientes.length) {
@@ -1067,6 +1130,15 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
     return historialAjustesManuales.filter((ajuste) => ajuste.pedido_fecha === historialFechaFiltro);
   }, [historialAjustesManuales, historialFechaFiltro, isValidDateString]);
+  const historialSaldoBadge = useMemo<SaldoBadgeInfo>(() => {
+    const ultimoPedidoConDetalle = historialPedidos.find((pedido) => {
+      const hasItems = Array.isArray(pedido.items) && pedido.items.length > 0;
+      const hasPromos = Array.isArray(pedido.promos) && pedido.promos.length > 0;
+      return hasItems || hasPromos;
+    });
+    if (!ultimoPedidoConDetalle) return { estado: 'al_dia', monto: 0 };
+    return computeSaldoBadgeFromPedido(ultimoPedidoConDetalle);
+  }, [historialPedidos]);
 
   const entregaTotalPromos = useMemo(
     () =>
@@ -2448,14 +2520,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         const ajustesPromise = (async () => {
           const queryWithAuthor = await (supabase as any)
             .from('reventa_pagos_ajustes')
-            .select('id, pedido_fecha, monto, nota, created_at, created_by_username, created_by_nombre')
+            .select('id, pedido_id, pedido_fecha, monto, nota, created_at, created_by_username, created_by_nombre')
             .eq('cliente_id', cliente.id)
             .order('pedido_fecha', { ascending: false })
             .order('created_at', { ascending: false });
           if (queryWithAuthor.error && isMissingAjusteAuthorColumnError(queryWithAuthor.error)) {
             const queryLegacy = await (supabase as any)
               .from('reventa_pagos_ajustes')
-              .select('id, pedido_fecha, monto, nota, created_at')
+              .select('id, pedido_id, pedido_fecha, monto, nota, created_at')
               .eq('cliente_id', cliente.id)
               .order('pedido_fecha', { ascending: false })
               .order('created_at', { ascending: false });
@@ -2478,7 +2550,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         setHistorialPedidos(pedidosRes.data ?? []);
         setHistorialDevoluciones((devolucionesRes.data ?? []) as HistorialDevolucion[]);
         setHistorialAjustesManuales(
-          ((ajustesRes.data ?? []) as HistorialAjusteManual[]).filter((ajuste) => isManualSaldoAjuste(ajuste.nota))
+          ((ajustesRes.data ?? []) as HistorialAjusteManual[]).filter((ajuste) => isSaldoEditFromButton(ajuste))
         );
       } catch (err) {
         console.error('Error cargando historial de pedidos:', err);
@@ -2529,6 +2601,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         }
         return next;
       });
+      await cargarSaldoBadges();
       showToast('Pedido eliminado.', 'success');
       setHistorialDeleteTarget(null);
       triggerResumenRefresh();
@@ -2538,7 +2611,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     } finally {
       setHistorialDeleting(false);
     }
-  }, [historialDeleteTarget, historialCliente, pedidosDiaFecha, showToast, triggerResumenRefresh]);
+  }, [cargarSaldoBadges, historialDeleteTarget, historialCliente, pedidosDiaFecha, showToast, triggerResumenRefresh]);
 
   const handleEliminarHistorialDevolucion = useCallback(async () => {
     if (!historialDevolucionDeleteTarget) return;
@@ -2594,7 +2667,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
     setSaldoEditSaving(true);
     try {
-      const { error } = await (supabase as any)
+      const { data, error } = await (supabase as any)
         .from('reventa_pagos_ajustes')
         .insert({
           cliente_id: saldoEditTarget.id,
@@ -2604,9 +2677,15 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           pedido_fecha: fechaPedido,
           created_by_username: username ?? null,
           created_by_nombre: userName ?? null,
-        });
+        })
+        .select('id, pedido_id, pedido_fecha, monto, nota, created_at, created_by_username, created_by_nombre')
+        .single();
 
       if (error) throw error;
+      if (historialCliente?.id === saldoEditTarget.id && data) {
+        const nuevoAjuste = data as HistorialAjusteManual;
+        setHistorialAjustesManuales((prev) => [nuevoAjuste, ...prev]);
+      }
 
       await refetchSaldos();
       showToast('Saldo actualizado.', 'success');
@@ -2618,7 +2697,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     } finally {
       setSaldoEditSaving(false);
     }
-  }, [refetchSaldos, saldoEditTarget, saldoEditValue, saldosMap, showToast, username, userName]);
+  }, [historialCliente, refetchSaldos, saldoEditTarget, saldoEditValue, saldosMap, showToast, username, userName]);
 
   const resetEntregaData = useCallback(() => {
     setEntregaPedidoId(null);
@@ -2897,6 +2976,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       }
 
       await cargarPedidosDia(entregaFecha);
+      await cargarSaldoBadges();
       showToast(esVistaEntrega ? 'Entrega registrada exitosamente' : 'Pedido del dia creado exitosamente', 'success');
       triggerResumenRefresh();
       closeEntregaModal();
@@ -2986,6 +3066,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       await refetchSaldos();
       await cargarPedidosDia(entregaFecha);
+      await cargarSaldoBadges();
       showToast('Entrega revertida.', 'success');
       triggerResumenRefresh();
       setEntregaPedidoEntregado(false);
@@ -3006,7 +3087,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   };
 
   const renderClienteRow = (cliente: ReventaCliente) => {
-    const saldo = saldosMap[cliente.id] ?? 0;
+    const saldoBadge = saldoBadgeMap[cliente.id] ?? { estado: 'al_dia', monto: 0 };
     const esEdicion = editandoId === cliente.id;
     const mostrarDevolucion = isFanzolato(cliente.nombre);
     const esEspecial = isSpecialCliente(cliente.nombre);
@@ -3125,16 +3206,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             {!esEspecial && (
               <div className="flex items-center gap-2">
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${Math.abs(saldo) < 0.01
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${saldoBadge.estado === 'al_dia'
                     ? 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-200'
-                    : saldo > 0
+                    : saldoBadge.estado === 'a_favor'
                       ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                       : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
                     }`}
                 >
-                  {Math.abs(saldo) < 0.01
+                  {saldoBadge.estado === 'al_dia'
                     ? 'Al día'
-                    : `${saldo > 0 ? 'A favor: ' : 'Deuda: '}${formatCurrency(Math.abs(saldo))}`}
+                    : `${saldoBadge.estado === 'a_favor' ? 'A favor: ' : 'Deuda: '}${formatCurrency(saldoBadge.monto)}`}
                 </span>
                 <button
                   type="button"
@@ -4830,24 +4911,23 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     {historialCliente.nombre}
                   </h3>
                   {(() => {
-                    const saldoActual = saldosMap[historialCliente.id] ?? 0;
-                    if (Math.abs(saldoActual) < 0.01) {
+                    if (historialSaldoBadge.estado === 'al_dia') {
                       return (
                         <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
                           Al dia
                         </span>
                       );
                     }
-                    if (saldoActual > 0) {
+                    if (historialSaldoBadge.estado === 'a_favor') {
                       return (
                         <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                          A favor: {formatCurrency(saldoActual)}
+                          A favor: {formatCurrency(historialSaldoBadge.monto)}
                         </span>
                       );
                     }
                     return (
                       <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-400">
-                        Deuda: {formatCurrency(Math.abs(saldoActual))}
+                        Deuda: {formatCurrency(historialSaldoBadge.monto)}
                       </span>
                     );
                   })()}
@@ -5085,7 +5165,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
                 <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
                   <p className="mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-amber-700/80 dark:text-amber-200/70">
-                    Ajustes manuales de saldo
+                    Ediciones de saldo (Editar saldo)
                   </p>
                   {historialAjustesManualesFiltrados.length === 0 ? (
                     <p className="text-xs text-amber-800/70 dark:text-amber-200/70">
