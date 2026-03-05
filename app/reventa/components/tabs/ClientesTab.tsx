@@ -2505,10 +2505,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         const pedidosPromise = (supabase as any)
           .from('reventa_pedidos_dia')
           .select(
-            'id, pedido_reventa, fecha_entrega, cadete_id, monto_pagado, saldo_previo, entregado, items:reventa_pedido_items(cantidad, unidad, reventa_productos(nombre, precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(producto, precio, unidad, cantidad, detalle))'
+            'id, pedido_reventa, fecha_entrega, created_at, cadete_id, monto_pagado, saldo_previo, entregado, items:reventa_pedido_items(cantidad, unidad, reventa_productos(nombre, precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(producto, precio, unidad, cantidad, detalle))'
           )
           .eq('cliente_id', cliente.id)
-          .order('fecha_entrega', { ascending: false });
+          .order('fecha_entrega', { ascending: false })
+          .order('created_at', { ascending: false })
+          .order('pedido_reventa', { ascending: false });
         const devolucionesPromise = isFanzolato(cliente.nombre)
           ? (supabase as any)
             .from('reventa_pedido_movimientos')
@@ -2547,7 +2549,19 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         if (devolucionesRes.error) throw devolucionesRes.error;
         if (ajustesRes.error) throw ajustesRes.error;
 
-        setHistorialPedidos(pedidosRes.data ?? []);
+        const pedidosData = pedidosRes.data ?? [];
+        setHistorialPedidos(pedidosData);
+        const ultimoPedidoConDetalle = pedidosData.find((pedido: any) => {
+          const hasItems = Array.isArray(pedido?.items) && pedido.items.length > 0;
+          const hasPromos = Array.isArray(pedido?.promos) && pedido.promos.length > 0;
+          return hasItems || hasPromos;
+        });
+        if (ultimoPedidoConDetalle) {
+          setSaldoBadgeMap((prev) => ({
+            ...prev,
+            [cliente.id]: computeSaldoBadgeFromPedido(ultimoPedidoConDetalle),
+          }));
+        }
         setHistorialDevoluciones((devolucionesRes.data ?? []) as HistorialDevolucion[]);
         setHistorialAjustesManuales(
           ((ajustesRes.data ?? []) as HistorialAjusteManual[]).filter((ajuste) => isSaldoEditFromButton(ajuste))
