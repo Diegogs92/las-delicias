@@ -140,10 +140,13 @@ export function useSaldos() {
       totalPedido: number;
       saldoPrevio: number;
     }) => {
-      const { pedidoId, clienteId, fechaPedido, montoPagado, totalPedido } = params;
+      const { pedidoId, clienteId, fechaPedido, montoPagado, totalPedido, saldoPrevio } = params;
 
-      // La diferencia debe depender solo del pedido actual para no duplicar saldos
-      // cuando hay varios pedidos en el mismo dia.
+      // El saldo previo ya viene incorporado en el saldo acumulado del cliente.
+      // Para evitar doble conteo, el movimiento del pedido debe ser solo:
+      // pago del pedido - total del pedido actual.
+      // Con esto, el nuevo saldo queda equivalente a:
+      // saldoPrevio + (montoPagado - totalPedido).
       const diferencia = montoPagado - totalPedido;
 
       // Si pagó exacto (con margen de error de 1 centavo), no crear ajuste
