@@ -166,27 +166,6 @@ const computeSaldoBadgeFromSaldo = (saldo: number): SaldoBadgeInfo => {
   if (saldo > 0) return { estado: 'a_favor', monto: saldo };
   return { estado: 'deuda', monto: Math.abs(saldo) };
 };
-const computeSaldoBadgeFromPedido = (pedido: any): SaldoBadgeInfo => {
-  const totalItems = Array.isArray(pedido?.items)
-    ? pedido.items.reduce(
-      (acc: number, item: any) => acc + Number(item?.cantidad ?? 0) * Number(item?.reventa_productos?.precio ?? 0),
-      0
-    )
-    : 0;
-  const totalPromos = Array.isArray(pedido?.promos)
-    ? pedido.promos.reduce(
-      (acc: number, promo: any) => acc + Number(promo?.cantidad ?? 0) * Number(promo?.promocion?.precio ?? 0),
-      0
-    )
-    : 0;
-  const totalPedido = totalItems + totalPromos;
-  const totalEsperado = totalPedido - Number(pedido?.saldo_previo ?? 0);
-  const totalPagado = Number(pedido?.monto_pagado ?? 0);
-  const diferencia = totalPagado - totalEsperado;
-  if (Math.abs(diferencia) < 0.01) return { estado: 'al_dia', monto: 0 };
-  if (diferencia > 0) return { estado: 'a_favor', monto: diferencia };
-  return { estado: 'deuda', monto: Math.abs(diferencia) };
-};
 const getAjusteAutorLabel = (ajuste: HistorialAjusteManual) => {
   const nombre = (ajuste.created_by_nombre ?? '').trim();
   if (nombre) return nombre;
@@ -699,32 +678,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       setSaldoBadgeMap({});
       return;
     }
-    try {
-      const { data, error } = await (supabase as any)
-        .from('reventa_pedidos_dia')
-        .select(
-          'cliente_id, fecha_entrega, pedido_reventa, monto_pagado, saldo_previo, created_at, items:reventa_pedido_items(cantidad, reventa_productos(precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))'
-        )
-        .order('fecha_entrega', { ascending: false })
-        .order('created_at', { ascending: false })
-        .order('pedido_reventa', { ascending: false });
-
-      if (error) throw error;
-
-      const nextMap: Record<string, SaldoBadgeInfo> = {};
-      (data ?? []).forEach((pedido: any) => {
-        const clienteId = pedido?.cliente_id;
-        if (!clienteId || nextMap[clienteId]) return;
-        const hasItems = Array.isArray(pedido?.items) && pedido.items.length > 0;
-        const hasPromos = Array.isArray(pedido?.promos) && pedido.promos.length > 0;
-        if (!hasItems && !hasPromos) return;
-        nextMap[clienteId] = computeSaldoBadgeFromPedido(pedido);
-      });
-      setSaldoBadgeMap(nextMap);
-    } catch (err) {
-      console.error('Error cargando estado de saldo desde historial:', err);
-    }
-  }, [clientes.length]);
+    const nextMap: Record<string, SaldoBadgeInfo> = {};
+    clientes.forEach((cliente) => {
+      nextMap[cliente.id] = computeSaldoBadgeFromSaldo(Number(saldosMap[cliente.id] ?? 0));
+    });
+    setSaldoBadgeMap(nextMap);
+  }, [clientes, saldosMap]);
 
   const cargarPedidosDia = useCallback(
     async (fechaTarget?: string) => {
@@ -1136,17 +1095,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     return historialAjustesManuales.filter((ajuste) => ajuste.pedido_fecha === historialFechaFiltro);
   }, [historialAjustesManuales, historialFechaFiltro, isValidDateString]);
   const historialSaldoBadge = useMemo<SaldoBadgeInfo>(() => {
-    const ultimoPedidoConDetalle = historialPedidos.find((pedido) => {
-      const hasItems = Array.isArray(pedido.items) && pedido.items.length > 0;
-      const hasPromos = Array.isArray(pedido.promos) && pedido.promos.length > 0;
-      return hasItems || hasPromos;
-    });
-    if (!ultimoPedidoConDetalle) {
-      if (!historialCliente) return { estado: 'al_dia', monto: 0 };
-      return computeSaldoBadgeFromSaldo(Number(saldosMap[historialCliente.id] ?? 0));
-    }
-    return computeSaldoBadgeFromPedido(ultimoPedidoConDetalle);
-  }, [historialCliente, historialPedidos, saldosMap]);
+    if (!historialCliente) return { estado: 'al_dia', monto: 0 };
+    return computeSaldoBadgeFromSaldo(Number(saldosMap[historialCliente.id] ?? 0));
+  }, [historialCliente, saldosMap]);
 
   const entregaTotalPromos = useMemo(
     () =>
@@ -2559,17 +2510,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
         const pedidosData = pedidosRes.data ?? [];
         setHistorialPedidos(pedidosData);
-        const ultimoPedidoConDetalle = pedidosData.find((pedido: any) => {
-          const hasItems = Array.isArray(pedido?.items) && pedido.items.length > 0;
-          const hasPromos = Array.isArray(pedido?.promos) && pedido.promos.length > 0;
-          return hasItems || hasPromos;
-        });
-        if (ultimoPedidoConDetalle) {
-          setSaldoBadgeMap((prev) => ({
-            ...prev,
-            [cliente.id]: computeSaldoBadgeFromPedido(ultimoPedidoConDetalle),
-          }));
-        }
         setHistorialDevoluciones((devolucionesRes.data ?? []) as HistorialDevolucion[]);
         setHistorialAjustesManuales(
           ((ajustesRes.data ?? []) as HistorialAjusteManual[]).filter((ajuste) => isSaldoEditFromButton(ajuste))
