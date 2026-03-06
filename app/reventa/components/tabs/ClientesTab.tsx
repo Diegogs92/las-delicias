@@ -366,7 +366,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const { saldosMap, registrarAjusteEntrega, refetch: refetchSaldos } = saldosHook;
   const { productosActivos } = productosHook;
   const { cadetes } = cadetesHook;
-  const { isAdmin, username, userName } = useAuth();
+  const { isAdmin, isDeveloper, username, userName } = useAuth();
   const triggerResumenRefresh = useCallback(() => {
     onResumenRefresh?.();
   }, [onResumenRefresh]);
@@ -2661,6 +2661,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   );
 
   const handleGuardarSaldo = useCallback(async () => {
+    if (!isDeveloper) {
+      showToast('Solo un desarrollador puede editar saldo.', 'error');
+      setSaldoEditTarget(null);
+      setSaldoEditValue('');
+      return;
+    }
     if (!saldoEditTarget) return;
     const saldoActual = saldosMap[saldoEditTarget.id] ?? 0;
     const nuevoSaldo = parseSignedNumberInput(saldoEditValue);
@@ -2711,7 +2717,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     } finally {
       setSaldoEditSaving(false);
     }
-  }, [historialCliente, refetchSaldos, saldoEditTarget, saldoEditValue, saldosMap, showToast, username, userName]);
+  }, [historialCliente, isDeveloper, refetchSaldos, saldoEditTarget, saldoEditValue, saldosMap, showToast, username, userName]);
 
   const resetEntregaData = useCallback(() => {
     setEntregaPedidoId(null);
@@ -4941,6 +4947,15 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {isDeveloper && (
+                  <button
+                    type="button"
+                    className="btn-action-sky"
+                    onClick={() => openEditarSaldo(historialCliente)}
+                  >
+                    Editar saldo
+                  </button>
+                )}
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-900 dark:text-white">Fecha</label>
                   <input
@@ -5315,7 +5330,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         document.body,
       )}
 
-      {saldoEditTarget && portalReady && createPortal(
+      {isDeveloper && saldoEditTarget && portalReady && createPortal(
         <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="flex items-center justify-between">
