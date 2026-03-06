@@ -4985,15 +4985,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       const saldoPrevio = Number(pedido.saldo_previo ?? 0);
                       const totalEsperado = totalPedido - saldoPrevio;
                       const montoPagado = pedido.monto_pagado;
-                      const diferencia = montoPagado !== null && montoPagado !== undefined ? montoPagado - totalEsperado : null;
-                      const estadoPago =
-                        diferencia === null
-                          ? 'Sin pago'
-                          : Math.abs(diferencia) < 0.01
-                            ? 'Al dia'
-                            : diferencia < 0
-                              ? 'Con deuda'
-                              : 'A favor';
                       const cadeteNombre = pedido.cadete_id
                         ? cadetes.find((cadete) => cadete.id === pedido.cadete_id)?.nombre ?? 'Cadete'
                         : 'En local';
@@ -5030,9 +5021,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             <div className="text-right text-xs">
                               <div className="text-slate-500 dark:text-dark-text-secondary">
                                 Pagado: {montoPagado !== null && montoPagado !== undefined ? formatCurrency(montoPagado) : '--'}
-                              </div>
-                              <div className="font-semibold text-slate-900 dark:text-white">
-                                Estado: {estadoPago}
                               </div>
                             </div>
                             <div className="text-right space-y-2">
@@ -5157,6 +5145,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   </div>
                 )}
 
+                {isDeveloper && (
                 <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
                   <p className="mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-amber-700/80 dark:text-amber-200/70">
                     Ediciones de saldo (Editar saldo)
@@ -5214,6 +5203,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     </div>
                   )}
                 </div>
+                )}
               </div>
             )}
           </div>
