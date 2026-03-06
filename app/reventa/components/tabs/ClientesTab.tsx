@@ -3055,7 +3055,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   };
 
   const renderClienteRow = (cliente: ReventaCliente) => {
-    const saldoBadge = saldoBadgeMap[cliente.id] ?? computeSaldoBadgeFromSaldo(Number(saldosMap[cliente.id] ?? 0));
+    const saldoBadge = computeSaldoBadgeFromSaldo(Number(saldosMap[cliente.id] ?? 0));
     const esEdicion = editandoId === cliente.id;
     const mostrarDevolucion = isFanzolato(cliente.nombre);
     const esEspecial = isSpecialCliente(cliente.nombre);
