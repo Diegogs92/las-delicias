@@ -758,7 +758,6 @@ export default function EmployeeProfilePanel({
     const pendientePostLiquidacion = useMemo(() => {
         return Math.max(totalDescontar - (descuentoAplicadoTotal + descontadoValue), 0);
     }, [totalDescontar, descuentoAplicadoTotal, descontadoValue]);
-    const previewHistory = useMemo(() => filteredHistory.slice(0, 6), [filteredHistory]);
     const getHistoryItemLabel = (item: any) => {
         if (item.type === 'consumo') return 'Consumo de mercaderia';
         if (item.type === 'adelanto') return 'Adelanto';
@@ -1336,10 +1335,10 @@ export default function EmployeeProfilePanel({
                         <div className="flex-1 space-y-2 overflow-y-auto pr-1">
                             {loading ? (
                                 <p className="text-sm text-slate-500 dark:text-slate-400">Cargando movimientos...</p>
-                            ) : previewHistory.length === 0 ? (
+                            ) : filteredHistory.length === 0 ? (
                                 <p className="text-sm text-slate-500 dark:text-slate-400">Sin movimientos registrados.</p>
                             ) : (
-                                previewHistory.map((item) => (
+                                filteredHistory.map((item) => (
                                     <div key={`header-preview-${item.type}-${item.id}`} className="rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900">
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
