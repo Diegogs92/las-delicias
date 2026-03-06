@@ -1276,7 +1276,7 @@ export default function EmployeeProfilePanel({
                         </div>
                     </div>
 
-                    <div className="flex h-full min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
+                    <div className="flex h-full max-h-[68vh] min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
                         <div className="mb-2 flex items-center justify-between">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Historial</p>
                             <div className="flex items-center gap-2">

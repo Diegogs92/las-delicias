@@ -198,11 +198,13 @@ export const generateEmpleadosPdf = (params: {
       drawCell(doc, tx, y, widths[idx], rowH, { text: value, align, bold: true, bg: colors.totalBg });
       tx += widths[idx];
     });
+    y += rowH;
 
     if (records.length > 0) {
       const detailsHeaders = ['Empleado', 'Fecha', 'Tipo', 'Detalle', 'Monto'];
       const detailsWidths = [170, 80, 120, 300, 90];
       const detailsRowH = 24;
+      const detailsSectionGap = 14;
 
       const drawDetailsHeader = () => {
         let hx = tableX;
@@ -213,25 +215,32 @@ export const generateEmpleadosPdf = (params: {
         y += detailsRowH;
       };
 
-      const ensureDetailsRoom = (neededRows: number) => {
+      const drawDetailsSectionHeader = () => {
+        y += detailsSectionGap;
+        doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(13).text('Registros del periodo', tableX, y);
+        y = doc.y + 8;
+        drawDetailsHeader();
+      };
+
+      const ensureDetailsRowRoom = (neededRows: number) => {
         const neededHeight = neededRows * detailsRowH;
         const bottomLimit = doc.page.height - doc.page.margins.bottom;
         if (y + neededHeight <= bottomLimit) return;
         doc.addPage({ size: 'A4', margin: 24, layout: 'landscape' });
         y = doc.page.margins.top;
-        doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(13).text('Registros del periodo');
-        y = doc.y + 8;
-        drawDetailsHeader();
+        drawDetailsSectionHeader();
       };
 
-      ensureDetailsRoom(3);
-      y += 14;
-      doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(13).text('Registros del periodo', tableX, y);
-      y = doc.y + 8;
-      drawDetailsHeader();
+      const sectionNeededHeight = detailsSectionGap + 22 + 8 + detailsRowH;
+      const bottomLimit = doc.page.height - doc.page.margins.bottom;
+      if (y + sectionNeededHeight > bottomLimit) {
+        doc.addPage({ size: 'A4', margin: 24, layout: 'landscape' });
+        y = doc.page.margins.top;
+      }
+      drawDetailsSectionHeader();
 
       records.forEach((record) => {
-        ensureDetailsRoom(1);
+        ensureDetailsRowRoom(1);
         const values = [
           record.empleado,
           record.fecha,
