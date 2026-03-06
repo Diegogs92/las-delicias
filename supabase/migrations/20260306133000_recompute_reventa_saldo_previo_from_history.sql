@@ -1,9 +1,6 @@
 -- Recalcula saldo_previo de pedidos de reventa ya pagados usando historial.
--- Regla correcta:
--- saldo_previo del pedido actual = resultado neto del pedido inmediatamente anterior
--- resultado neto anterior = monto_pagado_anterior - (total_pedido_anterior - saldo_previo_anterior)
--- Ejemplo R2885: 8000 - (8320 - 600) = 280 => saldo_previo de R2970 debe ser 280.
--- Importante: NO considera la tabla reventa_pagos_ajustes.
+-- Regla: saldo_previo = (suma de ajustes de pedidos anteriores del cliente)
+--                     + (suma de ajustes manuales anteriores del cliente).
 
 WITH pedido_totales AS (
   SELECT
@@ -38,20 +35,41 @@ pedido_saldos AS (
     p.cliente_id,
     p.fecha_entrega,
     p.created_at,
-    COALESCE(
-      LAG(
-        p.monto_pagado - (p.total_pedido - COALESCE(previo.saldo_previo, 0))
-      ) OVER (
-        PARTITION BY p.cliente_id
-        ORDER BY
-          p.fecha_entrega,
-          COALESCE(p.created_at, 'epoch'::timestamptz),
-          p.id
-      ),
-      0
+    (
+      COALESCE((
+        SELECT SUM(p2.monto_pagado - p2.total_pedido)
+        FROM pedido_totales p2
+        WHERE p2.cliente_id = p.cliente_id
+          AND (
+            p2.fecha_entrega < p.fecha_entrega
+            OR (
+              p2.fecha_entrega = p.fecha_entrega
+              AND (
+                COALESCE(p2.created_at, 'epoch'::timestamptz) < COALESCE(p.created_at, 'epoch'::timestamptz)
+                OR (
+                  COALESCE(p2.created_at, 'epoch'::timestamptz) = COALESCE(p.created_at, 'epoch'::timestamptz)
+                  AND p2.id < p.id
+                )
+              )
+            )
+          )
+      ), 0)
+      +
+      COALESCE((
+        SELECT SUM(pa.monto)
+        FROM public.reventa_pagos_ajustes pa
+        WHERE pa.cliente_id = p.cliente_id
+          AND pa.pedido_id IS NULL
+          AND (
+            pa.pedido_fecha < p.fecha_entrega
+            OR (
+              pa.pedido_fecha = p.fecha_entrega
+              AND COALESCE(pa.created_at, 'epoch'::timestamptz) < COALESCE(p.created_at, 'epoch'::timestamptz)
+            )
+          )
+      ), 0)
     ) AS saldo_previo_recalculado
   FROM pedido_totales p
-  LEFT JOIN public.reventa_pedidos_dia previo ON previo.id = p.id
 )
 UPDATE public.reventa_pedidos_dia target
 SET saldo_previo = source.saldo_previo_recalculado
