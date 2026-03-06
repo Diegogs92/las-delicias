@@ -5145,65 +5145,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   </div>
                 )}
 
-                {isDeveloper && (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-amber-700/80 dark:text-amber-200/70">
-                    Ediciones de saldo (Editar saldo)
-                  </p>
-                  {historialAjustesManualesFiltrados.length === 0 ? (
-                    <p className="text-xs text-amber-800/70 dark:text-amber-200/70">
-                      No hay ajustes manuales registrados.
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {historialAjustesManualesFiltrados.map((ajuste) => {
-                        const montoMostrado = Number(
-                          historialAjustesSaldoObjetivoMap[ajuste.id] ?? ajuste.monto ?? 0
-                        );
-                        const createdAt = ajuste.created_at
-                          ? new Date(ajuste.created_at).toLocaleString('es-AR', {
-                            day: '2-digit',
-                            month: '2-digit',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                          : null;
-                        return (
-                          <div
-                            key={ajuste.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200/70 bg-white/70 p-2 text-xs dark:border-amber-900/50 dark:bg-dark-card"
-                          >
-                            <div>
-                              <div className="font-semibold">
-                                Fecha: {formatDateDisplay(ajuste.pedido_fecha)}
-                              </div>
-                              <div className="text-[11px] text-amber-800/80 dark:text-amber-200/70">
-                                Realizado por: {getAjusteAutorLabel(ajuste)}
-                              </div>
-                              {createdAt ? (
-                                <div className="text-[11px] text-amber-800/80 dark:text-amber-200/70">
-                                  Registrado: {createdAt}
-                                </div>
-                              ) : null}
-                              {ajuste.nota ? (
-                                <div className="text-[11px] text-amber-800/80 dark:text-amber-200/70">
-                                  Nota: {ajuste.nota}
-                                </div>
-                              ) : null}
-                            </div>
-                            <div
-                              className={`text-sm font-semibold ${montoMostrado >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-300'}`}
-                            >
-                              {montoMostrado >= 0 ? '+' : '-'}{formatCurrency(Math.abs(montoMostrado))}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-                )}
               </div>
             )}
           </div>
