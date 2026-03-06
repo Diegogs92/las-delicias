@@ -150,7 +150,6 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
     pedidoFecha: string;
     totalPedido: number;
     montoPagadoActual: number;
-    saldoPrevioBase: number;
   } | null>(null);
   const [pagoMonto, setPagoMonto] = useState('');
   const [pagoSaving, setPagoSaving] = useState(false);
@@ -245,7 +244,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
     }));
   }, [calcularTotalPedido, enviosCadetes]);
 
-  const saldoPrevioPago = pagoTarget ? pagoTarget.saldoPrevioBase : 0;
+  const saldoPrevioPago = pagoTarget ? (saldosMap[pagoTarget.clienteId] ?? 0) : 0;
   const totalEsperadoPago = pagoTarget
     ? pagoTarget.totalPedido - saldoPrevioPago - pagoTarget.montoPagadoActual
     : 0;
@@ -569,7 +568,6 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       pedidoFecha: pedido.fecha_entrega,
       totalPedido: pedido.totalPedido,
       montoPagadoActual: Number(pedido.monto_pagado ?? 0),
-      saldoPrevioBase: Number(pedido.saldo_previo ?? (saldosMap[pedido.cliente_id] ?? 0)),
     });
     setPagoMonto('');
     setPagoModalOpen(true);
