@@ -506,6 +506,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       id: string;
       pedido_reventa?: number | null;
       fecha_entrega: string;
+      created_at?: string | null;
       cadete_id?: string | null;
       monto_pagado?: number | null;
       saldo_previo?: number | null;
@@ -4985,6 +4986,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       const saldoPrevio = Number(pedido.saldo_previo ?? 0);
                       const totalEsperado = totalPedido - saldoPrevio;
                       const montoPagado = pedido.monto_pagado;
+                      const horaMovimiento = pedido.created_at
+                        ? new Date(pedido.created_at).toLocaleTimeString('es-AR', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                        : '--';
                       const cadeteNombre = pedido.cadete_id
                         ? cadetes.find((cadete) => cadete.id === pedido.cadete_id)?.nombre ?? 'Cadete'
                         : 'En local';
@@ -4999,6 +5006,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               </div>
                               <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
                                 Fecha: {formatDateDisplay(pedido.fecha_entrega)}
+                              </div>
+                              <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                                Hora: {horaMovimiento}
                               </div>
                               <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
                                 Estado: {entregado ? 'Entregado' : 'Pendiente'}
