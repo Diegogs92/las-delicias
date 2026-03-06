@@ -159,6 +159,24 @@ const isManualSaldoAjuste = (nota?: string | null) =>
   (nota ?? '').trim().toLowerCase().includes('ajuste manual de saldo');
 const isSaldoEditFromButton = (ajuste: HistorialAjusteManual) =>
   isManualSaldoAjuste(ajuste.nota) || !ajuste.pedido_id;
+const computeManualSaldoObjetivoMap = (ajustes: HistorialAjusteManual[]) => {
+  const sorted = [...ajustes].sort((a, b) => {
+    const aTime = new Date(a.created_at ?? `${a.pedido_fecha}T00:00:00`).getTime();
+    const bTime = new Date(b.created_at ?? `${b.pedido_fecha}T00:00:00`).getTime();
+    if (aTime !== bTime) return aTime - bTime;
+    return (a.id ?? '').localeCompare(b.id ?? '', 'es');
+  });
+
+  let saldoAcumulado = 0;
+  const result: Record<string, number> = {};
+  sorted.forEach((ajuste) => {
+    saldoAcumulado += Number(ajuste.monto ?? 0);
+    if (isSaldoEditFromButton(ajuste)) {
+      result[ajuste.id] = saldoAcumulado;
+    }
+  });
+  return result;
+};
 type SaldoBadgeEstado = 'al_dia' | 'a_favor' | 'deuda';
 type SaldoBadgeInfo = { estado: SaldoBadgeEstado; monto: number };
 const computeSaldoBadgeFromSaldo = (saldo: number): SaldoBadgeInfo => {
@@ -510,6 +528,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   >([]);
   const [historialDevoluciones, setHistorialDevoluciones] = useState<HistorialDevolucion[]>([]);
   const [historialAjustesManuales, setHistorialAjustesManuales] = useState<HistorialAjusteManual[]>([]);
+  const [historialAjustesSaldoObjetivoMap, setHistorialAjustesSaldoObjetivoMap] = useState<Record<string, number>>({});
   const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
   const [saldoEditTarget, setSaldoEditTarget] = useState<ReventaCliente | null>(null);
   const [saldoEditValue, setSaldoEditValue] = useState('');
@@ -2511,15 +2530,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         const pedidosData = pedidosRes.data ?? [];
         setHistorialPedidos(pedidosData);
         setHistorialDevoluciones((devolucionesRes.data ?? []) as HistorialDevolucion[]);
-        setHistorialAjustesManuales(
-          ((ajustesRes.data ?? []) as HistorialAjusteManual[]).filter((ajuste) => isSaldoEditFromButton(ajuste))
-        );
+        const ajustesCliente = (ajustesRes.data ?? []) as HistorialAjusteManual[];
+        setHistorialAjustesSaldoObjetivoMap(computeManualSaldoObjetivoMap(ajustesCliente));
+        setHistorialAjustesManuales(ajustesCliente.filter((ajuste) => isSaldoEditFromButton(ajuste)));
       } catch (err) {
         console.error('Error cargando historial de pedidos:', err);
         showToast('No se pudo cargar el historial.', 'error');
         setHistorialPedidos([]);
         setHistorialDevoluciones([]);
         setHistorialAjustesManuales([]);
+        setHistorialAjustesSaldoObjetivoMap({});
       } finally {
         setHistorialLoading(false);
       }
@@ -2653,6 +2673,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       if (historialCliente?.id === saldoEditTarget.id && data) {
         const nuevoAjuste = data as HistorialAjusteManual;
         setHistorialAjustesManuales((prev) => [nuevoAjuste, ...prev]);
+        setHistorialAjustesSaldoObjetivoMap((prev) => ({
+          ...prev,
+          [nuevoAjuste.id]: nuevoSaldo,
+        }));
       }
 
       await refetchSaldos();
@@ -5144,7 +5168,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   ) : (
                     <div className="space-y-2">
                       {historialAjustesManualesFiltrados.map((ajuste) => {
-                        const monto = Number(ajuste.monto ?? 0);
+                        const montoMostrado = Number(
+                          historialAjustesSaldoObjetivoMap[ajuste.id] ?? ajuste.monto ?? 0
+                        );
                         const createdAt = ajuste.created_at
                           ? new Date(ajuste.created_at).toLocaleString('es-AR', {
                             day: '2-digit',
@@ -5178,9 +5204,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               ) : null}
                             </div>
                             <div
-                              className={`text-sm font-semibold ${monto >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-300'}`}
+                              className={`text-sm font-semibold ${montoMostrado >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-300'}`}
                             >
-                              {monto >= 0 ? '+' : '-'}{formatCurrency(Math.abs(monto))}
+                              {montoMostrado >= 0 ? '+' : '-'}{formatCurrency(Math.abs(montoMostrado))}
                             </div>
                           </div>
                         );
