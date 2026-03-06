@@ -1257,7 +1257,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       try {
         let pedidoQuery = (supabase as any)
           .from('reventa_pedidos_dia')
-          .select('id, entregado, pedido_reventa, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
+          .select('id, entregado, pedido_reventa, saldo_previo, items:reventa_pedido_items(producto_id, cantidad, reventa_productos(precio))')
           .eq('cliente_id', clienteId)
           .eq('fecha_entrega', fecha)
           .order('updated_at', { ascending: false })
@@ -1283,6 +1283,17 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         }
 
         if (pedidoData?.id) {
+          if (pedidoData.saldo_previo !== null && pedidoData.saldo_previo !== undefined) {
+            setEntregaSeleccionada((prev) =>
+              prev
+                ? {
+                  ...prev,
+                  saldoPrevio: Number(pedidoData.saldo_previo ?? 0),
+                }
+                : prev
+            );
+          }
+
           const { data: itemsData, error: itemsError } = await (supabase as any)
             .from('reventa_pedido_items')
             .select('producto_id, cantidad, observaciones, unidad, reventa_productos(precio)')
