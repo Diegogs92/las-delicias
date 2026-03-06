@@ -164,16 +164,6 @@ export function useSaldos() {
           : `Faltó: ${Math.abs(diferencia).toFixed(2)}`;
 
       try {
-        // Garantiza un único ajuste automático por pedido y evita acumulados por reintentos.
-        if (pedidoId) {
-          const { error: deletePrevError } = await (supabase as any)
-            .from('reventa_pagos_ajustes')
-            .delete()
-            .eq('pedido_id', pedidoId);
-
-          if (deletePrevError) throw deletePrevError;
-        }
-
         const { error: insertError } = await (supabase as any)
           .from('reventa_pagos_ajustes')
           .insert({
