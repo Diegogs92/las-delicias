@@ -161,6 +161,11 @@ const isSaldoEditFromButton = (ajuste: HistorialAjusteManual) =>
   isManualSaldoAjuste(ajuste.nota) || !ajuste.pedido_id;
 type SaldoBadgeEstado = 'al_dia' | 'a_favor' | 'deuda';
 type SaldoBadgeInfo = { estado: SaldoBadgeEstado; monto: number };
+const computeSaldoBadgeFromSaldo = (saldo: number): SaldoBadgeInfo => {
+  if (Math.abs(saldo) < 0.01) return { estado: 'al_dia', monto: 0 };
+  if (saldo > 0) return { estado: 'a_favor', monto: saldo };
+  return { estado: 'deuda', monto: Math.abs(saldo) };
+};
 const computeSaldoBadgeFromPedido = (pedido: any): SaldoBadgeInfo => {
   const totalItems = Array.isArray(pedido?.items)
     ? pedido.items.reduce(
@@ -1136,9 +1141,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       const hasPromos = Array.isArray(pedido.promos) && pedido.promos.length > 0;
       return hasItems || hasPromos;
     });
-    if (!ultimoPedidoConDetalle) return { estado: 'al_dia', monto: 0 };
+    if (!ultimoPedidoConDetalle) {
+      if (!historialCliente) return { estado: 'al_dia', monto: 0 };
+      return computeSaldoBadgeFromSaldo(Number(saldosMap[historialCliente.id] ?? 0));
+    }
     return computeSaldoBadgeFromPedido(ultimoPedidoConDetalle);
-  }, [historialPedidos]);
+  }, [historialCliente, historialPedidos, saldosMap]);
 
   const entregaTotalPromos = useMemo(
     () =>
@@ -3107,7 +3115,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   };
 
   const renderClienteRow = (cliente: ReventaCliente) => {
-    const saldoBadge = saldoBadgeMap[cliente.id] ?? { estado: 'al_dia', monto: 0 };
+    const saldoBadge = saldoBadgeMap[cliente.id] ?? computeSaldoBadgeFromSaldo(Number(saldosMap[cliente.id] ?? 0));
     const esEdicion = editandoId === cliente.id;
     const mostrarDevolucion = isFanzolato(cliente.nombre);
     const esEspecial = isSpecialCliente(cliente.nombre);
