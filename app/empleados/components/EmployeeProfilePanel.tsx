@@ -108,6 +108,7 @@ export default function EmployeeProfilePanel({
     const [liquidarVacacionesSaving, setLiquidarVacacionesSaving] = useState(false);
     const [showTimelineModal, setShowTimelineModal] = useState(false);
     const [showPrintPeriodModal, setShowPrintPeriodModal] = useState(false);
+    const [showLiquidacionesModal, setShowLiquidacionesModal] = useState(false);
     const [printPeriodFrom, setPrintPeriodFrom] = useState(initialPeriodo.fecha_inicio);
     const [printPeriodTo, setPrintPeriodTo] = useState(initialPeriodo.fecha_fin);
     const [printPeriodMonth, setPrintPeriodMonth] = useState(initialPeriodEnd.month);
@@ -752,6 +753,14 @@ export default function EmployeeProfilePanel({
             .filter((i) => i.type === 'descuento')
             .sort((a, b) => new Date(b.fecha || b.created_at || 0).getTime() - new Date(a.fecha || a.created_at || 0).getTime());
     }, [periodHistory]);
+    const liquidacionesHistoricas = useMemo(() => {
+        return history
+            .filter((i) => i.type === 'descuento')
+            .sort((a, b) => new Date(b.fecha || b.created_at || 0).getTime() - new Date(a.fecha || a.created_at || 0).getTime());
+    }, [history]);
+    const montoLiquidadoHistorico = useMemo(() => {
+        return liquidacionesHistoricas.reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
+    }, [liquidacionesHistoricas]);
     const ultimaLiquidacion = descuentosDelPeriodo[0] ?? null;
     const montoLiquidadoPeriodo = useMemo(() => {
         return descuentosDelPeriodo.reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
@@ -1138,7 +1147,7 @@ export default function EmployeeProfilePanel({
                             )}
                         </div>
                         <div className="min-w-0">
-                            <h2 className="truncate text-xl font-bold text-slate-800 dark:text-white">{formatNombreCompleto(empleado)}</h2>
+                            <h2 className="truncate text-lg font-bold text-slate-800 dark:text-white sm:text-xl">{formatNombreCompleto(empleado)}</h2>
                             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                                 <span>Legajo: {empleado.legajo || '-'}</span>
                                 <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-600 dark:bg-white/10">
@@ -1169,26 +1178,35 @@ export default function EmployeeProfilePanel({
                 <div className="mt-1 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch">
                     <div className="space-y-3">
                                     <div className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-1.5 dark:border-slate-700 dark:bg-slate-900/70">
-                                        <div className={`mb-1.5 flex items-start gap-2 rounded-lg border px-2 py-1.5 ${
+                                        <div className={`mb-1.5 flex items-start justify-between gap-2 rounded-lg border px-2 py-1.5 ${
                                             liquidacionYaRealizada
                                                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200'
                                                 : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-200'
                                         }`}>
-                                            {liquidacionYaRealizada ? (
-                                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                                            ) : (
-                                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                                            )}
-                                            <div className="min-w-0">
-                                                <p className="text-[11px] font-bold">
-                                                    {liquidacionYaRealizada ? 'Liquidacion del mes realizada' : 'Liquidacion del mes pendiente'}
-                                                </p>
-                                                <p className="mt-0.5 text-[10px] font-medium">
-                                                    {liquidacionYaRealizada
-                                                        ? `Ultima: ${formatDateDisplay(ultimaLiquidacion?.fecha)} · Total liquidado: ${formatCurrency(montoLiquidadoPeriodo)}`
-                                                        : 'Aun no se registro una liquidacion para este mes.'}
-                                                </p>
+                                            <div className="flex min-w-0 items-start gap-2">
+                                                {liquidacionYaRealizada ? (
+                                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                                                ) : (
+                                                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                                )}
+                                                <div className="min-w-0">
+                                                    {!liquidacionYaRealizada && (
+                                                        <p className="text-[11px] font-bold">Liquidacion del mes pendiente</p>
+                                                    )}
+                                                    <p className="mt-0.5 text-[10px] font-medium">
+                                                        {liquidacionYaRealizada
+                                                            ? `Ultima liquidacion: ${formatDateDisplay(ultimaLiquidacion?.fecha)} · Total liquidado: ${formatCurrency(montoLiquidadoPeriodo)}`
+                                                            : 'Aun no se registro una liquidacion para este mes.'}
+                                                    </p>
+                                                </div>
                                             </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowLiquidacionesModal(true)}
+                                                className="shrink-0 whitespace-nowrap rounded-md border border-current/30 bg-white/80 px-2.5 py-0.5 text-[10px] font-semibold transition-colors hover:bg-white dark:bg-slate-900/30 dark:hover:bg-slate-900/50"
+                                            >
+                                                Ver todas las liquidaciones
+                                            </button>
                                         </div>
                                         <p className="text-[9px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Registrar liquidacion</p>
                                         <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -1237,32 +1255,29 @@ export default function EmployeeProfilePanel({
                                     </div>
 
                         <div className="rounded-xl border border-slate-100 bg-slate-50/40 p-2.5 space-y-2.5 dark:border-slate-800 dark:bg-slate-800/20">
-                            <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Liquidacion actual</p>
-                                </div>
-                                <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
-                                    <div className="flex min-h-[92px] flex-col justify-between rounded-lg bg-slate-900 px-2.5 py-2 dark:bg-slate-700">
-                                        <p className="text-[9px] uppercase font-bold tracking-[0.1em] text-slate-300">Total a descontar</p>
+                            <div>
+                                <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+                                    <div className="flex min-h-[96px] flex-col justify-between rounded-lg bg-slate-900 px-2.5 py-2 dark:bg-slate-700">
+                                        <p className="text-[11px] font-semibold text-slate-300">Total acumulado</p>
                                         <p className="mt-1 text-lg font-bold text-white leading-none">{formatCurrency(totalGeneradoMes)}</p>
                                         <p className="mt-1 text-[10px] font-medium text-slate-300 leading-tight">
                                             Mercaderia + adelantos
                                         </p>
                                     </div>
-                                    <div className="flex min-h-[92px] flex-col justify-between rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-2 dark:border-sky-800/40 dark:bg-sky-900/20">
-                                        <p className="text-[9px] uppercase font-semibold tracking-[0.1em] text-sky-700 dark:text-sky-300">A descontar de otros periodos</p>
+                                    <div className="flex min-h-[96px] flex-col justify-between rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-2 dark:border-sky-800/40 dark:bg-sky-900/20">
+                                        <p className="text-[11px] font-semibold text-sky-700 dark:text-sky-300">Pendiente a descontar de otros periodos</p>
                                         <p className="mt-1 text-lg font-bold text-sky-800 dark:text-sky-200 leading-none">{formatCurrency(carryoverPendiente)}</p>
                                     </div>
-                                    <div className="flex min-h-[92px] flex-col justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 dark:border-emerald-800/40 dark:bg-emerald-900/20">
-                                        <p className="text-[9px] uppercase font-semibold tracking-[0.1em] text-emerald-700 dark:text-emerald-300">Descontado acumulado</p>
+                                    <div className="flex min-h-[96px] flex-col justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 dark:border-emerald-800/40 dark:bg-emerald-900/20">
+                                        <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Total efectivamente descontado</p>
                                         <p className="mt-1 text-lg font-bold text-emerald-800 dark:text-emerald-200 leading-none">{formatCurrency(descuentoAplicadoTotal)}</p>
                                     </div>
-                                    <div className="flex min-h-[92px] flex-col justify-between rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 dark:border-amber-800/40 dark:bg-amber-900/20">
-                                        <p className="text-[9px] uppercase font-semibold tracking-[0.1em] text-amber-700 dark:text-amber-300">Pendiente de descontar</p>
+                                    <div className="flex min-h-[96px] flex-col justify-between rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 dark:border-amber-800/40 dark:bg-amber-900/20">
+                                        <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Pendiente a descontar en este periodo</p>
                                         <p className="mt-1 text-lg font-bold text-amber-800 dark:text-amber-200 leading-none">{formatCurrency(pendienteDescontar)}</p>
                                     </div>
                                 </div>
-                                <div className="grid grid-cols-2 gap-1.5 pb-1 sm:grid-cols-3">
+                                <div className="mt-2.5 grid grid-cols-2 gap-2 pb-1 sm:grid-cols-3">
                                     <div className="relative flex h-[82px] flex-col justify-between rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[9px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Consumo de mercaderia</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(totalMercaderia)}</p><button type="button" onClick={() => setShowConsumption(true)} aria-label="Agregar consumo de mercaderia" className="group absolute right-1 bottom-1 rounded-md px-1 text-lg leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
                                     <div className="relative flex h-[82px] flex-col justify-between rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[9px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Adelantos</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(totalAdelantos)}</p><button type="button" onClick={() => setShowAdvance(true)} aria-label="Agregar adelanto" className="group absolute right-1 bottom-1 rounded-md px-1 text-lg leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
                                     <div className="relative flex h-[82px] flex-col justify-between rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[9px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Faltas</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{totalFaltasPeriodo}</p><button type="button" onClick={() => setShowAbsence(true)} aria-label="Agregar falta" className="group absolute right-1 bottom-1 rounded-md px-1 text-lg leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
@@ -1823,6 +1838,64 @@ export default function EmployeeProfilePanel({
                 cancelText="Cancelar"
                 isDangerous={true}
             />
+            {showLiquidacionesModal && (
+                <ModalPortal>
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowLiquidacionesModal(false)}>
+                        <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800" onClick={(e) => e.stopPropagation()}>
+                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Liquidaciones realizadas</h3>
+                            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                                {liquidacionesHistoricas.length} registradas · Total {formatCurrency(montoLiquidadoHistorico)}
+                            </p>
+                            <div className="mt-4 max-h-[50vh] space-y-2 overflow-y-auto pr-1">
+                                {liquidacionesHistoricas.length === 0 ? (
+                                    <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
+                                        Aun no hay liquidaciones registradas.
+                                    </p>
+                                ) : (
+                                    liquidacionesHistoricas.map((item) => {
+                                        const rawDate = normalizeDateOnly(item.fecha || item.created_at);
+                                        return (
+                                            <div key={`liq-modal-${item.id}`} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-900/40">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                                                        Descuento aplicado
+                                                    </span>
+                                                    <span className="text-sm font-bold text-indigo-700 dark:text-indigo-300">
+                                                        {formatCurrency(Number(item.monto) || 0)}
+                                                    </span>
+                                                </div>
+                                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                                    {rawDate ? formatDateDisplay(rawDate) : '-'}
+                                                </p>
+                                            </div>
+                                        );
+                                    })
+                                )}
+                            </div>
+                            <div className="mt-5 flex justify-between gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowLiquidacionesModal(false);
+                                        setShowAllHistory(true);
+                                        setTypeFilter('descuento');
+                                    }}
+                                    className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+                                >
+                                    Ver en historial
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowLiquidacionesModal(false)}
+                                    className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+                                >
+                                    Cerrar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </ModalPortal>
+            )}
             {showPrintPeriodModal && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowPrintPeriodModal(false)}>

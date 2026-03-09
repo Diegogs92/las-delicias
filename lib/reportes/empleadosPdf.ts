@@ -6,8 +6,6 @@ export interface EmpleadoReportRow {
   empleado: string;
   totalGenerado: number;
   totalDescontado: number;
-  arrastreOtrosPeriodos?: number;
-  pendienteDescontar?: number;
   faltasConCert: number;
   faltasSinCert: number;
   art: number;
@@ -21,8 +19,6 @@ export interface EmpleadoReportRow {
 export interface EmpleadoReportTotals {
   totalGenerado: number;
   totalDescontado: number;
-  arrastreOtrosPeriodos?: number;
-  pendienteDescontar?: number;
   faltasConCert: number;
   faltasSinCert: number;
   art: number;
@@ -81,7 +77,6 @@ export const generateEmpleadosPdf = (params: {
   rows: EmpleadoReportRow[];
   totals: EmpleadoReportTotals;
   records?: EmpleadoReportRecord[];
-  reportKind?: 'general' | 'total_liquidacion';
 }) =>
   new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 24, layout: 'landscape' });
@@ -91,41 +86,29 @@ export const generateEmpleadosPdf = (params: {
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    const { period, generatedAt, rows, totals, records = [], reportKind = 'general' } = params;
-    const isTotalLiquidacionReport = reportKind === 'total_liquidacion';
+    const { period, generatedAt, rows, totals, records = [] } = params;
 
-    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(16).text(
-      isTotalLiquidacionReport ? 'Reporte total de liquidacion de personal' : 'Reporte general de personal'
-    );
+    doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(16).text('Reporte general de personal');
     doc.moveDown(0.2);
     doc.fillColor(colors.muted).font('Helvetica').fontSize(9).text(`Periodo: ${period} | Generado: ${generatedAt} | ${rows.length} empleados`);
 
     const tableX = doc.page.margins.left;
     let y = doc.y + 10;
     const rowH = 28;
-    const headers = isTotalLiquidacionReport
-      ? [
-          'Empleado',
-          'Total a descontar',
-          'A descontar de otros periodos',
-          'Descontado acumulado',
-          'Pendiente de descontar',
-        ]
-      : [
-          'Empleados',
-          'Total generado',
-          'Total descontado',
-          'Faltas con certificado',
-          'Faltas sin certificado',
-          'ART',
-          'Llegadas tarde',
-          'Feriados',
-          'Vacaciones tomadas',
-          'Presentismo',
-        ];
-    const widths = isTotalLiquidacionReport
-      ? [244, 130, 160, 130, 130]
-      : [142, 74, 76, 64, 64, 34, 48, 48, 145, 57];
+    const headers = [
+      'Empleados',
+      'Total generado',
+      'Total descontado',
+      'Faltas con certificado',
+      'Faltas sin certificado',
+      'ART',
+      'Llegadas tarde',
+      'Feriados',
+      'Vacaciones tomadas',
+      'Presentismo',
+    ];
+    // Redistribucion de anchos para evitar truncado en "Vacaciones tomadas"
+    const widths = [142, 74, 76, 64, 64, 34, 48, 48, 145, 57];
 
     // header row
     let x = tableX;
@@ -151,42 +134,34 @@ export const generateEmpleadosPdf = (params: {
 
     rows.forEach((row) => {
       ensureRoom(2); // ensure row + totals always fit together near end
-      const values = isTotalLiquidacionReport
-        ? [
-            row.empleado,
-            formatCurrency(row.totalGenerado),
-            formatCurrency(Number(row.arrastreOtrosPeriodos || 0)),
-            formatCurrency(row.totalDescontado),
-            formatCurrency(Number(row.pendienteDescontar || 0)),
-          ]
-        : [
-            row.empleado,
-            formatCurrency(row.totalGenerado),
-            formatCurrency(row.totalDescontado),
-            String(row.faltasConCert),
-            String(row.faltasSinCert),
-            String(row.art),
-            String(row.llegadasTarde),
-            String(row.feriados),
-            row.vacacionesDetalle || String(row.vacaciones),
-            row.presentismo,
-          ];
+      const values = [
+        row.empleado,
+        formatCurrency(row.totalGenerado),
+        formatCurrency(row.totalDescontado),
+        String(row.faltasConCert),
+        String(row.faltasSinCert),
+        String(row.art),
+        String(row.llegadasTarde),
+        String(row.feriados),
+        row.vacacionesDetalle || String(row.vacaciones),
+        row.presentismo,
+      ];
 
       let cx = tableX;
       values.forEach((value, idx) => {
         const isPresentismo = idx === values.length - 1;
-        const align = idx === 0 ? 'left' : isTotalLiquidacionReport ? 'right' : isPresentismo ? 'center' : 'right';
-        const isVacaciones = !isTotalLiquidacionReport && idx === 8;
+        const align = idx === 0 ? 'left' : isPresentismo ? 'center' : 'right';
+        const isVacaciones = idx === 8;
         const presentismoBg =
-          !isTotalLiquidacionReport && isPresentismo && value === 'SI'
+          isPresentismo && value === 'SI'
             ? colors.presentismoSiBg
-            : !isTotalLiquidacionReport && isPresentismo && value === 'NO'
+            : isPresentismo && value === 'NO'
               ? colors.presentismoNoBg
               : null;
         const presentismoInk =
-          !isTotalLiquidacionReport && isPresentismo && value === 'SI'
+          isPresentismo && value === 'SI'
             ? colors.presentismoSiInk
-            : !isTotalLiquidacionReport && isPresentismo && value === 'NO'
+            : isPresentismo && value === 'NO'
               ? colors.presentismoNoInk
               : undefined;
         drawCell(doc, cx, y, widths[idx], rowH, {
@@ -204,26 +179,18 @@ export const generateEmpleadosPdf = (params: {
 
     // totals row with light gray background
     ensureRoom(1);
-    const totalValues = isTotalLiquidacionReport
-      ? [
-          'Total general',
-          formatCurrency(totals.totalGenerado),
-          formatCurrency(Number(totals.arrastreOtrosPeriodos || 0)),
-          formatCurrency(totals.totalDescontado),
-          formatCurrency(Number(totals.pendienteDescontar || 0)),
-        ]
-      : [
-          'Total general',
-          formatCurrency(totals.totalGenerado),
-          formatCurrency(totals.totalDescontado),
-          String(totals.faltasConCert),
-          String(totals.faltasSinCert),
-          String(totals.art),
-          String(totals.llegadasTarde),
-          String(totals.feriados),
-          String(totals.vacaciones),
-          '-',
-        ];
+    const totalValues = [
+      'Total general',
+      formatCurrency(totals.totalGenerado),
+      formatCurrency(totals.totalDescontado),
+      String(totals.faltasConCert),
+      String(totals.faltasSinCert),
+      String(totals.art),
+      String(totals.llegadasTarde),
+      String(totals.feriados),
+      String(totals.vacaciones),
+      '-',
+    ];
 
     let tx = tableX;
     totalValues.forEach((value, idx) => {
@@ -233,7 +200,7 @@ export const generateEmpleadosPdf = (params: {
     });
     y += rowH;
 
-    if (!isTotalLiquidacionReport && records.length > 0) {
+    if (records.length > 0) {
       const detailsHeaders = ['Empleado', 'Fecha', 'Tipo', 'Detalle', 'Monto'];
       const detailsWidths = [170, 80, 120, 300, 90];
       const detailsRowH = 24;
