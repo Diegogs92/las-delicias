@@ -15,6 +15,8 @@ const sanitizeRow = (row: any): EmpleadoReportRow => ({
   empleado: String(row?.empleado ?? ''),
   totalGenerado: isFiniteNumber(row?.totalGenerado) ? row.totalGenerado : 0,
   totalDescontado: isFiniteNumber(row?.totalDescontado) ? row.totalDescontado : 0,
+  arrastreOtrosPeriodos: isFiniteNumber(row?.arrastreOtrosPeriodos) ? row.arrastreOtrosPeriodos : 0,
+  pendienteDescontar: isFiniteNumber(row?.pendienteDescontar) ? row.pendienteDescontar : 0,
   faltasConCert: isFiniteNumber(row?.faltasConCert) ? row.faltasConCert : 0,
   faltasSinCert: isFiniteNumber(row?.faltasSinCert) ? row.faltasSinCert : 0,
   art: isFiniteNumber(row?.art) ? row.art : 0,
@@ -28,6 +30,8 @@ const sanitizeRow = (row: any): EmpleadoReportRow => ({
 const sanitizeTotals = (totals: any): EmpleadoReportTotals => ({
   totalGenerado: isFiniteNumber(totals?.totalGenerado) ? totals.totalGenerado : 0,
   totalDescontado: isFiniteNumber(totals?.totalDescontado) ? totals.totalDescontado : 0,
+  arrastreOtrosPeriodos: isFiniteNumber(totals?.arrastreOtrosPeriodos) ? totals.arrastreOtrosPeriodos : 0,
+  pendienteDescontar: isFiniteNumber(totals?.pendienteDescontar) ? totals.pendienteDescontar : 0,
   faltasConCert: isFiniteNumber(totals?.faltasConCert) ? totals.faltasConCert : 0,
   faltasSinCert: isFiniteNumber(totals?.faltasSinCert) ? totals.faltasSinCert : 0,
   art: isFiniteNumber(totals?.art) ? totals.art : 0,
@@ -47,6 +51,7 @@ const sanitizeRecord = (record: any): EmpleadoReportRecord => ({
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    const reportKind = body?.reportKind === 'total_liquidacion' ? 'total_liquidacion' : 'general';
     const period = String(body?.period ?? '');
     const generatedAt = String(body?.generatedAt ?? '');
     const rowsInput = Array.isArray(body?.rows) ? body.rows : [];
@@ -55,7 +60,7 @@ export async function POST(request: NextRequest) {
     const recordsInput = Array.isArray(body?.records) ? body.records : [];
     const records = recordsInput.map(sanitizeRecord);
 
-    const pdfBuffer = await generateEmpleadosPdf({ period, generatedAt, rows, totals, records });
+    const pdfBuffer = await generateEmpleadosPdf({ period, generatedAt, rows, totals, records, reportKind });
     const filename = `reporte-personal-${new Date().toISOString().slice(0, 10)}.pdf`;
 
     return new NextResponse(pdfBuffer as unknown as BodyInit, {
