@@ -1,0 +1,83 @@
+﻿cliente_id,cliente_nombre,saldo_inicial,fecha_corte,nota
+7b481bea-e438-44eb-8d97-121dad4deee3,"A - PRUEBA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+268dd572-46b2-43fb-87aa-72f4626a3521,"ABREGU",0,2026-03-09 13:30:00-03,Corte inicial reventa
+46e31255-b4ef-41dc-8129-450bd23d86c9,"ABRIL",0,2026-03-09 13:30:00-03,Corte inicial reventa
+801a10ca-d4b2-426e-a267-7c1c43c1f3c9,"ADRIANA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+10a89928-b2d3-4eab-b0f1-35683a82c349,"AGUILERA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+34ad03e0-e1c1-49bc-b5c5-d8c8481b8123,"ALEJANDRA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+edf06b2d-13f4-40f5-98d0-ad5afc4cd75b,"ANA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+f59a3851-ecbc-47a7-a4dd-96fd2e11c8fa,"AREVALO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+68c7125b-fb24-492f-97bf-a3ccdde4310b,"AURELIA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+ee3743a4-eebc-4b1d-8a2d-b74215d93e13,"BARRIONUEVO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+977c8571-4e8b-4587-a357-c76023a364a3,"BELEN",0,2026-03-09 13:30:00-03,Corte inicial reventa
+20085406-3c7b-416a-af71-67b6feba9e68,"BERTA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+a6bf60a8-2415-4898-a566-4e0a59bab22b,"BULNES",0,2026-03-09 13:30:00-03,Corte inicial reventa
+d6803d45-8016-4df3-b2ac-a270db695951,"CAMILO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+2144eda1-15cf-4e4d-bcdf-9f823a9c3cf4,"CANTINA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+98dae2fd-9447-422a-a318-4dc851e34421,"CARLOS GONZALEZ",0,2026-03-09 13:30:00-03,Corte inicial reventa
+345c59b2-ba49-4460-b4e1-e29fedb8dec3,"CAROLINA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+49dd92f1-356b-4d48-bfae-86f05422ee59,"CELESTE",0,2026-03-09 13:30:00-03,Corte inicial reventa
+499cc855-1182-4441-9343-f26d288376b5,"CESPEDES",0,2026-03-09 13:30:00-03,Corte inicial reventa
+87640c15-2f5a-402d-9c8a-b4c0429654fd,"CLAUDIO GONZALEZ",0,2026-03-09 13:30:00-03,Corte inicial reventa
+871f1218-cc38-43b5-b308-4337a91343dd,"CONEJO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+0253b86c-0ebc-4244-a822-191d01315781,"COSMAN",0,2026-03-09 13:30:00-03,Corte inicial reventa
+65f5632c-6921-49fa-b1f5-211298c289f0,"DAMIAN SUAREZ",0,2026-03-09 13:30:00-03,Corte inicial reventa
+5103dfd4-353d-4603-8b65-7560634ebcd8,"DANIEL",0,2026-03-09 13:30:00-03,Corte inicial reventa
+b43dafd5-ef23-47bf-8850-c99bd4137197,"DIMANO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+b5e90a6e-a6b2-4e78-beb2-2fb386ea11bb,"ELIAS",0,2026-03-09 13:30:00-03,Corte inicial reventa
+9540db74-3733-43b5-bff5-81623ea7d505,"ESTELA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+4d31a890-fcba-4fc0-b296-4182227d23f2,"FABIAN",0,2026-03-09 13:30:00-03,Corte inicial reventa
+301f1b17-13b5-4d23-bb61-4ac37af52491,"FANZOLATO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+f7239398-289f-458b-b0b9-376a5a6f3b21,"FATIMA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+5ea62da8-2f6d-44f6-bb06-20dd05449727,"FEDERICO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+5dd0b0be-672f-48cc-b9d9-44db28350dff,"FIDEL VERGARA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+b7ab5615-8eeb-48c0-8d58-b478fd092b70,"FIGUEROA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+7e4bac5b-c72a-448d-b393-652583a319be,"FLORESTA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+d8d86a04-6186-4fcd-8405-2aefa39dcb40,"FRANCO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+e775376d-1038-434a-b9e4-f60b8ecee9ce,"FREDY COLEGIO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+d171256a-b9db-4a84-8dc1-4e3e5e2711a9,"GABRIEL",0,2026-03-09 13:30:00-03,Corte inicial reventa
+8bbd3ea2-06fb-4b96-b2b1-e3cf5f7f940e,"GRACIELA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+7f44e8b7-9a54-4b9a-82ef-10aaadf4dc62,"GUERRERO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+bf7f73f6-ba6d-4c5b-bcd1-bcd57592a7fd,"HERRERA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+ec5d692a-bc52-4ccf-b124-7048c8a11d78,"IVANNA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+05366ce9-2136-42a8-a9dc-510edea6f8e5,"JUAN MANUEL",0,2026-03-09 13:30:00-03,Corte inicial reventa
+08122c3e-b772-462c-8406-c5bcd16c74ad,"JUAN MLTY",0,2026-03-09 13:30:00-03,Corte inicial reventa
+445a4abe-04aa-49dd-873f-17c1ade774b2,"KIKE",0,2026-03-09 13:30:00-03,Corte inicial reventa
+e576e35c-7a79-4857-a444-2754aa6f064c,"KONGO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+35faef57-607d-4385-892e-37c47effc280,"LA NONA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+dec899c4-2be3-40dd-9d0f-70b2e705459f,"LA SANTA FE",0,2026-03-09 13:30:00-03,Corte inicial reventa
+e41e4f84-6bfd-44ba-8433-20a05456473b,"LAZO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+9b26975d-e40b-4cb9-9fe8-062819f7cb1b,"LUCAS",0,2026-03-09 13:30:00-03,Corte inicial reventa
+3800b890-0f9f-4fbf-bfac-8957ede3b1a0,"LUIS GOMEZ",0,2026-03-09 13:30:00-03,Corte inicial reventa
+2381ea18-13d5-4f29-89d4-d91b6b45ec94,"LUIS JIMENEZ",0,2026-03-09 13:30:00-03,Corte inicial reventa
+67a98f78-83f7-4703-99ee-86bd13f50151,"MARINO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+bd58f9c2-a4a0-45d9-86f6-673ae10c96a7,"MARIO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+e379f6ed-6844-4164-99c6-d677d229f1e0,"MARTA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+bb29db82-80f0-40f1-8c2e-5b8033419f17,"MARTIN",-18480,2026-03-09 13:30:00-03,Corte inicial reventa
+63bcbfa4-ea6c-410e-b956-14d913cc2934,"MIGUEL ASUNCION",0,2026-03-09 13:30:00-03,Corte inicial reventa
+e1182445-4d44-4712-9a34-49f53f278775,"MIGUEL CRISOSTOMO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+639d5718-fb9e-4158-ab7c-4654cb3d02f4,"MOLINA NESTOR",0,2026-03-09 13:30:00-03,Corte inicial reventa
+57b56172-f399-4d21-a7b5-d3d7c28acb7c,"MONACO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+7b44f03e-a642-465f-8863-43f4d6313531,"MONICA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+1390d477-3614-4a40-ad6c-3b988754169d,"MONTENEGRO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+723caae0-fc17-4cb2-9212-f8e2e61a434b,"MORAN",0,2026-03-09 13:30:00-03,Corte inicial reventa
+779237e0-1a78-43c5-8a3e-2521c4266f93,"NAZUR",0,2026-03-09 13:30:00-03,Corte inicial reventa
+c727735f-00c2-49dc-8160-29d1964a3f51,"NURY",0,2026-03-09 13:30:00-03,Corte inicial reventa
+08bc569e-50d0-4e41-a30e-86d81022ed6d,"OESTE",0,2026-03-09 13:30:00-03,Corte inicial reventa
+2ecd716a-54a5-4c19-9bd2-4f9cc6e5ade9,"PATRICIA ZELARAYAN",0,2026-03-09 13:30:00-03,Corte inicial reventa
+637a114b-4b98-462c-a4ba-5d288f63d160,"PAULA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+71c87316-52b7-4731-8696-c8f0ecd9cde3,"PICHY",0,2026-03-09 13:30:00-03,Corte inicial reventa
+2f9f4944-7c81-48b0-95b4-7b6e0c3001cc,"POLLERIA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+e6f4bb66-c8e7-4c14-bc96-7384f154df5a,"RIVERO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+3ace5f2a-bbb2-4134-bfc2-126b3b467b53,"ROJAS",0,2026-03-09 13:30:00-03,Corte inicial reventa
+bd77e880-5ccd-4541-91f0-5bbfc42adaec,"ROSA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+3b5a8f23-9288-4ccb-998e-44812e587228,"SABRA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+ac96ab83-37c7-45d8-8f00-62354db4d345,"SANTIAGO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+b3f5e999-fc6e-4aa5-9e4a-eead20a86d0c,"SARLO",0,2026-03-09 13:30:00-03,Corte inicial reventa
+dfc23c6a-1ca6-4058-81dc-78b19befcb06,"SEBASTIAN",0,2026-03-09 13:30:00-03,Corte inicial reventa
+302a4c6b-8627-44ae-8853-a551ad5afba0,"VALERIA ORELLANA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+c3e2234f-5ef3-48ff-a767-3aefbd61fd0e,"VERONICA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+0bb16460-8720-4108-b438-8061687a8059,"VISA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+f2612366-519a-472c-9822-47ece3629b73,"YOHANA MOHAMED",0,2026-03-09 13:30:00-03,Corte inicial reventa
+96122e1e-f9d0-4679-8348-1f790126fe6d,"ZABALZA",0,2026-03-09 13:30:00-03,Corte inicial reventa
+4763e5a5-3a05-4017-ba57-60840d64c04c,"ZELAYA",0,2026-03-09 13:30:00-03,Corte inicial reventa

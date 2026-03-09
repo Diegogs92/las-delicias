@@ -534,13 +534,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [saldoEditTarget, setSaldoEditTarget] = useState<ReventaCliente | null>(null);
   const [saldoEditValue, setSaldoEditValue] = useState('');
   const [saldoEditSaving, setSaldoEditSaving] = useState(false);
-  const [saldoPrevioEditTarget, setSaldoPrevioEditTarget] = useState<{
-    pedidoId: string;
-    pedidoLabel: string;
-    saldoPrevioActual: number;
-  } | null>(null);
-  const [saldoPrevioEditValue, setSaldoPrevioEditValue] = useState('');
-  const [saldoPrevioEditSaving, setSaldoPrevioEditSaving] = useState(false);
   const [salonClientes, setSalonClientes] = useState<SalonCliente[]>([]);
   const [salonProductos, setSalonProductos] = useState<SalonProducto[]>([]);
   const [promocionesReventa, setPromocionesReventa] = useState<ReventaPromocion[]>([]);
@@ -1115,12 +1108,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
     return historialDevoluciones.filter((devolucion) => devolucion.fecha_entrega === historialFechaFiltro);
   }, [historialDevoluciones, historialFechaFiltro, isValidDateString]);
-  const historialAjustesManualesFiltrados = useMemo(() => {
-    if (!historialFechaFiltro || !isValidDateString(historialFechaFiltro)) {
-      return historialAjustesManuales;
-    }
-    return historialAjustesManuales.filter((ajuste) => ajuste.pedido_fecha === historialFechaFiltro);
-  }, [historialAjustesManuales, historialFechaFiltro, isValidDateString]);
   const historialTimeline = useMemo(() => {
     const pedidosTimeline = historialPedidosFiltrados.map((pedido) => {
       const timestamp = pedido.created_at
@@ -1134,29 +1121,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       };
     });
 
-    if (!isDeveloper) {
-      return pedidosTimeline.sort((a, b) => b.timestamp - a.timestamp);
-    }
-
-    const ajustesTimeline = historialAjustesManualesFiltrados.map((ajuste) => {
-      const timestamp = ajuste.created_at
-        ? new Date(ajuste.created_at).getTime()
-        : new Date(`${ajuste.pedido_fecha}T00:00:00`).getTime();
-      return {
-        key: `ajuste-${ajuste.id}`,
-        type: 'ajuste' as const,
-        timestamp,
-        ajuste,
-      };
-    });
-
-    return [...pedidosTimeline, ...ajustesTimeline].sort((a, b) => b.timestamp - a.timestamp);
-  }, [historialAjustesManualesFiltrados, historialPedidosFiltrados, isDeveloper]);
-  const historialSaldoBadge = useMemo<SaldoBadgeInfo>(() => {
-    if (!historialCliente) return { estado: 'al_dia', monto: 0 };
-    return computeSaldoBadgeFromSaldo(Number(saldosMap[historialCliente.id] ?? 0));
-  }, [historialCliente, saldosMap]);
-
+    return pedidosTimeline.sort((a, b) => b.timestamp - a.timestamp);
+  }, [historialPedidosFiltrados]);
   const entregaTotalPromos = useMemo(
     () =>
       entregaPromos.reduce((acc, item) => {
@@ -2730,42 +2696,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
   }, [historialCliente, isDeveloper, refetchSaldos, saldoEditTarget, saldoEditValue, saldosMap, showToast, username, userName]);
 
-  const handleGuardarSaldoPrevioPedido = useCallback(async () => {
-    if (!isDeveloper) {
-      showToast('Solo un desarrollador puede editar saldo previo.', 'error');
-      return;
-    }
-    if (!saldoPrevioEditTarget) return;
-
-    const nuevoSaldoPrevio = parseSignedNumberInput(saldoPrevioEditValue);
-    setSaldoPrevioEditSaving(true);
-    try {
-      const { error } = await (supabase as any)
-        .from('reventa_pedidos_dia')
-        .update({ saldo_previo: nuevoSaldoPrevio })
-        .eq('id', saldoPrevioEditTarget.pedidoId);
-
-      if (error) throw error;
-
-      setHistorialPedidos((prev) =>
-        prev.map((pedido) =>
-          pedido.id === saldoPrevioEditTarget.pedidoId
-            ? { ...pedido, saldo_previo: nuevoSaldoPrevio }
-            : pedido
-        )
-      );
-
-      showToast('Saldo previo actualizado.', 'success');
-      setSaldoPrevioEditTarget(null);
-      setSaldoPrevioEditValue('');
-    } catch (err) {
-      console.error('Error actualizando saldo previo del pedido:', err);
-      showToast('No se pudo actualizar el saldo previo del pedido.', 'error');
-    } finally {
-      setSaldoPrevioEditSaving(false);
-    }
-  }, [isDeveloper, saldoPrevioEditTarget, saldoPrevioEditValue, showToast]);
-
   const resetEntregaData = useCallback(() => {
     setEntregaPedidoId(null);
     setEntregaPedidoEncontrado(false);
@@ -3154,10 +3084,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   };
 
   const renderClienteRow = (cliente: ReventaCliente) => {
-    const saldoBadge = computeSaldoBadgeFromSaldo(Number(saldosMap[cliente.id] ?? 0));
+    const saldoBadge =
+      saldoBadgeMap[cliente.id] ?? computeSaldoBadgeFromSaldo(Number(saldosMap[cliente.id] ?? 0));
     const esEdicion = editandoId === cliente.id;
     const mostrarDevolucion = isFanzolato(cliente.nombre);
-    const esEspecial = isSpecialCliente(cliente.nombre);
     const diasPermitidos = prearmadoDiasPermitidosMap[cliente.id] ?? [];
     const puedeCrearPedidoHoy =
       !diasPermitidos.length || diasPermitidos.includes(0) || diasPermitidos.includes(diaSemanaHoy);
@@ -3270,22 +3200,20 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               ) : null}
             </div>
 
-            {!esEspecial && (
-              <div className="flex items-center gap-2">
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${saldoBadge.estado === 'al_dia'
-                    ? 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-200'
-                    : saldoBadge.estado === 'a_favor'
-                      ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                      : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                    }`}
-                >
-                  {saldoBadge.estado === 'al_dia'
-                    ? 'Al día'
-                    : `${saldoBadge.estado === 'a_favor' ? 'A favor: ' : 'Deuda: '}${formatCurrency(saldoBadge.monto)}`}
-                </span>
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${saldoBadge.estado === 'al_dia'
+                  ? 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-200'
+                  : saldoBadge.estado === 'a_favor'
+                    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                    : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                  }`}
+              >
+                {saldoBadge.estado === 'al_dia'
+                  ? 'Al día'
+                  : `${saldoBadge.estado === 'a_favor' ? 'A favor: ' : 'Deuda: '}${formatCurrency(saldoBadge.monto)}`}
+              </span>
+            </div>
 
             {cliente.bloqueado && (
               <button
@@ -4970,27 +4898,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                     {historialCliente.nombre}
                   </h3>
-                  {(() => {
-                    if (historialSaldoBadge.estado === 'al_dia') {
-                      return (
-                        <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                          Al dia
-                        </span>
-                      );
-                    }
-                    if (historialSaldoBadge.estado === 'a_favor') {
-                      return (
-                        <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                          A favor: {formatCurrency(historialSaldoBadge.monto)}
-                        </span>
-                      );
-                    }
-                    return (
-                      <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-400">
-                        Deuda: {formatCurrency(historialSaldoBadge.monto)}
-                      </span>
-                    );
-                  })()}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -5028,8 +4935,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     setHistorialAjustesManuales([]);
                     setHistorialAjustesSaldoObjetivoMap({});
                     setHistorialDevolucionDeleteTarget(null);
-                    setSaldoPrevioEditTarget(null);
-                    setSaldoPrevioEditValue('');
                   }}
                   className="rounded-md p-1 text-slate-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
                 >
@@ -5049,48 +4954,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     </p>
                   ) : (
                     historialTimeline.map((entry) => {
-                      if (entry.type === 'ajuste') {
-                        const ajuste = entry.ajuste;
-                        const montoMostrado = Number(
-                          historialAjustesSaldoObjetivoMap[ajuste.id] ?? ajuste.monto ?? 0
-                        );
-                        const horaMovimiento = ajuste.created_at
-                          ? new Date(ajuste.created_at).toLocaleTimeString('es-AR', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                          : '--';
-
-                        return (
-                          <div
-                            key={entry.key}
-                            className="rounded-xl border border-amber-200 bg-amber-50/70 p-2 dark:border-amber-900/40 dark:bg-amber-950/20"
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                              <div className="space-y-1">
-                                <div className="text-sm font-semibold text-amber-900 dark:text-amber-100">
-                                  Edicion manual de saldo
-                                </div>
-                                <div className="text-xs text-amber-800/80 dark:text-amber-200/80">
-                                  Fecha: {formatDateDisplay(ajuste.pedido_fecha)}
-                                </div>
-                                <div className="text-xs text-amber-800/80 dark:text-amber-200/80">
-                                  Hora: {horaMovimiento}
-                                </div>
-                                <div className="text-xs text-amber-800/80 dark:text-amber-200/80">
-                                  Realizado por: {getAjusteAutorLabel(ajuste)}
-                                </div>
-                              </div>
-                              <div
-                                className={`text-sm font-semibold ${montoMostrado >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-300'}`}
-                              >
-                                Saldo final: {montoMostrado >= 0 ? '+' : '-'}
-                                {formatCurrency(Math.abs(montoMostrado))}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
                       const pedido = entry.pedido;
                       const totalItems = (pedido.items ?? []).reduce(
                         (acc, item) => acc + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
@@ -5154,22 +5017,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               </div>
                             </div>
                             <div className="text-right space-y-2">
-                              {isDeveloper && (
-                                <button
-                                  type="button"
-                                  className="btn-secondary h-10 px-4 text-sm"
-                                  onClick={() => {
-                                    setSaldoPrevioEditTarget({
-                                      pedidoId: pedido.id,
-                                      pedidoLabel: pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido',
-                                      saldoPrevioActual: Number(pedido.saldo_previo ?? 0),
-                                    });
-                                    setSaldoPrevioEditValue(String(Math.round(Number(pedido.saldo_previo ?? 0))));
-                                  }}
-                                >
-                                  Editar saldo previo
-                                </button>
-                              )}
                               <button
                                 type="button"
                                 className="btn-secondary h-10 px-4 text-sm"
@@ -5435,70 +5282,6 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 disabled={saldoEditSaving}
               >
                 {saldoEditSaving ? 'Guardando...' : 'Guardar'}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body,
-      )}
-
-      {isDeveloper && saldoPrevioEditTarget && portalReady && createPortal(
-        <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
-                Editar saldo previo
-              </h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setSaldoPrevioEditTarget(null);
-                  setSaldoPrevioEditValue('');
-                }}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
-              >
-                X
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-slate-500 dark:text-dark-text-secondary">
-              Pedido: {saldoPrevioEditTarget.pedidoLabel}
-            </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
-              Valor actual: {formatCurrency(saldoPrevioEditTarget.saldoPrevioActual)}
-            </p>
-            <div className="mt-4 space-y-1">
-              <label className="text-sm font-semibold text-slate-700 dark:text-white">
-                Nuevo saldo previo (usar negativo para deuda)
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="-?[0-9]*"
-                className="input-field"
-                value={saldoPrevioEditValue}
-                onChange={(e) => setSaldoPrevioEditValue(normalizeSignedNumberInput(e.target.value))}
-                placeholder="0"
-              />
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                className="btn-secondary text-sm"
-                onClick={() => {
-                  setSaldoPrevioEditTarget(null);
-                  setSaldoPrevioEditValue('');
-                }}
-                disabled={saldoPrevioEditSaving}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                className="btn-primary text-sm"
-                onClick={() => void handleGuardarSaldoPrevioPedido()}
-                disabled={saldoPrevioEditSaving}
-              >
-                {saldoPrevioEditSaving ? 'Guardando...' : 'Guardar'}
               </button>
             </div>
           </div>
