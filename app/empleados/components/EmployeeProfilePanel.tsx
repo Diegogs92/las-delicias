@@ -3,7 +3,7 @@ import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun,
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
-import { getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
+import { getOrCreateOpenPeriodo, getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
@@ -36,6 +36,18 @@ function parseYearMonth(isoDate: string) {
         return { year: now.getFullYear(), month: now.getMonth() };
     }
     return { year, month };
+}
+
+function toIsoDate(year: number, monthZeroBased: number, day: number) {
+    return `${year}-${String(monthZeroBased + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function getCalendarMonthRange(year: number, monthZeroBased: number) {
+    const lastDay = new Date(year, monthZeroBased + 1, 0).getDate();
+    return {
+        from: toIsoDate(year, monthZeroBased, 1),
+        to: toIsoDate(year, monthZeroBased, lastDay),
+    };
 }
 
 function normalizeDateOnly(value: string | null | undefined) {
@@ -84,7 +96,6 @@ export default function EmployeeProfilePanel({
     const [dateTo, setDateTo] = useState(initialPeriodo.fecha_fin);
     const [periodMonth, setPeriodMonth] = useState(initialPeriodEnd.month);
     const [periodYear, setPeriodYear] = useState(initialPeriodEnd.year);
-    const [showAllHistory, setShowAllHistory] = useState(false);
     const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'descuento' | 'falta' | 'llegada_tarde' | 'feriado' | 'vacaciones' | 'liquidacion_vacaciones'>('all');
 
     // Modals state
@@ -108,7 +119,6 @@ export default function EmployeeProfilePanel({
     const [liquidarVacacionesSaving, setLiquidarVacacionesSaving] = useState(false);
     const [showTimelineModal, setShowTimelineModal] = useState(false);
     const [showPrintPeriodModal, setShowPrintPeriodModal] = useState(false);
-    const [showLiquidacionesModal, setShowLiquidacionesModal] = useState(false);
     const [printPeriodFrom, setPrintPeriodFrom] = useState(initialPeriodo.fecha_inicio);
     const [printPeriodTo, setPrintPeriodTo] = useState(initialPeriodo.fecha_fin);
     const [printPeriodMonth, setPrintPeriodMonth] = useState(initialPeriodEnd.month);
@@ -122,10 +132,9 @@ export default function EmployeeProfilePanel({
     const [editingItem, setEditingItem] = useState<any>(null);
     const [presentismoStatus, setPresentismoStatus] = useState<'con' | 'sin'>('con');
     const [planillaId, setPlanillaId] = useState<string | null>(null);
-    const [descuentoAplicadoGuardado, setDescuentoAplicadoGuardado] = useState(0);
     const [descontadoInput, setDescontadoInput] = useState('');
     const [carryoverPendiente, setCarryoverPendiente] = useState(0);
-    const [periodoAbiertoId, setPeriodoAbiertoId] = useState<string | null>(null);
+    const [periodoAbiertoRange, setPeriodoAbiertoRange] = useState<{ fecha_inicio: string; fecha_fin: string } | null>(null);
     const [planillaSaving, setPlanillaSaving] = useState(false);
     const [showLiquidarConfirm, setShowLiquidarConfirm] = useState(false);
     const [descuentoFeedback, setDescuentoFeedback] = useState<null | {
@@ -160,48 +169,24 @@ export default function EmployeeProfilePanel({
                 .eq('empleado_id', empleado.id)
                 .order('fecha', { ascending: false });
 
-            const { data: periodoAbierto } = await (supabase as any)
-                .from('empleados_periodos')
-                .select('id, fecha_inicio')
-                .eq('abierto', true)
-                .single();
+            const periodoAbierto = await getOrCreateOpenPeriodo();
 
             if (periodoAbierto?.id) {
-                setPeriodoAbiertoId(periodoAbierto.id);
+                setPeriodoAbiertoRange({
+                    fecha_inicio: String(periodoAbierto.fecha_inicio),
+                    fecha_fin: String(periodoAbierto.fecha_fin),
+                });
                 const { data: planillaData } = await (supabase as any)
                     .from('empleados_planillas')
-                    .select('id, descuento_aplicado')
+                    .select('id')
                     .eq('empleado_id', empleado.id)
                     .eq('periodo_id', periodoAbierto.id)
                     .maybeSingle();
                 setPlanillaId(planillaData?.id ?? null);
-                const descuentoAplicado = Number(planillaData?.descuento_aplicado || 0);
-                setDescuentoAplicadoGuardado(descuentoAplicado);
                 setDescontadoInput('');
-
-                const { data: periodoAnterior } = await (supabase as any)
-                    .from('empleados_periodos')
-                    .select('id')
-                    .lt('fecha_fin', periodoAbierto.fecha_inicio)
-                    .order('fecha_fin', { ascending: false })
-                    .limit(1)
-                    .maybeSingle();
-
-                if (periodoAnterior?.id) {
-                    const { data: planillaAnterior } = await (supabase as any)
-                        .from('empleados_planillas')
-                        .select('deuda_final')
-                        .eq('empleado_id', empleado.id)
-                        .eq('periodo_id', periodoAnterior.id)
-                        .maybeSingle();
-                    setCarryoverPendiente(Math.max(Number(planillaAnterior?.deuda_final || 0), 0));
-                } else {
-                    setCarryoverPendiente(0);
-                }
             } else {
-                setPeriodoAbiertoId(null);
+                setPeriodoAbiertoRange(null);
                 setPlanillaId(null);
-                setDescuentoAplicadoGuardado(0);
                 setDescontadoInput('');
                 setCarryoverPendiente(0);
             }
@@ -289,9 +274,14 @@ export default function EmployeeProfilePanel({
         void (async () => {
             try {
                 const range = await getPeriodoRangeByMonthYearConfigured(periodYear, periodMonth + 1);
-                if (!range) return;
-                setDateFrom(range.from);
-                setDateTo(range.to);
+                if (range) {
+                    setDateFrom(range.from);
+                    setDateTo(range.to);
+                    return;
+                }
+                const fallback = getCalendarMonthRange(periodYear, periodMonth);
+                setDateFrom(fallback.from);
+                setDateTo(fallback.to);
             } catch (error) {
                 console.error('Error resolviendo periodo configurable:', error);
             }
@@ -302,14 +292,148 @@ export default function EmployeeProfilePanel({
         void (async () => {
             try {
                 const range = await getPeriodoRangeByMonthYearConfigured(printPeriodYear, printPeriodMonth + 1);
-                if (!range) return;
-                setPrintPeriodFrom(range.from);
-                setPrintPeriodTo(range.to);
+                if (range) {
+                    setPrintPeriodFrom(range.from);
+                    setPrintPeriodTo(range.to);
+                    return;
+                }
+                const fallback = getCalendarMonthRange(printPeriodYear, printPeriodMonth);
+                setPrintPeriodFrom(fallback.from);
+                setPrintPeriodTo(fallback.to);
             } catch (error) {
                 console.error('Error resolviendo periodo configurable de impresion:', error);
             }
         })();
     }, [printPeriodMonth, printPeriodYear]);
+
+    useEffect(() => {
+        let active = true;
+        void (async () => {
+            try {
+                const { data: periodosPreviosRaw, error: previousPeriodsError } = await (supabase as any)
+                    .from('empleados_periodos')
+                    .select('id, fecha_inicio, fecha_fin')
+                    .lte('fecha_fin', dateFrom)
+                    .order('fecha_fin', { ascending: false })
+                    .limit(24);
+                if (previousPeriodsError) throw previousPeriodsError;
+                if (!active) return;
+
+                const periodosPrevios = (periodosPreviosRaw || []).filter((periodo: any) => {
+                    const fechaInicio = String(periodo?.fecha_inicio || '');
+                    const fechaFin = String(periodo?.fecha_fin || '');
+                    if (!fechaInicio || !fechaFin) return false;
+                    return fechaFin < dateFrom || (fechaFin === dateFrom && fechaInicio < dateFrom);
+                });
+
+                if (periodosPrevios.length === 0) {
+                    setCarryoverPendiente(0);
+                    return;
+                }
+
+                const periodosPreviosIds = periodosPrevios
+                    .map((periodo: any) => String(periodo?.id || ''))
+                    .filter(Boolean);
+
+                if (periodosPreviosIds.length === 0) {
+                    setCarryoverPendiente(0);
+                    return;
+                }
+
+                const { data: planillasPreviasRaw, error: previousPlanillasError } = await (supabase as any)
+                    .from('empleados_planillas')
+                    .select('periodo_id, deuda_final, created_at')
+                    .eq('empleado_id', empleado.id)
+                    .in('periodo_id', periodosPreviosIds)
+                    .order('created_at', { ascending: false });
+                if (previousPlanillasError) throw previousPlanillasError;
+                if (!active) return;
+
+                const planillaPorPeriodo = new Map<string, any>();
+                for (const planilla of planillasPreviasRaw || []) {
+                    const periodoId = String(planilla?.periodo_id || '');
+                    if (!periodoId || planillaPorPeriodo.has(periodoId)) continue;
+                    planillaPorPeriodo.set(periodoId, planilla);
+                }
+
+                let deudaArrastrePlanilla = 0;
+                for (const periodo of periodosPrevios) {
+                    const periodoId = String(periodo?.id || '');
+                    if (!periodoId) continue;
+                    const planilla = planillaPorPeriodo.get(periodoId);
+                    if (!planilla) continue;
+                    deudaArrastrePlanilla = Math.max(Number(planilla?.deuda_final || 0), 0);
+                    break;
+                }
+
+                let deudaArrastreMovimientos = 0;
+                try {
+                    const selectedPeriodStart = new Date(`${dateFrom}T00:00:00`);
+                    if (!Number.isNaN(selectedPeriodStart.getTime())) {
+                        const previousAnchor = new Date(selectedPeriodStart);
+                        previousAnchor.setDate(previousAnchor.getDate() - 1);
+                        const prevYear = previousAnchor.getFullYear();
+                        const prevMonth = previousAnchor.getMonth();
+
+                        const configuredPreviousRange = await getPeriodoRangeByMonthYearConfigured(prevYear, prevMonth + 1);
+                        const fallbackPreviousRange = getCalendarMonthRange(prevYear, prevMonth);
+                        const previousRange = configuredPreviousRange
+                            ? { from: configuredPreviousRange.from, to: configuredPreviousRange.to }
+                            : fallbackPreviousRange;
+
+                        const { data: consumosPrevios, error: previousConsumosError } = await (supabase as any)
+                            .from('empleados_consumos')
+                            .select('monto')
+                            .eq('empleado_id', empleado.id)
+                            .gte('fecha', previousRange.from)
+                            .lte('fecha', previousRange.to);
+                        if (previousConsumosError) throw previousConsumosError;
+                        if (!active) return;
+
+                        const { data: valesPrevios, error: previousValesError } = await (supabase as any)
+                            .from('empleados_vales')
+                            .select('monto, tipo')
+                            .eq('empleado_id', empleado.id)
+                            .gte('fecha', previousRange.from)
+                            .lte('fecha', previousRange.to);
+                        if (previousValesError) throw previousValesError;
+                        if (!active) return;
+
+                        const totalMercaderiaPrevio = (consumosPrevios || [])
+                            .reduce((acc: number, row: any) => acc + (Number(row?.monto) || 0), 0);
+
+                        let totalAdelantosPrevio = 0;
+                        let totalDescuentosPrevio = 0;
+                        for (const vale of valesPrevios || []) {
+                            const monto = Number(vale?.monto) || 0;
+                            const tipo = String(vale?.tipo || '').toLowerCase();
+                            if (tipo.includes('descuento')) {
+                                totalDescuentosPrevio += monto;
+                                continue;
+                            }
+                            if (tipo.includes('vacaciones')) {
+                                continue;
+                            }
+                            totalAdelantosPrevio += monto;
+                        }
+
+                        const pendientePrevio = Math.max(totalMercaderiaPrevio + totalAdelantosPrevio - totalDescuentosPrevio, 0);
+                        deudaArrastreMovimientos = pendientePrevio;
+                    }
+                } catch (fallbackError) {
+                    console.error('Error computing carryover fallback from movimientos:', fallbackError);
+                }
+
+                setCarryoverPendiente(Math.max(deudaArrastrePlanilla, deudaArrastreMovimientos));
+            } catch (error) {
+                console.error('Error fetching carryover for selected period:', error);
+                if (active) setCarryoverPendiente(0);
+            }
+        })();
+        return () => {
+            active = false;
+        };
+    }, [empleado.id, dateFrom, dateTo]);
 
     const handleDeleteClick = (item: any) => {
         setItemToDelete(item);
@@ -366,15 +490,7 @@ export default function EmployeeProfilePanel({
 
         setFeriadoSaving(true);
         try {
-            const { data: periodData, error: periodError } = await (supabase as any)
-                .from('empleados_periodos')
-                .select('id')
-                .eq('abierto', true)
-                .single();
-
-            if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidacion abierto.');
-            }
+            const periodData = await getOrCreateOpenPeriodo();
 
             let error;
             if (editingItem?.id && editingItem?.type === 'feriado') {
@@ -422,15 +538,7 @@ export default function EmployeeProfilePanel({
 
         setVacacionesSaving(true);
         try {
-            const { data: periodData, error: periodError } = await (supabase as any)
-                .from('empleados_periodos')
-                .select('id')
-                .eq('abierto', true)
-                .single();
-
-            if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidacion abierto.');
-            }
+            const periodData = await getOrCreateOpenPeriodo();
 
             let error;
             if (editingItem?.id && editingItem?.type === 'vacaciones') {
@@ -551,22 +659,15 @@ export default function EmployeeProfilePanel({
             }
             setPlanillaSaving(true);
 
-            const { data: periodData, error: periodError } = await (supabase as any)
-                .from('empleados_periodos')
-                .select('id')
-                .eq('abierto', true)
-                .single();
-
-            if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidacion abierto.');
-            }
+            const periodData = await getOrCreateOpenPeriodo();
 
             const { data: descuentosRegistrados, error: descuentosRegistradosError } = await (supabase as any)
                 .from('empleados_vales')
                 .select('monto')
                 .eq('empleado_id', empleado.id)
-                .eq('periodo_id', periodData.id)
-                .ilike('tipo', '%descuento%');
+                .ilike('tipo', '%descuento%')
+                .gte('fecha', periodData.fecha_inicio)
+                .lte('fecha', periodData.fecha_fin);
             if (descuentosRegistradosError) throw descuentosRegistradosError;
 
             const totalDescuentosRegistrados = (descuentosRegistrados || [])
@@ -574,7 +675,7 @@ export default function EmployeeProfilePanel({
             if ((descuentosRegistrados || []).length > 0) {
                 throw new Error('La liquidacion de este periodo ya fue realizada.');
             }
-            const descuentoAplicadoActual = Math.max(descuentoAplicadoGuardado, totalDescuentosRegistrados);
+            const descuentoAplicadoActual = totalDescuentosRegistrados;
             const pendienteActual = Math.max(totalDescontar - descuentoAplicadoActual, 0);
 
             if (montoDescuento > pendienteActual) {
@@ -625,7 +726,6 @@ export default function EmployeeProfilePanel({
             if (descuentoError) throw descuentoError;
             descuentoInsertado = descuentoData;
 
-            setDescuentoAplicadoGuardado(nuevoDescuentoAplicado);
             setDescontadoInput('');
             if (descuentoInsertado?.id) {
                 setHistory((prev) => {
@@ -635,8 +735,7 @@ export default function EmployeeProfilePanel({
                 });
             }
             setTypeFilter('all');
-            const current = getPeriodoLiquidacionRange();
-            const parsed = parseYearMonth(current.fecha_fin);
+            const parsed = parseYearMonth(periodData.fecha_fin);
             setPeriodMonth(parsed.month);
             setPeriodYear(parsed.year);
             await fetchHistory();
@@ -658,6 +757,14 @@ export default function EmployeeProfilePanel({
 
     const handleOpenLiquidarConfirm = () => {
         if (planillaSaving) return;
+        if (!selectedPeriodIsOpenPeriod) {
+            setDescuentoFeedback({
+                type: 'error',
+                title: 'Periodo solo lectura',
+                message: 'Para registrar una liquidacion, vuelve al periodo en curso.',
+            });
+            return;
+        }
         if (descontadoValue <= 0) {
             setDescuentoFeedback({
                 type: 'error',
@@ -688,26 +795,13 @@ export default function EmployeeProfilePanel({
     const filteredHistory = useMemo(() => {
         return history.filter(item => {
             if (typeFilter !== 'all' && item.type !== typeFilter) return false;
-            if (!showAllHistory) {
-                if (!overlapsDateRange(item, dateFrom, dateTo)) return false;
-            }
+            if (!overlapsDateRange(item, dateFrom, dateTo)) return false;
             return true;
         });
-    }, [history, dateFrom, dateTo, typeFilter, showAllHistory]);
+    }, [history, dateFrom, dateTo, typeFilter]);
 
     const periodHistory = useMemo(() => {
-        if (!periodoAbiertoId) {
-            return history.filter((item) => {
-                return overlapsDateRange(item, dateFrom, dateTo);
-            });
-        }
-        return history.filter((item) => item.periodo_id === periodoAbiertoId);
-    }, [history, periodoAbiertoId, dateFrom, dateTo]);
-
-    const rangeHistory = useMemo(() => {
-        return history.filter((item) => {
-            return overlapsDateRange(item, dateFrom, dateTo);
-        });
+        return history.filter((item) => overlapsDateRange(item, dateFrom, dateTo));
     }, [history, dateFrom, dateTo]);
 
     const totalMercaderia = useMemo(() => {
@@ -723,7 +817,7 @@ export default function EmployeeProfilePanel({
 
     const totalGeneradoMes = totalMercaderia + totalAdelantos;
     const totalDescontar = totalGeneradoMes + carryoverPendiente;
-    const descuentoAplicadoTotal = Math.max(descuentoAplicadoGuardado, totalDescuentosPeriodo);
+    const descuentoAplicadoTotal = totalDescuentosPeriodo;
     const descontadoValue = useMemo(() => {
         const value = parseInt((descontadoInput || '0').replace(/[^\d]/g, ''), 10);
         if (!Number.isFinite(value) || value < 0) return 0;
@@ -743,8 +837,8 @@ export default function EmployeeProfilePanel({
         return periodHistory.filter((i) => i.type === 'feriado').length;
     }, [periodHistory]);
     const totalVacacionesPeriodo = useMemo(() => {
-        return rangeHistory.filter((i) => i.type === 'vacaciones').length;
-    }, [rangeHistory]);
+        return periodHistory.filter((i) => i.type === 'vacaciones').length;
+    }, [periodHistory]);
     const liquidacionYaRealizada = useMemo(() => {
         return periodHistory.some((i) => i.type === 'descuento');
     }, [periodHistory]);
@@ -753,14 +847,6 @@ export default function EmployeeProfilePanel({
             .filter((i) => i.type === 'descuento')
             .sort((a, b) => new Date(b.fecha || b.created_at || 0).getTime() - new Date(a.fecha || a.created_at || 0).getTime());
     }, [periodHistory]);
-    const liquidacionesHistoricas = useMemo(() => {
-        return history
-            .filter((i) => i.type === 'descuento')
-            .sort((a, b) => new Date(b.fecha || b.created_at || 0).getTime() - new Date(a.fecha || a.created_at || 0).getTime());
-    }, [history]);
-    const montoLiquidadoHistorico = useMemo(() => {
-        return liquidacionesHistoricas.reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
-    }, [liquidacionesHistoricas]);
     const ultimaLiquidacion = descuentosDelPeriodo[0] ?? null;
     const montoLiquidadoPeriodo = useMemo(() => {
         return descuentosDelPeriodo.reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
@@ -768,6 +854,10 @@ export default function EmployeeProfilePanel({
     const pendientePostLiquidacion = useMemo(() => {
         return Math.max(totalDescontar - (descuentoAplicadoTotal + descontadoValue), 0);
     }, [totalDescontar, descuentoAplicadoTotal, descontadoValue]);
+    const selectedPeriodIsOpenPeriod = useMemo(() => {
+        if (!periodoAbiertoRange) return true;
+        return dateFrom === periodoAbiertoRange.fecha_inicio && dateTo === periodoAbiertoRange.fecha_fin;
+    }, [periodoAbiertoRange, dateFrom, dateTo]);
     const getHistoryItemLabel = (item: any) => {
         if (item.type === 'consumo') return 'Consumo de mercaderia';
         if (item.type === 'adelanto') return 'Adelanto';
@@ -927,15 +1017,7 @@ export default function EmployeeProfilePanel({
 
         setLiquidarVacacionesSaving(true);
         try {
-            const { data: periodData, error: periodError } = await (supabase as any)
-                .from('empleados_periodos')
-                .select('id')
-                .eq('abierto', true)
-                .single();
-
-            if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidacion abierto.');
-            }
+            const periodData = await getOrCreateOpenPeriodo();
 
             const detalle = `Liquidacion vacaciones (${formatDateDisplay(vacacionSeleccionada.desde)} - ${formatDateDisplay(vacacionSeleccionada.hasta)}) [desde=${vacacionSeleccionada.desde}] [hasta=${vacacionSeleccionada.hasta}]`;
             const descripcion = liquidarVacacionesObs.trim()
@@ -1133,227 +1215,356 @@ export default function EmployeeProfilePanel({
             showToast(error?.message || 'No se pudo generar el reporte.', 'error');
         }
     };
+
+    const quickActionCards = [
+        {
+            key: 'consumo',
+            title: 'Mercaderia',
+            value: formatCurrency(totalMercaderia),
+            helper: 'Consumo del mes',
+            onAdd: () => setShowConsumption(true),
+            ariaLabel: 'Agregar consumo de mercaderia',
+        },
+        {
+            key: 'adelanto',
+            title: 'Adelantos',
+            value: formatCurrency(totalAdelantos),
+            helper: 'Adelantos del mes',
+            onAdd: () => setShowAdvance(true),
+            ariaLabel: 'Agregar adelanto',
+        },
+        {
+            key: 'faltas',
+            title: 'Faltas',
+            value: String(totalFaltasPeriodo),
+            helper: 'Total del mes',
+            onAdd: () => setShowAbsence(true),
+            ariaLabel: 'Agregar falta',
+        },
+        {
+            key: 'tardes',
+            title: 'Llegadas tarde',
+            value: String(totalLlegadasTardePeriodo),
+            helper: 'Total del mes',
+            onAdd: () => setShowLateArrivalConfirm(true),
+            ariaLabel: 'Agregar llegada tarde',
+        },
+        {
+            key: 'feriados',
+            title: 'Feriados',
+            value: String(totalFeriadosPeriodo),
+            helper: 'Total del mes',
+            onAdd: () => setShowFeriadoModal(true),
+            ariaLabel: 'Agregar feriado',
+        },
+        {
+            key: 'vacaciones',
+            title: 'Vacaciones',
+            value: String(totalVacacionesPeriodo),
+            helper: 'Total del periodo',
+            onAdd: () => setShowVacacionesModal(true),
+            ariaLabel: 'Agregar vacaciones',
+        },
+    ] as const;
+
+    const legajoDisplay = empleado.legajo || '-';
+    const puestoDisplay = empleado.lugar_trabajo || 'Sin asignar';
+    const presentismoDisplay = presentismoStatus === 'sin' ? 'Sin presentismo' : 'Con presentismo';
+    const periodoSeleccionadoLabel = `${MONTH_NAMES[periodMonth]} ${periodYear}`;
+
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex max-h-[90vh] flex-col overflow-hidden">
-            {/* Header */}
-            <div className="p-5 border-b border-slate-100 dark:border-slate-800">
-                <div className="flex items-start justify-between gap-4 mb-4">
-                    <div className="flex items-start gap-3 min-w-0">
-                        <div className="h-12 w-12 shrink-0 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden text-base font-bold text-slate-500 border border-white shadow-sm">
-                            {empleado.foto_url ? (
-                                <img src={empleado.foto_url} alt="Avatar" className="h-full w-full object-cover" />
-                            ) : (
-                                getInitials(formatNombreCompleto(empleado))
-                            )}
-                        </div>
-                        <div className="min-w-0">
-                            <h2 className="truncate text-lg font-bold text-slate-800 dark:text-white sm:text-xl">{formatNombreCompleto(empleado)}</h2>
-                            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                                <span>Legajo: {empleado.legajo || '-'}</span>
-                                <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-600 dark:bg-white/10">
-                                    {empleado.lugar_trabajo || 'Sin Asignar'}
-                                </span>
-                                <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${presentismoStatus === 'sin' ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200'}`}>
-                                    {presentismoStatus === 'sin' ? 'Sin presentismo' : 'Con presentismo'}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                        {onEdit && (
-                            <button aria-label="Editar empleado" onClick={() => onEdit(empleado)} className="p-2 text-slate-400 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors" title="Editar">
-                                <Pencil className="h-4 w-4" />
-                            </button>
-                        )}
-                        {onDelete && (
-                            <button aria-label="Eliminar empleado" onClick={() => onDelete(empleado.id)} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
-                                <Trash2 className="h-4 w-4" />
-                            </button>
-                        )}
-                        <button aria-label="Cerrar perfil de empleado" onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full dark:hover:bg-slate-800">
-                            <X className="h-4 w-4 text-slate-500" />
-                        </button>
-                    </div>
+        <div className="flex max-h-[98vh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1.5">
+                <div className="mb-1 flex flex-wrap items-center justify-end gap-1">
+                    <button
+                        aria-label="Editar empleado"
+                        onClick={() => onEdit?.(empleado)}
+                        disabled={!onEdit}
+                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        title={onEdit ? 'Editar' : 'Sin permiso para editar'}
+                    >
+                        <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                        aria-label="Eliminar empleado"
+                        onClick={() => onDelete?.(empleado.id)}
+                        disabled={!onDelete}
+                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        title={onDelete ? 'Eliminar' : 'Sin permiso para eliminar'}
+                    >
+                        <Trash2 className="h-4 w-4" />
+                    </button>
+                    <button
+                        aria-label="Cerrar perfil de empleado"
+                        onClick={onClose}
+                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    >
+                        <X className="h-4 w-4" />
+                    </button>
                 </div>
-                <div className="mt-1 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch">
-                    <div className="space-y-3">
-                                    <div className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-1.5 dark:border-slate-700 dark:bg-slate-900/70">
-                                        <div className={`mb-1.5 flex items-start justify-between gap-2 rounded-lg border px-2 py-1.5 ${
-                                            liquidacionYaRealizada
-                                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200'
-                                                : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-200'
-                                        }`}>
-                                            <div className="flex min-w-0 items-start gap-2">
-                                                {liquidacionYaRealizada ? (
-                                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                                                ) : (
-                                                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                                                )}
-                                                <div className="min-w-0">
-                                                    {!liquidacionYaRealizada && (
-                                                        <p className="text-[11px] font-bold">Liquidacion del mes pendiente</p>
-                                                    )}
-                                                    <p className="mt-0.5 text-[10px] font-medium">
-                                                        {liquidacionYaRealizada
-                                                            ? `Ultima liquidacion: ${formatDateDisplay(ultimaLiquidacion?.fecha)} · Total liquidado: ${formatCurrency(montoLiquidadoPeriodo)}`
-                                                            : 'Aun no se registro una liquidacion para este mes.'}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowLiquidacionesModal(true)}
-                                                className="shrink-0 whitespace-nowrap rounded-md border border-current/30 bg-white/80 px-2.5 py-0.5 text-[10px] font-semibold transition-colors hover:bg-white dark:bg-slate-900/30 dark:hover:bg-slate-900/50"
-                                            >
-                                                Ver todas las liquidaciones
-                                            </button>
-                                        </div>
-                                        <p className="text-[9px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Registrar liquidacion</p>
-                                        <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center">
-                                            <div className="relative w-full">
-                                                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">$</span>
-                                                <input
-                                                    type="number"
-                                                    min={0}
-                                                    step="1"
-                                                    inputMode="numeric"
-                                                    pattern="[0-9]*"
-                                                    value={descontadoInput}
-                                                    onChange={(e) => {
-                                                        const raw = e.target.value;
-                                                        if (!raw) {
-                                                            setDescontadoInput('');
-                                                            return;
-                                                        }
-                                                        const next = Math.max(0, Math.trunc(Number(raw)));
-                                                        if (Number.isNaN(next)) return;
-                                                        setDescontadoInput(String(next));
-                                                    }}
-                                                    className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-6 pr-2.5 text-sm font-semibold text-slate-900 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                                    placeholder="Monto a descontar"
-                                                    aria-label="Monto a descontar"
-                                                />
-                                            </div>
-                                            <button
-                                                type="button"
-                                                onClick={handleOpenLiquidarConfirm}
-                                                disabled={planillaSaving || pendienteDescontar <= 0 || liquidacionYaRealizada}
-                                                className="rounded-lg bg-primary px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
-                                            >
-                                                {planillaSaving ? 'Liquidando...' : liquidacionYaRealizada ? 'Liquidado' : 'Liquidar'}
-                                            </button>
-                                        </div>
-                                        {canLiquidarVacaciones && (
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowLiquidarVacacionesModal(true)}
-                                                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
-                                            >
-                                                Liquidar vacaciones
-                                            </button>
+                <div className="flex flex-col gap-2 xl:h-full xl:min-h-0 xl:flex-row">
+                    <section className="flex min-w-0 flex-col gap-1.5 xl:h-full xl:w-[54%] xl:min-h-0">
+                        <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
+                            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
+                                <div className="flex min-w-0 items-start gap-2.5">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white bg-slate-100 text-xs font-bold text-slate-500 shadow-sm">
+                                        {empleado.foto_url ? (
+                                            <img src={empleado.foto_url} alt="Avatar" className="h-full w-full object-cover" />
+                                        ) : (
+                                            getInitials(formatNombreCompleto(empleado))
                                         )}
                                     </div>
-
-                        <div className="rounded-xl border border-slate-100 bg-slate-50/40 p-2.5 space-y-2.5 dark:border-slate-800 dark:bg-slate-800/20">
-                            <div>
-                                <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-                                    <div className="flex min-h-[96px] flex-col justify-between rounded-lg bg-slate-900 px-2.5 py-2 dark:bg-slate-700">
-                                        <p className="text-[11px] font-semibold text-slate-300">Total acumulado</p>
-                                        <p className="mt-1 text-lg font-bold text-white leading-none">{formatCurrency(totalGeneradoMes)}</p>
-                                        <p className="mt-1 text-[10px] font-medium text-slate-300 leading-tight">
-                                            Mercaderia + adelantos
-                                        </p>
-                                    </div>
-                                    <div className="flex min-h-[96px] flex-col justify-between rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-2 dark:border-sky-800/40 dark:bg-sky-900/20">
-                                        <p className="text-[11px] font-semibold text-sky-700 dark:text-sky-300">Pendiente a descontar de otros periodos</p>
-                                        <p className="mt-1 text-lg font-bold text-sky-800 dark:text-sky-200 leading-none">{formatCurrency(carryoverPendiente)}</p>
-                                    </div>
-                                    <div className="flex min-h-[96px] flex-col justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 dark:border-emerald-800/40 dark:bg-emerald-900/20">
-                                        <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Total efectivamente descontado</p>
-                                        <p className="mt-1 text-lg font-bold text-emerald-800 dark:text-emerald-200 leading-none">{formatCurrency(descuentoAplicadoTotal)}</p>
-                                    </div>
-                                    <div className="flex min-h-[96px] flex-col justify-between rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 dark:border-amber-800/40 dark:bg-amber-900/20">
-                                        <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Pendiente a descontar en este periodo</p>
-                                        <p className="mt-1 text-lg font-bold text-amber-800 dark:text-amber-200 leading-none">{formatCurrency(pendienteDescontar)}</p>
+                                    <div className="min-w-0">
+                                        <h2 className="truncate text-[1.5rem] font-bold leading-tight text-slate-900 dark:text-white">{formatNombreCompleto(empleado)}</h2>
+                                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                                            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                                {legajoDisplay}
+                                            </span>
+                                            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                                {puestoDisplay}
+                                            </span>
+                                            <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                                                presentismoStatus === 'sin'
+                                                    ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200'
+                                                    : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200'
+                                            }`}>
+                                                {presentismoDisplay}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
-                                <div className="mt-2.5 grid grid-cols-2 gap-2 pb-1 sm:grid-cols-3">
-                                    <div className="relative flex h-[82px] flex-col justify-between rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[9px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Consumo de mercaderia</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(totalMercaderia)}</p><button type="button" onClick={() => setShowConsumption(true)} aria-label="Agregar consumo de mercaderia" className="group absolute right-1 bottom-1 rounded-md px-1 text-lg leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
-                                    <div className="relative flex h-[82px] flex-col justify-between rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[9px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Adelantos</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(totalAdelantos)}</p><button type="button" onClick={() => setShowAdvance(true)} aria-label="Agregar adelanto" className="group absolute right-1 bottom-1 rounded-md px-1 text-lg leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
-                                    <div className="relative flex h-[82px] flex-col justify-between rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[9px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Faltas</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{totalFaltasPeriodo}</p><button type="button" onClick={() => setShowAbsence(true)} aria-label="Agregar falta" className="group absolute right-1 bottom-1 rounded-md px-1 text-lg leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
-                                    <div className="relative flex h-[82px] flex-col justify-between rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[9px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Llegadas tarde</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{totalLlegadasTardePeriodo}</p><button type="button" onClick={() => setShowLateArrivalConfirm(true)} aria-label="Agregar llegada tarde" className="group absolute right-1 bottom-1 rounded-md px-1 text-lg leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
-                                    <div className="relative flex h-[82px] flex-col justify-between rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[9px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Feriados</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{totalFeriadosPeriodo}</p><button type="button" onClick={() => setShowFeriadoModal(true)} aria-label="Agregar feriado" className="group absolute right-1 bottom-1 rounded-md px-1 text-lg leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
-                                    <div className="relative flex h-[82px] flex-col justify-between rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 pr-9 dark:border-slate-700 dark:bg-slate-800/60"><p className="text-[9px] uppercase font-semibold tracking-[0.08em] text-slate-500 dark:text-slate-400">Vacaciones</p><p className="text-sm font-semibold text-slate-900 dark:text-white">{totalVacacionesPeriodo}</p><button type="button" onClick={() => setShowVacacionesModal(true)} aria-label="Agregar vacaciones" className="group absolute right-1 bottom-1 rounded-md px-1 text-lg leading-none text-slate-700 transition-colors hover:bg-slate-100 hover:text-primary dark:text-slate-200 dark:hover:bg-slate-700"><span aria-hidden>+</span><span className="pointer-events-none absolute bottom-full right-0 z-10 mb-1 whitespace-nowrap rounded-md bg-slate-900/95 px-2 py-1 text-[10px] font-semibold text-white shadow-md backdrop-blur-sm opacity-0 scale-95 translate-y-1 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 dark:bg-slate-200 dark:text-slate-900">Agregar nuevo</span></button></div>
+                                <div className="flex items-center gap-1.5 self-end sm:self-start">
+                                    <select
+                                        value={periodMonth}
+                                        onChange={(e) => setPeriodMonth(Number(e.target.value))}
+                                        className="h-9 min-w-[8.75rem] rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                                        aria-label="Mes del periodo"
+                                    >
+                                        {MONTH_NAMES.map((name, idx) => (
+                                            <option key={`period-month-${name}`} value={idx}>
+                                                {name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        value={periodYear}
+                                        onChange={(e) => setPeriodYear(Number(e.target.value))}
+                                        className="h-9 min-w-[6.25rem] rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                                        aria-label="Anio del periodo"
+                                    >
+                                        {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
+                                            <option key={`period-year-${year}`} value={year}>
+                                                {year}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </div>
                             </div>
-                        </div>
-                    </div>
+                        </article>
 
-                    <div className="flex h-full max-h-[68vh] min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
-                        <div className="mb-2 flex items-center justify-between">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Historial</p>
+                        <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
+                            <div className="mb-1 flex items-center gap-2">
+                                <h3 className="text-[13px] font-bold uppercase tracking-[0.11em] text-slate-600 dark:text-slate-300">Resumen de liquidacion</h3>
+                            </div>
+                            <div className="grid gap-1.5 md:grid-cols-2">
+                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-1.5 dark:border-slate-700 dark:bg-slate-900/60">
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">1. Total a descontar</p>
+                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-slate-900 dark:text-white">{formatCurrency(totalGeneradoMes)}</p>
+                                    <div className="mt-1 space-y-0.5 text-xs">
+                                        <div className="flex items-center justify-between rounded-md bg-white/70 px-1.5 py-0.5 dark:bg-slate-800/60">
+                                            <span className="font-medium text-slate-600 dark:text-slate-300">Mercaderia</span>
+                                            <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalMercaderia)}</span>
+                                        </div>
+                                        <div className="flex items-center justify-between rounded-md bg-white/70 px-1.5 py-0.5 dark:bg-slate-800/60">
+                                            <span className="font-medium text-slate-600 dark:text-slate-300">Adelantos</span>
+                                            <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalAdelantos)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="rounded-xl border border-sky-200 bg-sky-50 p-1.5 dark:border-sky-800/40 dark:bg-sky-900/20">
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-700 dark:text-sky-300">2. Saldo anterior</p>
+                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-sky-800 dark:text-sky-100">{formatCurrency(carryoverPendiente)}</p>
+                                    <p className="mt-1 text-xs text-sky-700/90 dark:text-sky-200/90">
+                                        Pendiente de periodos previos.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="mt-1 grid gap-1.5 sm:grid-cols-2">
+                                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-1.5 dark:border-emerald-800/40 dark:bg-emerald-900/20">
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300">3. Ya descontado</p>
+                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-emerald-800 dark:text-emerald-100">{formatCurrency(descuentoAplicadoTotal)}</p>
+                                </div>
+                                <div className="rounded-xl border border-amber-200 bg-amber-50 p-1.5 dark:border-amber-800/40 dark:bg-amber-900/20">
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-300">4. Pendiente</p>
+                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-amber-800 dark:text-amber-100">{formatCurrency(pendienteDescontar)}</p>
+                                </div>
+                            </div>
+                        </article>
+
+                        <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
+                            <div className="mb-1 flex items-start justify-between gap-2">
+                                <div>
+                                    <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">Liquidacion</h3>
+                                    <p className="mt-0 text-xs text-slate-500 dark:text-slate-400">Periodo: {periodoSeleccionadoLabel}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowTimelineModal(true)}
+                                    className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
+                                >
+                                    Ver historial
+                                </button>
+                            </div>
+
+                            <div className={`mb-1 flex items-start gap-2 rounded-xl border px-1.5 py-1 ${
+                                liquidacionYaRealizada
+                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200'
+                                    : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-200'
+                            }`}>
+                                {liquidacionYaRealizada ? (
+                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                                ) : (
+                                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                )}
+                                <div className="min-w-0">
+                                    <p className="text-[11px] font-bold uppercase tracking-[0.08em]">
+                                        {liquidacionYaRealizada ? 'Liquidacion registrada' : 'Sin liquidacion registrada'}
+                                    </p>
+                                    <p className="mt-0.5 text-xs font-medium">
+                                        {liquidacionYaRealizada
+                                            ? `${formatDateDisplay(ultimaLiquidacion?.fecha)} · ${formatCurrency(montoLiquidadoPeriodo)}`
+                                            : 'Ingresa un monto para descontar.'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Registrar descuento</p>
+                            <div className="mt-0.5 flex flex-col gap-1 sm:flex-row sm:items-center">
+                                <div className="relative w-full">
+                                    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">$</span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        step="1"
+                                        inputMode="numeric"
+                                        pattern="[0-9]*"
+                                        disabled={!selectedPeriodIsOpenPeriod}
+                                        value={descontadoInput}
+                                        onChange={(e) => {
+                                            const raw = e.target.value;
+                                            if (!raw) {
+                                                setDescontadoInput('');
+                                                return;
+                                            }
+                                            const next = Math.max(0, Math.trunc(Number(raw)));
+                                            if (Number.isNaN(next)) return;
+                                            setDescontadoInput(String(next));
+                                        }}
+                                        className="w-full rounded-lg border border-slate-200 bg-white py-1 pl-6 pr-2.5 text-sm font-semibold text-slate-900 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        placeholder="Monto a descontar"
+                                        aria-label="Monto a descontar"
+                                    />
+                                </div>
+                                <button
+                                        type="button"
+                                        onClick={handleOpenLiquidarConfirm}
+                                    disabled={planillaSaving || pendienteDescontar <= 0 || liquidacionYaRealizada || !selectedPeriodIsOpenPeriod}
+                                    className="rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    {planillaSaving ? 'Liquidando...' : liquidacionYaRealizada ? 'Liquidado' : 'Registrar'}
+                                </button>
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    Pendiente: {formatCurrency(pendientePostLiquidacion)}
+                                </p>
+                                {canLiquidarVacaciones && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowLiquidarVacacionesModal(true)}
+                                        disabled={!selectedPeriodIsOpenPeriod}
+                                        className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
+                                    >
+                                        Liquidar vacaciones
+                                    </button>
+                                )}
+                            </div>
+                            {!selectedPeriodIsOpenPeriod && (
+                                <p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                                    Periodo historico en solo lectura.
+                                </p>
+                            )}
+                        </article>
+
+                        <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
+                            <div className="mb-1 flex items-center justify-between gap-3">
+                                <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">Movimientos del periodo</h3>
+                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Usa + para cargar</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-0.5 md:grid-cols-3">
+                                {quickActionCards.map((card) => (
+                                    <button
+                                        key={card.key}
+                                        type="button"
+                                        onClick={card.onAdd}
+                                        disabled={!selectedPeriodIsOpenPeriod}
+                                        aria-label={card.ariaLabel}
+                                        className="group rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-55 dark:border-slate-700 dark:bg-slate-900/60 dark:hover:border-primary/40 dark:hover:bg-primary/10"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">{card.title}</p>
+                                                <p className="mt-0.5 text-sm font-bold leading-tight text-slate-900 dark:text-white">{card.value}</p>
+                                            </div>
+                                            <span className="rounded-md border border-slate-200 bg-white px-1 py-0 text-sm font-semibold text-slate-700 transition-colors group-hover:border-primary/30 group-hover:text-primary dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+                                                +
+                                            </span>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        </article>
+                    </section>
+
+                    <section className="flex min-w-0 flex-col xl:h-full xl:w-[46%] xl:min-h-0">
+                        <article className="flex h-[68vh] min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800 xl:h-full">
+                        <div className="mb-3 flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">Historial</h3>
                             <div className="flex items-center gap-2">
                                 <button
                                     type="button"
                                     onClick={handleOpenPrintPeriodModal}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
                                 >
                                     <Printer className="h-3.5 w-3.5" />
                                     Imprimir reporte
                                 </button>
-                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">{filteredHistory.length}</span>
+                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">
+                                    {filteredHistory.length}
+                                </span>
                             </div>
                         </div>
-                        <div className="mb-2">
-                            <div className="mb-1 flex items-center justify-between gap-2">
-                                <label className="ml-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Periodo (mes/año)</label>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowAllHistory((prev) => !prev)}
-                                    className={`rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
-                                        showAllHistory
-                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-900/20 dark:text-emerald-300'
-                                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-                                    }`}
-                                >
-                                    {showAllHistory ? 'Viendo todos' : 'Ver todos'}
-                                </button>
+
+                        <div className="mb-3 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <label className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Periodo</label>
                             </div>
-                            <div className="grid grid-cols-2 gap-2">
-                                <select
-                                    value={periodMonth}
-                                    onChange={(e) => setPeriodMonth(Number(e.target.value))}
-                                    disabled={showAllHistory}
-                                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                                >
-                                    {MONTH_NAMES.map((name, idx) => (
-                                        <option key={name} value={idx}>
-                                            {name}
-                                        </option>
-                                    ))}
-                                </select>
-                                <select
-                                    value={periodYear}
-                                    onChange={(e) => setPeriodYear(Number(e.target.value))}
-                                    disabled={showAllHistory}
-                                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                                >
-                                    {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
-                                        <option key={year} value={year}>
-                                            {year}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                {periodoSeleccionadoLabel}
+                            </p>
                         </div>
-                        <div className="flex-1 space-y-2 overflow-y-auto pr-1">
+
+                        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1 [scrollbar-gutter:stable]">
                             {loading ? (
                                 <p className="text-sm text-slate-500 dark:text-slate-400">Cargando movimientos...</p>
                             ) : filteredHistory.length === 0 ? (
                                 <p className="text-sm text-slate-500 dark:text-slate-400">Sin movimientos registrados.</p>
                             ) : (
                                 filteredHistory.map((item) => (
-                                    <div key={`header-preview-${item.type}-${item.id}`} className="rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900">
+                                    <div
+                                        key={`header-preview-${item.type}-${item.id}`}
+                                        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                                    >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{getHistoryItemLabel(item)}</p>
@@ -1363,7 +1574,7 @@ export default function EmployeeProfilePanel({
                                                 <button
                                                     aria-label={`Editar ${item.type}`}
                                                     onClick={() => handleEditItem(item)}
-                                                    className="p-1 text-slate-400 hover:text-primary transition-colors"
+                                                    className="rounded-md border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-slate-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                                                     title="Editar"
                                                 >
                                                     <Pencil className="h-3.5 w-3.5" />
@@ -1371,16 +1582,22 @@ export default function EmployeeProfilePanel({
                                                 <button
                                                     aria-label={`Eliminar ${item.type}`}
                                                     onClick={() => handleDeleteClick(item)}
-                                                    className="p-1 text-slate-400 hover:text-red-500 transition-colors"
+                                                    className="rounded-md border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                                                     title="Eliminar"
                                                 >
                                                     <Trash2 className="h-3.5 w-3.5" />
                                                 </button>
                                             </div>
                                         </div>
-                                        <div className="mt-1 flex items-center justify-end">
+                                        <div className="mt-2 flex items-center justify-end">
                                             {item.monto !== undefined ? (
-                                                <span className={`text-sm font-semibold ${item.type === 'descuento' ? 'text-indigo-700 dark:text-indigo-300' : item.type === 'liquidacion_vacaciones' ? 'text-teal-700 dark:text-teal-300' : 'text-slate-700 dark:text-slate-300'}`}>
+                                                <span className={`text-sm font-semibold ${
+                                                    item.type === 'descuento'
+                                                        ? 'text-indigo-700 dark:text-indigo-300'
+                                                        : item.type === 'liquidacion_vacaciones'
+                                                            ? 'text-teal-700 dark:text-teal-300'
+                                                            : 'text-slate-700 dark:text-slate-300'
+                                                }`}>
                                                     {item.type === 'descuento' ? `-${formatCurrency(item.monto)}` : formatCurrency(item.monto)}
                                                 </span>
                                             ) : (
@@ -1391,9 +1608,9 @@ export default function EmployeeProfilePanel({
                                 ))
                             )}
                         </div>
-                    </div>
+                    </article>
+                    </section>
                 </div>
-
             </div>
 
             {/* Modals */}
@@ -1457,8 +1674,8 @@ export default function EmployeeProfilePanel({
                                         type="button"
                                         onClick={() => {
                                             setTypeFilter('all');
-                                            const current = getPeriodoLiquidacionRange();
-                                            const parsed = parseYearMonth(current.fecha_fin);
+                                            const currentEnd = periodoAbiertoRange?.fecha_fin || getPeriodoLiquidacionRange().fecha_fin;
+                                            const parsed = parseYearMonth(currentEnd);
                                             setPeriodMonth(parsed.month);
                                             setPeriodYear(parsed.year);
                                         }}
@@ -1838,64 +2055,6 @@ export default function EmployeeProfilePanel({
                 cancelText="Cancelar"
                 isDangerous={true}
             />
-            {showLiquidacionesModal && (
-                <ModalPortal>
-                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowLiquidacionesModal(false)}>
-                        <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800" onClick={(e) => e.stopPropagation()}>
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Liquidaciones realizadas</h3>
-                            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                                {liquidacionesHistoricas.length} registradas · Total {formatCurrency(montoLiquidadoHistorico)}
-                            </p>
-                            <div className="mt-4 max-h-[50vh] space-y-2 overflow-y-auto pr-1">
-                                {liquidacionesHistoricas.length === 0 ? (
-                                    <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
-                                        Aun no hay liquidaciones registradas.
-                                    </p>
-                                ) : (
-                                    liquidacionesHistoricas.map((item) => {
-                                        const rawDate = normalizeDateOnly(item.fecha || item.created_at);
-                                        return (
-                                            <div key={`liq-modal-${item.id}`} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-900/40">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                                                        Descuento aplicado
-                                                    </span>
-                                                    <span className="text-sm font-bold text-indigo-700 dark:text-indigo-300">
-                                                        {formatCurrency(Number(item.monto) || 0)}
-                                                    </span>
-                                                </div>
-                                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                                                    {rawDate ? formatDateDisplay(rawDate) : '-'}
-                                                </p>
-                                            </div>
-                                        );
-                                    })
-                                )}
-                            </div>
-                            <div className="mt-5 flex justify-between gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setShowLiquidacionesModal(false);
-                                        setShowAllHistory(true);
-                                        setTypeFilter('descuento');
-                                    }}
-                                    className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
-                                >
-                                    Ver en historial
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowLiquidacionesModal(false)}
-                                    className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
-                                >
-                                    Cerrar
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </ModalPortal>
-            )}
             {showPrintPeriodModal && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowPrintPeriodModal(false)}>

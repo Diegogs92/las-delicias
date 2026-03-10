@@ -13,6 +13,86 @@ export interface SaldoCliente {
   ajustes: ReventaPagoAjuste[];
 }
 
+const INITIAL_BALANCE_NOTE_PREFIX = 'carga_inicial_reventa_';
+
+const isInitialBalanceAjuste = (ajuste: ReventaPagoAjuste) =>
+  (ajuste.nota ?? '').trim().toLowerCase().startsWith(INITIAL_BALANCE_NOTE_PREFIX);
+
+const getCreatedAtMs = (ajuste: ReventaPagoAjuste) => {
+  const value = (ajuste.created_at ?? '').trim();
+  if (!value) return null;
+  const timestamp = new Date(value).getTime();
+  return Number.isNaN(timestamp) ? null : timestamp;
+};
+
+const getFallbackMs = (ajuste: ReventaPagoAjuste) => {
+  const pedidoFecha = (ajuste.pedido_fecha ?? '').trim();
+  if (pedidoFecha) {
+    const pedidoTimestamp = new Date(`${pedidoFecha}T00:00:00`).getTime();
+    if (!Number.isNaN(pedidoTimestamp)) return pedidoTimestamp;
+  }
+
+  const alertaFecha = (ajuste.alertar_en_fecha ?? '').trim();
+  if (alertaFecha) {
+    const alertaTimestamp = new Date(`${alertaFecha}T00:00:00`).getTime();
+    if (!Number.isNaN(alertaTimestamp)) return alertaTimestamp;
+  }
+
+  return 0;
+};
+
+const getSortMs = (ajuste: ReventaPagoAjuste) => getCreatedAtMs(ajuste) ?? getFallbackMs(ajuste);
+
+const sortAjustesChronologically = (ajustes: ReventaPagoAjuste[]) => {
+  return [...ajustes].sort((a, b) => {
+    const timeDiff = getSortMs(a) - getSortMs(b);
+    if (timeDiff !== 0) return timeDiff;
+    return a.id.localeCompare(b.id, 'es');
+  });
+};
+
+const getGlobalCutoffMs = (ajustes: ReventaPagoAjuste[]) => {
+  const initiales = ajustes.filter(isInitialBalanceAjuste);
+  if (!initiales.length) return null;
+  return initiales.reduce((max, ajuste) => Math.max(max, getSortMs(ajuste)), Number.NEGATIVE_INFINITY);
+};
+
+const buildSaldoFromCutoff = (
+  ajustesCliente: ReventaPagoAjuste[],
+  globalCutoffMs: number | null
+) => {
+  const ordered = sortAjustesChronologically(ajustesCliente);
+  const initialesCliente = ordered.filter(isInitialBalanceAjuste);
+  const initialCliente = initialesCliente.length ? initialesCliente[initialesCliente.length - 1] : null;
+
+  const saldoInicial = Number(initialCliente?.monto ?? 0);
+  const cutoffCliente = initialCliente ? getSortMs(initialCliente) : null;
+  const hasCutoff = globalCutoffMs !== null || cutoffCliente !== null;
+
+  if (!hasCutoff) {
+    return {
+      saldoTotal: ordered.reduce((acc, ajuste) => acc + Number(ajuste.monto ?? 0), 0),
+      ajustes: ordered,
+    };
+  }
+
+  const effectiveCutoff = Math.max(
+    globalCutoffMs ?? Number.NEGATIVE_INFINITY,
+    cutoffCliente ?? Number.NEGATIVE_INFINITY
+  );
+
+  const movimientosPosteriores = ordered.filter(
+    (ajuste) => !isInitialBalanceAjuste(ajuste) && getSortMs(ajuste) > effectiveCutoff
+  );
+
+  return {
+    saldoTotal:
+      saldoInicial +
+      movimientosPosteriores.reduce((acc, ajuste) => acc + Number(ajuste.monto ?? 0), 0),
+    ajustes: initialCliente ? [initialCliente, ...movimientosPosteriores] : movimientosPosteriores,
+  };
+};
+
 export function useSaldos() {
   const [pagosAjustes, setPagosAjustes] = useState<ReventaPagoAjuste[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,10 +123,23 @@ export function useSaldos() {
   /**
    * Obtiene el saldo de un cliente específico
    */
+  const ajustesByCliente = useMemo(() => {
+    const grouped: Record<string, ReventaPagoAjuste[]> = {};
+    pagosAjustes.forEach((ajuste) => {
+      if (!grouped[ajuste.cliente_id]) grouped[ajuste.cliente_id] = [];
+      grouped[ajuste.cliente_id].push(ajuste);
+    });
+    return grouped;
+  }, [pagosAjustes]);
+  const globalCutoffMs = useMemo(() => getGlobalCutoffMs(pagosAjustes), [pagosAjustes]);
+
   const getSaldoCliente = useCallback(
     (clienteId: string): SaldoCliente => {
-      const ajustesCliente = pagosAjustes.filter((p) => p.cliente_id === clienteId);
-      const saldoTotal = ajustesCliente.reduce((acc, p) => acc + Number(p.monto ?? 0), 0);
+      const ajustesCliente = ajustesByCliente[clienteId] ?? [];
+      const { ajustes: ajustesCalculados, saldoTotal } = buildSaldoFromCutoff(
+        ajustesCliente,
+        globalCutoffMs
+      );
 
       let estado: 'a_favor' | 'deuda' | 'al_dia';
       if (Math.abs(saldoTotal) < 0.01) {
@@ -61,10 +154,10 @@ export function useSaldos() {
         clienteId,
         saldoTotal,
         estado,
-        ajustes: ajustesCliente,
+        ajustes: ajustesCalculados,
       };
     },
-    [pagosAjustes]
+    [ajustesByCliente, globalCutoffMs]
   );
 
   /**
@@ -72,12 +165,11 @@ export function useSaldos() {
    */
   const saldosMap = useMemo(() => {
     const map: Record<string, number> = {};
-    pagosAjustes.forEach((pago) => {
-      const current = map[pago.cliente_id] ?? 0;
-      map[pago.cliente_id] = current + Number(pago.monto ?? 0);
+    Object.entries(ajustesByCliente).forEach(([clienteId, ajustes]) => {
+      map[clienteId] = buildSaldoFromCutoff(ajustes, globalCutoffMs).saldoTotal;
     });
     return map;
-  }, [pagosAjustes]);
+  }, [ajustesByCliente, globalCutoffMs]);
 
   /**
    * Obtiene los ajustes que deben mostrarse en una fecha específica

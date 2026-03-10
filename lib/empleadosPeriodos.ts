@@ -79,16 +79,65 @@ export async function getPeriodoLiquidacionRangeConfigured(baseDate: Date = new 
 }
 
 export async function getOrCreateOpenPeriodo(): Promise<Periodo> {
-  const { data: openPeriodo, error: openError } = await (supabase as any)
+  const range = await getPeriodoLiquidacionRangeConfigured();
+  const { data: openPeriodos, error: openError } = await (supabase as any)
     .from('empleados_periodos')
     .select('id, fecha_inicio, fecha_fin')
     .eq('abierto', true)
-    .maybeSingle();
+    .order('fecha_inicio', { ascending: false });
 
   if (openError) throw openError;
-  if (openPeriodo?.id) return openPeriodo as Periodo;
 
-  const range = await getPeriodoLiquidacionRangeConfigured();
+  const openList = Array.isArray(openPeriodos) ? openPeriodos : [];
+  const matchingOpen = openList.find((row: any) =>
+    String(row?.fecha_inicio) === range.fecha_inicio &&
+    String(row?.fecha_fin) === range.fecha_fin
+  );
+
+  if (matchingOpen?.id) {
+    if (openList.length > 1) {
+      const staleIds = openList
+        .filter((row: any) => row.id !== matchingOpen.id)
+        .map((row: any) => row.id)
+        .filter(Boolean);
+      if (staleIds.length) {
+        const { error: closeStaleError } = await (supabase as any)
+          .from('empleados_periodos')
+          .update({ abierto: false })
+          .in('id', staleIds);
+        if (closeStaleError) throw closeStaleError;
+      }
+    }
+    return matchingOpen as Periodo;
+  }
+
+  if (openList.length > 0) {
+    const { error: closeError } = await (supabase as any)
+      .from('empleados_periodos')
+      .update({ abierto: false })
+      .eq('abierto', true);
+    if (closeError) throw closeError;
+  }
+
+  const { data: existingPeriodo, error: existingError } = await (supabase as any)
+    .from('empleados_periodos')
+    .select('id, fecha_inicio, fecha_fin')
+    .eq('fecha_inicio', range.fecha_inicio)
+    .eq('fecha_fin', range.fecha_fin)
+    .order('fecha_inicio', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (existingError) throw existingError;
+  if (existingPeriodo?.id) {
+    const { error: reopenError } = await (supabase as any)
+      .from('empleados_periodos')
+      .update({ abierto: true })
+      .eq('id', existingPeriodo.id);
+    if (reopenError) throw reopenError;
+    return existingPeriodo as Periodo;
+  }
+
   const { data: createdPeriodo, error: createError } = await (supabase as any)
     .from('empleados_periodos')
     .insert([{ ...range, abierto: true }])
@@ -97,11 +146,13 @@ export async function getOrCreateOpenPeriodo(): Promise<Periodo> {
 
   if (!createError && createdPeriodo?.id) return createdPeriodo as Periodo;
 
-  // Handle race: if another request created it first, read again.
   const { data: retryPeriodo, error: retryError } = await (supabase as any)
     .from('empleados_periodos')
     .select('id, fecha_inicio, fecha_fin')
     .eq('abierto', true)
+    .eq('fecha_inicio', range.fecha_inicio)
+    .eq('fecha_fin', range.fecha_fin)
+    .limit(1)
     .maybeSingle();
 
   if (retryError) throw retryError;
