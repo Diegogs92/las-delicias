@@ -310,47 +310,121 @@ export default function EmployeeProfilePanel({
         let active = true;
         void (async () => {
             try {
-                const { data: periodoSeleccionado, error: selectedPeriodError } = await (supabase as any)
+                const { data: periodosPreviosRaw, error: previousPeriodsError } = await (supabase as any)
                     .from('empleados_periodos')
-                    .select('id, fecha_inicio')
-                    .eq('fecha_inicio', dateFrom)
-                    .eq('fecha_fin', dateTo)
-                    .order('fecha_inicio', { ascending: false })
-                    .limit(1)
-                    .maybeSingle();
-                if (selectedPeriodError) throw selectedPeriodError;
-                if (!active) return;
-
-                if (!periodoSeleccionado?.id) {
-                    setCarryoverPendiente(0);
-                    return;
-                }
-
-                const { data: periodoAnterior, error: previousPeriodError } = await (supabase as any)
-                    .from('empleados_periodos')
-                    .select('id')
-                    .lt('fecha_fin', periodoSeleccionado.fecha_inicio)
+                    .select('id, fecha_inicio, fecha_fin')
+                    .lte('fecha_fin', dateFrom)
                     .order('fecha_fin', { ascending: false })
-                    .limit(1)
-                    .maybeSingle();
-                if (previousPeriodError) throw previousPeriodError;
+                    .limit(24);
+                if (previousPeriodsError) throw previousPeriodsError;
                 if (!active) return;
 
-                if (!periodoAnterior?.id) {
+                const periodosPrevios = (periodosPreviosRaw || []).filter((periodo: any) => {
+                    const fechaInicio = String(periodo?.fecha_inicio || '');
+                    const fechaFin = String(periodo?.fecha_fin || '');
+                    if (!fechaInicio || !fechaFin) return false;
+                    return fechaFin < dateFrom || (fechaFin === dateFrom && fechaInicio < dateFrom);
+                });
+
+                if (periodosPrevios.length === 0) {
                     setCarryoverPendiente(0);
                     return;
                 }
 
-                const { data: planillaAnterior, error: previousPlanillaError } = await (supabase as any)
+                const periodosPreviosIds = periodosPrevios
+                    .map((periodo: any) => String(periodo?.id || ''))
+                    .filter(Boolean);
+
+                if (periodosPreviosIds.length === 0) {
+                    setCarryoverPendiente(0);
+                    return;
+                }
+
+                const { data: planillasPreviasRaw, error: previousPlanillasError } = await (supabase as any)
                     .from('empleados_planillas')
-                    .select('deuda_final')
+                    .select('periodo_id, deuda_final, created_at')
                     .eq('empleado_id', empleado.id)
-                    .eq('periodo_id', periodoAnterior.id)
-                    .maybeSingle();
-                if (previousPlanillaError) throw previousPlanillaError;
+                    .in('periodo_id', periodosPreviosIds)
+                    .order('created_at', { ascending: false });
+                if (previousPlanillasError) throw previousPlanillasError;
                 if (!active) return;
 
-                setCarryoverPendiente(Math.max(Number(planillaAnterior?.deuda_final || 0), 0));
+                const planillaPorPeriodo = new Map<string, any>();
+                for (const planilla of planillasPreviasRaw || []) {
+                    const periodoId = String(planilla?.periodo_id || '');
+                    if (!periodoId || planillaPorPeriodo.has(periodoId)) continue;
+                    planillaPorPeriodo.set(periodoId, planilla);
+                }
+
+                let deudaArrastrePlanilla = 0;
+                for (const periodo of periodosPrevios) {
+                    const periodoId = String(periodo?.id || '');
+                    if (!periodoId) continue;
+                    const planilla = planillaPorPeriodo.get(periodoId);
+                    if (!planilla) continue;
+                    deudaArrastrePlanilla = Math.max(Number(planilla?.deuda_final || 0), 0);
+                    break;
+                }
+
+                let deudaArrastreMovimientos = 0;
+                try {
+                    const selectedPeriodStart = new Date(`${dateFrom}T00:00:00`);
+                    if (!Number.isNaN(selectedPeriodStart.getTime())) {
+                        const previousAnchor = new Date(selectedPeriodStart);
+                        previousAnchor.setDate(previousAnchor.getDate() - 1);
+                        const prevYear = previousAnchor.getFullYear();
+                        const prevMonth = previousAnchor.getMonth();
+
+                        const configuredPreviousRange = await getPeriodoRangeByMonthYearConfigured(prevYear, prevMonth + 1);
+                        const fallbackPreviousRange = getCalendarMonthRange(prevYear, prevMonth);
+                        const previousRange = configuredPreviousRange
+                            ? { from: configuredPreviousRange.from, to: configuredPreviousRange.to }
+                            : fallbackPreviousRange;
+
+                        const { data: consumosPrevios, error: previousConsumosError } = await (supabase as any)
+                            .from('empleados_consumos')
+                            .select('monto')
+                            .eq('empleado_id', empleado.id)
+                            .gte('fecha', previousRange.from)
+                            .lte('fecha', previousRange.to);
+                        if (previousConsumosError) throw previousConsumosError;
+                        if (!active) return;
+
+                        const { data: valesPrevios, error: previousValesError } = await (supabase as any)
+                            .from('empleados_vales')
+                            .select('monto, tipo')
+                            .eq('empleado_id', empleado.id)
+                            .gte('fecha', previousRange.from)
+                            .lte('fecha', previousRange.to);
+                        if (previousValesError) throw previousValesError;
+                        if (!active) return;
+
+                        const totalMercaderiaPrevio = (consumosPrevios || [])
+                            .reduce((acc: number, row: any) => acc + (Number(row?.monto) || 0), 0);
+
+                        let totalAdelantosPrevio = 0;
+                        let totalDescuentosPrevio = 0;
+                        for (const vale of valesPrevios || []) {
+                            const monto = Number(vale?.monto) || 0;
+                            const tipo = String(vale?.tipo || '').toLowerCase();
+                            if (tipo.includes('descuento')) {
+                                totalDescuentosPrevio += monto;
+                                continue;
+                            }
+                            if (tipo.includes('vacaciones')) {
+                                continue;
+                            }
+                            totalAdelantosPrevio += monto;
+                        }
+
+                        const pendientePrevio = Math.max(totalMercaderiaPrevio + totalAdelantosPrevio - totalDescuentosPrevio, 0);
+                        deudaArrastreMovimientos = pendientePrevio;
+                    }
+                } catch (fallbackError) {
+                    console.error('Error computing carryover fallback from movimientos:', fallbackError);
+                }
+
+                setCarryoverPendiente(Math.max(deudaArrastrePlanilla, deudaArrastreMovimientos));
             } catch (error) {
                 console.error('Error fetching carryover for selected period:', error);
                 if (active) setCarryoverPendiente(0);
