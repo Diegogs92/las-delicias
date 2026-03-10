@@ -3,7 +3,7 @@ import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun,
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
-import { getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
+import { getOrCreateOpenPeriodo, getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
@@ -36,6 +36,18 @@ function parseYearMonth(isoDate: string) {
         return { year: now.getFullYear(), month: now.getMonth() };
     }
     return { year, month };
+}
+
+function toIsoDate(year: number, monthZeroBased: number, day: number) {
+    return `${year}-${String(monthZeroBased + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function getCalendarMonthRange(year: number, monthZeroBased: number) {
+    const lastDay = new Date(year, monthZeroBased + 1, 0).getDate();
+    return {
+        from: toIsoDate(year, monthZeroBased, 1),
+        to: toIsoDate(year, monthZeroBased, lastDay),
+    };
 }
 
 function normalizeDateOnly(value: string | null | undefined) {
@@ -84,7 +96,6 @@ export default function EmployeeProfilePanel({
     const [dateTo, setDateTo] = useState(initialPeriodo.fecha_fin);
     const [periodMonth, setPeriodMonth] = useState(initialPeriodEnd.month);
     const [periodYear, setPeriodYear] = useState(initialPeriodEnd.year);
-    const [showAllHistory, setShowAllHistory] = useState(false);
     const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'descuento' | 'falta' | 'llegada_tarde' | 'feriado' | 'vacaciones' | 'liquidacion_vacaciones'>('all');
 
     // Modals state
@@ -121,10 +132,9 @@ export default function EmployeeProfilePanel({
     const [editingItem, setEditingItem] = useState<any>(null);
     const [presentismoStatus, setPresentismoStatus] = useState<'con' | 'sin'>('con');
     const [planillaId, setPlanillaId] = useState<string | null>(null);
-    const [descuentoAplicadoGuardado, setDescuentoAplicadoGuardado] = useState(0);
     const [descontadoInput, setDescontadoInput] = useState('');
     const [carryoverPendiente, setCarryoverPendiente] = useState(0);
-    const [periodoAbiertoId, setPeriodoAbiertoId] = useState<string | null>(null);
+    const [periodoAbiertoRange, setPeriodoAbiertoRange] = useState<{ fecha_inicio: string; fecha_fin: string } | null>(null);
     const [planillaSaving, setPlanillaSaving] = useState(false);
     const [showLiquidarConfirm, setShowLiquidarConfirm] = useState(false);
     const [descuentoFeedback, setDescuentoFeedback] = useState<null | {
@@ -159,48 +169,24 @@ export default function EmployeeProfilePanel({
                 .eq('empleado_id', empleado.id)
                 .order('fecha', { ascending: false });
 
-            const { data: periodoAbierto } = await (supabase as any)
-                .from('empleados_periodos')
-                .select('id, fecha_inicio')
-                .eq('abierto', true)
-                .single();
+            const periodoAbierto = await getOrCreateOpenPeriodo();
 
             if (periodoAbierto?.id) {
-                setPeriodoAbiertoId(periodoAbierto.id);
+                setPeriodoAbiertoRange({
+                    fecha_inicio: String(periodoAbierto.fecha_inicio),
+                    fecha_fin: String(periodoAbierto.fecha_fin),
+                });
                 const { data: planillaData } = await (supabase as any)
                     .from('empleados_planillas')
-                    .select('id, descuento_aplicado')
+                    .select('id')
                     .eq('empleado_id', empleado.id)
                     .eq('periodo_id', periodoAbierto.id)
                     .maybeSingle();
                 setPlanillaId(planillaData?.id ?? null);
-                const descuentoAplicado = Number(planillaData?.descuento_aplicado || 0);
-                setDescuentoAplicadoGuardado(descuentoAplicado);
                 setDescontadoInput('');
-
-                const { data: periodoAnterior } = await (supabase as any)
-                    .from('empleados_periodos')
-                    .select('id')
-                    .lt('fecha_fin', periodoAbierto.fecha_inicio)
-                    .order('fecha_fin', { ascending: false })
-                    .limit(1)
-                    .maybeSingle();
-
-                if (periodoAnterior?.id) {
-                    const { data: planillaAnterior } = await (supabase as any)
-                        .from('empleados_planillas')
-                        .select('deuda_final')
-                        .eq('empleado_id', empleado.id)
-                        .eq('periodo_id', periodoAnterior.id)
-                        .maybeSingle();
-                    setCarryoverPendiente(Math.max(Number(planillaAnterior?.deuda_final || 0), 0));
-                } else {
-                    setCarryoverPendiente(0);
-                }
             } else {
-                setPeriodoAbiertoId(null);
+                setPeriodoAbiertoRange(null);
                 setPlanillaId(null);
-                setDescuentoAplicadoGuardado(0);
                 setDescontadoInput('');
                 setCarryoverPendiente(0);
             }
@@ -288,9 +274,14 @@ export default function EmployeeProfilePanel({
         void (async () => {
             try {
                 const range = await getPeriodoRangeByMonthYearConfigured(periodYear, periodMonth + 1);
-                if (!range) return;
-                setDateFrom(range.from);
-                setDateTo(range.to);
+                if (range) {
+                    setDateFrom(range.from);
+                    setDateTo(range.to);
+                    return;
+                }
+                const fallback = getCalendarMonthRange(periodYear, periodMonth);
+                setDateFrom(fallback.from);
+                setDateTo(fallback.to);
             } catch (error) {
                 console.error('Error resolviendo periodo configurable:', error);
             }
@@ -301,14 +292,74 @@ export default function EmployeeProfilePanel({
         void (async () => {
             try {
                 const range = await getPeriodoRangeByMonthYearConfigured(printPeriodYear, printPeriodMonth + 1);
-                if (!range) return;
-                setPrintPeriodFrom(range.from);
-                setPrintPeriodTo(range.to);
+                if (range) {
+                    setPrintPeriodFrom(range.from);
+                    setPrintPeriodTo(range.to);
+                    return;
+                }
+                const fallback = getCalendarMonthRange(printPeriodYear, printPeriodMonth);
+                setPrintPeriodFrom(fallback.from);
+                setPrintPeriodTo(fallback.to);
             } catch (error) {
                 console.error('Error resolviendo periodo configurable de impresion:', error);
             }
         })();
     }, [printPeriodMonth, printPeriodYear]);
+
+    useEffect(() => {
+        let active = true;
+        void (async () => {
+            try {
+                const { data: periodoSeleccionado, error: selectedPeriodError } = await (supabase as any)
+                    .from('empleados_periodos')
+                    .select('id, fecha_inicio')
+                    .eq('fecha_inicio', dateFrom)
+                    .eq('fecha_fin', dateTo)
+                    .order('fecha_inicio', { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+                if (selectedPeriodError) throw selectedPeriodError;
+                if (!active) return;
+
+                if (!periodoSeleccionado?.id) {
+                    setCarryoverPendiente(0);
+                    return;
+                }
+
+                const { data: periodoAnterior, error: previousPeriodError } = await (supabase as any)
+                    .from('empleados_periodos')
+                    .select('id')
+                    .lt('fecha_fin', periodoSeleccionado.fecha_inicio)
+                    .order('fecha_fin', { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+                if (previousPeriodError) throw previousPeriodError;
+                if (!active) return;
+
+                if (!periodoAnterior?.id) {
+                    setCarryoverPendiente(0);
+                    return;
+                }
+
+                const { data: planillaAnterior, error: previousPlanillaError } = await (supabase as any)
+                    .from('empleados_planillas')
+                    .select('deuda_final')
+                    .eq('empleado_id', empleado.id)
+                    .eq('periodo_id', periodoAnterior.id)
+                    .maybeSingle();
+                if (previousPlanillaError) throw previousPlanillaError;
+                if (!active) return;
+
+                setCarryoverPendiente(Math.max(Number(planillaAnterior?.deuda_final || 0), 0));
+            } catch (error) {
+                console.error('Error fetching carryover for selected period:', error);
+                if (active) setCarryoverPendiente(0);
+            }
+        })();
+        return () => {
+            active = false;
+        };
+    }, [empleado.id, dateFrom, dateTo]);
 
     const handleDeleteClick = (item: any) => {
         setItemToDelete(item);
@@ -365,15 +416,7 @@ export default function EmployeeProfilePanel({
 
         setFeriadoSaving(true);
         try {
-            const { data: periodData, error: periodError } = await (supabase as any)
-                .from('empleados_periodos')
-                .select('id')
-                .eq('abierto', true)
-                .single();
-
-            if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidacion abierto.');
-            }
+            const periodData = await getOrCreateOpenPeriodo();
 
             let error;
             if (editingItem?.id && editingItem?.type === 'feriado') {
@@ -421,15 +464,7 @@ export default function EmployeeProfilePanel({
 
         setVacacionesSaving(true);
         try {
-            const { data: periodData, error: periodError } = await (supabase as any)
-                .from('empleados_periodos')
-                .select('id')
-                .eq('abierto', true)
-                .single();
-
-            if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidacion abierto.');
-            }
+            const periodData = await getOrCreateOpenPeriodo();
 
             let error;
             if (editingItem?.id && editingItem?.type === 'vacaciones') {
@@ -550,22 +585,15 @@ export default function EmployeeProfilePanel({
             }
             setPlanillaSaving(true);
 
-            const { data: periodData, error: periodError } = await (supabase as any)
-                .from('empleados_periodos')
-                .select('id')
-                .eq('abierto', true)
-                .single();
-
-            if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidacion abierto.');
-            }
+            const periodData = await getOrCreateOpenPeriodo();
 
             const { data: descuentosRegistrados, error: descuentosRegistradosError } = await (supabase as any)
                 .from('empleados_vales')
                 .select('monto')
                 .eq('empleado_id', empleado.id)
-                .eq('periodo_id', periodData.id)
-                .ilike('tipo', '%descuento%');
+                .ilike('tipo', '%descuento%')
+                .gte('fecha', periodData.fecha_inicio)
+                .lte('fecha', periodData.fecha_fin);
             if (descuentosRegistradosError) throw descuentosRegistradosError;
 
             const totalDescuentosRegistrados = (descuentosRegistrados || [])
@@ -573,7 +601,7 @@ export default function EmployeeProfilePanel({
             if ((descuentosRegistrados || []).length > 0) {
                 throw new Error('La liquidacion de este periodo ya fue realizada.');
             }
-            const descuentoAplicadoActual = Math.max(descuentoAplicadoGuardado, totalDescuentosRegistrados);
+            const descuentoAplicadoActual = totalDescuentosRegistrados;
             const pendienteActual = Math.max(totalDescontar - descuentoAplicadoActual, 0);
 
             if (montoDescuento > pendienteActual) {
@@ -624,7 +652,6 @@ export default function EmployeeProfilePanel({
             if (descuentoError) throw descuentoError;
             descuentoInsertado = descuentoData;
 
-            setDescuentoAplicadoGuardado(nuevoDescuentoAplicado);
             setDescontadoInput('');
             if (descuentoInsertado?.id) {
                 setHistory((prev) => {
@@ -634,8 +661,7 @@ export default function EmployeeProfilePanel({
                 });
             }
             setTypeFilter('all');
-            const current = getPeriodoLiquidacionRange();
-            const parsed = parseYearMonth(current.fecha_fin);
+            const parsed = parseYearMonth(periodData.fecha_fin);
             setPeriodMonth(parsed.month);
             setPeriodYear(parsed.year);
             await fetchHistory();
@@ -657,6 +683,14 @@ export default function EmployeeProfilePanel({
 
     const handleOpenLiquidarConfirm = () => {
         if (planillaSaving) return;
+        if (!selectedPeriodIsOpenPeriod) {
+            setDescuentoFeedback({
+                type: 'error',
+                title: 'Periodo solo lectura',
+                message: 'Para registrar una liquidacion, vuelve al periodo en curso.',
+            });
+            return;
+        }
         if (descontadoValue <= 0) {
             setDescuentoFeedback({
                 type: 'error',
@@ -687,26 +721,13 @@ export default function EmployeeProfilePanel({
     const filteredHistory = useMemo(() => {
         return history.filter(item => {
             if (typeFilter !== 'all' && item.type !== typeFilter) return false;
-            if (!showAllHistory) {
-                if (!overlapsDateRange(item, dateFrom, dateTo)) return false;
-            }
+            if (!overlapsDateRange(item, dateFrom, dateTo)) return false;
             return true;
         });
-    }, [history, dateFrom, dateTo, typeFilter, showAllHistory]);
+    }, [history, dateFrom, dateTo, typeFilter]);
 
     const periodHistory = useMemo(() => {
-        if (!periodoAbiertoId) {
-            return history.filter((item) => {
-                return overlapsDateRange(item, dateFrom, dateTo);
-            });
-        }
-        return history.filter((item) => item.periodo_id === periodoAbiertoId);
-    }, [history, periodoAbiertoId, dateFrom, dateTo]);
-
-    const rangeHistory = useMemo(() => {
-        return history.filter((item) => {
-            return overlapsDateRange(item, dateFrom, dateTo);
-        });
+        return history.filter((item) => overlapsDateRange(item, dateFrom, dateTo));
     }, [history, dateFrom, dateTo]);
 
     const totalMercaderia = useMemo(() => {
@@ -722,7 +743,7 @@ export default function EmployeeProfilePanel({
 
     const totalGeneradoMes = totalMercaderia + totalAdelantos;
     const totalDescontar = totalGeneradoMes + carryoverPendiente;
-    const descuentoAplicadoTotal = Math.max(descuentoAplicadoGuardado, totalDescuentosPeriodo);
+    const descuentoAplicadoTotal = totalDescuentosPeriodo;
     const descontadoValue = useMemo(() => {
         const value = parseInt((descontadoInput || '0').replace(/[^\d]/g, ''), 10);
         if (!Number.isFinite(value) || value < 0) return 0;
@@ -742,8 +763,8 @@ export default function EmployeeProfilePanel({
         return periodHistory.filter((i) => i.type === 'feriado').length;
     }, [periodHistory]);
     const totalVacacionesPeriodo = useMemo(() => {
-        return rangeHistory.filter((i) => i.type === 'vacaciones').length;
-    }, [rangeHistory]);
+        return periodHistory.filter((i) => i.type === 'vacaciones').length;
+    }, [periodHistory]);
     const liquidacionYaRealizada = useMemo(() => {
         return periodHistory.some((i) => i.type === 'descuento');
     }, [periodHistory]);
@@ -759,6 +780,10 @@ export default function EmployeeProfilePanel({
     const pendientePostLiquidacion = useMemo(() => {
         return Math.max(totalDescontar - (descuentoAplicadoTotal + descontadoValue), 0);
     }, [totalDescontar, descuentoAplicadoTotal, descontadoValue]);
+    const selectedPeriodIsOpenPeriod = useMemo(() => {
+        if (!periodoAbiertoRange) return true;
+        return dateFrom === periodoAbiertoRange.fecha_inicio && dateTo === periodoAbiertoRange.fecha_fin;
+    }, [periodoAbiertoRange, dateFrom, dateTo]);
     const getHistoryItemLabel = (item: any) => {
         if (item.type === 'consumo') return 'Consumo de mercaderia';
         if (item.type === 'adelanto') return 'Adelanto';
@@ -918,15 +943,7 @@ export default function EmployeeProfilePanel({
 
         setLiquidarVacacionesSaving(true);
         try {
-            const { data: periodData, error: periodError } = await (supabase as any)
-                .from('empleados_periodos')
-                .select('id')
-                .eq('abierto', true)
-                .single();
-
-            if (periodError || !periodData) {
-                throw new Error('No hay un periodo de liquidacion abierto.');
-            }
+            const periodData = await getOrCreateOpenPeriodo();
 
             const detalle = `Liquidacion vacaciones (${formatDateDisplay(vacacionSeleccionada.desde)} - ${formatDateDisplay(vacacionSeleccionada.hasta)}) [desde=${vacacionSeleccionada.desde}] [hasta=${vacacionSeleccionada.hasta}]`;
             const descripcion = liquidarVacacionesObs.trim()
@@ -1179,15 +1196,42 @@ export default function EmployeeProfilePanel({
     const legajoDisplay = empleado.legajo || '-';
     const puestoDisplay = empleado.lugar_trabajo || 'Sin asignar';
     const presentismoDisplay = presentismoStatus === 'sin' ? 'Sin presentismo' : 'Con presentismo';
-    const ultimoPeriodoLabel = `${MONTH_NAMES[periodMonth]} ${periodYear}`;
+    const periodoSeleccionadoLabel = `${MONTH_NAMES[periodMonth]} ${periodYear}`;
 
     return (
         <div className="flex max-h-[98vh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1.5">
+                <div className="mb-1 flex flex-wrap items-center justify-end gap-1">
+                    <button
+                        aria-label="Editar empleado"
+                        onClick={() => onEdit?.(empleado)}
+                        disabled={!onEdit}
+                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        title={onEdit ? 'Editar' : 'Sin permiso para editar'}
+                    >
+                        <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                        aria-label="Eliminar empleado"
+                        onClick={() => onDelete?.(empleado.id)}
+                        disabled={!onDelete}
+                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        title={onDelete ? 'Eliminar' : 'Sin permiso para eliminar'}
+                    >
+                        <Trash2 className="h-4 w-4" />
+                    </button>
+                    <button
+                        aria-label="Cerrar perfil de empleado"
+                        onClick={onClose}
+                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    >
+                        <X className="h-4 w-4" />
+                    </button>
+                </div>
                 <div className="flex flex-col gap-2 xl:h-full xl:min-h-0 xl:flex-row">
                     <section className="flex min-w-0 flex-col gap-1.5 xl:h-full xl:w-[54%] xl:min-h-0">
                         <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
-                            <div className="flex items-start justify-between gap-3">
+                            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
                                 <div className="flex min-w-0 items-start gap-2.5">
                                     <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white bg-slate-100 text-xs font-bold text-slate-500 shadow-sm">
                                         {empleado.foto_url ? (
@@ -1197,92 +1241,88 @@ export default function EmployeeProfilePanel({
                                         )}
                                     </div>
                                     <div className="min-w-0">
-                                        <h2 className="truncate text-[1.75rem] font-bold leading-tight text-slate-900 dark:text-white">{formatNombreCompleto(empleado)}</h2>
+                                        <h2 className="truncate text-[1.5rem] font-bold leading-tight text-slate-900 dark:text-white">{formatNombreCompleto(empleado)}</h2>
                                         <div className="mt-1 flex flex-wrap items-center gap-1">
                                             <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                                                 {legajoDisplay}
                                             </span>
                                             <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                                                Puesto: {puestoDisplay}
+                                                {puestoDisplay}
                                             </span>
                                             <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
                                                 presentismoStatus === 'sin'
                                                     ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200'
                                                     : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200'
                                             }`}>
-                                                Presentismo: {presentismoDisplay}
+                                                {presentismoDisplay}
                                             </span>
                                         </div>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-1">
-                                    <button
-                                        aria-label="Editar empleado"
-                                        onClick={() => onEdit?.(empleado)}
-                                        disabled={!onEdit}
-                                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                        title={onEdit ? 'Editar' : 'Sin permiso para editar'}
+                                <div className="flex items-center gap-1.5 self-end sm:self-start">
+                                    <select
+                                        value={periodMonth}
+                                        onChange={(e) => setPeriodMonth(Number(e.target.value))}
+                                        className="h-9 min-w-[8.75rem] rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                                        aria-label="Mes del periodo"
                                     >
-                                        <Pencil className="h-4 w-4" />
-                                    </button>
-                                    <button
-                                        aria-label="Eliminar empleado"
-                                        onClick={() => onDelete?.(empleado.id)}
-                                        disabled={!onDelete}
-                                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                        title={onDelete ? 'Eliminar' : 'Sin permiso para eliminar'}
+                                        {MONTH_NAMES.map((name, idx) => (
+                                            <option key={`period-month-${name}`} value={idx}>
+                                                {name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        value={periodYear}
+                                        onChange={(e) => setPeriodYear(Number(e.target.value))}
+                                        className="h-9 min-w-[6.25rem] rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                                        aria-label="Anio del periodo"
                                     >
-                                        <Trash2 className="h-4 w-4" />
-                                    </button>
-                                    <button
-                                        aria-label="Cerrar perfil de empleado"
-                                        onClick={onClose}
-                                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                                    >
-                                        <X className="h-4 w-4" />
-                                    </button>
+                                        {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
+                                            <option key={`period-year-${year}`} value={year}>
+                                                {year}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </div>
                             </div>
                         </article>
 
                         <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
-                            <div className="mb-1 flex items-center justify-between gap-3">
+                            <div className="mb-1 flex items-center gap-2">
                                 <h3 className="text-[13px] font-bold uppercase tracking-[0.11em] text-slate-600 dark:text-slate-300">Resumen de liquidacion</h3>
-                                <span className="rounded-full bg-indigo-50 px-2 py-0 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-200">
-                                    Total adeudado: {formatCurrency(totalDescontar)}
-                                </span>
                             </div>
                             <div className="grid gap-1.5 md:grid-cols-2">
                                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-1.5 dark:border-slate-700 dark:bg-slate-900/60">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">1. Total a descontar este mes</p>
-                                    <p className="mt-0.5 text-[1.9rem] font-bold leading-none text-slate-900 dark:text-white">{formatCurrency(totalGeneradoMes)}</p>
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">1. Total a descontar</p>
+                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-slate-900 dark:text-white">{formatCurrency(totalGeneradoMes)}</p>
                                     <div className="mt-1 space-y-0.5 text-xs">
                                         <div className="flex items-center justify-between rounded-md bg-white/70 px-1.5 py-0.5 dark:bg-slate-800/60">
-                                            <span className="font-medium text-slate-600 dark:text-slate-300">A. Mercaderia</span>
+                                            <span className="font-medium text-slate-600 dark:text-slate-300">Mercaderia</span>
                                             <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalMercaderia)}</span>
                                         </div>
                                         <div className="flex items-center justify-between rounded-md bg-white/70 px-1.5 py-0.5 dark:bg-slate-800/60">
-                                            <span className="font-medium text-slate-600 dark:text-slate-300">B. Adelantos</span>
+                                            <span className="font-medium text-slate-600 dark:text-slate-300">Adelantos</span>
                                             <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalAdelantos)}</span>
                                         </div>
                                     </div>
                                 </div>
                                 <div className="rounded-xl border border-sky-200 bg-sky-50 p-1.5 dark:border-sky-800/40 dark:bg-sky-900/20">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-700 dark:text-sky-300">2. Saldo de otros periodos</p>
-                                    <p className="mt-0.5 text-[1.9rem] font-bold leading-none text-sky-800 dark:text-sky-100">{formatCurrency(carryoverPendiente)}</p>
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-700 dark:text-sky-300">2. Saldo anterior</p>
+                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-sky-800 dark:text-sky-100">{formatCurrency(carryoverPendiente)}</p>
                                     <p className="mt-1 text-xs text-sky-700/90 dark:text-sky-200/90">
-                                        Pendiente de descontar en periodos anteriores.
+                                        Pendiente de periodos previos.
                                     </p>
                                 </div>
                             </div>
                             <div className="mt-1 grid gap-1.5 sm:grid-cols-2">
                                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-1.5 dark:border-emerald-800/40 dark:bg-emerald-900/20">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300">3. Total ya descontado este mes</p>
-                                    <p className="mt-0.5 text-[1.9rem] font-bold leading-none text-emerald-800 dark:text-emerald-100">{formatCurrency(descuentoAplicadoTotal)}</p>
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300">3. Ya descontado</p>
+                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-emerald-800 dark:text-emerald-100">{formatCurrency(descuentoAplicadoTotal)}</p>
                                 </div>
                                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-1.5 dark:border-amber-800/40 dark:bg-amber-900/20">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-300">4. Pendiente de descontar este mes</p>
-                                    <p className="mt-0.5 text-[1.9rem] font-bold leading-none text-amber-800 dark:text-amber-100">{formatCurrency(pendienteDescontar)}</p>
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-300">4. Pendiente</p>
+                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-amber-800 dark:text-amber-100">{formatCurrency(pendienteDescontar)}</p>
                                 </div>
                             </div>
                         </article>
@@ -1291,7 +1331,7 @@ export default function EmployeeProfilePanel({
                             <div className="mb-1 flex items-start justify-between gap-2">
                                 <div>
                                     <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">Liquidacion</h3>
-                                    <p className="mt-0 text-xs text-slate-500 dark:text-slate-400">Periodo en curso: {ultimoPeriodoLabel}</p>
+                                    <p className="mt-0 text-xs text-slate-500 dark:text-slate-400">Periodo: {periodoSeleccionadoLabel}</p>
                                 </div>
                                 <button
                                     type="button"
@@ -1314,17 +1354,17 @@ export default function EmployeeProfilePanel({
                                 )}
                                 <div className="min-w-0">
                                     <p className="text-[11px] font-bold uppercase tracking-[0.08em]">
-                                        {liquidacionYaRealizada ? 'Ultima liquidacion registrada' : 'Aun no hay liquidacion en este mes'}
+                                        {liquidacionYaRealizada ? 'Liquidacion registrada' : 'Sin liquidacion registrada'}
                                     </p>
                                     <p className="mt-0.5 text-xs font-medium">
                                         {liquidacionYaRealizada
-                                            ? `${formatDateDisplay(ultimaLiquidacion?.fecha)} · Total liquidado ${formatCurrency(montoLiquidadoPeriodo)}`
-                                            : 'Registra el monto para descontar en la nueva liquidacion.'}
+                                            ? `${formatDateDisplay(ultimaLiquidacion?.fecha)} · ${formatCurrency(montoLiquidadoPeriodo)}`
+                                            : 'Ingresa un monto para descontar.'}
                                     </p>
                                 </div>
                             </div>
 
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Nueva liquidacion</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Registrar descuento</p>
                             <div className="mt-0.5 flex flex-col gap-1 sm:flex-row sm:items-center">
                                 <div className="relative w-full">
                                     <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">$</span>
@@ -1334,6 +1374,7 @@ export default function EmployeeProfilePanel({
                                         step="1"
                                         inputMode="numeric"
                                         pattern="[0-9]*"
+                                        disabled={!selectedPeriodIsOpenPeriod}
                                         value={descontadoInput}
                                         onChange={(e) => {
                                             const raw = e.target.value;
@@ -1346,14 +1387,14 @@ export default function EmployeeProfilePanel({
                                             setDescontadoInput(String(next));
                                         }}
                                         className="w-full rounded-lg border border-slate-200 bg-white py-1 pl-6 pr-2.5 text-sm font-semibold text-slate-900 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                        placeholder="Monto a descontar..."
+                                        placeholder="Monto a descontar"
                                         aria-label="Monto a descontar"
                                     />
                                 </div>
                                 <button
-                                    type="button"
-                                    onClick={handleOpenLiquidarConfirm}
-                                    disabled={planillaSaving || pendienteDescontar <= 0 || liquidacionYaRealizada}
+                                        type="button"
+                                        onClick={handleOpenLiquidarConfirm}
+                                    disabled={planillaSaving || pendienteDescontar <= 0 || liquidacionYaRealizada || !selectedPeriodIsOpenPeriod}
                                     className="rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {planillaSaving ? 'Liquidando...' : liquidacionYaRealizada ? 'Liquidado' : 'Registrar'}
@@ -1361,24 +1402,30 @@ export default function EmployeeProfilePanel({
                             </div>
                             <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
                                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    Pendiente luego de liquidar: {formatCurrency(pendientePostLiquidacion)}
+                                    Pendiente: {formatCurrency(pendientePostLiquidacion)}
                                 </p>
                                 {canLiquidarVacaciones && (
                                     <button
                                         type="button"
                                         onClick={() => setShowLiquidarVacacionesModal(true)}
+                                        disabled={!selectedPeriodIsOpenPeriod}
                                         className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
                                     >
                                         Liquidar vacaciones
                                     </button>
                                 )}
                             </div>
+                            {!selectedPeriodIsOpenPeriod && (
+                                <p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                                    Periodo historico en solo lectura.
+                                </p>
+                            )}
                         </article>
 
                         <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
                             <div className="mb-1 flex items-center justify-between gap-3">
                                 <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">Movimientos del periodo</h3>
-                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Usa + para registrar</span>
+                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Usa + para cargar</span>
                             </div>
                             <div className="grid grid-cols-2 gap-0.5 md:grid-cols-3">
                                 {quickActionCards.map((card) => (
@@ -1386,8 +1433,9 @@ export default function EmployeeProfilePanel({
                                         key={card.key}
                                         type="button"
                                         onClick={card.onAdd}
+                                        disabled={!selectedPeriodIsOpenPeriod}
                                         aria-label={card.ariaLabel}
-                                        className="group rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:bg-slate-900/60 dark:hover:border-primary/40 dark:hover:bg-primary/10"
+                                        className="group rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-55 dark:border-slate-700 dark:bg-slate-900/60 dark:hover:border-primary/40 dark:hover:bg-primary/10"
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
@@ -1423,49 +1471,13 @@ export default function EmployeeProfilePanel({
                             </div>
                         </div>
 
-                        <div className="mb-3 space-y-2">
+                        <div className="mb-3 space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
                                 <label className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Periodo</label>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowAllHistory((prev) => !prev)}
-                                    className={`rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                                        showAllHistory
-                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-900/20 dark:text-emerald-300'
-                                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-                                    }`}
-                                >
-                                    {showAllHistory ? 'Viendo todos' : 'Ver todos'}
-                                </button>
                             </div>
-                            <div className="grid grid-cols-2 gap-2">
-                                <select
-                                    value={periodMonth}
-                                    onChange={(e) => setPeriodMonth(Number(e.target.value))}
-                                    disabled={showAllHistory}
-                                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                                    aria-label="Mes del historial"
-                                >
-                                    {MONTH_NAMES.map((name, idx) => (
-                                        <option key={name} value={idx}>
-                                            {name}
-                                        </option>
-                                    ))}
-                                </select>
-                                <select
-                                    value={periodYear}
-                                    onChange={(e) => setPeriodYear(Number(e.target.value))}
-                                    disabled={showAllHistory}
-                                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                                    aria-label="Anio del historial"
-                                >
-                                    {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
-                                        <option key={year} value={year}>
-                                            {year}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                {periodoSeleccionadoLabel}
+                            </p>
                         </div>
 
                         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1 [scrollbar-gutter:stable]">
@@ -1588,8 +1600,8 @@ export default function EmployeeProfilePanel({
                                         type="button"
                                         onClick={() => {
                                             setTypeFilter('all');
-                                            const current = getPeriodoLiquidacionRange();
-                                            const parsed = parseYearMonth(current.fecha_fin);
+                                            const currentEnd = periodoAbiertoRange?.fecha_fin || getPeriodoLiquidacionRange().fecha_fin;
+                                            const parsed = parseYearMonth(currentEnd);
                                             setPeriodMonth(parsed.month);
                                             setPeriodYear(parsed.year);
                                         }}
