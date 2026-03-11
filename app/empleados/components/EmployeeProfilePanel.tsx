@@ -326,28 +326,22 @@ export default function EmployeeProfilePanel({
                     return fechaFin < dateFrom || (fechaFin === dateFrom && fechaInicio < dateFrom);
                 });
 
-                if (periodosPrevios.length === 0) {
-                    setCarryoverPendiente(0);
-                    return;
-                }
-
                 const periodosPreviosIds = periodosPrevios
                     .map((periodo: any) => String(periodo?.id || ''))
                     .filter(Boolean);
 
-                if (periodosPreviosIds.length === 0) {
-                    setCarryoverPendiente(0);
-                    return;
+                let planillasPreviasRaw: any[] = [];
+                if (periodosPreviosIds.length > 0) {
+                    const { data, error: previousPlanillasError } = await (supabase as any)
+                        .from('empleados_planillas')
+                        .select('periodo_id, deuda_final, created_at')
+                        .eq('empleado_id', empleado.id)
+                        .in('periodo_id', periodosPreviosIds)
+                        .order('created_at', { ascending: false });
+                    if (previousPlanillasError) throw previousPlanillasError;
+                    if (!active) return;
+                    planillasPreviasRaw = data || [];
                 }
-
-                const { data: planillasPreviasRaw, error: previousPlanillasError } = await (supabase as any)
-                    .from('empleados_planillas')
-                    .select('periodo_id, deuda_final, created_at')
-                    .eq('empleado_id', empleado.id)
-                    .in('periodo_id', periodosPreviosIds)
-                    .order('created_at', { ascending: false });
-                if (previousPlanillasError) throw previousPlanillasError;
-                if (!active) return;
 
                 const planillaPorPeriodo = new Map<string, any>();
                 for (const planilla of planillasPreviasRaw || []) {
@@ -366,8 +360,14 @@ export default function EmployeeProfilePanel({
                     break;
                 }
 
-                let deudaArrastreMovimientos = 0;
-                try {
+                let previousRange: { from: string; to: string } | null = null;
+                const ultimoPeriodoPrevio = periodosPrevios[0];
+                const ultimoInicio = normalizeDateOnly(String(ultimoPeriodoPrevio?.fecha_inicio || ''));
+                const ultimoFin = normalizeDateOnly(String(ultimoPeriodoPrevio?.fecha_fin || ''));
+
+                if (ultimoInicio && ultimoFin && ultimoInicio <= ultimoFin) {
+                    previousRange = { from: ultimoInicio, to: ultimoFin };
+                } else {
                     const selectedPeriodStart = new Date(`${dateFrom}T00:00:00`);
                     if (!Number.isNaN(selectedPeriodStart.getTime())) {
                         const previousAnchor = new Date(selectedPeriodStart);
@@ -377,51 +377,38 @@ export default function EmployeeProfilePanel({
 
                         const configuredPreviousRange = await getPeriodoRangeByMonthYearConfigured(prevYear, prevMonth + 1);
                         const fallbackPreviousRange = getCalendarMonthRange(prevYear, prevMonth);
-                        const previousRange = configuredPreviousRange
+                        previousRange = configuredPreviousRange
                             ? { from: configuredPreviousRange.from, to: configuredPreviousRange.to }
                             : fallbackPreviousRange;
+                    }
+                }
 
-                        const { data: consumosPrevios, error: previousConsumosError } = await (supabase as any)
-                            .from('empleados_consumos')
-                            .select('monto')
-                            .eq('empleado_id', empleado.id)
-                            .gte('fecha', previousRange.from)
-                            .lte('fecha', previousRange.to);
-                        if (previousConsumosError) throw previousConsumosError;
-                        if (!active) return;
+                let deudaArrastreMovimientos = 0;
+                if (previousRange) {
+                    let totalMercaderiaPrevio = 0;
+                    let totalAdelantosPrevio = 0;
+                    let totalDescuentosPrevio = 0;
 
-                        const { data: valesPrevios, error: previousValesError } = await (supabase as any)
-                            .from('empleados_vales')
-                            .select('monto, tipo')
-                            .eq('empleado_id', empleado.id)
-                            .gte('fecha', previousRange.from)
-                            .lte('fecha', previousRange.to);
-                        if (previousValesError) throw previousValesError;
-                        if (!active) return;
-
-                        const totalMercaderiaPrevio = (consumosPrevios || [])
-                            .reduce((acc: number, row: any) => acc + (Number(row?.monto) || 0), 0);
-
-                        let totalAdelantosPrevio = 0;
-                        let totalDescuentosPrevio = 0;
-                        for (const vale of valesPrevios || []) {
-                            const monto = Number(vale?.monto) || 0;
-                            const tipo = String(vale?.tipo || '').toLowerCase();
-                            if (tipo.includes('descuento')) {
-                                totalDescuentosPrevio += monto;
-                                continue;
-                            }
-                            if (tipo.includes('vacaciones')) {
-                                continue;
-                            }
+                    for (const item of history) {
+                        if (!overlapsDateRange(item, previousRange.from, previousRange.to)) continue;
+                        const monto = Number(item?.monto) || 0;
+                        if (item?.type === 'consumo') {
+                            totalMercaderiaPrevio += monto;
+                            continue;
+                        }
+                        if (item?.type === 'descuento') {
+                            totalDescuentosPrevio += monto;
+                            continue;
+                        }
+                        if (item?.type === 'adelanto') {
                             totalAdelantosPrevio += monto;
                         }
-
-                        const pendientePrevio = Math.max(totalMercaderiaPrevio + totalAdelantosPrevio - totalDescuentosPrevio, 0);
-                        deudaArrastreMovimientos = pendientePrevio;
                     }
-                } catch (fallbackError) {
-                    console.error('Error computing carryover fallback from movimientos:', fallbackError);
+
+                    deudaArrastreMovimientos = Math.max(
+                        totalMercaderiaPrevio + totalAdelantosPrevio - totalDescuentosPrevio,
+                        0
+                    );
                 }
 
                 setCarryoverPendiente(Math.max(deudaArrastrePlanilla, deudaArrastreMovimientos));
@@ -433,7 +420,7 @@ export default function EmployeeProfilePanel({
         return () => {
             active = false;
         };
-    }, [empleado.id, dateFrom, dateTo]);
+    }, [empleado.id, dateFrom, dateTo, history]);
 
     const handleDeleteClick = (item: any) => {
         setItemToDelete(item);
@@ -1273,8 +1260,8 @@ export default function EmployeeProfilePanel({
     const periodoSeleccionadoLabel = `${MONTH_NAMES[periodMonth]} ${periodYear}`;
 
     return (
-        <div className="flex max-h-[98vh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1.5">
+        <div className="flex h-full max-h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 pt-1.5 xl:overflow-hidden">
                 <div className="mb-1 flex flex-wrap items-center justify-end gap-1">
                     <button
                         aria-label="Editar empleado"
@@ -1302,7 +1289,7 @@ export default function EmployeeProfilePanel({
                         <X className="h-4 w-4" />
                     </button>
                 </div>
-                <div className="flex flex-col gap-2 xl:h-full xl:min-h-0 xl:flex-row">
+                <div className="flex flex-col gap-2 xl:flex-1 xl:min-h-0 xl:flex-row">
                     <section className="flex min-w-0 flex-col gap-1.5 xl:h-full xl:w-[54%] xl:min-h-0">
                         <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
                             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
@@ -1526,8 +1513,8 @@ export default function EmployeeProfilePanel({
                         </article>
                     </section>
 
-                    <section className="flex min-w-0 flex-col xl:h-full xl:w-[46%] xl:min-h-0">
-                        <article className="flex h-[68vh] min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800 xl:h-full">
+                    <section className="flex min-w-0 flex-col xl:h-full xl:w-[46%] xl:min-h-0 xl:overflow-hidden">
+                        <article className="flex h-[62vh] min-h-[20rem] max-h-[78vh] flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800 sm:h-[66vh] lg:h-[70vh] xl:h-full xl:max-h-full">
                         <div className="mb-3 flex items-center justify-between gap-2">
                             <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">Historial</h3>
                             <div className="flex items-center gap-2">
@@ -1554,7 +1541,7 @@ export default function EmployeeProfilePanel({
                             </p>
                         </div>
 
-                        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1 [scrollbar-gutter:stable]">
+                        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1 pb-3 [scrollbar-gutter:stable]">
                             {loading ? (
                                 <p className="text-sm text-slate-500 dark:text-slate-400">Cargando movimientos...</p>
                             ) : filteredHistory.length === 0 ? (
