@@ -1,0 +1,111 @@
+Productos,Envase,Cantidad,Peso/Tamaño,Litros,Mililitros,Kilos,Gramos
+Aceite Cañuelas 4 x 5 lts,,4,5,TRUE,FALSE,FALSE,FALSE
+Aceitunas verdes enteras x 8 kg,,1,8,FALSE,FALSE,TRUE,FALSE
+Aceitunas verdes trozadas x 8 kg,,1,8,FALSE,FALSE,TRUE,FALSE
+Aditivos Easy panes blandos x 10 kg,,1,10,FALSE,FALSE,TRUE,FALSE
+Aditivos S 500 x 10 kg,,1,10,FALSE,FALSE,TRUE,FALSE
+Aditivos Softer Alpaca x 10 kg,,1,10,FALSE,FALSE,TRUE,FALSE
+Almendras granel,,,,FALSE,FALSE,FALSE,FALSE
+Almidon de maiz  bolsa x 10 kg Glutal,BOLSA,1,10,FALSE,FALSE,TRUE,FALSE
+Almidon de maiz bolsa x 20 kg Misky,BOLSA,1,20,FALSE,FALSE,TRUE,FALSE
+"Anana rodajas Gentleman caja 6 x 3,03 kg",CAJA,6,"3,03",FALSE,FALSE,TRUE,FALSE
+Avena arrollada bolsa x 25 kg,BOLSA,1,25,FALSE,FALSE,TRUE,FALSE
+Azucar fardo 10 x 1 kg,FARDO,10,1,FALSE,FALSE,TRUE,FALSE
+Azucar impalpable talco x 1 kg,,1,1,FALSE,FALSE,TRUE,FALSE
+Azucar impalpable x 5 kg,,1,5,FALSE,FALSE,TRUE,FALSE
+Azucar impalpable x 10 kg,,1,10,FALSE,FALSE,TRUE,FALSE
+Baño Aguila bco reposteria x 5 kg,,1,5,FALSE,FALSE,TRUE,FALSE
+Baño Aguila semiamargo x 5 kg,,1,5,FALSE,FALSE,TRUE,FALSE
+Bicarbonato de amonio bolsa x 1 kg,BOLSA,1,1,FALSE,FALSE,TRUE,FALSE
+Bicarbonato de sodio bolsa x 1 kg,BOLSA,1,1,FALSE,FALSE,TRUE,FALSE
+Cacao alcalino x 1 kg,,1,1,FALSE,FALSE,TRUE,FALSE
+Carne caja x,CAJA,1,1,FALSE,FALSE,TRUE,FALSE
+"Cerezas almaraschino caja 6 x 1,8 kg",CAJA,6,"1,8",FALSE,FALSE,TRUE,FALSE
+Chantypack x 1 lts  fardo x 12,FARDO,1,12,FALSE,FALSE,TRUE,FALSE
+Coco rallado bolsa x 25 kg,BOLSA,1,25,FALSE,FALSE,TRUE,FALSE
+Colorante caramelo caja 4 x 5 lts,CAJA,4,5,FALSE,FALSE,TRUE,FALSE
+Crema de leche Ilolay x 5 lts,,1,5,TRUE,FALSE,FALSE,FALSE
+dulce de batatas caja x 5kg,CAJA,1,5,TRUE,FALSE,FALSE,FALSE
+Dulcerio x 1 lts fardo x 12,FARDO,12,1,TRUE,FALSE,FALSE,FALSE
+Duraznos  Gentleman  caja 6 x 3 kg,CAJA,6,3,FALSE,FALSE,TRUE,FALSE
+Esencia de coco Emeth x 1 lt,,1,1,TRUE,FALSE,FALSE,FALSE
+Esencia de manteca Prindal caja 4 x 5 lts,CAJA,4,5,TRUE,FALSE,FALSE,FALSE
+Esencia de vainilla Emeth caja 4 x 5 lts,CAJA,4,5,TRUE,FALSE,FALSE,FALSE
+Esencia de vainilla Prindal caja 4 x 5 lts,CAJA,4,5,TRUE,FALSE,FALSE,FALSE
+Fondant x 10 kg caja,CAJA,1,10,FALSE,FALSE,TRUE,FALSE
+Fondant x 10 kg tacho Emeth,TACHO,1,10,FALSE,FALSE,TRUE,FALSE
+Frutas escurridas Orieta caja  x 10 kg,CAJA,1,10,FALSE,FALSE,TRUE,FALSE
+Glucosa tachos x 6 kg Emeth,TACHO,1,6,FALSE,FALSE,TRUE,FALSE
+Gotitas chocolate bco bolsa x 500 grs,BOLSA,1,500,FALSE,FALSE,FALSE,TRUE
+Gotitas chocolate Drops caja x 7 kg,CAJA,1,7,FALSE,FALSE,TRUE,FALSE
+Granoplus Granotec x 3 kg,,1,3,FALSE,FALSE,TRUE,FALSE
+Grasa Gustagras x 20 kg,,1,20,FALSE,FALSE,TRUE,FALSE
+Grasa Riz refinada x 20 kg,,1,20,FALSE,FALSE,TRUE,FALSE
+Guindas Emeth tacho x 5 kg,TACHO,1,5,FALSE,FALSE,TRUE,FALSE
+Harina campodonico bolsa x 25 kg,BOLSA,1,25,FALSE,FALSE,TRUE,FALSE
+Harina Cañuelas integral fina x 25 kg,,1,25,FALSE,FALSE,TRUE,FALSE
+Harina Cañuelas integral med  x 25 kg,,1,25,FALSE,FALSE,TRUE,FALSE
+Harina Federacion tipo ingles x 25 kg,,1,25,FALSE,FALSE,TRUE,FALSE
+Harina Federacion x 25 kg,,1,25,FALSE,FALSE,TRUE,FALSE
+Harina Molinos Crehar  x 25 kg,,1,25,FALSE,FALSE,TRUE,FALSE
+Harina venus x 25 kg,,1,25,FALSE,FALSE,TRUE,FALSE
+Jalea Fantasia Prindal x 10 kg,,1,10,FALSE,FALSE,TRUE,FALSE
+"Jamon crudo caja x 2,5 kg 2 piezas Lario",CAJA,2,"2,5",FALSE,FALSE,TRUE,FALSE
+Jamon Lario caja x 6 kg 2 unid,CAJA,2,6,FALSE,FALSE,TRUE,FALSE
+Kolaroma de frutilla x 1 lt,,1,1,TRUE,FALSE,FALSE,FALSE
+Kolaroma de limon x 1 lt,,1,1,TRUE,FALSE,FALSE,FALSE
+Kolaroma de naranja x 1 lt,,1,1,TRUE,FALSE,FALSE,FALSE
+Leche en polvo x 25 kg,,1,25,FALSE,FALSE,TRUE,FALSE
+Leche Ilolay chocolatada x 1lts x 12,,12,1,TRUE,FALSE,FALSE,FALSE
+Leche Ilolay descremada x 1lts x 12,,12,1,TRUE,FALSE,FALSE,FALSE
+Leche Ilolay entera x 1lts x 12,,12,1,TRUE,FALSE,FALSE,FALSE
+Leche Las tres ninas  choc  12 x 200 ml,,12,200,FALSE,TRUE,TRUE,FALSE
+Leche Las tres ninas  desc  x 1lts x 12,,12,1,TRUE,FALSE,FALSE,FALSE
+Leche Las tres ninas entera  x 1lts x 12,,12,1,TRUE,FALSE,FALSE,FALSE
+Levadura Duquesa x 500 grs x 20 unid.,,20,500,FALSE,FALSE,FALSE,TRUE
+Lomo de cerdo Lario caja x 2 unid,CAJA,2,1,FALSE,FALSE,TRUE,FALSE
+Manteca Ilolay x 25 kg,,1,25,FALSE,FALSE,TRUE,FALSE
+"Manteca tonadita x 2,5 kg",,1,"2,5",FALSE,FALSE,TRUE,FALSE
+Margarina en placas caja x 10 kg Margadan 2 kg,CAJA,10,2,FALSE,FALSE,TRUE,FALSE
+Margarina reposteria Pana x 20 kg,,1,20,FALSE,FALSE,TRUE,FALSE
+Margojaldre x 20 kg,,1,20,FALSE,FALSE,TRUE,FALSE
+"Mayonesa Danica 4 x 2,755",,4,"2,7555",FALSE,FALSE,TRUE,FALSE
+Membrillo caja x 5 kg,CAJA,1,5,FALSE,FALSE,TRUE,FALSE
+Mermelada de membrillo tacho x 10 kg,TACHO,1,10,FALSE,FALSE,TRUE,FALSE
+Miel Emeth  tacho x 6 kg,TACHO,1,6,FALSE,FALSE,TRUE,FALSE
+"Morrones enteros Caracas  caja 6 x 2,5 kg",CAJA,6,"2,6",FALSE,FALSE,TRUE,FALSE
+Mortadela Lario 3 piezas x 4 kg c/u,PIEZA,3,4,FALSE,FALSE,TRUE,FALSE
+Mostaza Danica caja  4 x 3 kg,CAJA,4,3,FALSE,FALSE,TRUE,FALSE
+Palmitos  caja 12 x 800 grs,CAJA,12,800,FALSE,FALSE,FALSE,TRUE
+Panceta Lario caja x 2 unid,CAJA,2,,FALSE,FALSE,FALSE,FALSE
+Pasas de uva x 10 kg,,1,10,FALSE,FALSE,TRUE,FALSE
+Pasta de avellana Micky  x 4 kg,,1,4,FALSE,FALSE,TRUE,FALSE
+Pasta de mani Micky x 4 kg,,1,4,FALSE,FALSE,TRUE,FALSE
+Polvo para hornear tacho x 3 kg Emeth,TACHO,1,3,FALSE,FALSE,TRUE,FALSE
+Premezclas Biscochuelo chocolatecaja 6 x 3 kg,CAJA,6,3,FALSE,FALSE,TRUE,FALSE
+Premezclas Brownies caja 6  x 3 kg,CAJA,6,3,FALSE,FALSE,TRUE,FALSE
+Premezclas Budin humedo de vainilla caja 6 x 3 kg,CAJA,6,3,FALSE,FALSE,TRUE,FALSE
+Premezclas Crema pastelera caja x 4 unid. 4 kg,CAJA,4,4,FALSE,FALSE,TRUE,FALSE
+Premezclas Pan de queso caja 6 x 2 kg,CAJA,6,2,FALSE,FALSE,TRUE,FALSE
+Premezclas Pan dulce y rosca caja 6 x 3 kg,CAJA,6,3,FALSE,FALSE,TRUE,FALSE
+Propianato de calcio Adama  bolsa x 20 kg,BOLSA,1,20,FALSE,FALSE,TRUE,FALSE
+Pulpa de frutilla 12 x 900 grs,,12,900,FALSE,FALSE,FALSE,TRUE
+Queso azul Ilolay cajas x  4 piezas,CAJA,4,,FALSE,FALSE,FALSE,FALSE
+Queso chedar pouch x 3.5 kg,,,3.5,FALSE,FALSE,TRUE,FALSE
+Queso cremoso Overita caja x 4 unid,CAJA,1,4,FALSE,FALSE,FALSE,FALSE
+Queso muzzarella Ilolay caja x 4 unid,CAJA,1,4,FALSE,FALSE,FALSE,FALSE
+Queso tybo Ilolay caja x 4 unid,CAJA,1,4,FALSE,FALSE,FALSE,FALSE
+"Relleno y cob p. repost sabor chantilly 4 x 4,7 kg",,4,"4,7",FALSE,FALSE,TRUE,FALSE
+"Relleno y cob p. repost sabor chocolate4  x 4,7 kg",,4,"4,7",FALSE,FALSE,TRUE,FALSE
+Sal celusal fardo 30 x 500 grs,FARDO,30,500,FALSE,FALSE,FALSE,TRUE
+sal Dona Ema bolsa x 25 kg,BOLSA,1,25,FALSE,FALSE,TRUE,FALSE
+Salame Lario 3 piezas x 1  kg c/u,PIEZA,3,1,FALSE,FALSE,TRUE,FALSE
+Salsa de tomate para pizza bidon x 10 kg,,1,10,FALSE,FALSE,TRUE,FALSE
+Salsa inglesa  caja 12 x 950 grs,CAJA,12,950,FALSE,FALSE,FALSE,TRUE
+Salvado cañuelas bolsa x 20 kg,BOLSA,1,20,FALSE,FALSE,TRUE,FALSE
+Salvado Gastaldi bolsa x 25 kg,BOLSA,1,25,FALSE,FALSE,TRUE,FALSE
+Semillas Mix bolsa x 25 kg,BOLSA,1,25,FALSE,FALSE,TRUE,FALSE
+Semolin Cañuelas  bolsa x 25 kg,BOLSA,1,25,FALSE,FALSE,TRUE,FALSE
+Semolin Gastaldi bolsa x 25 kg,BOLSA,1,25,FALSE,FALSE,TRUE,FALSE
+Tomate triturado 8 x 910 grs,,8,910,FALSE,FALSE,FALSE,TRUE
+"Vinagre Frau x 4,5 lts",,1,"4,5",TRUE,FALSE,FALSE,FALSE
