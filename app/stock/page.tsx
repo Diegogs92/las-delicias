@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Package, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Package, Pencil, Search, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
-import type { RawMaterial, MovementType } from '@/types/stock';
+import type { RawMaterial, MovementType, StockParametroCatalogo } from '@/types/stock';
 import ModalPortal from '@/components/ModalPortal';
 
 type QuickMovementType = 'IN' | 'OUT';
@@ -23,11 +23,24 @@ interface MovementRow {
   } | null;
 }
 
+interface MovementCatalogMaterial {
+  catalog_id: string;
+  material_id: string | null;
+  name: string;
+  envase?: string | null;
+  cantidad_por_envase?: number | null;
+  peso_tamano_por_unidad?: number | null;
+  unidad_presentacion?: string | null;
+  quantity: number;
+  unit: string;
+}
+
 export default function StockPage() {
   const { isDeveloper, userName } = useAuth();
   const { showToast, ToastContainer } = useToast();
 
   const [materials, setMaterials] = useState<RawMaterial[]>([]);
+  const [catalog, setCatalog] = useState<StockParametroCatalogo[]>([]);
   const [movements, setMovements] = useState<MovementRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -35,64 +48,215 @@ export default function StockPage() {
   const [movementType, setMovementType] = useState<QuickMovementType | null>(null);
   const [showMovementModal, setShowMovementModal] = useState(false);
   const [selectedMaterialId, setSelectedMaterialId] = useState('');
+  const [movementSearch, setMovementSearch] = useState('');
   const [quantity, setQuantity] = useState('');
-  const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
-  const [showCreateMaterialModal, setShowCreateMaterialModal] = useState(false);
-  const [newMaterialName, setNewMaterialName] = useState('');
-  const [newMaterialUnit, setNewMaterialUnit] = useState('');
-  const [creatingMaterial, setCreatingMaterial] = useState(false);
   const [editingMovement, setEditingMovement] = useState<MovementRow | null>(null);
   const [editQuantity, setEditQuantity] = useState('');
   const [editReason, setEditReason] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingMovementId, setDeletingMovementId] = useState<string | null>(null);
 
-  const fetchData = async () => {
+  const formatDecimal = useCallback((value: number) => {
+    if (!Number.isFinite(value)) return '';
+    const rounded = Math.round((value + Number.EPSILON) * 100) / 100;
+    const fixed = Number.isInteger(rounded)
+      ? String(rounded)
+      : rounded.toFixed(2).replace(/\.?0+$/, '');
+    return fixed.replace('.', ',');
+  }, []);
+
+  const formatStockPresentation = useCallback(({
+    envase,
+    cantidad,
+    pesoTamano,
+    unidad,
+  }: {
+    envase?: string | null;
+    cantidad?: number | null;
+    pesoTamano?: number | null;
+    unidad?: string | null;
+  }) => {
+    const envaseLabel = (envase || '').trim();
+    const hasCantidad = typeof cantidad === 'number' && Number.isFinite(cantidad);
+    const hasPeso = typeof pesoTamano === 'number' && Number.isFinite(pesoTamano);
+    const unitLabel = (unidad || '').trim();
+
+    let detail = '';
+    if (hasCantidad && hasPeso) {
+      detail = `${formatDecimal(Number(cantidad))} x ${formatDecimal(Number(pesoTamano))}${unitLabel ? ` ${unitLabel}` : ''}`;
+    } else if (hasPeso) {
+      detail = `${formatDecimal(Number(pesoTamano))}${unitLabel ? ` ${unitLabel}` : ''}`;
+    } else if (hasCantidad) {
+      detail = `${formatDecimal(Number(cantidad))} un`;
+    } else if (unitLabel) {
+      detail = unitLabel;
+    }
+
+    if (envaseLabel && detail) return `${envaseLabel} - ${detail}`;
+    return envaseLabel || detail || null;
+  }, [formatDecimal]);
+
+  const formatEnvaseLabel = useCallback((envase: string, amount: number) => {
+    const normalized = envase.trim().toLowerCase();
+    if (!normalized) return '';
+
+    const isSingular = Math.abs(amount - 1) < 0.000001;
+    if (isSingular) return normalized;
+    if (normalized.endsWith('z')) return `${normalized.slice(0, -1)}ces`;
+    if (normalized.endsWith('s')) return normalized;
+    return `${normalized}s`;
+  }, []);
+
+  const formatStockLabel = useCallback(({
+    quantity,
+    unit,
+    envase,
+    cantidadPorEnvase,
+    pesoTamanoPorUnidad,
+    unidadPresentacion,
+  }: {
+    quantity: number;
+    unit?: string | null;
+    envase?: string | null;
+    cantidadPorEnvase?: number | null;
+    pesoTamanoPorUnidad?: number | null;
+    unidadPresentacion?: string | null;
+  }) => {
+    const safeQuantity = Number(quantity || 0);
+    const envaseLabel = (envase || '').trim();
+    const hasCantidadPorEnvase = typeof cantidadPorEnvase === 'number' && Number.isFinite(cantidadPorEnvase);
+    const hasPesoPorUnidad = typeof pesoTamanoPorUnidad === 'number' && Number.isFinite(pesoTamanoPorUnidad);
+    const unitLabel = (unidadPresentacion || unit || '').trim();
+
+    if (envaseLabel && hasPesoPorUnidad) {
+      const envasesText = `${formatDecimal(safeQuantity)} ${formatEnvaseLabel(envaseLabel, safeQuantity)}`;
+      const totalBase = safeQuantity * Number(pesoTamanoPorUnidad) * (hasCantidadPorEnvase ? Number(cantidadPorEnvase) : 1);
+      const totalText = `${formatDecimal(totalBase)}${unitLabel ? ` ${unitLabel}` : ''}`.trim();
+      return `${envasesText} - ${totalText}`;
+    }
+
+    return `${formatDecimal(safeQuantity)}${unitLabel ? ` ${unitLabel}` : ''}`.trim();
+  }, [formatDecimal, formatEnvaseLabel]);
+
+  const parseQuantityValue = (value: string) => {
+    const parsed = Number(value.replace(',', '.'));
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+
+  const formatQuantityValue = (value: number) => {
+    const safe = Math.max(0, Math.round(value * 100) / 100);
+    return Number.isInteger(safe) ? String(safe) : safe.toString();
+  };
+
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const [materialsRes, movementsRes] = await Promise.all([
+      const [materialsRes, movementsRes, catalogRes] = await Promise.all([
         (supabase as any).from('raw_materials').select('*').order('name', { ascending: true }),
         (supabase as any)
           .from('stock_movements')
           .select('id, material_id, type, quantity, reason, created_at, material:raw_materials(name, unit)')
           .order('created_at', { ascending: false })
           .limit(12),
+        (supabase as any)
+          .from('stock_parametros_catalogo')
+          .select('*')
+          .eq('activo', true)
+          .order('producto', { ascending: true }),
       ]);
 
       if (materialsRes.error) throw materialsRes.error;
       if (movementsRes.error) throw movementsRes.error;
+      if (catalogRes.error) throw catalogRes.error;
 
       setMaterials((materialsRes.data || []) as RawMaterial[]);
       setMovements((movementsRes.data || []) as MovementRow[]);
+      setCatalog((catalogRes.data || []) as StockParametroCatalogo[]);
     } catch (error) {
       console.error('Error loading stock data:', error);
       showToast('No se pudo cargar stock.', 'error');
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
     void fetchData();
-  }, []);
+  }, [fetchData]);
+
+  const catalogMaterials = useMemo(
+    () => materials.filter((material) => Boolean(material.parametro_catalogo_id)),
+    [materials]
+  );
+
+  const stockedMaterials = useMemo(
+    () => catalogMaterials.filter((material) => Number(material.quantity || 0) > 0),
+    [catalogMaterials]
+  );
 
   const filteredMaterials = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return materials;
-    return materials.filter((m) => m.name.toLowerCase().includes(term));
-  }, [materials, search]);
+    if (!term) return stockedMaterials;
+    return stockedMaterials.filter((m) => m.name.toLowerCase().includes(term));
+  }, [stockedMaterials, search]);
+
+  const movementCatalogMaterials = useMemo<MovementCatalogMaterial[]>(() => {
+    const materialByCatalogId = new Map<string, RawMaterial>();
+    materials.forEach((material) => {
+      const catalogId = String(material.parametro_catalogo_id || '').trim();
+      if (!catalogId || materialByCatalogId.has(catalogId)) return;
+      materialByCatalogId.set(catalogId, material);
+    });
+
+    return catalog.map((entry) => {
+      const linkedMaterial = materialByCatalogId.get(entry.id);
+      const unitFromCatalog = String(entry.unidad_medida || 'un');
+      return {
+        catalog_id: entry.id,
+        material_id: linkedMaterial?.id ?? null,
+        name: linkedMaterial?.name || entry.producto,
+        envase: linkedMaterial?.envase ?? entry.envase ?? null,
+        cantidad_por_envase: linkedMaterial?.cantidad_por_envase ?? entry.cantidad ?? null,
+        peso_tamano_por_unidad: linkedMaterial?.peso_tamano_por_unidad ?? entry.peso_tamano ?? null,
+        unidad_presentacion: linkedMaterial?.unidad_presentacion ?? unitFromCatalog,
+        quantity: Number(linkedMaterial?.quantity || 0),
+        unit: linkedMaterial?.unit || unitFromCatalog,
+      };
+    });
+  }, [catalog, materials]);
+
+  const filteredMovementMaterials = useMemo(() => {
+    const term = movementSearch.trim().toLowerCase();
+    const baseMaterials = movementCatalogMaterials;
+    if (!term) {
+      return [];
+    }
+    return baseMaterials.filter((material) => {
+      const presentation =
+        formatStockPresentation({
+          envase: material.envase,
+          cantidad: material.cantidad_por_envase,
+          pesoTamano: material.peso_tamano_por_unidad,
+          unidad: material.unidad_presentacion,
+        }) || '';
+      return (
+        material.name.toLowerCase().includes(term) ||
+        presentation.toLowerCase().includes(term)
+      );
+    });
+  }, [movementCatalogMaterials, movementSearch, formatStockPresentation]);
 
   const selectedMaterial = useMemo(
-    () => materials.find((m) => m.id === selectedMaterialId) || null,
-    [materials, selectedMaterialId]
+    () => movementCatalogMaterials.find((m) => m.catalog_id === selectedMaterialId) || null,
+    [movementCatalogMaterials, selectedMaterialId]
   );
 
   const openMovementModal = (type: QuickMovementType) => {
     setMovementType(type);
     setSelectedMaterialId('');
-    setQuantity('');
-    setReason('');
+    setMovementSearch('');
+    setQuantity('1');
     setShowMovementModal(true);
   };
 
@@ -102,60 +266,23 @@ export default function StockPage() {
     setMovementType(null);
   };
 
-  const closeCreateMaterialModal = () => {
-    if (creatingMaterial) return;
-    setShowCreateMaterialModal(false);
-    setNewMaterialName('');
-    setNewMaterialUnit('');
-  };
-
-  const submitNewMaterial = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const name = newMaterialName.trim();
-    const unit = newMaterialUnit.trim();
-
-    if (!name) {
-      showToast('Ingresa el nombre de la materia prima.', 'error');
-      return;
+  const adjustMovementQuantity = (step: number, direction: 1 | -1) => {
+    const current = parseQuantityValue(quantity);
+    let next = current + step * direction;
+    if (movementType === 'OUT' && selectedMaterial) {
+      next = Math.min(next, Number(selectedMaterial.quantity || 0));
     }
-    if (!unit) {
-      showToast('Ingresa la unidad de medida.', 'error');
-      return;
-    }
-
-    setCreatingMaterial(true);
-    try {
-      const { error } = await (supabase as any).from('raw_materials').insert([
-        {
-          name,
-          unit,
-          quantity: 0,
-          min_stock: 0,
-          cost: 0,
-          category: 'General',
-        },
-      ]);
-      if (error) throw error;
-
-      showToast('Materia prima creada.', 'success');
-      closeCreateMaterialModal();
-      await fetchData();
-    } catch (error) {
-      console.error('Error creating raw material:', error);
-      showToast('No se pudo crear la materia prima.', 'error');
-    } finally {
-      setCreatingMaterial(false);
-    }
+    setQuantity(formatQuantityValue(next));
   };
 
   const submitMovement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!movementType) return;
 
-    const material = selectedMaterial;
-    const qty = Number(quantity);
+    const selectedCatalogMaterial = selectedMaterial;
+    const qty = parseQuantityValue(quantity);
 
-    if (!material) {
+    if (!selectedCatalogMaterial) {
       showToast('Selecciona una materia prima.', 'error');
       return;
     }
@@ -163,24 +290,52 @@ export default function StockPage() {
       showToast('Ingresa una cantidad válida.', 'error');
       return;
     }
-    if (movementType === 'OUT' && qty > Number(material.quantity || 0)) {
+    let targetMaterialId = selectedCatalogMaterial.material_id;
+    let currentQuantity = Number(selectedCatalogMaterial.quantity || 0);
+
+    if (!targetMaterialId) {
+      const { data: existingRows, error: existingError } = await (supabase as any)
+        .from('raw_materials')
+        .select('id, quantity')
+        .eq('parametro_catalogo_id', selectedCatalogMaterial.catalog_id)
+        .order('created_at', { ascending: true })
+        .limit(1);
+      if (existingError) throw existingError;
+
+      const existingMaterial = (existingRows || [])[0];
+      if (existingMaterial?.id) {
+        targetMaterialId = String(existingMaterial.id);
+        currentQuantity = Number(existingMaterial.quantity || 0);
+      } else {
+        const { data: createdMaterial, error: createMaterialError } = await (supabase as any)
+          .from('raw_materials')
+          .insert([{ parametro_catalogo_id: selectedCatalogMaterial.catalog_id, quantity: 0 }])
+          .select('id, quantity')
+          .single();
+        if (createMaterialError) throw createMaterialError;
+        targetMaterialId = String(createdMaterial.id);
+        currentQuantity = Number(createdMaterial.quantity || 0);
+      }
+    }
+
+    if (movementType === 'OUT' && qty > currentQuantity) {
       showToast('No hay stock suficiente para ese egreso.', 'error');
       return;
     }
 
     const newQuantity =
       movementType === 'IN'
-        ? Number(material.quantity || 0) + qty
-        : Number(material.quantity || 0) - qty;
+        ? currentQuantity + qty
+        : currentQuantity - qty;
 
     setSaving(true);
     try {
       const { error: movementError } = await (supabase as any).from('stock_movements').insert([
         {
-          material_id: material.id,
+          material_id: targetMaterialId,
           type: movementType,
           quantity: qty,
-          reason: reason.trim() || (movementType === 'IN' ? 'Ingreso manual' : 'Egreso manual'),
+          reason: movementType === 'IN' ? 'Ingreso manual' : 'Egreso manual',
           user_id: userName || null,
         },
       ]);
@@ -189,7 +344,7 @@ export default function StockPage() {
       const { error: updateError } = await (supabase as any)
         .from('raw_materials')
         .update({ quantity: newQuantity })
-        .eq('id', material.id);
+        .eq('id', targetMaterialId);
       if (updateError) throw updateError;
 
       showToast(
@@ -358,14 +513,6 @@ export default function StockPage() {
               Ingreso y egreso de materia prima.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowCreateMaterialModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            <Plus className="h-4 w-4" />
-            Materia prima
-          </button>
         </header>
 
         <section className="grid gap-3 md:grid-cols-2">
@@ -405,17 +552,39 @@ export default function StockPage() {
             <div className="py-10 text-center text-sm text-slate-500">No hay materias primas para mostrar.</div>
           ) : (
             <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredMaterials.map((material) => (
-                <div
-                  key={material.id}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60"
-                >
-                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{material.name}</p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Stock: <span className="font-bold text-slate-700 dark:text-slate-200">{material.quantity}</span> {material.unit}
-                  </p>
-                </div>
-              ))}
+              {filteredMaterials.map((material) => {
+                const presentation = formatStockPresentation({
+                  envase: material.envase,
+                  cantidad: material.cantidad_por_envase,
+                  pesoTamano: material.peso_tamano_por_unidad,
+                  unidad: material.unidad_presentacion,
+                });
+                const stockLabel = formatStockLabel({
+                  quantity: Number(material.quantity || 0),
+                  unit: material.unit,
+                  envase: material.envase,
+                  cantidadPorEnvase: material.cantidad_por_envase,
+                  pesoTamanoPorUnidad: material.peso_tamano_por_unidad,
+                  unidadPresentacion: material.unidad_presentacion,
+                });
+
+                return (
+                  <div
+                    key={material.id}
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60"
+                  >
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{material.name}</p>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      Stock: <span className="font-bold text-slate-700 dark:text-slate-200">{stockLabel}</span>
+                    </p>
+                    {presentation && (
+                      <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                        Presentacion: {presentation}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>
@@ -497,7 +666,7 @@ export default function StockPage() {
             onClick={closeMovementModal}
           >
             <div
-              className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              className="w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-4 flex items-center justify-between">
@@ -516,55 +685,134 @@ export default function StockPage() {
               <form onSubmit={submitMovement} className="space-y-4">
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                    Materia prima
+                    Materia prima del catalogo
                   </label>
-                  <select
-                    required
-                    value={selectedMaterialId}
-                    onChange={(e) => setSelectedMaterialId(e.target.value)}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  >
-                    <option value="">Seleccionar...</option>
-                    {materials.map((material) => (
-                      <option key={material.id} value={material.id}>
-                        {material.name}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={movementSearch}
+                      onChange={(e) => setMovementSearch(e.target.value)}
+                      placeholder="Buscar materia prima..."
+                      className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  {movementSearch.trim().length > 0 && (
+                    <div className="mt-2 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/40">
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {filteredMovementMaterials.length === 0 ? (
+                          <p className="col-span-2 py-6 text-center text-sm text-slate-500">
+                            No se encontraron materias primas para esa busqueda.
+                          </p>
+                        ) : (
+                          filteredMovementMaterials.map((material) => {
+                            const presentation = formatStockPresentation({
+                              envase: material.envase,
+                              cantidad: material.cantidad_por_envase,
+                              pesoTamano: material.peso_tamano_por_unidad,
+                              unidad: material.unidad_presentacion,
+                            });
+                            const stockLabel = formatStockLabel({
+                              quantity: Number(material.quantity || 0),
+                              unit: material.unit,
+                              envase: material.envase,
+                              cantidadPorEnvase: material.cantidad_por_envase,
+                              pesoTamanoPorUnidad: material.peso_tamano_por_unidad,
+                              unidadPresentacion: material.unidad_presentacion,
+                            });
+                            const outWithoutStock = movementType === 'OUT' && Number(material.quantity || 0) <= 0;
+                            const active = selectedMaterialId === material.catalog_id;
+                            return (
+                              <button
+                                key={material.catalog_id}
+                                type="button"
+                                disabled={outWithoutStock}
+                                onClick={() => setSelectedMaterialId(material.catalog_id)}
+                                className={`rounded-lg border px-3 py-2 text-left transition ${
+                                  active
+                                    ? 'border-primary bg-primary/10 text-primary'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                                } disabled:cursor-not-allowed disabled:opacity-50`}
+                              >
+                                <p className="truncate text-sm font-semibold">{material.name}</p>
+                                {presentation && <p className="truncate text-[11px] opacity-80">{presentation}</p>}
+                                <p className="mt-1 text-xs">
+                                  Stock: {stockLabel}
+                                  {outWithoutStock ? ' - Sin stock' : ''}
+                                </p>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
                     Cantidad
                   </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    required
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
-                    placeholder="0"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => adjustMovementQuantity(1, -1)}
+                      className="h-12 w-12 rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                      aria-label="Disminuir cantidad"
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      required
+                      value={quantity}
+                      onChange={(e) => setQuantity(e.target.value)}
+                      placeholder="0"
+                      className="h-12 w-full rounded-lg border border-slate-200 bg-white px-3 text-center text-2xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => adjustMovementQuantity(1, 1)}
+                      className="h-12 w-12 rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                      aria-label="Aumentar cantidad"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="mt-2 grid grid-cols-4 gap-2">
+                    {[1, 5, 10, 20].map((step) => (
+                      <button
+                        key={step}
+                        type="button"
+                        onClick={() => adjustMovementQuantity(step, 1)}
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        +{step}
+                      </button>
+                    ))}
+                  </div>
                   {selectedMaterial && (
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      Stock actual: {selectedMaterial.quantity} {selectedMaterial.unit}
+                      Stock actual: {formatStockLabel({
+                        quantity: Number(selectedMaterial.quantity || 0),
+                        unit: selectedMaterial.unit,
+                        envase: selectedMaterial.envase,
+                        cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
+                        pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
+                        unidadPresentacion: selectedMaterial.unidad_presentacion,
+                      })}
+                      {movementType === 'OUT' ? ` - Maximo para egreso: ${formatStockLabel({
+                        quantity: Number(selectedMaterial.quantity || 0),
+                        unit: selectedMaterial.unit,
+                        envase: selectedMaterial.envase,
+                        cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
+                        pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
+                        unidadPresentacion: selectedMaterial.unidad_presentacion,
+                      })}` : ''}
                     </p>
                   )}
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                    Observación (opcional)
-                  </label>
-                  <textarea
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    rows={2}
-                    placeholder={movementType === 'IN' ? 'Ej: compra recibida' : 'Ej: uso en producción'}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
                 </div>
 
                 <div className="flex justify-end gap-3 pt-2">
@@ -583,78 +831,6 @@ export default function StockPage() {
                     }`}
                   >
                     {saving ? 'Guardando...' : movementType === 'IN' ? 'Confirmar ingreso' : 'Confirmar egreso'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
-      {showCreateMaterialModal && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={closeCreateMaterialModal}
-          >
-            <div
-              className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="mb-4 flex items-center justify-between">
-                <h3 className="text-xl font-black text-slate-900 dark:text-white">Nueva materia prima</h3>
-                <button
-                  type="button"
-                  onClick={closeCreateMaterialModal}
-                  className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <form onSubmit={submitNewMaterial} className="space-y-4">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                    Nombre
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newMaterialName}
-                    onChange={(e) => setNewMaterialName(e.target.value)}
-                    placeholder="Ej: Harina 000"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                    Unidad de medida
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newMaterialUnit}
-                    onChange={(e) => setNewMaterialUnit(e.target.value)}
-                    placeholder="Ej: kg, lt, un"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={closeCreateMaterialModal}
-                    className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={creatingMaterial}
-                    className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60"
-                  >
-                    {creatingMaterial ? 'Guardando...' : 'Crear materia prima'}
                   </button>
                 </div>
               </form>

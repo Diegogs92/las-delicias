@@ -297,6 +297,30 @@ export interface RawMaterial {
   min_stock: number;
   cost: number;
   category?: string | null;
+  parametro_catalogo_id?: string | null;
+  envase?: string | null;
+  cantidad_por_envase?: number | null;
+  peso_tamano_por_unidad?: number | null;
+  unidad_presentacion?: StockUnidadMedida | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type StockUnidadMedida = 'l' | 'ml' | 'kg' | 'g' | 'un';
+
+export interface StockParametroCatalogo {
+  id: string;
+  producto: string;
+  envase?: string | null;
+  cantidad?: number | null;
+  peso_tamano?: number | null;
+  unidad_medida: StockUnidadMedida;
+  flag_litros: boolean;
+  flag_mililitros: boolean;
+  flag_kilos: boolean;
+  flag_gramos: boolean;
+  activo: boolean;
+  source_file: string;
   created_at: string;
   updated_at: string;
 }
@@ -483,6 +507,11 @@ export interface Database {
         Row: RawMaterial;
         Insert: Omit<RawMaterial, 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Omit<RawMaterial, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      stock_parametros_catalogo: {
+        Row: StockParametroCatalogo;
+        Insert: Omit<StockParametroCatalogo, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<StockParametroCatalogo, 'id' | 'created_at' | 'updated_at'>>;
       };
       stock_movements: {
         Row: StockMovement;

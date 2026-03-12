@@ -1,3 +1,5 @@
+export type StockUnidadMedida = 'l' | 'ml' | 'kg' | 'g' | 'un';
+
 export interface RawMaterial {
     id: string;
     name: string;
@@ -6,6 +8,11 @@ export interface RawMaterial {
     min_stock: number;
     cost: number;
     category?: string | null;
+    parametro_catalogo_id?: string | null;
+    envase?: string | null;
+    cantidad_por_envase?: number | null;
+    peso_tamano_por_unidad?: number | null;
+    unidad_presentacion?: StockUnidadMedida | null;
     created_at: string;
     updated_at: string;
 }
@@ -29,6 +36,23 @@ export interface StockCategory {
     id: string;
     name: string;
     created_at: string;
+}
+
+export interface StockParametroCatalogo {
+    id: string;
+    producto: string;
+    envase?: string | null;
+    cantidad?: number | null;
+    peso_tamano?: number | null;
+    unidad_medida: StockUnidadMedida;
+    flag_litros: boolean;
+    flag_mililitros: boolean;
+    flag_kilos: boolean;
+    flag_gramos: boolean;
+    activo: boolean;
+    source_file: string;
+    created_at: string;
+    updated_at: string;
 }
 
 export type PurchaseOrderStatus = 'OPEN' | 'PARTIAL' | 'RECEIVED' | 'CANCELLED';
