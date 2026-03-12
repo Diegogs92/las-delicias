@@ -261,6 +261,22 @@ export default function GastosPage() {
     );
   }, [items, query]);
 
+  const totalesFiltrados = useMemo(() => {
+    return filteredItems.reduce(
+      (acc, item) => {
+        const monto = Number(item.monto ?? 0);
+        if (!Number.isFinite(monto)) return acc;
+        if (isIngresoMovimiento(item)) {
+          acc.ingresos += monto;
+        } else {
+          acc.egresos += monto;
+        }
+        return acc;
+      },
+      { ingresos: 0, egresos: 0 }
+    );
+  }, [filteredItems]);
+
   const resumenMensual = useMemo(() => {
     const map = new Map<string, { anio: number; mes: number; saldo: number }>();
     items.forEach((item) => {
@@ -548,6 +564,24 @@ export default function GastosPage() {
             className="input-field pl-10"
             placeholder="Buscar por fecha, concepto, forma de pago o detalle..."
           />
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-900/40 dark:bg-emerald-900/20">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300">
+              Ingresos filtrados
+            </p>
+            <p className="mt-0.5 text-lg font-bold text-emerald-800 dark:text-emerald-100">
+              {formatCurrency(totalesFiltrados.ingresos)}
+            </p>
+          </div>
+          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-900/40 dark:bg-rose-900/20">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-rose-700 dark:text-rose-300">
+              Egresos filtrados
+            </p>
+            <p className="mt-0.5 text-lg font-bold text-rose-800 dark:text-rose-100">
+              {formatCurrency(totalesFiltrados.egresos)}
+            </p>
+          </div>
         </div>
         {loading ? (
           <p className="text-sm text-slate-500 dark:text-slate-400">Cargando gastos...</p>

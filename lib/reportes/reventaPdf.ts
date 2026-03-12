@@ -36,6 +36,13 @@ const colors = {
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
 
+const formatPercent = (ratio: number) =>
+  new Intl.NumberFormat('es-AR', {
+    style: 'percent',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(ratio);
+
 const drawCell = (
   doc: PdfDoc,
   x: number,
@@ -71,6 +78,10 @@ export const generateReventaPdf = (params: {
     doc.on('error', reject);
 
     const { period, generatedAt, summary, egresosPorConcepto } = params;
+    const devueltoSobreEntregadoFanzolato =
+      summary.mercaderiaEntregadaFanzolatoDinero > 0
+        ? summary.mercaderiaDevueltaFanzolatoDinero / summary.mercaderiaEntregadaFanzolatoDinero
+        : 0;
 
     doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(16).text('Reporte de Reventa y egresos');
     doc.moveDown(0.2);
@@ -88,7 +99,10 @@ export const generateReventaPdf = (params: {
       ['  - Mercaderia entregada a Fanzolato', formatCurrency(summary.mercaderiaEntregadaFanzolatoDinero)],
       ['  - Mercaderia entregada a Cantina', formatCurrency(summary.mercaderiaEntregadaCantinaDinero)],
       ['Total mercaderia entregada', formatCurrency(summary.mercaderiaEntregadaDinero)],
-      ['  - Mercaderia devuelta por Fanzolato', formatCurrency(summary.mercaderiaDevueltaFanzolatoDinero)],
+      [
+        `  - Mercaderia devuelta por Fanzolato (${formatPercent(devueltoSobreEntregadoFanzolato)})`,
+        formatCurrency(summary.mercaderiaDevueltaFanzolatoDinero),
+      ],
     ];
 
     doc.fillColor(colors.ink).font('Helvetica-Bold').fontSize(12).text('Reventa', x, y - 18);
