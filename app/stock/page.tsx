@@ -5,7 +5,7 @@ import { ArrowDownLeft, ArrowUpRight, Package, Pencil, Search, Trash2, X } from 
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
-import type { RawMaterial, MovementType } from '@/types/stock';
+import type { RawMaterial, MovementType, StockParametroCatalogo } from '@/types/stock';
 import ModalPortal from '@/components/ModalPortal';
 
 type QuickMovementType = 'IN' | 'OUT';
@@ -23,11 +23,24 @@ interface MovementRow {
   } | null;
 }
 
+interface MovementCatalogMaterial {
+  catalog_id: string;
+  material_id: string | null;
+  name: string;
+  envase?: string | null;
+  cantidad_por_envase?: number | null;
+  peso_tamano_por_unidad?: number | null;
+  unidad_presentacion?: string | null;
+  quantity: number;
+  unit: string;
+}
+
 export default function StockPage() {
   const { isDeveloper, userName } = useAuth();
   const { showToast, ToastContainer } = useToast();
 
   const [materials, setMaterials] = useState<RawMaterial[]>([]);
+  const [catalog, setCatalog] = useState<StockParametroCatalogo[]>([]);
   const [movements, setMovements] = useState<MovementRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -37,7 +50,6 @@ export default function StockPage() {
   const [selectedMaterialId, setSelectedMaterialId] = useState('');
   const [movementSearch, setMovementSearch] = useState('');
   const [quantity, setQuantity] = useState('');
-  const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [editingMovement, setEditingMovement] = useState<MovementRow | null>(null);
   const [editQuantity, setEditQuantity] = useState('');
@@ -47,7 +59,10 @@ export default function StockPage() {
 
   const formatDecimal = useCallback((value: number) => {
     if (!Number.isFinite(value)) return '';
-    const fixed = Number.isInteger(value) ? String(value) : value.toString();
+    const rounded = Math.round((value + Number.EPSILON) * 100) / 100;
+    const fixed = Number.isInteger(rounded)
+      ? String(rounded)
+      : rounded.toFixed(2).replace(/\.?0+$/, '');
     return fixed.replace('.', ',');
   }, []);
 
@@ -82,6 +97,48 @@ export default function StockPage() {
     return envaseLabel || detail || null;
   }, [formatDecimal]);
 
+  const formatEnvaseLabel = useCallback((envase: string, amount: number) => {
+    const normalized = envase.trim().toLowerCase();
+    if (!normalized) return '';
+
+    const isSingular = Math.abs(amount - 1) < 0.000001;
+    if (isSingular) return normalized;
+    if (normalized.endsWith('z')) return `${normalized.slice(0, -1)}ces`;
+    if (normalized.endsWith('s')) return normalized;
+    return `${normalized}s`;
+  }, []);
+
+  const formatStockLabel = useCallback(({
+    quantity,
+    unit,
+    envase,
+    cantidadPorEnvase,
+    pesoTamanoPorUnidad,
+    unidadPresentacion,
+  }: {
+    quantity: number;
+    unit?: string | null;
+    envase?: string | null;
+    cantidadPorEnvase?: number | null;
+    pesoTamanoPorUnidad?: number | null;
+    unidadPresentacion?: string | null;
+  }) => {
+    const safeQuantity = Number(quantity || 0);
+    const envaseLabel = (envase || '').trim();
+    const hasCantidadPorEnvase = typeof cantidadPorEnvase === 'number' && Number.isFinite(cantidadPorEnvase);
+    const hasPesoPorUnidad = typeof pesoTamanoPorUnidad === 'number' && Number.isFinite(pesoTamanoPorUnidad);
+    const unitLabel = (unidadPresentacion || unit || '').trim();
+
+    if (envaseLabel && hasPesoPorUnidad) {
+      const envasesText = `${formatDecimal(safeQuantity)} ${formatEnvaseLabel(envaseLabel, safeQuantity)}`;
+      const totalBase = safeQuantity * Number(pesoTamanoPorUnidad) * (hasCantidadPorEnvase ? Number(cantidadPorEnvase) : 1);
+      const totalText = `${formatDecimal(totalBase)}${unitLabel ? ` ${unitLabel}` : ''}`.trim();
+      return `${envasesText} - ${totalText}`;
+    }
+
+    return `${formatDecimal(safeQuantity)}${unitLabel ? ` ${unitLabel}` : ''}`.trim();
+  }, [formatDecimal, formatEnvaseLabel]);
+
   const parseQuantityValue = (value: string) => {
     const parsed = Number(value.replace(',', '.'));
     return Number.isFinite(parsed) ? parsed : 0;
@@ -95,20 +152,27 @@ export default function StockPage() {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const [materialsRes, movementsRes] = await Promise.all([
+      const [materialsRes, movementsRes, catalogRes] = await Promise.all([
         (supabase as any).from('raw_materials').select('*').order('name', { ascending: true }),
         (supabase as any)
           .from('stock_movements')
           .select('id, material_id, type, quantity, reason, created_at, material:raw_materials(name, unit)')
           .order('created_at', { ascending: false })
           .limit(12),
+        (supabase as any)
+          .from('stock_parametros_catalogo')
+          .select('*')
+          .eq('activo', true)
+          .order('producto', { ascending: true }),
       ]);
 
       if (materialsRes.error) throw materialsRes.error;
       if (movementsRes.error) throw movementsRes.error;
+      if (catalogRes.error) throw catalogRes.error;
 
       setMaterials((materialsRes.data || []) as RawMaterial[]);
       setMovements((movementsRes.data || []) as MovementRow[]);
+      setCatalog((catalogRes.data || []) as StockParametroCatalogo[]);
     } catch (error) {
       console.error('Error loading stock data:', error);
       showToast('No se pudo cargar stock.', 'error');
@@ -137,11 +201,36 @@ export default function StockPage() {
     return stockedMaterials.filter((m) => m.name.toLowerCase().includes(term));
   }, [stockedMaterials, search]);
 
+  const movementCatalogMaterials = useMemo<MovementCatalogMaterial[]>(() => {
+    const materialByCatalogId = new Map<string, RawMaterial>();
+    materials.forEach((material) => {
+      const catalogId = String(material.parametro_catalogo_id || '').trim();
+      if (!catalogId || materialByCatalogId.has(catalogId)) return;
+      materialByCatalogId.set(catalogId, material);
+    });
+
+    return catalog.map((entry) => {
+      const linkedMaterial = materialByCatalogId.get(entry.id);
+      const unitFromCatalog = String(entry.unidad_medida || 'un');
+      return {
+        catalog_id: entry.id,
+        material_id: linkedMaterial?.id ?? null,
+        name: linkedMaterial?.name || entry.producto,
+        envase: linkedMaterial?.envase ?? entry.envase ?? null,
+        cantidad_por_envase: linkedMaterial?.cantidad_por_envase ?? entry.cantidad ?? null,
+        peso_tamano_por_unidad: linkedMaterial?.peso_tamano_por_unidad ?? entry.peso_tamano ?? null,
+        unidad_presentacion: linkedMaterial?.unidad_presentacion ?? unitFromCatalog,
+        quantity: Number(linkedMaterial?.quantity || 0),
+        unit: linkedMaterial?.unit || unitFromCatalog,
+      };
+    });
+  }, [catalog, materials]);
+
   const filteredMovementMaterials = useMemo(() => {
     const term = movementSearch.trim().toLowerCase();
-    const baseMaterials = movementType === 'OUT' ? stockedMaterials : catalogMaterials;
+    const baseMaterials = movementCatalogMaterials;
     if (!term) {
-      return movementType === 'IN' ? [] : baseMaterials;
+      return [];
     }
     return baseMaterials.filter((material) => {
       const presentation =
@@ -156,11 +245,11 @@ export default function StockPage() {
         presentation.toLowerCase().includes(term)
       );
     });
-  }, [movementType, stockedMaterials, catalogMaterials, movementSearch, formatStockPresentation]);
+  }, [movementCatalogMaterials, movementSearch, formatStockPresentation]);
 
   const selectedMaterial = useMemo(
-    () => catalogMaterials.find((m) => m.id === selectedMaterialId) || null,
-    [catalogMaterials, selectedMaterialId]
+    () => movementCatalogMaterials.find((m) => m.catalog_id === selectedMaterialId) || null,
+    [movementCatalogMaterials, selectedMaterialId]
   );
 
   const openMovementModal = (type: QuickMovementType) => {
@@ -168,7 +257,6 @@ export default function StockPage() {
     setSelectedMaterialId('');
     setMovementSearch('');
     setQuantity('1');
-    setReason('');
     setShowMovementModal(true);
   };
 
@@ -191,10 +279,10 @@ export default function StockPage() {
     e.preventDefault();
     if (!movementType) return;
 
-    const material = selectedMaterial;
+    const selectedCatalogMaterial = selectedMaterial;
     const qty = parseQuantityValue(quantity);
 
-    if (!material) {
+    if (!selectedCatalogMaterial) {
       showToast('Selecciona una materia prima.', 'error');
       return;
     }
@@ -202,24 +290,52 @@ export default function StockPage() {
       showToast('Ingresa una cantidad válida.', 'error');
       return;
     }
-    if (movementType === 'OUT' && qty > Number(material.quantity || 0)) {
+    let targetMaterialId = selectedCatalogMaterial.material_id;
+    let currentQuantity = Number(selectedCatalogMaterial.quantity || 0);
+
+    if (!targetMaterialId) {
+      const { data: existingRows, error: existingError } = await (supabase as any)
+        .from('raw_materials')
+        .select('id, quantity')
+        .eq('parametro_catalogo_id', selectedCatalogMaterial.catalog_id)
+        .order('created_at', { ascending: true })
+        .limit(1);
+      if (existingError) throw existingError;
+
+      const existingMaterial = (existingRows || [])[0];
+      if (existingMaterial?.id) {
+        targetMaterialId = String(existingMaterial.id);
+        currentQuantity = Number(existingMaterial.quantity || 0);
+      } else {
+        const { data: createdMaterial, error: createMaterialError } = await (supabase as any)
+          .from('raw_materials')
+          .insert([{ parametro_catalogo_id: selectedCatalogMaterial.catalog_id, quantity: 0 }])
+          .select('id, quantity')
+          .single();
+        if (createMaterialError) throw createMaterialError;
+        targetMaterialId = String(createdMaterial.id);
+        currentQuantity = Number(createdMaterial.quantity || 0);
+      }
+    }
+
+    if (movementType === 'OUT' && qty > currentQuantity) {
       showToast('No hay stock suficiente para ese egreso.', 'error');
       return;
     }
 
     const newQuantity =
       movementType === 'IN'
-        ? Number(material.quantity || 0) + qty
-        : Number(material.quantity || 0) - qty;
+        ? currentQuantity + qty
+        : currentQuantity - qty;
 
     setSaving(true);
     try {
       const { error: movementError } = await (supabase as any).from('stock_movements').insert([
         {
-          material_id: material.id,
+          material_id: targetMaterialId,
           type: movementType,
           quantity: qty,
-          reason: reason.trim() || (movementType === 'IN' ? 'Ingreso manual' : 'Egreso manual'),
+          reason: movementType === 'IN' ? 'Ingreso manual' : 'Egreso manual',
           user_id: userName || null,
         },
       ]);
@@ -228,7 +344,7 @@ export default function StockPage() {
       const { error: updateError } = await (supabase as any)
         .from('raw_materials')
         .update({ quantity: newQuantity })
-        .eq('id', material.id);
+        .eq('id', targetMaterialId);
       if (updateError) throw updateError;
 
       showToast(
@@ -443,6 +559,14 @@ export default function StockPage() {
                   pesoTamano: material.peso_tamano_por_unidad,
                   unidad: material.unidad_presentacion,
                 });
+                const stockLabel = formatStockLabel({
+                  quantity: Number(material.quantity || 0),
+                  unit: material.unit,
+                  envase: material.envase,
+                  cantidadPorEnvase: material.cantidad_por_envase,
+                  pesoTamanoPorUnidad: material.peso_tamano_por_unidad,
+                  unidadPresentacion: material.unidad_presentacion,
+                });
 
                 return (
                   <div
@@ -451,7 +575,7 @@ export default function StockPage() {
                   >
                     <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{material.name}</p>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      Stock: <span className="font-bold text-slate-700 dark:text-slate-200">{material.quantity}</span> {material.unit}
+                      Stock: <span className="font-bold text-slate-700 dark:text-slate-200">{stockLabel}</span>
                     </p>
                     {presentation && (
                       <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
@@ -573,48 +697,56 @@ export default function StockPage() {
                       className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                   </div>
-                  <div className="mt-2 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/40">
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {filteredMovementMaterials.length === 0 ? (
-                        <p className="col-span-2 py-6 text-center text-sm text-slate-500">
-                          {movementType === 'IN' && movementSearch.trim().length === 0
-                            ? 'Escribe para buscar materia prima del catalogo.'
-                            : 'No hay materias primas del catalogo para mostrar.'}
-                        </p>
-                      ) : (
-                        filteredMovementMaterials.map((material) => {
-                          const presentation = formatStockPresentation({
-                            envase: material.envase,
-                            cantidad: material.cantidad_por_envase,
-                            pesoTamano: material.peso_tamano_por_unidad,
-                            unidad: material.unidad_presentacion,
-                          });
-                          const outWithoutStock = movementType === 'OUT' && Number(material.quantity || 0) <= 0;
-                          const active = selectedMaterialId === material.id;
-                          return (
-                            <button
-                              key={material.id}
-                              type="button"
-                              disabled={outWithoutStock}
-                              onClick={() => setSelectedMaterialId(material.id)}
-                              className={`rounded-lg border px-3 py-2 text-left transition ${
-                                active
-                                  ? 'border-primary bg-primary/10 text-primary'
-                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                              } disabled:cursor-not-allowed disabled:opacity-50`}
-                            >
-                              <p className="truncate text-sm font-semibold">{material.name}</p>
-                              {presentation && <p className="truncate text-[11px] opacity-80">{presentation}</p>}
-                              <p className="mt-1 text-xs">
-                                Stock: {material.quantity} {material.unit}
-                                {outWithoutStock ? ' - Sin stock' : ''}
-                              </p>
-                            </button>
-                          );
-                        })
-                      )}
+                  {movementSearch.trim().length > 0 && (
+                    <div className="mt-2 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/40">
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {filteredMovementMaterials.length === 0 ? (
+                          <p className="col-span-2 py-6 text-center text-sm text-slate-500">
+                            No se encontraron materias primas para esa busqueda.
+                          </p>
+                        ) : (
+                          filteredMovementMaterials.map((material) => {
+                            const presentation = formatStockPresentation({
+                              envase: material.envase,
+                              cantidad: material.cantidad_por_envase,
+                              pesoTamano: material.peso_tamano_por_unidad,
+                              unidad: material.unidad_presentacion,
+                            });
+                            const stockLabel = formatStockLabel({
+                              quantity: Number(material.quantity || 0),
+                              unit: material.unit,
+                              envase: material.envase,
+                              cantidadPorEnvase: material.cantidad_por_envase,
+                              pesoTamanoPorUnidad: material.peso_tamano_por_unidad,
+                              unidadPresentacion: material.unidad_presentacion,
+                            });
+                            const outWithoutStock = movementType === 'OUT' && Number(material.quantity || 0) <= 0;
+                            const active = selectedMaterialId === material.catalog_id;
+                            return (
+                              <button
+                                key={material.catalog_id}
+                                type="button"
+                                disabled={outWithoutStock}
+                                onClick={() => setSelectedMaterialId(material.catalog_id)}
+                                className={`rounded-lg border px-3 py-2 text-left transition ${
+                                  active
+                                    ? 'border-primary bg-primary/10 text-primary'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                                } disabled:cursor-not-allowed disabled:opacity-50`}
+                              >
+                                <p className="truncate text-sm font-semibold">{material.name}</p>
+                                {presentation && <p className="truncate text-[11px] opacity-80">{presentation}</p>}
+                                <p className="mt-1 text-xs">
+                                  Stock: {stockLabel}
+                                  {outWithoutStock ? ' - Sin stock' : ''}
+                                </p>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 <div>
@@ -663,23 +795,24 @@ export default function StockPage() {
                   </div>
                   {selectedMaterial && (
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      Stock actual: {selectedMaterial.quantity} {selectedMaterial.unit}
-                      {movementType === 'OUT' ? ` - Maximo para egreso: ${selectedMaterial.quantity}` : ''}
+                      Stock actual: {formatStockLabel({
+                        quantity: Number(selectedMaterial.quantity || 0),
+                        unit: selectedMaterial.unit,
+                        envase: selectedMaterial.envase,
+                        cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
+                        pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
+                        unidadPresentacion: selectedMaterial.unidad_presentacion,
+                      })}
+                      {movementType === 'OUT' ? ` - Maximo para egreso: ${formatStockLabel({
+                        quantity: Number(selectedMaterial.quantity || 0),
+                        unit: selectedMaterial.unit,
+                        envase: selectedMaterial.envase,
+                        cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
+                        pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
+                        unidadPresentacion: selectedMaterial.unidad_presentacion,
+                      })}` : ''}
                     </p>
                   )}
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                    Observacion (opcional)
-                  </label>
-                  <textarea
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    rows={2}
-                    placeholder={movementType === 'IN' ? 'Ej: compra recibida' : 'Ej: uso en produccion'}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
                 </div>
 
                 <div className="flex justify-end gap-3 pt-2">
