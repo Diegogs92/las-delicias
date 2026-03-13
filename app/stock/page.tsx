@@ -1729,7 +1729,7 @@ export default function StockPage() {
                     <div className="grid gap-2.5 lg:grid-cols-2 lg:items-start">
                       <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/40 p-2 dark:border-rose-900/40 dark:bg-rose-900/10">
                         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-rose-700 dark:text-rose-300">
-                          Paso 3: Destino del egreso
+                          Destino del egreso
                         </p>
                         {!isMovementSetupComplete && (
                           <p className="text-xs text-rose-600 dark:text-rose-300">
@@ -1763,7 +1763,7 @@ export default function StockPage() {
 
                       <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2 dark:border-slate-700 dark:bg-slate-800/40">
                         <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                          Paso 4: Cantidad
+                          Cantidad
                         </label>
                         {!isMovementSetupComplete && (
                           <p className="mb-1.5 text-xs text-rose-600 dark:text-rose-300">
