@@ -210,6 +210,38 @@ export default function StockPage() {
     return `${formatDecimal(safeQuantity)}${unitLabel ? ` ${unitLabel}` : ''}`.trim();
   }, [formatDecimal, formatEnvaseLabel]);
 
+  const formatProjectedStockLabel = useCallback(({
+    quantity,
+    unit,
+    cantidadPorEnvase,
+    pesoTamanoPorUnidad,
+    unidadPresentacion,
+  }: {
+    quantity: number;
+    unit?: string | null;
+    cantidadPorEnvase?: number | null;
+    pesoTamanoPorUnidad?: number | null;
+    unidadPresentacion?: string | null;
+  }) => {
+    const safeQuantity = Number(quantity || 0);
+    const hasCantidadPorEnvase = typeof cantidadPorEnvase === 'number' && Number.isFinite(cantidadPorEnvase);
+    const hasPesoPorUnidad = typeof pesoTamanoPorUnidad === 'number' && Number.isFinite(pesoTamanoPorUnidad);
+    const unitLabel = (unidadPresentacion || unit || '').trim();
+
+    if (hasPesoPorUnidad) {
+      const factor = hasCantidadPorEnvase ? Number(cantidadPorEnvase) : 1;
+      const totalBase = safeQuantity * Number(pesoTamanoPorUnidad) * factor;
+      return `${formatDecimal(totalBase)}${unitLabel ? ` ${unitLabel}` : ''}`.trim();
+    }
+
+    if (hasCantidadPorEnvase) {
+      const totalUnits = safeQuantity * Number(cantidadPorEnvase);
+      return `${formatDecimal(totalUnits)} un`;
+    }
+
+    return `${formatDecimal(safeQuantity)}${unitLabel ? ` ${unitLabel}` : ''}`.trim();
+  }, [formatDecimal]);
+
   const parseQuantityValue = (value: string) => {
     const parsed = Number(value.replace(',', '.'));
     return Number.isFinite(parsed) ? parsed : 0;
@@ -1106,7 +1138,7 @@ export default function StockPage() {
           </button>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section className="w-fit max-w-full rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap gap-2">
             {[
               { id: 'RESUMEN' as const, label: 'Resumen' },
@@ -1128,17 +1160,6 @@ export default function StockPage() {
 
         {activeMainTab === 'RESUMEN' && (
         <>
-        <section className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Cantidad de productos</p>
-            <p className="mt-1 text-3xl font-black text-slate-900 dark:text-white">{stockSummary.total}</p>
-          </div>
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 shadow-sm dark:border-rose-900/40 dark:bg-rose-900/20">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-rose-700 dark:text-rose-300">Cantidad sin stock</p>
-            <p className="mt-1 text-3xl font-black text-rose-800 dark:text-rose-200">{stockSummary.withoutStock}</p>
-          </div>
-        </section>
-
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
             Stock por destino
@@ -1462,10 +1483,9 @@ export default function StockPage() {
             ) : (
               <div className="space-y-2">
                 {filteredMaterials.map((material) => {
-                  const stockLabel = formatStockLabel({
+                  const stockLabel = formatProjectedStockLabel({
                     quantity: Number(material.quantity || 0),
                     unit: material.unit,
-                    envase: material.envase,
                     cantidadPorEnvase: material.cantidad_por_envase,
                     pesoTamanoPorUnidad: material.peso_tamano_por_unidad,
                     unidadPresentacion: material.unidad_presentacion,
@@ -1482,7 +1502,7 @@ export default function StockPage() {
                         <div>
                           <p className="text-base font-bold text-slate-900 dark:text-white">{material.name}</p>
                           <p className="text-sm text-slate-500 dark:text-slate-400">
-                            Stock central: <span className="font-semibold text-slate-700 dark:text-slate-200">{stockLabel}</span>
+                            En depósito: <span className="font-semibold text-slate-700 dark:text-slate-200">{stockLabel}</span>
                           </p>
                           {warnings.length === 0 ? (
                             <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
@@ -1569,13 +1589,6 @@ export default function StockPage() {
                         ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-900/10'
                         : 'border-rose-200 bg-rose-50/40 dark:border-rose-900/40 dark:bg-rose-900/10'
                     }`}>
-                      <p className={`text-xs font-semibold uppercase tracking-[0.08em] ${
-                        movementType === 'IN'
-                          ? 'text-emerald-700 dark:text-emerald-300'
-                          : 'text-rose-700 dark:text-rose-300'
-                      }`}>
-                        {movementType === 'IN' ? 'Fecha y empleado' : 'Paso 1 y 2: Fecha y empleado'}
-                      </p>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div>
                           <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
@@ -1678,9 +1691,9 @@ export default function StockPage() {
                       )}
                     </div>
                     {!isMovementSetupComplete && (
-                      <p className="mt-1 text-xs text-rose-600 dark:text-rose-300">
-                        Primero selecciona fecha y empleado para continuar.
-                      </p>
+                        <p className="mt-1 text-xs text-rose-600 dark:text-rose-300">
+                          Primero completa los datos iniciales para continuar.
+                        </p>
                     )}
 
                     {selectedMaterial && (
@@ -1720,7 +1733,7 @@ export default function StockPage() {
                         </p>
                         {!isMovementSetupComplete && (
                           <p className="text-xs text-rose-600 dark:text-rose-300">
-                            Completa fecha y empleado para habilitar el destino.
+                            Completa los datos iniciales para habilitar el destino.
                           </p>
                         )}
                         <div className="grid grid-cols-2 gap-2">
@@ -1754,7 +1767,7 @@ export default function StockPage() {
                         </label>
                         {!isMovementSetupComplete && (
                           <p className="mb-1.5 text-xs text-rose-600 dark:text-rose-300">
-                            Completa fecha y empleado para habilitar la cantidad.
+                            Completa los datos iniciales para habilitar la cantidad.
                           </p>
                         )}
                         <div className="flex items-center gap-2">
@@ -1831,10 +1844,9 @@ export default function StockPage() {
                                   ? 'text-rose-700 dark:text-rose-300'
                                   : 'text-emerald-700 dark:text-emerald-300'
                               }`}>
-                                Quedara en stock: {formatStockLabel({
+                                Quedara en stock: {formatProjectedStockLabel({
                                   quantity: projectedStockState.displayQuantity,
                                   unit: selectedMaterial.unit,
-                                  envase: selectedMaterial.envase,
                                   cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
                                   pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
                                   unidadPresentacion: selectedMaterial.unidad_presentacion,
@@ -1902,10 +1914,9 @@ export default function StockPage() {
                       )}
                       {selectedMaterial && projectedStockState && (
                         <p className="mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-                          Quedara en stock: {formatStockLabel({
+                          Quedara en stock: {formatProjectedStockLabel({
                             quantity: projectedStockState.displayQuantity,
                             unit: selectedMaterial.unit,
-                            envase: selectedMaterial.envase,
                             cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
                             pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
                             unidadPresentacion: selectedMaterial.unidad_presentacion,
