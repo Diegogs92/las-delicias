@@ -1726,8 +1726,8 @@ export default function StockPage() {
                   </div>
 
                   {movementType === 'OUT' ? (
-                    <div className="grid gap-2.5 lg:grid-cols-2 lg:items-start">
-                      <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/40 p-2 dark:border-rose-900/40 dark:bg-rose-900/10">
+                    <div className="grid gap-2.5 lg:grid-cols-2">
+                      <div className="flex flex-col gap-2 rounded-xl border border-rose-200 bg-rose-50/40 p-2 dark:border-rose-900/40 dark:bg-rose-900/10">
                         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-rose-700 dark:text-rose-300">
                           Destino del egreso
                         </p>
@@ -1736,7 +1736,7 @@ export default function StockPage() {
                             Completa los datos iniciales para habilitar el destino.
                           </p>
                         )}
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="flex-1 grid grid-cols-2 gap-2 content-center">
                           {destinations.length === 0 ? (
                             <p className="col-span-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                               No hay destinos configurados.
@@ -1748,7 +1748,7 @@ export default function StockPage() {
                                 type="button"
                                 disabled={!isMovementSetupComplete}
                                 onClick={() => setMovementDestinationId(destination.id)}
-                                className={`h-9 rounded-lg border text-sm font-bold transition ${
+                                className={`h-14 rounded-lg border text-sm font-bold transition ${
                                   movementDestinationId === destination.id
                                     ? 'border-rose-500 bg-rose-500 text-white'
                                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -1770,12 +1770,12 @@ export default function StockPage() {
                             Completa los datos iniciales para habilitar la cantidad.
                           </p>
                         )}
-                        <div className="flex items-center gap-2">
+                        <div className="grid grid-cols-3 gap-2">
                           <button
                             type="button"
                             disabled={!isMovementSetupComplete}
                             onClick={() => adjustMovementQuantity(1, -1)}
-                            className="h-11 w-10 rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            className="aspect-square w-full self-start rounded-lg border border-slate-300 bg-white text-3xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                             aria-label="Disminuir cantidad"
                           >
                             -
@@ -1789,13 +1789,13 @@ export default function StockPage() {
                             value={quantity}
                             onChange={(e) => setQuantity(e.target.value)}
                             placeholder="0"
-                            className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-center text-2xl font-black text-slate-800 focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            className="aspect-square w-full self-start rounded-lg border border-slate-200 bg-white px-0 text-center text-3xl font-black text-slate-800 focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                           />
                           <button
                             type="button"
                             disabled={!isMovementSetupComplete}
                             onClick={() => adjustMovementQuantity(1, 1)}
-                            className="h-11 w-10 rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            className="aspect-square w-full self-start rounded-lg border border-slate-300 bg-white text-3xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                             aria-label="Aumentar cantidad"
                           >
                             +
@@ -1808,7 +1808,7 @@ export default function StockPage() {
                               type="button"
                               disabled={!isMovementSetupComplete}
                               onClick={() => adjustMovementQuantity(step, 1)}
-                              className="h-8 rounded-lg border border-slate-200 bg-white px-1 text-sm font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                              className="aspect-square w-full self-start rounded-lg border border-slate-200 bg-white text-base font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                             >
                               +{step}
                             </button>
@@ -1821,7 +1821,7 @@ export default function StockPage() {
                                 ? setQuantity(formatQuantityValue(Number(selectedMaterial.quantity || 0)))
                                 : null
                             }
-                            className="h-8 rounded-lg border border-rose-300 bg-rose-100 px-1 text-sm font-black text-rose-800 transition hover:bg-rose-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800/60 dark:bg-rose-900/30 dark:text-rose-300"
+                            className="aspect-square w-full self-start rounded-lg border border-rose-300 bg-rose-100 text-base font-black text-rose-800 transition hover:bg-rose-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800/60 dark:bg-rose-900/30 dark:text-rose-300"
                           >
                             Todo
                           </button>
@@ -1867,45 +1867,47 @@ export default function StockPage() {
                       <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
                         Cantidad
                       </label>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => adjustMovementQuantity(1, -1)}
-                          className="h-12 w-12 rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                          aria-label="Disminuir cantidad"
-                        >
-                          -
-                        </button>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          required
-                          value={quantity}
-                          onChange={(e) => setQuantity(e.target.value)}
-                          placeholder="0"
-                          className="h-12 w-full rounded-lg border border-slate-200 bg-white px-3 text-center text-2xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => adjustMovementQuantity(1, 1)}
-                          className="h-12 w-12 rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                          aria-label="Aumentar cantidad"
-                        >
-                          +
-                        </button>
-                      </div>
-                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                        {[1, 5, 10, 20].map((step) => (
+                      <div className="mx-auto max-w-sm">
+                        <div className="grid grid-cols-3 gap-2">
                           <button
-                            key={step}
                             type="button"
-                            onClick={() => adjustMovementQuantity(step, 1)}
-                            className="h-10 rounded-lg border border-slate-200 bg-white px-2 text-base font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            onClick={() => adjustMovementQuantity(1, -1)}
+                            className="aspect-square w-full self-start rounded-lg border border-slate-300 bg-white text-3xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            aria-label="Disminuir cantidad"
                           >
-                            +{step}
+                            -
                           </button>
-                        ))}
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            required
+                            value={quantity}
+                            onChange={(e) => setQuantity(e.target.value)}
+                            placeholder="0"
+                            className="aspect-square w-full self-start rounded-lg border border-slate-200 bg-white px-0 text-center text-3xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => adjustMovementQuantity(1, 1)}
+                            className="aspect-square w-full self-start rounded-lg border border-slate-300 bg-white text-3xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            aria-label="Aumentar cantidad"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="mt-2 grid grid-cols-4 gap-2">
+                          {[1, 5, 10, 20].map((step) => (
+                            <button
+                              key={step}
+                              type="button"
+                              onClick={() => adjustMovementQuantity(step, 1)}
+                              className="aspect-square w-full self-start rounded-lg border border-slate-200 bg-white text-xl font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            >
+                              +{step}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                       {!selectedMaterial && (
                         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
