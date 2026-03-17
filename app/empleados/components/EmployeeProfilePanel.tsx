@@ -307,113 +307,47 @@ export default function EmployeeProfilePanel({
     }, [printPeriodMonth, printPeriodYear]);
 
     useEffect(() => {
-        let active = true;
-        void (async () => {
-            try {
-                // 1. Rango del periodo anterior desde config (misma fuente que la vista)
-                let previousRange: { from: string; to: string } | null = null;
-                const selectedPeriodStart = new Date(`${dateFrom}T00:00:00`);
-                if (!Number.isNaN(selectedPeriodStart.getTime())) {
-                    const previousAnchor = new Date(selectedPeriodStart);
-                    previousAnchor.setDate(previousAnchor.getDate() - 1);
-                    const prevYear = previousAnchor.getFullYear();
-                    const prevMonth = previousAnchor.getMonth();
-                    const configuredPreviousRange = await getPeriodoRangeByMonthYearConfigured(prevYear, prevMonth + 1);
-                    const fallbackPreviousRange = getCalendarMonthRange(prevYear, prevMonth);
-                    previousRange = configuredPreviousRange
-                        ? { from: configuredPreviousRange.from, to: configuredPreviousRange.to }
-                        : fallbackPreviousRange;
-                }
-                if (!active) return;
-
-                // 2. Buscar planilla del periodo anterior (para descuento_aplicado).
-                //    Busca periodos que se solapen con el rango previo, pero elige el
-                //    cuyo fecha_inicio sea MAS CERCANO al inicio del rango para evitar
-                //    matchear periodos de otros meses con boundaries distintas.
-                let planillaDescuento: number | null = null;
-                if (previousRange) {
-                    const { data: candidatePeriodos, error: matchError } = await (supabase as any)
-                        .from('empleados_periodos')
-                        .select('id, fecha_inicio')
-                        .lte('fecha_inicio', previousRange.to)
-                        .gte('fecha_fin', previousRange.from)
-                        .limit(10);
-                    if (matchError) throw matchError;
-                    if (!active) return;
-
-                    // Elegir el periodo cuyo inicio sea mas cercano al inicio del rango previo
-                    const prevFromTs = new Date(`${previousRange.from}T00:00:00`).getTime();
-                    const sorted = (candidatePeriodos || [])
-                        .filter((p: any) => p?.id)
-                        .sort((a: any, b: any) => {
-                            const diffA = Math.abs(new Date(`${a.fecha_inicio}T00:00:00`).getTime() - prevFromTs);
-                            const diffB = Math.abs(new Date(`${b.fecha_inicio}T00:00:00`).getTime() - prevFromTs);
-                            return diffA - diffB;
-                        });
-                    const bestMatchId = sorted[0]?.id ? String(sorted[0].id) : null;
-
-                    if (bestMatchId) {
-                        const { data: planillaData, error: planillaError } = await (supabase as any)
-                            .from('empleados_planillas')
-                            .select('descuento_aplicado')
-                            .eq('empleado_id', empleado.id)
-                            .eq('periodo_id', bestMatchId)
-                            .order('created_at', { ascending: false })
-                            .limit(1)
-                            .maybeSingle();
-                        if (planillaError) throw planillaError;
-                        if (!active) return;
-                        if (planillaData?.descuento_aplicado != null) {
-                            planillaDescuento = Number(planillaData.descuento_aplicado) || 0;
-                        }
-                    }
-                }
-
-                // 3. Calcular deuda del periodo anterior puramente desde movimientos.
-                //    Usar descuento_aplicado de la planilla si se encontro (cubre el caso
-                //    de descuentos registrados fuera del rango de fechas del periodo).
-                let carryover = 0;
-                if (previousRange) {
-                    let totalMercaderiaPrevio = 0;
-                    let totalAdelantosPrevio = 0;
-                    let totalDescuentosPrevio = 0;
-
-                    for (const item of history) {
-                        if (!overlapsDateRange(item, previousRange.from, previousRange.to)) continue;
-                        const monto = Number(item?.monto) || 0;
-                        if (item?.type === 'consumo') {
-                            totalMercaderiaPrevio += monto;
-                            continue;
-                        }
-                        if (item?.type === 'descuento') {
-                            totalDescuentosPrevio += monto;
-                            continue;
-                        }
-                        if (item?.type === 'adelanto') {
-                            totalAdelantosPrevio += monto;
-                        }
-                    }
-
-                    const descuentosReales = planillaDescuento != null
-                        ? planillaDescuento
-                        : totalDescuentosPrevio;
-
-                    carryover = Math.max(
-                        totalMercaderiaPrevio + totalAdelantosPrevio - descuentosReales,
-                        0
-                    );
-                }
-
-                setCarryoverPendiente(carryover);
-            } catch (error) {
-                console.error('Error fetching carryover for selected period:', error);
-                if (active) setCarryoverPendiente(0);
+        try {
+            const selectedPeriodStart = normalizeDateOnly(dateFrom);
+            if (!selectedPeriodStart) {
+                setCarryoverPendiente(0);
+                return;
             }
-        })();
-        return () => {
-            active = false;
-        };
-    }, [empleado.id, dateFrom, dateTo, history]);
+
+            // Saldo anterior = deuda acumulada de todos los periodos previos.
+            let totalMercaderiaPrevio = 0;
+            let totalAdelantosPrevio = 0;
+            let totalDescuentosPrevio = 0;
+
+            for (const item of history) {
+                const itemRange = resolveItemRange(item);
+                if (!itemRange) continue;
+                if (itemRange.end >= selectedPeriodStart) continue;
+
+                const monto = Number(item?.monto) || 0;
+                if (item?.type === 'consumo') {
+                    totalMercaderiaPrevio += monto;
+                    continue;
+                }
+                if (item?.type === 'descuento') {
+                    totalDescuentosPrevio += monto;
+                    continue;
+                }
+                if (item?.type === 'adelanto') {
+                    totalAdelantosPrevio += monto;
+                }
+            }
+
+            const carryover = Math.max(
+                totalMercaderiaPrevio + totalAdelantosPrevio - totalDescuentosPrevio,
+                0
+            );
+            setCarryoverPendiente(carryover);
+        } catch (error) {
+            console.error('Error fetching carryover for selected period:', error);
+            setCarryoverPendiente(0);
+        }
+    }, [empleado.id, dateFrom, history]);
 
     const handleDeleteClick = (item: any) => {
         setItemToDelete(item);
