@@ -327,30 +327,37 @@ export default function EmployeeProfilePanel({
                 if (!active) return;
 
                 // 2. Buscar planilla del periodo anterior (para descuento_aplicado).
-                //    Solo considerar periodos cuyo inicio caiga DENTRO del rango previo
-                //    para evitar matchear periodos de otros meses con boundaries distintas.
+                //    Busca periodos que se solapen con el rango previo, pero elige el
+                //    cuyo fecha_inicio sea MAS CERCANO al inicio del rango para evitar
+                //    matchear periodos de otros meses con boundaries distintas.
                 let planillaDescuento: number | null = null;
                 if (previousRange) {
-                    const { data: matchingPeriodos, error: matchError } = await (supabase as any)
+                    const { data: candidatePeriodos, error: matchError } = await (supabase as any)
                         .from('empleados_periodos')
                         .select('id, fecha_inicio')
-                        .gte('fecha_inicio', previousRange.from)
                         .lte('fecha_inicio', previousRange.to)
-                        .order('fecha_inicio', { ascending: true })
-                        .limit(5);
+                        .gte('fecha_fin', previousRange.from)
+                        .limit(10);
                     if (matchError) throw matchError;
                     if (!active) return;
 
-                    const matchingIds = (matchingPeriodos || [])
-                        .map((p: any) => String(p?.id || ''))
-                        .filter(Boolean);
+                    // Elegir el periodo cuyo inicio sea mas cercano al inicio del rango previo
+                    const prevFromTs = new Date(`${previousRange.from}T00:00:00`).getTime();
+                    const sorted = (candidatePeriodos || [])
+                        .filter((p: any) => p?.id)
+                        .sort((a: any, b: any) => {
+                            const diffA = Math.abs(new Date(`${a.fecha_inicio}T00:00:00`).getTime() - prevFromTs);
+                            const diffB = Math.abs(new Date(`${b.fecha_inicio}T00:00:00`).getTime() - prevFromTs);
+                            return diffA - diffB;
+                        });
+                    const bestMatchId = sorted[0]?.id ? String(sorted[0].id) : null;
 
-                    if (matchingIds.length > 0) {
+                    if (bestMatchId) {
                         const { data: planillaData, error: planillaError } = await (supabase as any)
                             .from('empleados_planillas')
                             .select('descuento_aplicado')
                             .eq('empleado_id', empleado.id)
-                            .in('periodo_id', matchingIds)
+                            .eq('periodo_id', bestMatchId)
                             .order('created_at', { ascending: false })
                             .limit(1)
                             .maybeSingle();
