@@ -108,6 +108,7 @@ export default function StockPage() {
   const [movementDestinationId, setMovementDestinationId] = useState('');
   const [saving, setSaving] = useState(false);
   const [editingMovementId, setEditingMovementId] = useState<string | null>(null);
+  const [modalStep, setModalStep] = useState(1);
   const [movementActionId, setMovementActionId] = useState<string | null>(null);
   const [movementToDelete, setMovementToDelete] = useState<MovementRow | null>(null);
 
@@ -840,12 +841,13 @@ export default function StockPage() {
     setSelectedMaterialId(preselectedCatalogId || '');
     setMovementSearch('');
     setBarcodeInput('');
-    setQuantity('1');
+    setQuantity('');
     setMovementDate(`${year}-${month}-${day}`);
     const defaultEmployee = defaultIngresoEmployee;
     setMovementEmployeeId(defaultEmployee?.id || '');
     setMovementEmployeeSearch(defaultEmployee ? formatEmployeeName(defaultEmployee) : '');
     setMovementDestinationId('');
+    setModalStep(preselectedCatalogId ? 1 : 1);
     setShowMovementModal(true);
   };
 
@@ -886,6 +888,7 @@ export default function StockPage() {
         : parseEmployeeFromReason(movement.reason) || ''
     );
     setMovementDestinationId(destinationId);
+    setModalStep(1);
     setShowMovementModal(true);
   };
 
@@ -1435,27 +1438,29 @@ export default function StockPage() {
           </div>
         </header>
 
-        <section className="grid gap-3 md:grid-cols-2">
+        <section className="grid gap-4 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => openMovementModal('IN')}
-            className="group flex min-h-[140px] items-center justify-center gap-3 rounded-2xl border border-emerald-300 bg-emerald-100 text-emerald-800 shadow-sm transition hover:scale-[1.01] hover:bg-emerald-200 active:scale-[0.99] dark:border-emerald-800/50 dark:bg-emerald-900/25 dark:text-emerald-300"
+            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-emerald-300 bg-emerald-50 text-emerald-800 shadow-sm transition active:scale-[0.98] active:bg-emerald-200 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-900/20 dark:text-emerald-300 dark:hover:bg-emerald-900/35"
           >
-            <ArrowDownLeft className="h-8 w-8" />
-            <span className="text-3xl font-black tracking-[0.06em]">INGRESO</span>
+            <ArrowDownLeft className="h-10 w-10 stroke-[2.5]" />
+            <span className="text-3xl font-black tracking-wider">INGRESO</span>
+            <span className="text-xs font-semibold uppercase tracking-widest opacity-60">Registrar entrada</span>
           </button>
           <button
             type="button"
             onClick={() => openMovementModal('OUT')}
-            className="group flex min-h-[140px] items-center justify-center gap-3 rounded-2xl border border-rose-300 bg-rose-100 text-rose-800 shadow-sm transition hover:scale-[1.01] hover:bg-rose-200 active:scale-[0.99] dark:border-rose-800/50 dark:bg-rose-900/25 dark:text-rose-300"
+            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-rose-300 bg-rose-50 text-rose-800 shadow-sm transition active:scale-[0.98] active:bg-rose-200 hover:bg-rose-100 dark:border-rose-700/60 dark:bg-rose-900/20 dark:text-rose-300 dark:hover:bg-rose-900/35"
           >
-            <ArrowUpRight className="h-8 w-8" />
-            <span className="text-3xl font-black tracking-[0.06em]">EGRESO</span>
+            <ArrowUpRight className="h-10 w-10 stroke-[2.5]" />
+            <span className="text-3xl font-black tracking-wider">EGRESO</span>
+            <span className="text-xs font-semibold uppercase tracking-widest opacity-60">Registrar salida</span>
           </button>
         </section>
 
-        <section className="w-fit max-w-full rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap gap-2">
+        <section className="w-full rounded-2xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="grid grid-cols-4 gap-1.5">
             {[
               { id: 'RESUMEN' as const, label: 'Resumen' },
               { id: 'MOVIMIENTOS' as const, label: 'Movimientos' },
@@ -1466,7 +1471,11 @@ export default function StockPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveMainTab(tab.id)}
-                className={`module-tab ${activeMainTab === tab.id ? 'module-tab-active' : ''}`}
+                className={`min-h-[52px] rounded-xl text-sm font-bold transition ${
+                  activeMainTab === tab.id
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                }`}
               >
                 {tab.label}
               </button>
@@ -1489,14 +1498,15 @@ export default function StockPage() {
               {destinationStockSummary.map((destinationSummary) => (
                 <div
                   key={destinationSummary.destinationId}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/50"
+                  className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 dark:border-slate-700 dark:bg-slate-800/50"
                 >
-                  <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                  <p className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
                     {destinationSummary.destinationName}
                   </p>
-                  <p className="mt-1 text-3xl font-black text-slate-900 dark:text-white">
+                  <p className="mt-2 text-5xl font-black leading-none text-slate-900 dark:text-white">
                     {formatDecimal(destinationSummary.total)}
                   </p>
+                  <p className="mt-1.5 text-xs text-slate-400">ítems en stock</p>
                 </div>
               ))}
             </div>
@@ -1827,33 +1837,34 @@ export default function StockPage() {
             )}
 
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar materia prima..."
-                className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-base text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-slate-50 py-2 pl-12 pr-4 text-base text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {[
-                { id: 'WITH_STOCK' as const, label: `Con stock (${stockSummary.withStock})` },
-                { id: 'WITHOUT_STOCK' as const, label: `Sin stock (${stockSummary.withoutStock})` },
-                { id: 'ALL' as const, label: `Todos (${stockSummary.total})` },
+                { id: 'WITH_STOCK' as const, label: `Con stock`, count: stockSummary.withStock },
+                { id: 'WITHOUT_STOCK' as const, label: `Sin stock`, count: stockSummary.withoutStock },
+                { id: 'ALL' as const, label: `Todos`, count: stockSummary.total },
               ].map((filter) => (
                 <button
                   key={filter.id}
                   type="button"
                   onClick={() => setStockFilter(filter.id)}
-                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                  className={`flex min-h-[52px] flex-col items-center justify-center rounded-xl border-2 text-sm font-bold transition ${
                     stockFilter === filter.id
                       ? 'border-primary bg-primary text-white'
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
-                  {filter.label}
+                  <span>{filter.label}</span>
+                  <span className={`text-xs font-black ${stockFilter === filter.id ? 'opacity-80' : 'text-slate-400'}`}>{filter.count}</span>
                 </button>
               ))}
             </div>
@@ -1878,44 +1889,46 @@ export default function StockPage() {
                   return (
                     <div
                       key={material.catalog_id}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/40"
+                      className="rounded-2xl border border-slate-200 bg-white px-4 py-4 dark:border-slate-700 dark:bg-slate-800/40"
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <p className="text-base font-bold text-slate-900 dark:text-white">{material.name}</p>
-                          <p className="text-sm text-slate-500 dark:text-slate-400">
-                            En depósito: <span className="font-semibold text-slate-700 dark:text-slate-200">{stockLabel}</span>
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-lg font-black text-slate-900 dark:text-white">{material.name}</p>
+                          <p className="mt-0.5 text-2xl font-black text-slate-700 dark:text-slate-200">
+                            {stockLabel || '—'}
                           </p>
                           {warnings.length === 0 ? (
-                            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                              Con stock en todos los destinos.
+                            <p className="mt-1 text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+                              ✓ Con stock en todos los destinos
                             </p>
                           ) : (
-                            <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">
-                              Sin stock en: {warnings.join(', ')}.
+                            <p className="mt-1 text-xs font-bold uppercase tracking-wide text-rose-600 dark:text-rose-400">
+                              ✗ Sin stock en: {warnings.join(', ')}
                             </p>
                           )}
                           {catalogEntry?.codigo_barras && (
-                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
-                              <ScanBarcode className="h-3 w-3" />
+                            <p className="mt-1 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                              <ScanBarcode className="h-3.5 w-3.5" />
                               {catalogEntry.codigo_barras}
                             </p>
                           )}
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => openMovementModal('IN', material.catalog_id)}
-                            className="h-9 rounded-lg border border-emerald-300 bg-emerald-100 px-3 text-xs font-black text-emerald-800 hover:bg-emerald-200"
+                            className="flex min-h-[48px] items-center gap-1.5 rounded-xl border-2 border-emerald-300 bg-emerald-50 px-4 text-sm font-black text-emerald-800 transition active:scale-95 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-900/20 dark:text-emerald-300"
                           >
+                            <ArrowDownLeft className="h-4 w-4" />
                             Ingresar
                           </button>
                           <button
                             type="button"
                             disabled={Number(material.quantity || 0) <= 0}
                             onClick={() => openMovementModal('OUT', material.catalog_id)}
-                            className="h-9 rounded-lg border border-rose-300 bg-rose-100 px-3 text-xs font-black text-rose-800 hover:bg-rose-200 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex min-h-[48px] items-center gap-1.5 rounded-xl border-2 border-rose-300 bg-rose-50 px-4 text-sm font-black text-rose-800 transition active:scale-95 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-700/60 dark:bg-rose-900/20 dark:text-rose-300"
                           >
+                            <ArrowUpRight className="h-4 w-4" />
                             Egresar
                           </button>
                           {canManageStockConfig && catalogEntry && (
@@ -1923,14 +1936,14 @@ export default function StockPage() {
                               <button
                                 type="button"
                                 onClick={() => startCatalogEdit(catalogEntry)}
-                                className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                className="min-h-[48px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                               >
                                 Editar
                               </button>
                               <button
                                 type="button"
                                 onClick={() => disableCatalogProduct(catalogEntry)}
-                                className="h-9 rounded-lg border border-rose-300 bg-rose-100 px-3 text-xs font-bold text-rose-700 hover:bg-rose-200"
+                                className="min-h-[48px] rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-600 transition hover:bg-rose-100"
                               >
                                 Quitar
                               </button>
@@ -1945,83 +1958,130 @@ export default function StockPage() {
             )}
           </section>
         )}
-      {showMovementModal && movementType && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-2 backdrop-blur-sm sm:p-4"
-            onClick={closeMovementModal}
-          >
-            <div
-              className="flex max-h-[96dvh] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-6">
-                <h3 className={`text-xl font-black ${movementType === 'IN' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
-                  {editingMovementId
-                    ? `Editar ${movementType === 'IN' ? 'ingreso' : 'egreso'}`
-                    : `${movementType === 'IN' ? 'INGRESO' : 'EGRESO'} de materia prima`}
-                </h3>
-                <button
-                  type="button"
-                  onClick={closeMovementModal}
-                  className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
+      {showMovementModal && movementType && (() => {
+        const totalSteps = movementType === 'IN' ? 3 : 4;
+        const isLastStep = modalStep === totalSteps;
+        const stepLabelsIN = ['Fecha y empleado', 'Materia prima', 'Cantidad'];
+        const stepLabelsOUT = ['Fecha y empleado', 'Materia prima', 'Destino', 'Cantidad'];
+        const stepLabels = movementType === 'IN' ? stepLabelsIN : stepLabelsOUT;
+        const currentStepLabel = stepLabels[modalStep - 1];
+        const isDestinationStep = movementType === 'OUT' && modalStep === 3;
+        const isQuantityStep = movementType === 'IN' ? modalStep === 3 : modalStep === 4;
 
-              <form onSubmit={submitMovement} className="flex h-full min-h-0 flex-col">
-                <div className="min-h-0 flex-1 space-y-3 overflow-hidden px-4 py-4 sm:px-6">
-                  <div className="mx-auto w-full space-y-3">
-                  {(
-                    <div className={`space-y-1.5 rounded-xl border p-2 ${
-                      movementType === 'IN'
-                        ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-900/10'
-                        : 'border-rose-200 bg-rose-50/40 dark:border-rose-900/40 dark:bg-rose-900/10'
-                    }`}>
-                      <div className="grid gap-2 sm:grid-cols-2">
+        const isStepValid = (() => {
+          if (modalStep === 1) return Boolean(movementDate && movementEmployeeId);
+          if (modalStep === 2) return Boolean(selectedMaterialId);
+          if (isDestinationStep) return Boolean(movementDestinationId);
+          return true;
+        })();
+
+        const handleNext = () => setModalStep((s) => s + 1);
+        const handleBack = () => {
+          if (modalStep === 1) closeMovementModal();
+          else setModalStep((s) => s - 1);
+        };
+
+        const accentColor = movementType === 'IN' ? 'emerald' : 'rose';
+
+        return (
+          <ModalPortal>
+            <div
+              className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+              onClick={closeMovementModal}
+            >
+              <div
+                className="flex max-h-[90dvh] min-h-0 w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Header */}
+                <div className={`flex items-center justify-between px-6 py-5 ${
+                  movementType === 'IN'
+                    ? 'bg-emerald-50 dark:bg-emerald-900/20'
+                    : 'bg-rose-50 dark:bg-rose-900/20'
+                }`}>
+                  <div className="flex items-center gap-3">
+                    {movementType === 'IN'
+                      ? <ArrowDownLeft className="h-8 w-8 text-emerald-700 dark:text-emerald-300" />
+                      : <ArrowUpRight className="h-8 w-8 text-rose-700 dark:text-rose-300" />
+                    }
+                    <div>
+                      <h3 className={`text-2xl font-black ${movementType === 'IN' ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}`}>
+                        {editingMovementId
+                          ? `Editar ${movementType === 'IN' ? 'ingreso' : 'egreso'}`
+                          : movementType === 'IN' ? 'INGRESO' : 'EGRESO'}
+                      </h3>
+                      <p className="text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                        Paso {modalStep} de {totalSteps} — {currentStepLabel}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeMovementModal}
+                    className="rounded-full p-3 text-slate-500 hover:bg-black/10 dark:text-slate-400"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </div>
+
+                {/* Progress bar */}
+                <div className="flex gap-1.5 px-6 py-3">
+                  {Array.from({ length: totalSteps }).map((_, i) => (
+                    <div
+                      key={i}
+                      className={`h-1.5 flex-1 rounded-full transition-all ${
+                        i < modalStep
+                          ? movementType === 'IN'
+                            ? 'bg-emerald-500'
+                            : 'bg-rose-500'
+                          : 'bg-slate-200 dark:bg-slate-700'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                {/* Body */}
+                <form onSubmit={submitMovement} className="flex min-h-0 flex-1 flex-col">
+                  <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+
+                    {/* STEP 1: Fecha y empleado */}
+                    {modalStep === 1 && (
+                      <div className="space-y-4">
                         <div>
-                          <label className="mb-0.5 block text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                          <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-slate-500">
                             Fecha
                           </label>
                           <input
                             type="date"
                             value={movementDate}
                             onChange={(e) => setMovementDate(e.target.value)}
-                            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 text-base font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                           />
                         </div>
                         <div className="relative">
-                          <label className="mb-0.5 block text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                          <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-slate-500">
                             Empleado
                           </label>
                           <input
                             type="text"
                             value={movementEmployeeSearch}
                             onChange={(e) => handleMovementEmployeeSearchChange(e.target.value)}
-                            placeholder="Escribe nombre o apellido..."
-                            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            placeholder="Nombre o apellido..."
+                            className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 text-base text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                           />
                           {employees.length > 0 && movementEmployeeSearch.trim().length > 0 && movementEmployeeId === '' && (
-                            <div className="absolute left-0 right-0 top-full z-20 mt-1 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                            <div className="absolute left-0 right-0 top-full z-20 mt-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
                               {filteredMovementEmployees.length === 0 ? (
-                                <p className="px-2 py-2 text-xs text-slate-500 dark:text-slate-400">
-                                  Sin resultados.
-                                </p>
+                                <p className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">Sin resultados.</p>
                               ) : (
                                 filteredMovementEmployees.map((employee) => {
                                   const employeeName = formatEmployeeName(employee);
-                                  const active = movementEmployeeId === employee.id;
                                   return (
                                     <button
                                       key={employee.id}
                                       type="button"
                                       onClick={() => pickMovementEmployee(employee)}
-                                      className={`w-full rounded-md px-2 py-1.5 text-left text-sm transition ${
-                                        active
-                                          ? 'bg-primary/10 text-primary'
-                                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
-                                      }`}
+                                      className="w-full rounded-lg px-4 py-3 text-left text-base font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                                     >
                                       {employeeName}
                                     </button>
@@ -2031,258 +2091,220 @@ export default function StockPage() {
                             </div>
                           )}
                           {employees.length === 0 && (
-                            <p className={`mt-1 text-xs ${
-                              movementType === 'IN'
-                                ? 'text-emerald-700 dark:text-emerald-300'
-                                : 'text-rose-600 dark:text-rose-300'
-                            }`}>
-                              No hay empleados disponibles para seleccionar.
-                            </p>
+                            <p className="mt-2 text-sm text-slate-500">No hay empleados disponibles.</p>
                           )}
                         </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  <div className="space-y-3">
-                  {selectedMaterial ? (
-                    <div className="rounded-xl border-2 border-primary/40 bg-primary/5 p-3 dark:border-primary/50 dark:bg-primary/10">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Package className="h-5 w-5 shrink-0 text-primary" />
-                          <p className="truncate text-sm font-black text-slate-900 dark:text-white">{selectedMaterial.name}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedMaterialId('');
-                            setMovementSearch('');
-                          }}
-                          className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                        >
-                          Cambiar
-                        </button>
-                      </div>
-                      <p className="mt-1.5 pl-7 text-xs text-slate-600 dark:text-slate-300">
-                        Stock actual: {formatStockLabel({
-                          quantity: Number(selectedMaterial.quantity || 0),
-                          unit: selectedMaterial.unit,
-                          envase: selectedMaterial.envase,
-                          cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
-                          pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
-                          unidadPresentacion: selectedMaterial.unidad_presentacion,
-                        })}
-                      </p>
-                      {selectedMaterial.codigo_barras && (
-                        <p className="mt-0.5 flex items-center gap-1 pl-7 text-[11px] text-slate-400 dark:text-slate-500">
-                          <ScanBarcode className="h-3 w-3" />
-                          {selectedMaterial.codigo_barras}
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className={`rounded-xl border p-3 ${
-                      isMovementSetupComplete
-                        ? 'border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-800/30'
-                        : 'border-slate-200/60 bg-slate-50/30 opacity-60 dark:border-slate-700/40 dark:bg-slate-800/10'
-                    }`}>
-                      <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
-                        Seleccionar materia prima
-                      </p>
-                      {!isMovementSetupComplete ? (
-                        <p className="text-xs text-slate-400 dark:text-slate-500">
-                          Completa fecha y empleado para habilitar la seleccion.
-                        </p>
-                      ) : (
-                        <div className="space-y-3">
-                          <div>
-                            <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                              <ScanBarcode className="h-3.5 w-3.5" />
-                              Codigo de barras
-                            </label>
-                            <input
-                              type="text"
-                              value={barcodeInput}
-                              onChange={(e) => setBarcodeInput(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  handleBarcodeScan(barcodeInput);
-                                }
-                              }}
-                              placeholder="Escanea con el lector o escribi el codigo..."
-                              autoFocus
-                              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                            />
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">o buscar por nombre</span>
-                            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                          </div>
-
-                          <div className="relative">
-                            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                            <input
-                              type="text"
-                              value={movementSearch}
-                              onChange={(e) => handleMovementSearchChange(e.target.value)}
-                              placeholder="Escribi el nombre de la materia prima..."
-                              className="h-10 w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                            />
-                            {movementSearch.trim().length > 0 && (
-                              <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
-                                {filteredMovementMaterials.length === 0 ? (
-                                  <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
-                                    Sin resultados para &quot;{movementSearch}&quot;.
+                    {/* STEP 2: Materia prima */}
+                    {modalStep === 2 && (
+                      <div className="space-y-4">
+                        {selectedMaterial ? (
+                          <div className={`rounded-2xl border-2 p-4 ${
+                            movementType === 'IN'
+                              ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-700/60 dark:bg-emerald-900/20'
+                              : 'border-rose-300 bg-rose-50 dark:border-rose-700/60 dark:bg-rose-900/20'
+                          }`}>
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <Package className={`h-6 w-6 shrink-0 ${movementType === 'IN' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`} />
+                                <div className="min-w-0">
+                                  <p className="truncate text-xl font-black text-slate-900 dark:text-white">{selectedMaterial.name}</p>
+                                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                                    Stock actual: {formatStockLabel({
+                                      quantity: Number(selectedMaterial.quantity || 0),
+                                      unit: selectedMaterial.unit,
+                                      envase: selectedMaterial.envase,
+                                      cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
+                                      pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
+                                      unidadPresentacion: selectedMaterial.unidad_presentacion,
+                                    })}
                                   </p>
-                                ) : (
-                                  filteredMovementMaterials.slice(0, 8).map((material) => (
-                                    <button
-                                      key={material.catalog_id}
-                                      type="button"
-                                      onClick={() => pickMovementMaterial(material)}
-                                      className="flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-                                    >
-                                      <span className="truncate font-medium">{material.name}</span>
-                                      {material.codigo_barras && (
-                                        <span className="flex shrink-0 items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500">
-                                          <ScanBarcode className="h-3 w-3" />
-                                          {material.codigo_barras}
-                                        </span>
-                                      )}
-                                    </button>
-                                  ))
-                                )}
+                                </div>
                               </div>
-                            )}
+                              <button
+                                type="button"
+                                onClick={() => { setSelectedMaterialId(''); setMovementSearch(''); }}
+                                className="shrink-0 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                              >
+                                Cambiar
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {movementType === 'OUT' ? (
-                    <div className="space-y-2">
-                    <div className="grid gap-2.5 lg:grid-cols-2">
-                      <div className="flex flex-col gap-2 rounded-xl border border-rose-200 bg-rose-50/40 p-2 dark:border-rose-900/40 dark:bg-rose-900/10">
-                        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-rose-700 dark:text-rose-300">
-                          Destino del egreso
-                        </p>
-                        {!isMovementSetupComplete && (
-                          <p className="text-xs text-rose-600 dark:text-rose-300">
-                            Completa los datos iniciales para habilitar el destino.
-                          </p>
+                        ) : (
+                          <div className="space-y-4">
+                            <div>
+                              <label className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-500">
+                                <ScanBarcode className="h-4 w-4" />
+                                Código de barras
+                              </label>
+                              <input
+                                type="text"
+                                value={barcodeInput}
+                                onChange={(e) => setBarcodeInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleBarcodeScan(barcodeInput);
+                                  }
+                                }}
+                                placeholder="Escanear o escribir el código..."
+                                autoFocus
+                                className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 text-base text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                              />
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                              <span className="text-xs font-bold uppercase tracking-widest text-slate-400">o buscar por nombre</span>
+                              <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                            </div>
+                            <div>
+                              <div className="relative">
+                                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                                <input
+                                  type="text"
+                                  value={movementSearch}
+                                  onChange={(e) => handleMovementSearchChange(e.target.value)}
+                                  placeholder="Escribí el nombre de la materia prima..."
+                                  className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white py-2 pl-12 pr-4 text-base text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                                />
+                              </div>
+                              {movementSearch.trim().length > 0 && (
+                                <div className="mt-2 space-y-1.5">
+                                  {filteredMovementMaterials.length === 0 ? (
+                                    <p className="px-2 py-3 text-sm text-slate-500 dark:text-slate-400">
+                                      Sin resultados para &quot;{movementSearch}&quot;.
+                                    </p>
+                                  ) : (
+                                    filteredMovementMaterials.slice(0, 6).map((material) => (
+                                      <button
+                                        key={material.catalog_id}
+                                        type="button"
+                                        onClick={() => pickMovementMaterial(material)}
+                                        className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-slate-200 bg-white px-4 py-4 text-left transition active:scale-[0.98] hover:border-primary/40 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                                      >
+                                        <span className="truncate text-base font-bold text-slate-800 dark:text-white">{material.name}</span>
+                                        {material.codigo_barras && (
+                                          <span className="flex shrink-0 items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                                            <ScanBarcode className="h-3.5 w-3.5" />
+                                            {material.codigo_barras}
+                                          </span>
+                                        )}
+                                      </button>
+                                    ))
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         )}
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {destinations.length === 0 ? (
-                            <p className="col-span-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                              No hay destinos configurados.
-                            </p>
-                          ) : (
-                            destinations.map((destination) => (
+                      </div>
+                    )}
+
+                    {/* STEP 3 EGRESO: Destino */}
+                    {isDestinationStep && (
+                      <div className="space-y-4">
+                        <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                          ¿A dónde va esta materia prima?
+                        </p>
+                        {destinations.length === 0 ? (
+                          <p className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+                            No hay destinos configurados.
+                          </p>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-3">
+                            {destinations.map((destination) => (
                               <button
                                 key={destination.id}
                                 type="button"
-                                disabled={!isMovementSetupComplete}
                                 onClick={() => setMovementDestinationId(destination.id)}
-                                className={`h-9 rounded-lg border text-sm font-semibold transition ${
+                                className={`min-h-[80px] rounded-2xl border-2 text-base font-black transition active:scale-95 ${
                                   movementDestinationId === destination.id
-                                    ? 'border-rose-500 bg-rose-500 text-white'
-                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                                } disabled:cursor-not-allowed disabled:opacity-50`}
+                                    ? 'border-rose-500 bg-rose-500 text-white shadow-lg'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:border-rose-300 hover:bg-rose-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                                }`}
                               >
                                 {destination.nombre}
                               </button>
-                            ))
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2 dark:border-slate-700 dark:bg-slate-800/40">
-                        <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                          Cantidad
-                        </label>
-                        {!isMovementSetupComplete && (
-                          <p className="mb-1.5 text-xs text-rose-600 dark:text-rose-300">
-                            Completa los datos iniciales para habilitar la cantidad.
-                          </p>
+                            ))}
+                          </div>
                         )}
-                        <div className="grid grid-cols-3 gap-2">
-                          <button
-                            type="button"
-                            disabled={!isMovementSetupComplete}
-                            onClick={() => adjustMovementQuantity(1, -1)}
-                            className="h-12 w-full rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                            aria-label="Disminuir cantidad"
-                          >
-                            -
-                          </button>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            required
-                            disabled={!isMovementSetupComplete}
-                            value={quantity}
-                            onChange={(e) => setQuantity(e.target.value)}
-                            placeholder="0"
-                            className="h-12 w-full rounded-lg border border-slate-200 bg-white px-0 text-center text-2xl font-black text-slate-800 focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                          />
-                          <button
-                            type="button"
-                            disabled={!isMovementSetupComplete}
-                            onClick={() => adjustMovementQuantity(1, 1)}
-                            className="h-12 w-full rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                            aria-label="Aumentar cantidad"
-                          >
-                            +
-                          </button>
-                        </div>
-                        <div className="mt-1.5 grid grid-cols-5 gap-1">
-                          {[1, 5, 10, 20].map((step) => (
+                      </div>
+                    )}
+
+                    {/* LAST STEP: Cantidad */}
+                    {isQuantityStep && (
+                      <div className="space-y-3">
+                        {/* Quantity stepper */}
+                        <div>
+                          <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-slate-500">Cantidad</label>
+                          <div className="grid grid-cols-3 gap-2">
                             <button
-                              key={step}
                               type="button"
-                              disabled={!isMovementSetupComplete}
-                              onClick={() => adjustMovementQuantity(step, 1)}
-                              className="h-7 w-full rounded-md border border-slate-200 bg-white text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                              onClick={() => adjustMovementQuantity(1, -1)}
+                              className="h-16 w-full rounded-2xl border-2 border-slate-300 bg-white text-4xl font-black text-slate-700 transition active:scale-95 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                              aria-label="Disminuir cantidad"
                             >
-                              +{step}
+                              −
                             </button>
-                          ))}
-                          <button
-                            type="button"
-                            disabled={!isMovementSetupComplete || !selectedMaterial}
-                            onClick={() =>
-                              selectedMaterial
-                                ? setQuantity(formatQuantityValue(Number(selectedMaterial.quantity || 0)))
-                                : null
-                            }
-                            className="h-7 w-full rounded-md border border-rose-300 bg-rose-100 text-xs font-black text-rose-800 transition hover:bg-rose-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800/60 dark:bg-rose-900/30 dark:text-rose-300"
-                          >
-                            Todo
-                          </button>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              required
+                              value={quantity}
+                              onChange={(e) => setQuantity(e.target.value)}
+                              placeholder="0"
+                              className="h-16 w-full rounded-2xl border-2 border-slate-200 bg-white px-0 text-center text-3xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => adjustMovementQuantity(1, 1)}
+                              className="h-16 w-full rounded-2xl border-2 border-slate-300 bg-white text-4xl font-black text-slate-700 transition active:scale-95 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                              aria-label="Aumentar cantidad"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <div className={`mt-2 grid gap-2 ${movementType === 'OUT' ? 'grid-cols-5' : 'grid-cols-4'}`}>
+                            {[1, 5, 10, 20].map((step) => (
+                              <button
+                                key={step}
+                                type="button"
+                                onClick={() => adjustMovementQuantity(step, 1)}
+                                className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white text-sm font-black text-slate-700 transition active:scale-95 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                              >
+                                +{step}
+                              </button>
+                            ))}
+                            {movementType === 'OUT' && (
+                              <button
+                                type="button"
+                                disabled={!selectedMaterial}
+                                onClick={() =>
+                                  selectedMaterial
+                                    ? setQuantity(formatQuantityValue(Number(selectedMaterial.quantity || 0)))
+                                    : null
+                                }
+                                className="h-10 w-full rounded-xl border-2 border-rose-300 bg-rose-100 text-sm font-black text-rose-800 transition active:scale-95 hover:bg-rose-200 disabled:opacity-40 dark:border-rose-800/60 dark:bg-rose-900/30 dark:text-rose-300"
+                              >
+                                Todo
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        {!selectedMaterial && (
-                          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                            Selecciona una materia prima para habilitar la confirmacion.
-                          </p>
-                        )}
-                      </div>
-                    </div>
 
-                    {selectedMaterial && (projectedStockState || projectedDestinationState) && (
-                      <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900/60 overflow-hidden">
-                        {projectedStockState && (
-                          <div className="px-3 py-2">
-                            <span className="text-xs text-slate-500 dark:text-slate-400">En el depósito quedarán </span>
-                            <span className={`text-xs font-bold ${
-                              projectedStockState.isNegative
-                                ? 'text-rose-600 dark:text-rose-400'
-                                : 'text-emerald-600 dark:text-emerald-400'
-                            }`}>
+                        {/* Projected stock */}
+                        {selectedMaterial && projectedStockState && (
+                          <div className={`rounded-2xl px-4 py-3 text-sm font-semibold ${
+                            projectedStockState.isNegative
+                              ? 'bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300'
+                              : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300'
+                          }`}>
+                            {projectedStockState.isNegative && <span className="mr-1">⚠</span>}
+                            En depósito quedarán:{' '}
+                            <span className="font-black">
                               {formatProjectedStockLabel({
                                 quantity: projectedStockState.displayQuantity,
                                 unit: selectedMaterial.unit,
@@ -2291,17 +2313,12 @@ export default function StockPage() {
                                 unidadPresentacion: selectedMaterial.unidad_presentacion,
                               })}
                             </span>
-                            {projectedStockState.isNegative && (
-                              <span className="ml-1 text-[10px] text-rose-500 dark:text-rose-400">⚠ supera el stock disponible</span>
-                            )}
                           </div>
                         )}
-                        {projectedDestinationState && (
-                          <div className="border-t border-slate-100 px-3 py-2 dark:border-slate-800">
-                            <span className="text-xs text-slate-500 dark:text-slate-400">
-                              En {projectedDestinationState.destinationLabel} quedarán{' '}
-                            </span>
-                            <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
+                        {selectedMaterial && movementType === 'OUT' && projectedDestinationState && (
+                          <div className="rounded-2xl bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-700 dark:bg-sky-900/20 dark:text-sky-300">
+                            En {projectedDestinationState.destinationLabel} quedarán:{' '}
+                            <span className="font-black">
                               {formatProjectedStockLabel({
                                 quantity: projectedDestinationState.projectedQuantity,
                                 unit: selectedMaterial.unit,
@@ -2314,116 +2331,55 @@ export default function StockPage() {
                         )}
                       </div>
                     )}
-                    </div>
-                  ) : (
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                        Cantidad
-                      </label>
-                      <div className="mx-auto max-w-sm">
-                        <div className="grid grid-cols-3 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => adjustMovementQuantity(1, -1)}
-                            className="h-12 w-full rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                            aria-label="Disminuir cantidad"
-                          >
-                            -
-                          </button>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            required
-                            value={quantity}
-                            onChange={(e) => setQuantity(e.target.value)}
-                            placeholder="0"
-                            className="h-12 w-full rounded-lg border border-slate-200 bg-white px-0 text-center text-2xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => adjustMovementQuantity(1, 1)}
-                            className="h-12 w-full rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                            aria-label="Aumentar cantidad"
-                          >
-                            +
-                          </button>
-                        </div>
-                        <div className="mt-1.5 grid grid-cols-4 gap-1">
-                          {[1, 5, 10, 20].map((step) => (
-                            <button
-                              key={step}
-                              type="button"
-                              onClick={() => adjustMovementQuantity(step, 1)}
-                              className="h-7 w-full rounded-md border border-slate-200 bg-white text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                            >
-                              +{step}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      {!selectedMaterial && (
-                        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                          Selecciona una materia prima para habilitar la confirmacion.
-                        </p>
-                      )}
-                      {selectedMaterial && projectedStockState && (
-                        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                          En el depósito quedarán{' '}
-                          <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                            {formatProjectedStockLabel({
-                              quantity: projectedStockState.displayQuantity,
-                              unit: selectedMaterial.unit,
-                              cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
-                              pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
-                              unidadPresentacion: selectedMaterial.unidad_presentacion,
-                            })}
-                          </span>
-                        </p>
-                      )}
-                    </div>
-                  )}
-                  </div>
-                </div>
-                </div>
 
-                <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-4 dark:border-slate-700 dark:bg-slate-900 sm:px-6">
-                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
-                    <button
-                      type="button"
-                      onClick={closeMovementModal}
-                      className="h-12 rounded-lg px-5 text-base font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={
-                        saving ||
-                        !selectedMaterial ||
-                        !movementDate ||
-                        !movementEmployeeId ||
-                        (movementType === 'OUT' && !movementDestinationId)
-                      }
-                      className={`h-12 rounded-lg px-5 text-base font-black text-white shadow-sm transition disabled:opacity-60 ${
-                        movementType === 'IN' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
-                      }`}
-                    >
-                      {saving
-                        ? 'Guardando...'
-                        : editingMovementId
-                          ? 'Guardar cambios'
-                          : movementType === 'IN'
-                            ? 'Confirmar ingreso'
-                            : 'Confirmar egreso'}
-                    </button>
                   </div>
-                </div>
-              </form>
+
+                  {/* Footer */}
+                  <div className="shrink-0 border-t border-slate-200 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-900">
+                    <div className="flex gap-3">
+                      <button
+                        type="button"
+                        onClick={handleBack}
+                        className="flex h-14 items-center justify-center gap-1 rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 text-base font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                      >
+                        {modalStep === 1 ? 'Cancelar' : '← Atrás'}
+                      </button>
+                      {isLastStep ? (
+                        <button
+                          type="submit"
+                          disabled={saving || !selectedMaterial || !quantity || Number(quantity) <= 0}
+                          className={`h-14 flex-1 rounded-2xl text-lg font-black text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50 ${
+                            movementType === 'IN' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
+                          }`}
+                        >
+                          {saving
+                            ? 'Guardando...'
+                            : editingMovementId
+                              ? 'Guardar cambios'
+                              : movementType === 'IN'
+                                ? '✓ Confirmar ingreso'
+                                : '✓ Confirmar egreso'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleNext}
+                          disabled={!isStepValid}
+                          className={`h-14 flex-1 rounded-2xl text-lg font-black text-white shadow-sm transition active:scale-[0.98] disabled:opacity-40 ${
+                            movementType === 'IN' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
+                          }`}
+                        >
+                          Siguiente →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </form>
+              </div>
             </div>
-          </div>
-        </ModalPortal>
-      )}
+          </ModalPortal>
+        );
+      })()}
 
       <ConfirmationModal
         isOpen={Boolean(movementToDelete)}
