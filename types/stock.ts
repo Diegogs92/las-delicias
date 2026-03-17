@@ -51,6 +51,7 @@ export interface StockParametroCatalogo {
     flag_gramos: boolean;
     activo: boolean;
     source_file: string;
+    codigo_barras?: string | null;
     created_at: string;
     updated_at: string;
 }

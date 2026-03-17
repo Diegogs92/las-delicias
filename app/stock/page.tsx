@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Package, Search, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Package, ScanBarcode, Search, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -33,6 +33,7 @@ interface MovementCatalogMaterial {
   cantidad_por_envase?: number | null;
   peso_tamano_por_unidad?: number | null;
   unidad_presentacion?: string | null;
+  codigo_barras?: string | null;
   quantity: number;
   unit: string;
 }
@@ -91,6 +92,7 @@ export default function StockPage() {
   const [showMovementModal, setShowMovementModal] = useState(false);
   const [selectedMaterialId, setSelectedMaterialId] = useState('');
   const [movementSearch, setMovementSearch] = useState('');
+  const [barcodeInput, setBarcodeInput] = useState('');
   const [quantity, setQuantity] = useState('');
   const [movementDate, setMovementDate] = useState(() => {
     const now = new Date();
@@ -116,6 +118,7 @@ export default function StockPage() {
   const [catalogDraftCantidad, setCatalogDraftCantidad] = useState('');
   const [catalogDraftPesoTamano, setCatalogDraftPesoTamano] = useState('');
   const [catalogDraftUnidad, setCatalogDraftUnidad] = useState<StockUnidadMedida>('un');
+  const [catalogDraftCodigoBarras, setCatalogDraftCodigoBarras] = useState('');
   const [savingCatalogDraft, setSavingCatalogDraft] = useState(false);
 
   const formatDecimal = useCallback((value: number) => {
@@ -425,6 +428,7 @@ export default function StockPage() {
         cantidad_por_envase: linkedMaterial?.cantidad_por_envase ?? entry.cantidad ?? null,
         peso_tamano_por_unidad: linkedMaterial?.peso_tamano_por_unidad ?? entry.peso_tamano ?? null,
         unidad_presentacion: linkedMaterial?.unidad_presentacion ?? unitFromCatalog,
+        codigo_barras: entry.codigo_barras ?? null,
         quantity: Number(linkedMaterial?.quantity || 0),
         unit: linkedMaterial?.unit || unitFromCatalog,
       };
@@ -711,6 +715,21 @@ export default function StockPage() {
     setMovementSearch(material.name);
   };
 
+  const handleBarcodeScan = (code: string) => {
+    const trimmed = code.trim();
+    if (!trimmed) return;
+    const match = movementSelectableMaterials.find(
+      (m) => m.codigo_barras && m.codigo_barras === trimmed
+    );
+    if (match) {
+      pickMovementMaterial(match);
+      showToast(`${match.name} seleccionado.`, 'success');
+    } else {
+      showToast('No se encontro materia prima con ese codigo de barras.', 'error');
+    }
+    setBarcodeInput('');
+  };
+
   const isMovementSetupComplete = !!movementDate && !!movementEmployeeId;
 
   const projectedStockState = useMemo(() => {
@@ -739,6 +758,7 @@ export default function StockPage() {
     setMovementType(type);
     setSelectedMaterialId(preselectedCatalogId || '');
     setMovementSearch('');
+    setBarcodeInput('');
     setQuantity('1');
     setMovementDate(`${year}-${month}-${day}`);
     const defaultEmployee = type === 'IN' ? defaultIngresoEmployee : null;
@@ -919,6 +939,7 @@ export default function StockPage() {
     setCatalogDraftCantidad('');
     setCatalogDraftPesoTamano('');
     setCatalogDraftUnidad('un');
+    setCatalogDraftCodigoBarras('');
   };
 
   const startCatalogEdit = (entry: StockParametroCatalogo) => {
@@ -929,6 +950,7 @@ export default function StockPage() {
     setCatalogDraftCantidad(entry.cantidad !== null && entry.cantidad !== undefined ? String(entry.cantidad) : '');
     setCatalogDraftPesoTamano(entry.peso_tamano !== null && entry.peso_tamano !== undefined ? String(entry.peso_tamano) : '');
     setCatalogDraftUnidad(entry.unidad_medida || 'un');
+    setCatalogDraftCodigoBarras(entry.codigo_barras || '');
   };
 
   const saveCatalogDraft = async (e: React.FormEvent) => {
@@ -959,6 +981,7 @@ export default function StockPage() {
       cantidad,
       peso_tamano: pesoTamano,
       unidad_medida: catalogDraftUnidad,
+      codigo_barras: catalogDraftCodigoBarras.trim() || null,
       ...buildUnitFlags(catalogDraftUnidad),
     };
 
@@ -1423,6 +1446,15 @@ export default function StockPage() {
                     <option value="ml">ml</option>
                   </select>
                 </div>
+                <div>
+                  <input
+                    type="text"
+                    value={catalogDraftCodigoBarras}
+                    onChange={(e) => setCatalogDraftCodigoBarras(e.target.value)}
+                    placeholder="Codigo de barras (opcional)"
+                    className="h-10 w-full max-w-xs rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="submit"
@@ -1511,6 +1543,12 @@ export default function StockPage() {
                           ) : (
                             <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">
                               Sin stock en: {warnings.join(', ')}.
+                            </p>
+                          )}
+                          {catalogEntry?.codigo_barras && (
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                              <ScanBarcode className="h-3 w-3" />
+                              {catalogEntry.codigo_barras}
                             </p>
                           )}
                         </div>
@@ -1655,6 +1693,30 @@ export default function StockPage() {
                   )}
 
                   <div className="space-y-3">
+                  {isMovementSetupComplete && !selectedMaterial && (
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                        Escanear codigo de barras
+                      </label>
+                      <div className="relative">
+                        <ScanBarcode className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="text"
+                          value={barcodeInput}
+                          onChange={(e) => setBarcodeInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleBarcodeScan(barcodeInput);
+                            }
+                          }}
+                          placeholder="Escanea o ingresa el codigo de barras..."
+                          autoFocus
+                          className="h-11 w-full rounded-lg border border-slate-200 bg-white py-2 pl-11 pr-3 text-base text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                    </div>
+                  )}
                   <div>
                     <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
                       Materia prima del catalogo
