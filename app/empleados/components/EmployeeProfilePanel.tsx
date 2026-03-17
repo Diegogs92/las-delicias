@@ -411,7 +411,13 @@ export default function EmployeeProfilePanel({
                     );
                 }
 
-                setCarryoverPendiente(Math.max(deudaArrastrePlanilla, deudaArrastreMovimientos));
+                // Si el ultimo periodo previo fue liquidado (tiene planilla), su deuda_final
+                // es el valor autoritativo. Solo estimar por movimientos si no hubo liquidacion.
+                const ultimoPeriodoPrevioId = String(periodosPrevios[0]?.id || '');
+                const ultimoPeriodoLiquidado = ultimoPeriodoPrevioId && planillaPorPeriodo.has(ultimoPeriodoPrevioId);
+                setCarryoverPendiente(ultimoPeriodoLiquidado
+                    ? deudaArrastrePlanilla
+                    : Math.max(deudaArrastrePlanilla, deudaArrastreMovimientos));
             } catch (error) {
                 console.error('Error fetching carryover for selected period:', error);
                 if (active) setCarryoverPendiente(0);
@@ -1383,7 +1389,7 @@ export default function EmployeeProfilePanel({
                                 </div>
                                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-1.5 dark:border-amber-800/40 dark:bg-amber-900/20">
                                     <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-300">4. Pendiente</p>
-                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-amber-800 dark:text-amber-100">{formatCurrency(totalDescontar)}</p>
+                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-amber-800 dark:text-amber-100">{formatCurrency(pendienteDescontar)}</p>
                                 </div>
                             </div>
                         </article>
