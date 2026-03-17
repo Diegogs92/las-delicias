@@ -307,120 +307,47 @@ export default function EmployeeProfilePanel({
     }, [printPeriodMonth, printPeriodYear]);
 
     useEffect(() => {
-        let active = true;
-        void (async () => {
-            try {
-                const { data: periodosPreviosRaw, error: previousPeriodsError } = await (supabase as any)
-                    .from('empleados_periodos')
-                    .select('id, fecha_inicio, fecha_fin')
-                    .lte('fecha_fin', dateFrom)
-                    .order('fecha_fin', { ascending: false })
-                    .limit(24);
-                if (previousPeriodsError) throw previousPeriodsError;
-                if (!active) return;
-
-                const periodosPrevios = (periodosPreviosRaw || []).filter((periodo: any) => {
-                    const fechaInicio = String(periodo?.fecha_inicio || '');
-                    const fechaFin = String(periodo?.fecha_fin || '');
-                    if (!fechaInicio || !fechaFin) return false;
-                    return fechaFin < dateFrom || (fechaFin === dateFrom && fechaInicio < dateFrom);
-                });
-
-                const periodosPreviosIds = periodosPrevios
-                    .map((periodo: any) => String(periodo?.id || ''))
-                    .filter(Boolean);
-
-                let planillasPreviasRaw: any[] = [];
-                if (periodosPreviosIds.length > 0) {
-                    const { data, error: previousPlanillasError } = await (supabase as any)
-                        .from('empleados_planillas')
-                        .select('periodo_id, deuda_final, created_at')
-                        .eq('empleado_id', empleado.id)
-                        .in('periodo_id', periodosPreviosIds)
-                        .order('created_at', { ascending: false });
-                    if (previousPlanillasError) throw previousPlanillasError;
-                    if (!active) return;
-                    planillasPreviasRaw = data || [];
-                }
-
-                const planillaPorPeriodo = new Map<string, any>();
-                for (const planilla of planillasPreviasRaw || []) {
-                    const periodoId = String(planilla?.periodo_id || '');
-                    if (!periodoId || planillaPorPeriodo.has(periodoId)) continue;
-                    planillaPorPeriodo.set(periodoId, planilla);
-                }
-
-                let deudaArrastrePlanilla = 0;
-                for (const periodo of periodosPrevios) {
-                    const periodoId = String(periodo?.id || '');
-                    if (!periodoId) continue;
-                    const planilla = planillaPorPeriodo.get(periodoId);
-                    if (!planilla) continue;
-                    deudaArrastrePlanilla = Math.max(Number(planilla?.deuda_final || 0), 0);
-                    break;
-                }
-
-                let previousRange: { from: string; to: string } | null = null;
-                const ultimoPeriodoPrevio = periodosPrevios[0];
-                const ultimoInicio = normalizeDateOnly(String(ultimoPeriodoPrevio?.fecha_inicio || ''));
-                const ultimoFin = normalizeDateOnly(String(ultimoPeriodoPrevio?.fecha_fin || ''));
-
-                if (ultimoInicio && ultimoFin && ultimoInicio <= ultimoFin) {
-                    previousRange = { from: ultimoInicio, to: ultimoFin };
-                } else {
-                    const selectedPeriodStart = new Date(`${dateFrom}T00:00:00`);
-                    if (!Number.isNaN(selectedPeriodStart.getTime())) {
-                        const previousAnchor = new Date(selectedPeriodStart);
-                        previousAnchor.setDate(previousAnchor.getDate() - 1);
-                        const prevYear = previousAnchor.getFullYear();
-                        const prevMonth = previousAnchor.getMonth();
-
-                        const configuredPreviousRange = await getPeriodoRangeByMonthYearConfigured(prevYear, prevMonth + 1);
-                        const fallbackPreviousRange = getCalendarMonthRange(prevYear, prevMonth);
-                        previousRange = configuredPreviousRange
-                            ? { from: configuredPreviousRange.from, to: configuredPreviousRange.to }
-                            : fallbackPreviousRange;
-                    }
-                }
-
-                let deudaArrastreMovimientos = 0;
-                if (previousRange) {
-                    let totalMercaderiaPrevio = 0;
-                    let totalAdelantosPrevio = 0;
-                    let totalDescuentosPrevio = 0;
-
-                    for (const item of history) {
-                        if (!overlapsDateRange(item, previousRange.from, previousRange.to)) continue;
-                        const monto = Number(item?.monto) || 0;
-                        if (item?.type === 'consumo') {
-                            totalMercaderiaPrevio += monto;
-                            continue;
-                        }
-                        if (item?.type === 'descuento') {
-                            totalDescuentosPrevio += monto;
-                            continue;
-                        }
-                        if (item?.type === 'adelanto') {
-                            totalAdelantosPrevio += monto;
-                        }
-                    }
-
-                    deudaArrastreMovimientos = Math.max(
-                        totalMercaderiaPrevio + totalAdelantosPrevio - totalDescuentosPrevio,
-                        0
-                    );
-                }
-
-                setCarryoverPendiente(Math.max(deudaArrastrePlanilla, deudaArrastreMovimientos));
-            } catch (error) {
-                console.error('Error fetching carryover for selected period:', error);
-                if (active) setCarryoverPendiente(0);
+        try {
+            const selectedPeriodStart = normalizeDateOnly(dateFrom);
+            if (!selectedPeriodStart) {
+                setCarryoverPendiente(0);
+                return;
             }
-        })();
-        return () => {
-            active = false;
-        };
-    }, [empleado.id, dateFrom, dateTo, history]);
+
+            // Saldo anterior = deuda acumulada de todos los periodos previos.
+            let totalMercaderiaPrevio = 0;
+            let totalAdelantosPrevio = 0;
+            let totalDescuentosPrevio = 0;
+
+            for (const item of history) {
+                const itemRange = resolveItemRange(item);
+                if (!itemRange) continue;
+                if (itemRange.end >= selectedPeriodStart) continue;
+
+                const monto = Number(item?.monto) || 0;
+                if (item?.type === 'consumo') {
+                    totalMercaderiaPrevio += monto;
+                    continue;
+                }
+                if (item?.type === 'descuento') {
+                    totalDescuentosPrevio += monto;
+                    continue;
+                }
+                if (item?.type === 'adelanto') {
+                    totalAdelantosPrevio += monto;
+                }
+            }
+
+            const carryover = Math.max(
+                totalMercaderiaPrevio + totalAdelantosPrevio - totalDescuentosPrevio,
+                0
+            );
+            setCarryoverPendiente(carryover);
+        } catch (error) {
+            console.error('Error fetching carryover for selected period:', error);
+            setCarryoverPendiente(0);
+        }
+    }, [empleado.id, dateFrom, history]);
 
     const handleDeleteClick = (item: any) => {
         setItemToDelete(item);
@@ -1383,7 +1310,7 @@ export default function EmployeeProfilePanel({
                                 </div>
                                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-1.5 dark:border-amber-800/40 dark:bg-amber-900/20">
                                     <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-300">4. Pendiente</p>
-                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-amber-800 dark:text-amber-100">{formatCurrency(totalDescontar)}</p>
+                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-amber-800 dark:text-amber-100">{formatCurrency(pendienteDescontar)}</p>
                                 </div>
                             </div>
                         </article>

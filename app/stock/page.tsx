@@ -806,6 +806,29 @@ export default function StockPage() {
     };
   }, [movementType, quantity, selectedMaterial]);
 
+  const projectedDestinationState = useMemo(() => {
+    if (!selectedMaterial || movementType !== 'OUT' || !movementDestinationId) return null;
+    const currentDestinationBalance = Number(
+      destinationMaterialBalances.get(movementDestinationId)?.get(selectedMaterial.catalog_id) || 0
+    );
+    const movementQuantity = parseQuantityValue(quantity);
+    const safeMovementQuantity = Number.isFinite(movementQuantity) ? Math.max(0, movementQuantity) : 0;
+    const nombre = selectedMovementDestination?.nombre || '';
+    const normalized = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const labelMap: Record<string, string> = {
+      sangucheria: 'la sanguchería',
+      pasteleria: 'la pastelería',
+      cantina: 'la cantina',
+    };
+    const destinationLabel = labelMap[normalized] ?? nombre;
+    return {
+      currentQuantity: Math.max(0, currentDestinationBalance),
+      projectedQuantity: Math.max(0, currentDestinationBalance + safeMovementQuantity),
+      destinationName: nombre,
+      destinationLabel,
+    };
+  }, [movementType, quantity, selectedMaterial, movementDestinationId, destinationMaterialBalances, selectedMovementDestination]);
+
   const openMovementModal = (type: QuickMovementType, preselectedCatalogId?: string) => {
     const now = new Date();
     const year = now.getFullYear();
@@ -1951,25 +1974,25 @@ export default function StockPage() {
                 <div className="min-h-0 flex-1 space-y-3 overflow-hidden px-4 py-4 sm:px-6">
                   <div className="mx-auto w-full space-y-3">
                   {(
-                    <div className={`space-y-2 rounded-xl border p-2.5 ${
+                    <div className={`space-y-1.5 rounded-xl border p-2 ${
                       movementType === 'IN'
                         ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-900/10'
                         : 'border-rose-200 bg-rose-50/40 dark:border-rose-900/40 dark:bg-rose-900/10'
                     }`}>
-                      <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="grid gap-2 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                          <label className="mb-0.5 block text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
                             Fecha
                           </label>
                           <input
                             type="date"
                             value={movementDate}
                             onChange={(e) => setMovementDate(e.target.value)}
-                            className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                           />
                         </div>
                         <div className="relative">
-                          <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                          <label className="mb-0.5 block text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
                             Empleado
                           </label>
                           <input
@@ -1977,7 +2000,7 @@ export default function StockPage() {
                             value={movementEmployeeSearch}
                             onChange={(e) => handleMovementEmployeeSearchChange(e.target.value)}
                             placeholder="Escribe nombre o apellido..."
-                            className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                           />
                           {employees.length > 0 && movementEmployeeSearch.trim().length > 0 && movementEmployeeId === '' && (
                             <div className="absolute left-0 right-0 top-full z-20 mt-1 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
@@ -2141,8 +2164,9 @@ export default function StockPage() {
                   )}
 
                   {movementType === 'OUT' ? (
-                    <div className="grid gap-2.5 lg:grid-cols-2 lg:items-start">
-                      <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/40 p-2 dark:border-rose-900/40 dark:bg-rose-900/10">
+                    <div className="space-y-2">
+                    <div className="grid gap-2.5 lg:grid-cols-2">
+                      <div className="flex flex-col gap-2 rounded-xl border border-rose-200 bg-rose-50/40 p-2 dark:border-rose-900/40 dark:bg-rose-900/10">
                         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-rose-700 dark:text-rose-300">
                           Destino del egreso
                         </p>
@@ -2151,7 +2175,7 @@ export default function StockPage() {
                             Completa los datos iniciales para habilitar el destino.
                           </p>
                         )}
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-1.5">
                           {destinations.length === 0 ? (
                             <p className="col-span-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                               No hay destinos configurados.
@@ -2163,7 +2187,7 @@ export default function StockPage() {
                                 type="button"
                                 disabled={!isMovementSetupComplete}
                                 onClick={() => setMovementDestinationId(destination.id)}
-                                className={`h-9 rounded-lg border text-sm font-bold transition ${
+                                className={`h-9 rounded-lg border text-sm font-semibold transition ${
                                   movementDestinationId === destination.id
                                     ? 'border-rose-500 bg-rose-500 text-white'
                                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -2185,12 +2209,12 @@ export default function StockPage() {
                             Completa los datos iniciales para habilitar la cantidad.
                           </p>
                         )}
-                        <div className="flex items-center gap-2">
+                        <div className="grid grid-cols-3 gap-2">
                           <button
                             type="button"
                             disabled={!isMovementSetupComplete}
                             onClick={() => adjustMovementQuantity(1, -1)}
-                            className="h-11 w-10 rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            className="h-12 w-full rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                             aria-label="Disminuir cantidad"
                           >
                             -
@@ -2204,26 +2228,26 @@ export default function StockPage() {
                             value={quantity}
                             onChange={(e) => setQuantity(e.target.value)}
                             placeholder="0"
-                            className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-center text-2xl font-black text-slate-800 focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            className="h-12 w-full rounded-lg border border-slate-200 bg-white px-0 text-center text-2xl font-black text-slate-800 focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                           />
                           <button
                             type="button"
                             disabled={!isMovementSetupComplete}
                             onClick={() => adjustMovementQuantity(1, 1)}
-                            className="h-11 w-10 rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            className="h-12 w-full rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                             aria-label="Aumentar cantidad"
                           >
                             +
                           </button>
                         </div>
-                        <div className="mt-2 grid grid-cols-5 gap-1.5">
+                        <div className="mt-1.5 grid grid-cols-5 gap-1">
                           {[1, 5, 10, 20].map((step) => (
                             <button
                               key={step}
                               type="button"
                               disabled={!isMovementSetupComplete}
                               onClick={() => adjustMovementQuantity(step, 1)}
-                              className="h-8 rounded-lg border border-slate-200 bg-white px-1 text-sm font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                              className="h-7 w-full rounded-md border border-slate-200 bg-white text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                             >
                               +{step}
                             </button>
@@ -2236,91 +2260,107 @@ export default function StockPage() {
                                 ? setQuantity(formatQuantityValue(Number(selectedMaterial.quantity || 0)))
                                 : null
                             }
-                            className="h-8 rounded-lg border border-rose-300 bg-rose-100 px-1 text-sm font-black text-rose-800 transition hover:bg-rose-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800/60 dark:bg-rose-900/30 dark:text-rose-300"
+                            className="h-7 w-full rounded-md border border-rose-300 bg-rose-100 text-xs font-black text-rose-800 transition hover:bg-rose-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800/60 dark:bg-rose-900/30 dark:text-rose-300"
                           >
                             Todo
                           </button>
                         </div>
-                        {selectedMaterial ? (
-                          <>
-                            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                              Maximo para egreso: {formatStockLabel({
-                                quantity: Number(selectedMaterial.quantity || 0),
-                                unit: selectedMaterial.unit,
-                                envase: selectedMaterial.envase,
-                                cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
-                                pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
-                                unidadPresentacion: selectedMaterial.unidad_presentacion,
-                              })}
-                            </p>
-                            {projectedStockState && (
-                              <p className={`mt-1 text-[11px] font-semibold ${
-                                projectedStockState.isNegative
-                                  ? 'text-rose-700 dark:text-rose-300'
-                                  : 'text-emerald-700 dark:text-emerald-300'
-                              }`}>
-                                Quedara en stock: {formatProjectedStockLabel({
-                                  quantity: projectedStockState.displayQuantity,
-                                  unit: selectedMaterial.unit,
-                                  cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
-                                  pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
-                                  unidadPresentacion: selectedMaterial.unidad_presentacion,
-                                })}
-                                {projectedStockState.isNegative ? ' (cantidad supera stock disponible)' : ''}
-                              </p>
-                            )}
-                          </>
-                        ) : (
+                        {!selectedMaterial && (
                           <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                             Selecciona una materia prima para habilitar la confirmacion.
                           </p>
                         )}
                       </div>
                     </div>
+
+                    {selectedMaterial && (projectedStockState || projectedDestinationState) && (
+                      <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900/60 overflow-hidden">
+                        {projectedStockState && (
+                          <div className="px-3 py-2">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">En el depósito quedarán </span>
+                            <span className={`text-xs font-bold ${
+                              projectedStockState.isNegative
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : 'text-emerald-600 dark:text-emerald-400'
+                            }`}>
+                              {formatProjectedStockLabel({
+                                quantity: projectedStockState.displayQuantity,
+                                unit: selectedMaterial.unit,
+                                cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
+                                pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
+                                unidadPresentacion: selectedMaterial.unidad_presentacion,
+                              })}
+                            </span>
+                            {projectedStockState.isNegative && (
+                              <span className="ml-1 text-[10px] text-rose-500 dark:text-rose-400">⚠ supera el stock disponible</span>
+                            )}
+                          </div>
+                        )}
+                        {projectedDestinationState && (
+                          <div className="border-t border-slate-100 px-3 py-2 dark:border-slate-800">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                              En {projectedDestinationState.destinationLabel} quedarán{' '}
+                            </span>
+                            <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
+                              {formatProjectedStockLabel({
+                                quantity: projectedDestinationState.projectedQuantity,
+                                unit: selectedMaterial.unit,
+                                cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
+                                pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
+                                unidadPresentacion: selectedMaterial.unidad_presentacion,
+                              })}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    </div>
                   ) : (
                     <div>
                       <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
                         Cantidad
                       </label>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => adjustMovementQuantity(1, -1)}
-                          className="h-12 w-12 rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                          aria-label="Disminuir cantidad"
-                        >
-                          -
-                        </button>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          required
-                          value={quantity}
-                          onChange={(e) => setQuantity(e.target.value)}
-                          placeholder="0"
-                          className="h-12 w-full rounded-lg border border-slate-200 bg-white px-3 text-center text-2xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => adjustMovementQuantity(1, 1)}
-                          className="h-12 w-12 rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                          aria-label="Aumentar cantidad"
-                        >
-                          +
-                        </button>
-                      </div>
-                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                        {[1, 5, 10, 20].map((step) => (
+                      <div className="mx-auto max-w-sm">
+                        <div className="grid grid-cols-3 gap-2">
                           <button
-                            key={step}
                             type="button"
-                            onClick={() => adjustMovementQuantity(step, 1)}
-                            className="h-10 rounded-lg border border-slate-200 bg-white px-2 text-base font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            onClick={() => adjustMovementQuantity(1, -1)}
+                            className="h-12 w-full rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            aria-label="Disminuir cantidad"
                           >
-                            +{step}
+                            -
                           </button>
-                        ))}
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            required
+                            value={quantity}
+                            onChange={(e) => setQuantity(e.target.value)}
+                            placeholder="0"
+                            className="h-12 w-full rounded-lg border border-slate-200 bg-white px-0 text-center text-2xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => adjustMovementQuantity(1, 1)}
+                            className="h-12 w-full rounded-lg border border-slate-300 bg-white text-2xl font-black text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            aria-label="Aumentar cantidad"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="mt-1.5 grid grid-cols-4 gap-1">
+                          {[1, 5, 10, 20].map((step) => (
+                            <button
+                              key={step}
+                              type="button"
+                              onClick={() => adjustMovementQuantity(step, 1)}
+                              className="h-7 w-full rounded-md border border-slate-200 bg-white text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            >
+                              +{step}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                       {!selectedMaterial && (
                         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
@@ -2328,14 +2368,17 @@ export default function StockPage() {
                         </p>
                       )}
                       {selectedMaterial && projectedStockState && (
-                        <p className="mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-                          Quedara en stock: {formatProjectedStockLabel({
-                            quantity: projectedStockState.displayQuantity,
-                            unit: selectedMaterial.unit,
-                            cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
-                            pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
-                            unidadPresentacion: selectedMaterial.unidad_presentacion,
-                          })}
+                        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                          En el depósito quedarán{' '}
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                            {formatProjectedStockLabel({
+                              quantity: projectedStockState.displayQuantity,
+                              unit: selectedMaterial.unit,
+                              cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
+                              pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
+                              unidadPresentacion: selectedMaterial.unidad_presentacion,
+                            })}
+                          </span>
                         </p>
                       )}
                     </div>
