@@ -310,79 +310,58 @@ export default function EmployeeProfilePanel({
         let active = true;
         void (async () => {
             try {
-                const { data: periodosPreviosRaw, error: previousPeriodsError } = await (supabase as any)
-                    .from('empleados_periodos')
-                    .select('id, fecha_inicio, fecha_fin')
-                    .lte('fecha_fin', dateFrom)
-                    .order('fecha_fin', { ascending: false })
-                    .limit(24);
-                if (previousPeriodsError) throw previousPeriodsError;
+                // 1. Rango del periodo anterior desde config (misma fuente que la vista)
+                let previousRange: { from: string; to: string } | null = null;
+                const selectedPeriodStart = new Date(`${dateFrom}T00:00:00`);
+                if (!Number.isNaN(selectedPeriodStart.getTime())) {
+                    const previousAnchor = new Date(selectedPeriodStart);
+                    previousAnchor.setDate(previousAnchor.getDate() - 1);
+                    const prevYear = previousAnchor.getFullYear();
+                    const prevMonth = previousAnchor.getMonth();
+                    const configuredPreviousRange = await getPeriodoRangeByMonthYearConfigured(prevYear, prevMonth + 1);
+                    const fallbackPreviousRange = getCalendarMonthRange(prevYear, prevMonth);
+                    previousRange = configuredPreviousRange
+                        ? { from: configuredPreviousRange.from, to: configuredPreviousRange.to }
+                        : fallbackPreviousRange;
+                }
                 if (!active) return;
 
-                const periodosPrevios = (periodosPreviosRaw || []).filter((periodo: any) => {
-                    const fechaInicio = String(periodo?.fecha_inicio || '');
-                    const fechaFin = String(periodo?.fecha_fin || '');
-                    if (!fechaInicio || !fechaFin) return false;
-                    return fechaFin < dateFrom || (fechaFin === dateFrom && fechaInicio < dateFrom);
-                });
-
-                const periodosPreviosIds = periodosPrevios
-                    .map((periodo: any) => String(periodo?.id || ''))
-                    .filter(Boolean);
-
-                let planillasPreviasRaw: any[] = [];
-                if (periodosPreviosIds.length > 0) {
-                    const { data, error: previousPlanillasError } = await (supabase as any)
-                        .from('empleados_planillas')
-                        .select('periodo_id, deuda_final, descuento_aplicado, created_at')
-                        .eq('empleado_id', empleado.id)
-                        .in('periodo_id', periodosPreviosIds)
-                        .order('created_at', { ascending: false });
-                    if (previousPlanillasError) throw previousPlanillasError;
-                    if (!active) return;
-                    planillasPreviasRaw = data || [];
-                }
-
-                const planillaPorPeriodo = new Map<string, any>();
-                for (const planilla of planillasPreviasRaw || []) {
-                    const periodoId = String(planilla?.periodo_id || '');
-                    if (!periodoId || planillaPorPeriodo.has(periodoId)) continue;
-                    planillaPorPeriodo.set(periodoId, planilla);
-                }
-
+                // 2. Buscar periodos en empleados_periodos que se solapen con el rango config
+                //    (para encontrar la planilla asociada)
+                let planilla: any = null;
                 let deudaArrastrePlanilla = 0;
-                for (const periodo of periodosPrevios) {
-                    const periodoId = String(periodo?.id || '');
-                    if (!periodoId) continue;
-                    const planilla = planillaPorPeriodo.get(periodoId);
-                    if (!planilla) continue;
-                    deudaArrastrePlanilla = Math.max(Number(planilla?.deuda_final || 0), 0);
-                    break;
-                }
+                if (previousRange) {
+                    const { data: matchingPeriodos, error: matchError } = await (supabase as any)
+                        .from('empleados_periodos')
+                        .select('id')
+                        .lte('fecha_inicio', previousRange.to)
+                        .gte('fecha_fin', previousRange.from)
+                        .order('fecha_fin', { ascending: false })
+                        .limit(5);
+                    if (matchError) throw matchError;
+                    if (!active) return;
 
-                let previousRange: { from: string; to: string } | null = null;
-                const ultimoPeriodoPrevio = periodosPrevios[0];
-                const ultimoInicio = normalizeDateOnly(String(ultimoPeriodoPrevio?.fecha_inicio || ''));
-                const ultimoFin = normalizeDateOnly(String(ultimoPeriodoPrevio?.fecha_fin || ''));
+                    const matchingIds = (matchingPeriodos || [])
+                        .map((p: any) => String(p?.id || ''))
+                        .filter(Boolean);
 
-                if (ultimoInicio && ultimoFin && ultimoInicio <= ultimoFin) {
-                    previousRange = { from: ultimoInicio, to: ultimoFin };
-                } else {
-                    const selectedPeriodStart = new Date(`${dateFrom}T00:00:00`);
-                    if (!Number.isNaN(selectedPeriodStart.getTime())) {
-                        const previousAnchor = new Date(selectedPeriodStart);
-                        previousAnchor.setDate(previousAnchor.getDate() - 1);
-                        const prevYear = previousAnchor.getFullYear();
-                        const prevMonth = previousAnchor.getMonth();
-
-                        const configuredPreviousRange = await getPeriodoRangeByMonthYearConfigured(prevYear, prevMonth + 1);
-                        const fallbackPreviousRange = getCalendarMonthRange(prevYear, prevMonth);
-                        previousRange = configuredPreviousRange
-                            ? { from: configuredPreviousRange.from, to: configuredPreviousRange.to }
-                            : fallbackPreviousRange;
+                    if (matchingIds.length > 0) {
+                        const { data: planillaData, error: planillaError } = await (supabase as any)
+                            .from('empleados_planillas')
+                            .select('deuda_final, descuento_aplicado')
+                            .eq('empleado_id', empleado.id)
+                            .in('periodo_id', matchingIds)
+                            .order('created_at', { ascending: false })
+                            .limit(1)
+                            .maybeSingle();
+                        if (planillaError) throw planillaError;
+                        if (!active) return;
+                        planilla = planillaData;
+                        deudaArrastrePlanilla = Math.max(Number(planilla?.deuda_final || 0), 0);
                     }
                 }
 
+                // 3. Calcular movimientos del periodo anterior por rango de fechas config
                 let deudaArrastreMovimientos = 0;
                 if (previousRange) {
                     let totalMercaderiaPrevio = 0;
@@ -405,14 +384,10 @@ export default function EmployeeProfilePanel({
                         }
                     }
 
-                    // Si el periodo previo tiene planilla, usar descuento_aplicado (autoritativo)
-                    // en vez de descuentos por fecha (que falla si se liquida fuera del rango).
-                    const ultimoPeriodoPrevioId = String(periodosPrevios[0]?.id || '');
-                    const planillaUltimoPeriodo = ultimoPeriodoPrevioId
-                        ? planillaPorPeriodo.get(ultimoPeriodoPrevioId)
-                        : null;
-                    const descuentosReales = planillaUltimoPeriodo
-                        ? Number(planillaUltimoPeriodo.descuento_aplicado || 0)
+                    // Si hay planilla, usar descuento_aplicado (autoritativo) en vez de
+                    // descuentos por fecha (que falla si se liquida fuera del rango).
+                    const descuentosReales = planilla
+                        ? Number(planilla.descuento_aplicado || 0)
                         : totalDescuentosPrevio;
 
                     deudaArrastreMovimientos = Math.max(
