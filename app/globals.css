@@ -587,6 +587,24 @@ h1, h2, h3, h4, h5, h6 {
     }
   }
 
+  /* Tablet mode: oculta sidebar, header y footer */
+  html[data-tablet-mode="true"] aside,
+  html[data-tablet-mode="true"] button[aria-label="Abrir menu"] {
+    display: none !important;
+  }
+  html[data-tablet-mode="true"] .sidebar-offset > div:first-child {
+    display: none;
+  }
+  html[data-tablet-mode="true"] footer {
+    display: none;
+  }
+  html[data-tablet-mode="true"] .sidebar-offset {
+    padding-left: 0 !important;
+  }
+  html[data-tablet-mode="true"] .sidebar-offset > main {
+    padding-top: 1.5rem;
+  }
+
   .bg-app-canvas {
     background-color: #f8fafc;
     background-image:

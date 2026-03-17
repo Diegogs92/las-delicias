@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Package, Pencil, ScanBarcode, Search, Trash2, X } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { ArrowDownLeft, ArrowUpRight, Package, Pencil, ScanBarcode, Search, Tablet, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -78,6 +79,20 @@ export default function StockPage() {
   const { isAdmin, isDeveloper, userName } = useAuth();
   const { showToast, ToastContainer } = useToast();
   const canManageStockConfig = isAdmin || isDeveloper;
+  const searchParams = useSearchParams();
+  const isTabletMode = searchParams.get('tablet') === 'true';
+
+  useEffect(() => {
+    const html = document.documentElement;
+    if (isTabletMode) {
+      html.setAttribute('data-tablet-mode', 'true');
+      html.setAttribute('data-sidebar-hidden', 'true');
+    }
+    return () => {
+      html.removeAttribute('data-tablet-mode');
+      html.removeAttribute('data-sidebar-hidden');
+    };
+  }, [isTabletMode]);
 
   const [materials, setMaterials] = useState<RawMaterial[]>([]);
   const [catalog, setCatalog] = useState<StockParametroCatalogo[]>([]);
@@ -1426,6 +1441,21 @@ export default function StockPage() {
   return (
     <div className="app-module module-stock mx-auto w-full max-w-screen-2xl space-y-5 text-slate-900 dark:text-white">
       <ToastContainer />
+        {isTabletMode && (
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+            <div className="flex items-center gap-2">
+              <Tablet className="h-4 w-4 text-slate-500" />
+              <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">Vista de tablet</span>
+            </div>
+            <a
+              href="/stock"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+            >
+              ✕ Salir
+            </a>
+          </div>
+        )}
+
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -1436,6 +1466,17 @@ export default function StockPage() {
               Ingreso y egreso de materia prima.
             </p>
           </div>
+          {!isTabletMode && (
+            <a
+              href="/stock?tablet=true"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <Tablet className="h-4 w-4" />
+              Vista de tablet
+            </a>
+          )}
         </header>
 
         <section className="grid gap-4 sm:grid-cols-2">
