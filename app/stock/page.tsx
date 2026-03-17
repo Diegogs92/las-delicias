@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Package, ScanBarcode, Search, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Package, Pencil, ScanBarcode, Search, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import type { RawMaterial, MovementType, StockParametroCatalogo, StockUnidadMedida } from '@/types/stock';
 import ModalPortal from '@/components/ModalPortal';
+import ConfirmationModal from '@/components/ConfirmationModal';
 
 type QuickMovementType = 'IN' | 'OUT';
 type StockViewFilter = 'WITH_STOCK' | 'WITHOUT_STOCK' | 'ALL';
@@ -18,6 +19,7 @@ interface MovementRow {
   type: MovementType;
   quantity: number;
   reason?: string | null;
+  user_id?: string | null;
   created_at: string;
   material?: {
     name?: string | null;
@@ -105,6 +107,9 @@ export default function StockPage() {
   const [movementEmployeeSearch, setMovementEmployeeSearch] = useState('');
   const [movementDestinationId, setMovementDestinationId] = useState('');
   const [saving, setSaving] = useState(false);
+  const [editingMovementId, setEditingMovementId] = useState<string | null>(null);
+  const [movementActionId, setMovementActionId] = useState<string | null>(null);
+  const [movementToDelete, setMovementToDelete] = useState<MovementRow | null>(null);
 
   const [destinationDraftName, setDestinationDraftName] = useState('');
   const [destinationEditId, setDestinationEditId] = useState('');
@@ -264,6 +269,32 @@ export default function StockPage() {
     return movement.toISOString();
   };
 
+  const getTodayIsoDate = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const formatDateInputFromDateTime = (value?: string | null) => {
+    const raw = String(value || '').trim();
+    if (!raw) return getTodayIsoDate();
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) {
+      const [datePart] = raw.split('T');
+      return /^\d{4}-\d{2}-\d{2}$/.test(datePart) ? datePart : getTodayIsoDate();
+    }
+    const year = parsed.getFullYear();
+    const month = String(parsed.getMonth() + 1).padStart(2, '0');
+    const day = String(parsed.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const getMovementDelta = (type: QuickMovementType, movementQuantity: number) => {
+    return type === 'IN' ? movementQuantity : -movementQuantity;
+  };
+
   const formatDateForReason = (dateValue: string) => {
     const [year, month, day] = dateValue.split('-');
     if (!year || !month || !day) return dateValue;
@@ -327,7 +358,7 @@ export default function StockPage() {
         (supabase as any).from('raw_materials').select('*').order('name', { ascending: true }),
         (supabase as any)
           .from('stock_movements')
-          .select('id, material_id, type, quantity, reason, created_at, material:raw_materials(name, unit)')
+          .select('id, material_id, type, quantity, reason, user_id, created_at, material:raw_materials(name, unit)')
           .order('created_at', { ascending: false })
           .limit(100),
         (supabase as any)
@@ -664,6 +695,10 @@ export default function StockPage() {
     () => destinations.find((destination) => destination.id === movementDestinationId) || null,
     [destinations, movementDestinationId]
   );
+  const editingMovement = useMemo(
+    () => movements.find((movement) => movement.id === editingMovementId) || null,
+    [editingMovementId, movements]
+  );
 
   const filteredMovementEmployees = useMemo(() => {
     const term = movementEmployeeSearch.trim().toLowerCase();
@@ -682,6 +717,28 @@ export default function StockPage() {
       null
     );
   }, [employees, formatEmployeeName, normalizeText]);
+
+  const resolveMovementEmployeeId = useCallback((movement: MovementRow) => {
+    const movementUserId = String(movement.user_id || '').trim();
+    if (movementUserId && employees.some((employee) => employee.id === movementUserId)) {
+      return movementUserId;
+    }
+
+    const employeeLabel = parseEmployeeFromReason(movement.reason);
+    const normalizedLabel = normalizeText(employeeLabel || '');
+    if (!normalizedLabel) return '';
+
+    const exactMatch = employees.find(
+      (employee) => normalizeText(formatEmployeeName(employee)) === normalizedLabel
+    );
+    if (exactMatch?.id) return exactMatch.id;
+
+    const flexibleMatch = employees.find((employee) => {
+      const normalizedEmployee = normalizeText(formatEmployeeName(employee));
+      return normalizedEmployee.includes(normalizedLabel) || normalizedLabel.includes(normalizedEmployee);
+    });
+    return flexibleMatch?.id || '';
+  }, [employees, formatEmployeeName, normalizeText, parseEmployeeFromReason]);
 
   const handleMovementEmployeeSearchChange = (value: string) => {
     setMovementEmployeeSearch(value);
@@ -755,21 +812,142 @@ export default function StockPage() {
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate()).padStart(2, '0');
 
+    setEditingMovementId(null);
     setMovementType(type);
     setSelectedMaterialId(preselectedCatalogId || '');
     setMovementSearch('');
     setBarcodeInput('');
     setQuantity('1');
     setMovementDate(`${year}-${month}-${day}`);
-    const defaultEmployee = type === 'IN' ? defaultIngresoEmployee : null;
+    const defaultEmployee = defaultIngresoEmployee;
     setMovementEmployeeId(defaultEmployee?.id || '');
     setMovementEmployeeSearch(defaultEmployee ? formatEmployeeName(defaultEmployee) : '');
     setMovementDestinationId('');
     setShowMovementModal(true);
   };
 
+  const startMovementEdit = (movement: MovementRow) => {
+    if (movement.type !== 'IN' && movement.type !== 'OUT') {
+      showToast('Solo se pueden editar ingresos o egresos manuales.', 'error');
+      return;
+    }
+
+    const catalogMaterial = movementCatalogMaterials.find(
+      (material) => material.material_id === movement.material_id
+    );
+    if (!catalogMaterial) {
+      showToast('No se encontro la materia prima en el catalogo para editar este movimiento.', 'error');
+      return;
+    }
+
+    const employeeId = resolveMovementEmployeeId(movement);
+    const employeeFromId = employeeId
+      ? employees.find((employee) => employee.id === employeeId) || null
+      : null;
+    const destinationId =
+      movement.type === 'OUT'
+        ? resolveMovementDestinationId(movement.reason) || ''
+        : '';
+
+    setEditingMovementId(movement.id);
+    setMovementType(movement.type);
+    setSelectedMaterialId(catalogMaterial.catalog_id);
+    setMovementSearch(catalogMaterial.name);
+    setBarcodeInput('');
+    setQuantity(formatQuantityValue(Number(movement.quantity || 0)));
+    setMovementDate(formatDateInputFromDateTime(movement.created_at));
+    setMovementEmployeeId(employeeId || '');
+    setMovementEmployeeSearch(
+      employeeFromId
+        ? formatEmployeeName(employeeFromId)
+        : parseEmployeeFromReason(movement.reason) || ''
+    );
+    setMovementDestinationId(destinationId);
+    setShowMovementModal(true);
+  };
+
+  const movementDeleteMessage = useMemo(() => {
+    if (!movementToDelete) return '';
+    const movementTypeLabel = formatMovementType(movementToDelete.type).toLowerCase();
+    const qty = `${formatDecimal(Number(movementToDelete.quantity || 0))}${movementToDelete.material?.unit ? ` ${movementToDelete.material.unit}` : ''}`;
+    const materialName = movementToDelete.material?.name || 'materia prima';
+    const destinationName =
+      movementToDelete.type === 'OUT'
+        ? resolveMovementDestinationName(movementToDelete.reason) || '-'
+        : 'Depósito';
+    return `¿Estás seguro de eliminar el ${movementTypeLabel} de ${qty} de ${materialName} a ${destinationName}? Esta acción actualizará el stock.`;
+  }, [movementToDelete, formatMovementType, formatDecimal, resolveMovementDestinationName]);
+
+  const requestDeleteMovement = (movement: MovementRow) => {
+    if (movement.type !== 'IN' && movement.type !== 'OUT') {
+      showToast('Solo se pueden eliminar ingresos o egresos manuales.', 'error');
+      return;
+    }
+    setMovementToDelete(movement);
+  };
+
+  const deleteMovement = async () => {
+    const movement = movementToDelete;
+    if (!movement) return;
+
+    const material = materials.find((row) => row.id === movement.material_id);
+    if (!material) {
+      showToast('No se encontro la materia prima para revertir el stock.', 'error');
+      return;
+    }
+
+    const currentQuantity = Number(material.quantity || 0);
+    const movementQuantity = Number(movement.quantity || 0);
+    const newQuantity =
+      movement.type === 'IN'
+        ? currentQuantity - movementQuantity
+        : currentQuantity + movementQuantity;
+
+    if (!Number.isFinite(newQuantity) || newQuantity < 0) {
+      showToast('No se puede eliminar: la operacion dejaria stock negativo.', 'error');
+      return;
+    }
+
+    setMovementActionId(movement.id);
+    try {
+      const { error: updateError } = await (supabase as any)
+        .from('raw_materials')
+        .update({ quantity: newQuantity })
+        .eq('id', movement.material_id);
+      if (updateError) throw updateError;
+
+      const { error: deleteError } = await (supabase as any)
+        .from('stock_movements')
+        .delete()
+        .eq('id', movement.id);
+
+      if (deleteError) {
+        await (supabase as any)
+          .from('raw_materials')
+          .update({ quantity: currentQuantity })
+          .eq('id', movement.material_id);
+        throw deleteError;
+      }
+
+      if (editingMovementId === movement.id) {
+        setShowMovementModal(false);
+        setMovementType(null);
+        setEditingMovementId(null);
+      }
+
+      showToast('Movimiento eliminado correctamente.', 'success');
+      await fetchData();
+    } catch (error) {
+      console.error('Error deleting stock movement:', error);
+      showToast('No se pudo eliminar el movimiento.', 'error');
+    } finally {
+      setMovementActionId(null);
+      setMovementToDelete(null);
+    }
+  };
+
   useEffect(() => {
-    if (!showMovementModal || movementType !== 'IN') return;
+    if (!showMovementModal) return;
     if (movementEmployeeId) return;
     if (!defaultIngresoEmployee) return;
     setMovementEmployeeId(defaultIngresoEmployee.id);
@@ -778,7 +956,6 @@ export default function StockPage() {
     defaultIngresoEmployee,
     formatEmployeeName,
     movementEmployeeId,
-    movementType,
     showMovementModal,
   ]);
 
@@ -786,6 +963,7 @@ export default function StockPage() {
     if (saving) return;
     setShowMovementModal(false);
     setMovementType(null);
+    setEditingMovementId(null);
   };
 
   const adjustMovementQuantity = (step: number, direction: 1 | -1) => {
@@ -803,6 +981,7 @@ export default function StockPage() {
 
     const selectedCatalogMaterial = selectedMaterial;
     const qty = parseQuantityValue(quantity);
+    const isEditingMovement = Boolean(editingMovementId);
 
     if (!selectedCatalogMaterial) {
       showToast('Selecciona una materia prima.', 'error');
@@ -863,16 +1042,6 @@ export default function StockPage() {
       }
     }
 
-    if (movementType === 'OUT' && qty > currentQuantity) {
-      showToast('No hay stock suficiente para ese egreso.', 'error');
-      return;
-    }
-
-    const newQuantity =
-      movementType === 'IN'
-        ? currentQuantity + qty
-        : currentQuantity - qty;
-
     setSaving(true);
     try {
       const reasonText =
@@ -881,34 +1050,135 @@ export default function StockPage() {
           : `Egreso manual | Destino: ${selectedMovementDestination?.nombre || '-'} | DestinoId: ${selectedMovementDestination?.id || '-'} | Empleado: ${formatEmployeeName(selectedMovementEmployee)} | Fecha: ${formatDateForReason(movementDate)}`;
       const createdAtValue = buildMovementDateTimeIso(movementDate);
 
-      const { error: movementError } = await (supabase as any).from('stock_movements').insert([
-        {
-          material_id: targetMaterialId,
-          type: movementType,
-          quantity: qty,
-          reason: reasonText,
-          user_id: movementEmployeeId || userName || null,
-          created_at: createdAtValue,
-        },
-      ]);
-      if (movementError) throw movementError;
+      if (isEditingMovement) {
+        if (!editingMovement) {
+          showToast('No se encontro el movimiento a editar. Recarga la pantalla e intenta nuevamente.', 'error');
+          return;
+        }
 
-      const { error: updateError } = await (supabase as any)
-        .from('raw_materials')
-        .update({ quantity: newQuantity })
-        .eq('id', targetMaterialId);
-      if (updateError) throw updateError;
+        if (editingMovement.type !== 'IN' && editingMovement.type !== 'OUT') {
+          showToast('Solo se pueden editar ingresos o egresos manuales.', 'error');
+          return;
+        }
 
-      showToast(
-        movementType === 'IN' ? 'Ingreso registrado correctamente.' : 'Egreso registrado correctamente.',
-        'success'
-      );
+        const oldMovementType = editingMovement.type;
+        const oldMovementQty = Number(editingMovement.quantity || 0);
+        const oldMaterialId = String(editingMovement.material_id || '').trim();
+
+        if (!oldMaterialId) {
+          showToast('No se pudo resolver el material original del movimiento.', 'error');
+          return;
+        }
+
+        const targetMaterialCurrentQty = Number(
+          materials.find((material) => material.id === targetMaterialId)?.quantity ?? currentQuantity
+        );
+        if (!Number.isFinite(targetMaterialCurrentQty)) {
+          showToast('No se pudo calcular el stock actual del material.', 'error');
+          return;
+        }
+
+        const nextRawMaterialUpdates = new Map<string, number>();
+
+        if (oldMaterialId === targetMaterialId) {
+          const nextQuantity =
+            targetMaterialCurrentQty -
+            getMovementDelta(oldMovementType, oldMovementQty) +
+            getMovementDelta(movementType, qty);
+
+          if (!Number.isFinite(nextQuantity) || nextQuantity < 0) {
+            showToast('No hay stock suficiente para guardar los cambios del movimiento.', 'error');
+            return;
+          }
+
+          nextRawMaterialUpdates.set(targetMaterialId, nextQuantity);
+        } else {
+          const { data: oldMaterialRow, error: oldMaterialError } = await (supabase as any)
+            .from('raw_materials')
+            .select('id, quantity')
+            .eq('id', oldMaterialId)
+            .single();
+          if (oldMaterialError) throw oldMaterialError;
+
+          const oldMaterialCurrentQty = Number(oldMaterialRow?.quantity || 0);
+          const oldMaterialNextQty = oldMaterialCurrentQty - getMovementDelta(oldMovementType, oldMovementQty);
+          const targetMaterialNextQty = targetMaterialCurrentQty + getMovementDelta(movementType, qty);
+
+          if (!Number.isFinite(oldMaterialNextQty) || oldMaterialNextQty < 0) {
+            showToast('No se puede editar: quedaria stock negativo en el material original.', 'error');
+            return;
+          }
+          if (!Number.isFinite(targetMaterialNextQty) || targetMaterialNextQty < 0) {
+            showToast('No hay stock suficiente para ese egreso.', 'error');
+            return;
+          }
+
+          nextRawMaterialUpdates.set(oldMaterialId, oldMaterialNextQty);
+          nextRawMaterialUpdates.set(targetMaterialId, targetMaterialNextQty);
+        }
+
+        const { error: updateMovementError } = await (supabase as any)
+          .from('stock_movements')
+          .update({
+            material_id: targetMaterialId,
+            type: movementType,
+            quantity: qty,
+            reason: reasonText,
+            user_id: movementEmployeeId || userName || null,
+            created_at: createdAtValue,
+          })
+          .eq('id', editingMovement.id);
+        if (updateMovementError) throw updateMovementError;
+
+        for (const [materialId, nextQuantity] of nextRawMaterialUpdates.entries()) {
+          const { error: updateError } = await (supabase as any)
+            .from('raw_materials')
+            .update({ quantity: nextQuantity })
+            .eq('id', materialId);
+          if (updateError) throw updateError;
+        }
+
+        showToast('Movimiento actualizado correctamente.', 'success');
+      } else {
+        if (movementType === 'OUT' && qty > currentQuantity) {
+          showToast('No hay stock suficiente para ese egreso.', 'error');
+          return;
+        }
+
+        const newQuantity =
+          movementType === 'IN'
+            ? currentQuantity + qty
+            : currentQuantity - qty;
+
+        const { error: movementError } = await (supabase as any).from('stock_movements').insert([
+          {
+            material_id: targetMaterialId,
+            type: movementType,
+            quantity: qty,
+            reason: reasonText,
+            user_id: movementEmployeeId || userName || null,
+            created_at: createdAtValue,
+          },
+        ]);
+        if (movementError) throw movementError;
+
+        const { error: updateError } = await (supabase as any)
+          .from('raw_materials')
+          .update({ quantity: newQuantity })
+          .eq('id', targetMaterialId);
+        if (updateError) throw updateError;
+
+        showToast(
+          movementType === 'IN' ? 'Ingreso registrado correctamente.' : 'Egreso registrado correctamente.',
+          'success'
+        );
+      }
 
       closeMovementModal();
       await fetchData();
     } catch (error) {
       console.error('Error saving stock movement:', error);
-      showToast('No se pudo registrar el movimiento.', 'error');
+      showToast(isEditingMovement ? 'No se pudo actualizar el movimiento.' : 'No se pudo registrar el movimiento.', 'error');
     } finally {
       setSaving(false);
     }
@@ -1228,13 +1498,21 @@ export default function StockPage() {
                     <th className="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300">Materia prima</th>
                     <th className="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300">Destino</th>
                     <th className="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300">Empleado</th>
+                    <th className="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {movements.map((movement) => {
                     const destination = resolveMovementDestinationName(movement.reason);
-                    const employee = parseEmployeeFromReason(movement.reason);
+                    const employeeFromUserId = movement.user_id
+                      ? employees.find((employee) => employee.id === movement.user_id) || null
+                      : null;
+                    const employee = employeeFromUserId
+                      ? formatEmployeeName(employeeFromUserId)
+                      : parseEmployeeFromReason(movement.reason);
                     const qty = `${formatDecimal(Number(movement.quantity || 0))}${movement.material?.unit ? ` ${movement.material.unit}` : ''}`;
+                    const canEditOrDelete = movement.type === 'IN' || movement.type === 'OUT';
+                    const isActionRunning = movementActionId === movement.id;
 
                     return (
                       <tr key={movement.id} className="border-t border-slate-200 dark:border-slate-700">
@@ -1244,6 +1522,28 @@ export default function StockPage() {
                         <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{movement.material?.name || '-'}</td>
                         <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{destination || '-'}</td>
                         <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{employee || '-'}</td>
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => startMovementEdit(movement)}
+                              disabled={!canEditOrDelete || saving || isActionRunning}
+                              className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => requestDeleteMovement(movement)}
+                              disabled={!canEditOrDelete || saving || isActionRunning}
+                              className="inline-flex h-8 items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-700/60 dark:bg-rose-900/20 dark:text-rose-200 dark:hover:bg-rose-900/30"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              {isActionRunning ? 'Eliminando...' : 'Eliminar'}
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })}
@@ -1634,7 +1934,9 @@ export default function StockPage() {
             >
               <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-6">
                 <h3 className={`text-xl font-black ${movementType === 'IN' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
-                  {movementType === 'IN' ? 'INGRESO' : 'EGRESO'} de materia prima
+                  {editingMovementId
+                    ? `Editar ${movementType === 'IN' ? 'ingreso' : 'egreso'}`
+                    : `${movementType === 'IN' ? 'INGRESO' : 'EGRESO'} de materia prima`}
                 </h3>
                 <button
                   type="button"
@@ -2064,7 +2366,13 @@ export default function StockPage() {
                         movementType === 'IN' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
                       }`}
                     >
-                      {saving ? 'Guardando...' : movementType === 'IN' ? 'Confirmar ingreso' : 'Confirmar egreso'}
+                      {saving
+                        ? 'Guardando...'
+                        : editingMovementId
+                          ? 'Guardar cambios'
+                          : movementType === 'IN'
+                            ? 'Confirmar ingreso'
+                            : 'Confirmar egreso'}
                     </button>
                   </div>
                 </div>
@@ -2073,6 +2381,22 @@ export default function StockPage() {
           </div>
         </ModalPortal>
       )}
+
+      <ConfirmationModal
+        isOpen={Boolean(movementToDelete)}
+        onClose={() => {
+          if (movementActionId) return;
+          setMovementToDelete(null);
+        }}
+        onConfirm={() => {
+          void deleteMovement();
+        }}
+        title="Eliminar movimiento"
+        message={movementDeleteMessage}
+        confirmText={movementActionId ? 'Eliminando...' : 'Eliminar'}
+        cancelText="Cancelar"
+        isDangerous
+      />
 
     </div>
   );
