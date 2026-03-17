@@ -334,7 +334,7 @@ export default function EmployeeProfilePanel({
                 if (periodosPreviosIds.length > 0) {
                     const { data, error: previousPlanillasError } = await (supabase as any)
                         .from('empleados_planillas')
-                        .select('periodo_id, deuda_final, created_at')
+                        .select('periodo_id, deuda_final, descuento_aplicado, created_at')
                         .eq('empleado_id', empleado.id)
                         .in('periodo_id', periodosPreviosIds)
                         .order('created_at', { ascending: false });
@@ -405,19 +405,23 @@ export default function EmployeeProfilePanel({
                         }
                     }
 
+                    // Si el periodo previo tiene planilla, usar descuento_aplicado (autoritativo)
+                    // en vez de descuentos por fecha (que falla si se liquida fuera del rango).
+                    const ultimoPeriodoPrevioId = String(periodosPrevios[0]?.id || '');
+                    const planillaUltimoPeriodo = ultimoPeriodoPrevioId
+                        ? planillaPorPeriodo.get(ultimoPeriodoPrevioId)
+                        : null;
+                    const descuentosReales = planillaUltimoPeriodo
+                        ? Number(planillaUltimoPeriodo.descuento_aplicado || 0)
+                        : totalDescuentosPrevio;
+
                     deudaArrastreMovimientos = Math.max(
-                        totalMercaderiaPrevio + totalAdelantosPrevio - totalDescuentosPrevio,
+                        totalMercaderiaPrevio + totalAdelantosPrevio - descuentosReales,
                         0
                     );
                 }
 
-                // Si el ultimo periodo previo fue liquidado (tiene planilla), su deuda_final
-                // es el valor autoritativo. Solo estimar por movimientos si no hubo liquidacion.
-                const ultimoPeriodoPrevioId = String(periodosPrevios[0]?.id || '');
-                const ultimoPeriodoLiquidado = ultimoPeriodoPrevioId && planillaPorPeriodo.has(ultimoPeriodoPrevioId);
-                setCarryoverPendiente(ultimoPeriodoLiquidado
-                    ? deudaArrastrePlanilla
-                    : Math.max(deudaArrastrePlanilla, deudaArrastreMovimientos));
+                setCarryoverPendiente(Math.max(deudaArrastrePlanilla, deudaArrastreMovimientos));
             } catch (error) {
                 console.error('Error fetching carryover for selected period:', error);
                 if (active) setCarryoverPendiente(0);
