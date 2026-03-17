@@ -326,17 +326,17 @@ export default function EmployeeProfilePanel({
                 }
                 if (!active) return;
 
-                // 2. Buscar periodos en empleados_periodos que se solapen con el rango config
-                //    (para encontrar la planilla asociada)
-                let planilla: any = null;
-                let deudaArrastrePlanilla = 0;
+                // 2. Buscar planilla del periodo anterior (para descuento_aplicado).
+                //    Solo considerar periodos cuyo inicio caiga DENTRO del rango previo
+                //    para evitar matchear periodos de otros meses con boundaries distintas.
+                let planillaDescuento: number | null = null;
                 if (previousRange) {
                     const { data: matchingPeriodos, error: matchError } = await (supabase as any)
                         .from('empleados_periodos')
-                        .select('id')
+                        .select('id, fecha_inicio')
+                        .gte('fecha_inicio', previousRange.from)
                         .lte('fecha_inicio', previousRange.to)
-                        .gte('fecha_fin', previousRange.from)
-                        .order('fecha_fin', { ascending: false })
+                        .order('fecha_inicio', { ascending: true })
                         .limit(5);
                     if (matchError) throw matchError;
                     if (!active) return;
@@ -348,7 +348,7 @@ export default function EmployeeProfilePanel({
                     if (matchingIds.length > 0) {
                         const { data: planillaData, error: planillaError } = await (supabase as any)
                             .from('empleados_planillas')
-                            .select('deuda_final, descuento_aplicado')
+                            .select('descuento_aplicado')
                             .eq('empleado_id', empleado.id)
                             .in('periodo_id', matchingIds)
                             .order('created_at', { ascending: false })
@@ -356,13 +356,16 @@ export default function EmployeeProfilePanel({
                             .maybeSingle();
                         if (planillaError) throw planillaError;
                         if (!active) return;
-                        planilla = planillaData;
-                        deudaArrastrePlanilla = Math.max(Number(planilla?.deuda_final || 0), 0);
+                        if (planillaData?.descuento_aplicado != null) {
+                            planillaDescuento = Number(planillaData.descuento_aplicado) || 0;
+                        }
                     }
                 }
 
-                // 3. Calcular movimientos del periodo anterior por rango de fechas config
-                let deudaArrastreMovimientos = 0;
+                // 3. Calcular deuda del periodo anterior puramente desde movimientos.
+                //    Usar descuento_aplicado de la planilla si se encontro (cubre el caso
+                //    de descuentos registrados fuera del rango de fechas del periodo).
+                let carryover = 0;
                 if (previousRange) {
                     let totalMercaderiaPrevio = 0;
                     let totalAdelantosPrevio = 0;
@@ -384,19 +387,17 @@ export default function EmployeeProfilePanel({
                         }
                     }
 
-                    // Si hay planilla, usar descuento_aplicado (autoritativo) en vez de
-                    // descuentos por fecha (que falla si se liquida fuera del rango).
-                    const descuentosReales = planilla
-                        ? Number(planilla.descuento_aplicado || 0)
+                    const descuentosReales = planillaDescuento != null
+                        ? planillaDescuento
                         : totalDescuentosPrevio;
 
-                    deudaArrastreMovimientos = Math.max(
+                    carryover = Math.max(
                         totalMercaderiaPrevio + totalAdelantosPrevio - descuentosReales,
                         0
                     );
                 }
 
-                setCarryoverPendiente(Math.max(deudaArrastrePlanilla, deudaArrastreMovimientos));
+                setCarryoverPendiente(carryover);
             } catch (error) {
                 console.error('Error fetching carryover for selected period:', error);
                 if (active) setCarryoverPendiente(0);
