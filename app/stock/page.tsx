@@ -54,6 +54,8 @@ interface MovementCatalogMaterial {
   material_id: string | null;
   name: string;
   envase?: string | null;
+  unidad_base?: string | null;
+  unidad_transporte?: string | null;
   cantidad_por_envase?: number | null;
   peso_tamano_por_unidad?: number | null;
   unidad_presentacion?: string | null;
@@ -90,6 +92,8 @@ interface DestinationMaterialRow {
   quantity: number;
   unit: string;
   envase?: string | null;
+  unidad_base?: string | null;
+  unidad_transporte?: string | null;
   cantidadPorEnvase?: number | null;
   pesoTamanoPorUnidad?: number | null;
   unidadPresentacion?: string | null;
@@ -159,6 +163,7 @@ export default function StockPage() {
   const [catalogDraftId, setCatalogDraftId] = useState('');
   const [catalogDraftName, setCatalogDraftName] = useState('');
   const [catalogDraftEnvase, setCatalogDraftEnvase] = useState('');
+  const [catalogDraftUnidadTransporte, setCatalogDraftUnidadTransporte] = useState('');
   const [catalogDraftCantidad, setCatalogDraftCantidad] = useState('');
   const [catalogDraftPesoTamano, setCatalogDraftPesoTamano] = useState('');
   const [catalogDraftUnidad, setCatalogDraftUnidad] = useState<StockUnidadMedida>('un');
@@ -341,6 +346,7 @@ export default function StockPage() {
   const formatEnvasesLabel = useCallback(({
     quantity,
     envase,
+    unidadBase,
     cantidadPorEnvase,
     pesoTamanoPorUnidad,
     unidadPresentacion,
@@ -348,6 +354,7 @@ export default function StockPage() {
   }: {
     quantity: number;
     envase?: string | null;
+    unidadBase?: string | null;
     cantidadPorEnvase?: number | null;
     pesoTamanoPorUnidad?: number | null;
     unidadPresentacion?: string | null;
@@ -367,7 +374,10 @@ export default function StockPage() {
     const unitLabel = (unidadPresentacion || unit || '').trim();
 
     const parts: string[] = [`${N}${envaseLabel ? ` ${envaseLabel}` : ''}`];
-    if (hasCantidad) parts.push(`${formatDecimal(Number(cantidadPorEnvase))}`);
+    if (hasCantidad) {
+      const baseLabel = unidadBase ? ` ${pluralizeEnvase(unidadBase, Number(cantidadPorEnvase))}` : '';
+      parts.push(`${formatDecimal(Number(cantidadPorEnvase))}${baseLabel}`);
+    }
     if (hasPeso) parts.push(`${formatDecimal(Number(pesoTamanoPorUnidad))}${unitLabel ? ` ${unitLabel}` : ''}`);
 
     return parts.join(' de ');
@@ -579,8 +589,10 @@ export default function StockPage() {
         catalog_id: entry.id,
         material_id: linkedMaterial?.id ?? null,
         name: linkedMaterial?.name || entry.producto,
-        envase: linkedMaterial?.envase ?? entry.envase ?? null,
-        cantidad_por_envase: linkedMaterial?.cantidad_por_envase ?? entry.cantidad ?? null,
+        unidad_base: entry.unidad_base ?? entry.envase ?? null,
+        unidad_transporte: entry.unidad_transporte ?? null,
+        envase: linkedMaterial?.envase ?? entry.unidad_transporte ?? entry.unidad_base ?? entry.envase ?? null,
+        cantidad_por_envase: linkedMaterial?.cantidad_por_envase ?? entry.unidades_por_transporte ?? entry.cantidad ?? null,
         peso_tamano_por_unidad: linkedMaterial?.peso_tamano_por_unidad ?? entry.peso_tamano ?? null,
         unidad_presentacion: linkedMaterial?.unidad_presentacion ?? unitFromCatalog,
         codigo_barras: entry.codigo_barras ?? null,
@@ -745,7 +757,7 @@ export default function StockPage() {
   const envaseOptions = useMemo(() => {
     const values = new Set<string>();
     catalog.forEach((entry) => {
-      const envase = String(entry.envase || '').trim();
+      const envase = String(entry.unidad_base || entry.envase || '').trim();
       if (envase) values.add(envase);
     });
     return Array.from(values).sort((a, b) => a.localeCompare(b, 'es'));
@@ -1357,6 +1369,7 @@ export default function StockPage() {
     setCatalogDraftId('');
     setCatalogDraftName('');
     setCatalogDraftEnvase('');
+    setCatalogDraftUnidadTransporte('');
     setCatalogDraftCantidad('');
     setCatalogDraftPesoTamano('');
     setCatalogDraftUnidad('un');
@@ -1369,8 +1382,15 @@ export default function StockPage() {
     setCatalogDraftMode('EDIT');
     setCatalogDraftId(entry.id);
     setCatalogDraftName(entry.producto || '');
-    setCatalogDraftEnvase(entry.envase || '');
-    setCatalogDraftCantidad(entry.cantidad !== null && entry.cantidad !== undefined ? String(entry.cantidad) : '');
+    setCatalogDraftEnvase(entry.unidad_base || entry.envase || '');
+    setCatalogDraftUnidadTransporte(entry.unidad_transporte || '');
+    setCatalogDraftCantidad(
+      entry.unidades_por_transporte !== null && entry.unidades_por_transporte !== undefined
+        ? String(entry.unidades_por_transporte)
+        : entry.cantidad !== null && entry.cantidad !== undefined
+          ? String(entry.cantidad)
+          : ''
+    );
     setCatalogDraftPesoTamano(entry.peso_tamano !== null && entry.peso_tamano !== undefined ? String(entry.peso_tamano) : '');
     setCatalogDraftUnidad(entry.unidad_medida || 'un');
     setCatalogDraftCodigoBarras(entry.codigo_barras || '');
@@ -1418,9 +1438,16 @@ export default function StockPage() {
       fotoUrlFinal = urlData.publicUrl;
     }
 
+    const unidadTransporte = catalogDraftUnidadTransporte.trim() || null;
+    const unidadBase = catalogDraftEnvase.trim() || null;
     const payload = {
       producto,
-      envase: catalogDraftEnvase.trim() || null,
+      // nuevos campos
+      unidad_base: unidadBase,
+      unidad_transporte: unidadTransporte,
+      unidades_por_transporte: cantidad ? Number(cantidad) : null,
+      // backwards compat: envase = transporte si existe, sino base
+      envase: unidadTransporte || unidadBase,
       cantidad,
       peso_tamano: pesoTamano,
       unidad_medida: catalogDraftUnidad,
@@ -2028,7 +2055,7 @@ export default function StockPage() {
                           <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-baseline gap-2">
                             <p className="text-lg font-black text-slate-900 dark:text-white">{catalogEntry?.producto || material.name}</p>
-                            {catalogEntry?.envase && (() => {
+                            {(catalogEntry?.unidad_transporte || catalogEntry?.unidad_base || catalogEntry?.envase) && (() => {
                               const envaseColors = [
                                 'bg-blue-600 text-white dark:bg-blue-500',
                                 'bg-violet-600 text-white dark:bg-violet-500',
@@ -2039,18 +2066,22 @@ export default function StockPage() {
                                 'bg-orange-600 text-white dark:bg-orange-500',
                                 'bg-cyan-600 text-white dark:bg-cyan-500',
                               ];
-                              const idx = envaseOptions.indexOf(catalogEntry.envase ?? '') % envaseColors.length;
+                              const colorKey = catalogEntry.unidad_transporte || catalogEntry.unidad_base || catalogEntry.envase || '';
+                              const idx = envaseOptions.indexOf(colorKey) % envaseColors.length;
                               const color = envaseColors[Math.max(0, idx)];
-                              const cantidadLabel = catalogEntry.cantidad ? `${catalogEntry.cantidad} ` : '';
+                              const hasTransport = !!catalogEntry.unidad_transporte;
+                              const badgeText = hasTransport
+                                ? `${catalogEntry.unidades_por_transporte ?? catalogEntry.cantidad ?? ''} ${catalogEntry.unidad_transporte}`.trim()
+                                : (catalogEntry.unidad_base || catalogEntry.envase || '');
                               return (
                                 <span className={`rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${color}`}>
-                                  {cantidadLabel}{catalogEntry.envase}
+                                  {badgeText}
                                 </span>
                               );
                             })()}
                             {catalogEntry?.peso_tamano && catalogEntry.unidad_medida && (
                               <span className="rounded-md bg-slate-700 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white dark:bg-slate-600">
-                                {catalogEntry.peso_tamano} {catalogEntry.unidad_medida}
+                                {catalogEntry.unidad_base && catalogEntry.unidad_transporte ? `${catalogEntry.unidad_base} · ` : ''}{catalogEntry.peso_tamano} {catalogEntry.unidad_medida}
                               </span>
                             )}
                           </div>
@@ -2309,6 +2340,7 @@ export default function StockPage() {
                                       quantity: Number(selectedMaterial.quantity || 0),
                                       unit: selectedMaterial.unit,
                                       envase: selectedMaterial.envase,
+                                      unidadBase: selectedMaterial.unidad_base,
                                       cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
                                       pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
                                       unidadPresentacion: selectedMaterial.unidad_presentacion,
@@ -2510,6 +2542,7 @@ export default function StockPage() {
                               {formatEnvasesLabel({
                                 quantity: projectedStockState.displayQuantity,
                                 envase: selectedMaterial.envase,
+                                unidadBase: selectedMaterial.unidad_base,
                                 cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
                                 pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
                                 unidadPresentacion: selectedMaterial.unidad_presentacion,
@@ -2525,6 +2558,7 @@ export default function StockPage() {
                               {formatEnvasesLabel({
                                 quantity: projectedDestinationState.projectedQuantity,
                                 envase: selectedMaterial.envase,
+                                unidadBase: selectedMaterial.unidad_base,
                                 cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
                                 pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
                                 unidadPresentacion: selectedMaterial.unidad_presentacion,
@@ -2753,17 +2787,17 @@ export default function StockPage() {
                 </div>
 
                 <div>
-                  <p className="mb-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">Presentación</p>
+                  <p className="mb-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">Unidad base</p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     <div className="relative">
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Envase</label>
+                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Envase unitario</label>
                       <input
                         type="text"
                         value={catalogDraftEnvase}
                         onChange={(e) => { setCatalogDraftEnvase(e.target.value); setShowEnvaseDropdown(true); }}
                         onFocus={() => setShowEnvaseDropdown(true)}
                         onBlur={() => setTimeout(() => setShowEnvaseDropdown(false), 150)}
-                        placeholder="Ej: Bolsa, Botella"
+                        placeholder="Ej: Botella, Bolsa, Tacho"
                         className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                       {showEnvaseDropdown && envaseOptions.filter((o) => !catalogDraftEnvase || o.toLowerCase().includes(catalogDraftEnvase.toLowerCase())).length > 0 && (
@@ -2784,39 +2818,57 @@ export default function StockPage() {
                         </ul>
                       )}
                     </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Peso / Tamaño</label>
+                        <input
+                          type="text"
+                          value={catalogDraftPesoTamano}
+                          onChange={(e) => setCatalogDraftPesoTamano(e.target.value)}
+                          placeholder="Ej: 5"
+                          className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Unidad</label>
+                        <select
+                          value={catalogDraftUnidad}
+                          onChange={(e) => setCatalogDraftUnidad(e.target.value as StockUnidadMedida)}
+                          className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        >
+                          <option value="un">Unidades (un)</option>
+                          <option value="kg">Kilogramos (kg)</option>
+                          <option value="g">Gramos (g)</option>
+                          <option value="l">Litros (l)</option>
+                          <option value="ml">Mililitros (ml)</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">Transporte / empaque (opcional)</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Cantidad de envases</label>
+                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Unidad de transporte</label>
+                      <input
+                        type="text"
+                        value={catalogDraftUnidadTransporte}
+                        onChange={(e) => setCatalogDraftUnidadTransporte(e.target.value)}
+                        placeholder="Ej: Pack, Caja, Fardo"
+                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Unidades por transporte</label>
                       <input
                         type="text"
                         value={catalogDraftCantidad}
                         onChange={(e) => setCatalogDraftCantidad(e.target.value)}
-                        placeholder="Ej: 12"
+                        placeholder="Ej: 4"
                         className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Peso / Tamaño</label>
-                      <input
-                        type="text"
-                        value={catalogDraftPesoTamano}
-                        onChange={(e) => setCatalogDraftPesoTamano(e.target.value)}
-                        placeholder="Ej: 1,5"
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Unidad</label>
-                      <select
-                        value={catalogDraftUnidad}
-                        onChange={(e) => setCatalogDraftUnidad(e.target.value as StockUnidadMedida)}
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      >
-                        <option value="un">Unidades (un)</option>
-                        <option value="kg">Kilogramos (kg)</option>
-                        <option value="g">Gramos (g)</option>
-                        <option value="l">Litros (l)</option>
-                        <option value="ml">Mililitros (ml)</option>
-                      </select>
                     </div>
                   </div>
                 </div>

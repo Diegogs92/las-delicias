@@ -53,6 +53,9 @@ export interface StockParametroCatalogo {
     source_file: string;
     codigo_barras?: string | null;
     foto_url?: string | null;
+    unidad_base?: string | null;
+    unidad_transporte?: string | null;
+    unidades_por_transporte?: number | null;
     created_at: string;
     updated_at: string;
 }
