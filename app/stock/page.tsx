@@ -1655,26 +1655,6 @@ export default function StockPage() {
   return (
     <div className="app-module module-stock mx-auto w-full max-w-screen-2xl space-y-5 text-slate-900 dark:text-white [&_section]:shadow-md">
       <ToastContainer />
-        {isTabletMode && (
-          <div className="fixed right-4 top-4 z-40 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
-              aria-label="Cambiar tema"
-            >
-              {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-500" />}
-            </button>
-            <a
-              href="/stock"
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-            >
-              <X className="h-3.5 w-3.5" />
-              Salir de vista de tablet
-            </a>
-          </div>
-        )}
-
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -1685,7 +1665,25 @@ export default function StockPage() {
               Ingreso y egreso de materia prima.
             </p>
           </div>
-          {!isTabletMode && (
+          {isTabletMode ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                aria-label="Cambiar tema"
+              >
+                {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-500" />}
+              </button>
+              <a
+                href="/stock"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                <X className="h-3.5 w-3.5" />
+                Salir de vista de tablet
+              </a>
+            </div>
+          ) : (
             <a
               href="/stock?tablet=true"
               target="_blank"
