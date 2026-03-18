@@ -105,6 +105,29 @@ export default function StockPage() {
   const { isAdmin, isDeveloper, userName } = useAuth();
   const { showToast, ToastContainer } = useToast();
   const { isDark, toggleTheme } = useTheme();
+
+  const playSuccessSound = useCallback((type: 'IN' | 'OUT' = 'IN') => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const notes = type === 'IN' ? [523.25, 659.25, 783.99] : [783.99, 659.25, 523.25];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + i * 0.12;
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(0.18, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+        osc.start(start);
+        osc.stop(start + 0.2);
+      });
+    } catch {
+      // Web Audio API no disponible
+    }
+  }, []);
   const canManageStockConfig = isAdmin || isDeveloper;
   const searchParams = useSearchParams();
   const isTabletMode = searchParams.get('tablet') === 'true';
@@ -1307,6 +1330,7 @@ export default function StockPage() {
           if (updateError) throw updateError;
         }
 
+        playSuccessSound(movementType);
         showToast('Movimiento actualizado correctamente.', 'success');
       } else {
         if (movementType === 'OUT' && qty > currentQuantity) {
@@ -1337,6 +1361,7 @@ export default function StockPage() {
           .eq('id', targetMaterialId);
         if (updateError) throw updateError;
 
+        playSuccessSound(movementType);
         showToast(
           movementType === 'IN' ? 'Ingreso registrado correctamente.' : 'Egreso registrado correctamente.',
           'success'
