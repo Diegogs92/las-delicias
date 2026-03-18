@@ -1646,14 +1646,14 @@ export default function StockPage() {
                     className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 dark:border-slate-700 dark:bg-slate-800/50"
                   >
                     {/* Vista normal */}
-                    <div className="flex h-full flex-col transition-opacity duration-200 group-hover:opacity-0">
-                      <p className="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                    <div className="flex h-full flex-col items-center justify-center gap-3 transition-opacity duration-200 group-hover:opacity-0">
+                      <p className="text-lg font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
                         {destinationSummary.destinationName.toUpperCase()}
                       </p>
-                      <p className="mt-2 text-5xl font-black leading-none text-slate-900 dark:text-white">
+                      <p className="text-8xl font-black leading-none text-slate-900 dark:text-white">
                         {formatDecimal(destinationSummary.total)}
                       </p>
-                      <p className="mt-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">ÍTEMS EN STOCK</p>
+                      <p className="text-sm font-bold uppercase tracking-widest text-slate-400">ÍTEMS EN STOCK</p>
                     </div>
                     {/* Vista hover: lista de productos */}
                     <div className="absolute inset-0 flex flex-col overflow-y-auto rounded-2xl bg-slate-900 p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:bg-slate-700">
