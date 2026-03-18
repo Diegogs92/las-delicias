@@ -1614,7 +1614,7 @@ export default function StockPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveMainTab(tab.id)}
-                className={`min-h-[52px] rounded-xl text-sm font-bold transition ${
+                className={`min-h-[64px] rounded-xl text-base font-black uppercase tracking-wider transition ${
                   activeMainTab === tab.id
                     ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
                     : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
