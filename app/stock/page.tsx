@@ -58,6 +58,7 @@ interface MovementCatalogMaterial {
   peso_tamano_por_unidad?: number | null;
   unidad_presentacion?: string | null;
   codigo_barras?: string | null;
+  foto_url?: string | null;
   quantity: number;
   unit: string;
 }
@@ -164,6 +165,8 @@ export default function StockPage() {
   const [catalogDraftCodigoBarras, setCatalogDraftCodigoBarras] = useState('');
   const [savingCatalogDraft, setSavingCatalogDraft] = useState(false);
   const [showCatalogModal, setShowCatalogModal] = useState(false);
+  const [catalogDraftFotoUrl, setCatalogDraftFotoUrl] = useState('');
+  const [catalogDraftFotoFile, setCatalogDraftFotoFile] = useState<File | null>(null);
 
   const [barcodeAssignEntryId, setBarcodeAssignEntryId] = useState<string | null>(null);
   const [barcodeAssignValue, setBarcodeAssignValue] = useState('');
@@ -545,6 +548,7 @@ export default function StockPage() {
         peso_tamano_por_unidad: linkedMaterial?.peso_tamano_por_unidad ?? entry.peso_tamano ?? null,
         unidad_presentacion: linkedMaterial?.unidad_presentacion ?? unitFromCatalog,
         codigo_barras: entry.codigo_barras ?? null,
+        foto_url: entry.foto_url ?? null,
         quantity: Number(linkedMaterial?.quantity || 0),
         unit: linkedMaterial?.unit || unitFromCatalog,
       };
@@ -1321,6 +1325,8 @@ export default function StockPage() {
     setCatalogDraftPesoTamano('');
     setCatalogDraftUnidad('un');
     setCatalogDraftCodigoBarras('');
+    setCatalogDraftFotoUrl('');
+    setCatalogDraftFotoFile(null);
   };
 
   const startCatalogEdit = (entry: StockParametroCatalogo) => {
@@ -1332,6 +1338,8 @@ export default function StockPage() {
     setCatalogDraftPesoTamano(entry.peso_tamano !== null && entry.peso_tamano !== undefined ? String(entry.peso_tamano) : '');
     setCatalogDraftUnidad(entry.unidad_medida || 'un');
     setCatalogDraftCodigoBarras(entry.codigo_barras || '');
+    setCatalogDraftFotoUrl(entry.foto_url || '');
+    setCatalogDraftFotoFile(null);
     setShowCatalogModal(true);
   };
 
@@ -1357,6 +1365,23 @@ export default function StockPage() {
       return;
     }
 
+    setSavingCatalogDraft(true);
+    let fotoUrlFinal = catalogDraftFotoUrl || null;
+    if (catalogDraftFotoFile) {
+      const fileExt = catalogDraftFotoFile.name.split('.').pop() ?? 'jpg';
+      const filePath = `producto_${Date.now()}.${fileExt}`;
+      const { error: uploadError } = await supabase.storage
+        .from('stock-catalogo-fotos')
+        .upload(filePath, catalogDraftFotoFile, { upsert: true });
+      if (uploadError) {
+        showToast('No se pudo subir la foto.', 'error');
+        setSavingCatalogDraft(false);
+        return;
+      }
+      const { data: urlData } = supabase.storage.from('stock-catalogo-fotos').getPublicUrl(filePath);
+      fotoUrlFinal = urlData.publicUrl;
+    }
+
     const payload = {
       producto,
       envase: catalogDraftEnvase.trim() || null,
@@ -1364,10 +1389,10 @@ export default function StockPage() {
       peso_tamano: pesoTamano,
       unidad_medida: catalogDraftUnidad,
       codigo_barras: catalogDraftCodigoBarras.trim() || null,
+      foto_url: fotoUrlFinal,
       ...buildUnitFlags(catalogDraftUnidad),
     };
 
-    setSavingCatalogDraft(true);
     try {
       if (catalogDraftMode === 'CREATE') {
         const { error } = await (supabase as any)
@@ -2192,7 +2217,15 @@ export default function StockPage() {
                           }`}>
                             <div className="flex items-center justify-between gap-3">
                               <div className="flex items-center gap-3 min-w-0">
-                                <Package className={`h-6 w-6 shrink-0 ${movementType === 'IN' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`} />
+                                {selectedMaterial.foto_url ? (
+                                  <img
+                                    src={selectedMaterial.foto_url}
+                                    alt={selectedMaterial.name}
+                                    className="h-14 w-14 shrink-0 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                                  />
+                                ) : (
+                                  <Package className={`h-6 w-6 shrink-0 ${movementType === 'IN' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`} />
+                                )}
                                 <div className="min-w-0">
                                   <p className="truncate text-xl font-black text-slate-900 dark:text-white">{selectedMaterial.name}</p>
                                   <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
@@ -2266,15 +2299,24 @@ export default function StockPage() {
                                         key={material.catalog_id}
                                         type="button"
                                         onClick={() => pickMovementMaterial(material)}
-                                        className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-slate-200 bg-white px-4 py-4 text-left transition active:scale-[0.98] hover:border-primary/40 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                                        className="flex w-full items-center gap-3 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-left transition active:scale-[0.98] hover:border-primary/40 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
                                       >
-                                        <span className="truncate text-base font-bold text-slate-800 dark:text-white">{material.name}</span>
-                                        {material.codigo_barras && (
-                                          <span className="flex shrink-0 items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
-                                            <ScanBarcode className="h-3.5 w-3.5" />
-                                            {material.codigo_barras}
-                                          </span>
+                                        {material.foto_url ? (
+                                          <img src={material.foto_url} alt={material.name} className="h-12 w-12 shrink-0 rounded-lg object-cover border border-slate-200 dark:border-slate-700" />
+                                        ) : (
+                                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-700">
+                                            <Package className="h-5 w-5 text-slate-400" />
+                                          </div>
                                         )}
+                                        <div className="min-w-0 flex-1">
+                                          <span className="block truncate text-base font-bold text-slate-800 dark:text-white">{material.name}</span>
+                                          {material.codigo_barras && (
+                                            <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                                              <ScanBarcode className="h-3 w-3" />
+                                              {material.codigo_barras}
+                                            </span>
+                                          )}
+                                        </div>
                                       </button>
                                     ))
                                   )}
@@ -2590,6 +2632,45 @@ export default function StockPage() {
                       placeholder="Escanea o ingresa el código"
                       className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
+                  </div>
+                </div>
+
+                {/* Foto del producto */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-500 dark:text-slate-400">Foto del producto</label>
+                  <div className="flex items-center gap-3">
+                    {(catalogDraftFotoFile ? URL.createObjectURL(catalogDraftFotoFile) : catalogDraftFotoUrl) ? (
+                      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                        <img
+                          src={catalogDraftFotoFile ? URL.createObjectURL(catalogDraftFotoFile) : catalogDraftFotoUrl}
+                          alt="Preview"
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => { setCatalogDraftFotoFile(null); setCatalogDraftFotoUrl(''); }}
+                          className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800">
+                        <Package className="h-7 w-7 text-slate-300 dark:text-slate-600" />
+                      </div>
+                    )}
+                    <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) setCatalogDraftFotoFile(file);
+                        }}
+                      />
+                      {catalogDraftFotoUrl || catalogDraftFotoFile ? 'Cambiar foto' : 'Subir foto'}
+                    </label>
                   </div>
                 </div>
 

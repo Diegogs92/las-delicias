@@ -52,6 +52,7 @@ export interface StockParametroCatalogo {
     activo: boolean;
     source_file: string;
     codigo_barras?: string | null;
+    foto_url?: string | null;
     created_at: string;
     updated_at: string;
 }
