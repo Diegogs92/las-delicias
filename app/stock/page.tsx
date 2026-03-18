@@ -1977,7 +1977,19 @@ export default function StockPage() {
                       className="rounded-2xl border border-slate-200 bg-white px-4 py-4 dark:border-slate-700 dark:bg-slate-800/40"
                     >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                          {catalogEntry?.foto_url ? (
+                            <img
+                              src={catalogEntry.foto_url}
+                              alt={material.name}
+                              className="h-16 w-16 shrink-0 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                            />
+                          ) : (
+                            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700">
+                              <Package className="h-7 w-7 text-slate-300 dark:text-slate-500" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
                           <p className="text-lg font-black text-slate-900 dark:text-white">{material.name}</p>
                           <p className="mt-0.5 text-2xl font-black text-slate-700 dark:text-slate-200">
                             {stockLabel || '—'}
@@ -2002,6 +2014,7 @@ export default function StockPage() {
                               Sin código de barras
                             </p>
                           )}
+                          </div>
                         </div>
                         <div className="flex shrink-0 flex-wrap items-center gap-2">
                           <button
