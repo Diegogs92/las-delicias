@@ -2110,7 +2110,7 @@ export default function StockPage() {
                                   </span>
                                 );
                               })()}
-                              <span className="text-sm font-black text-slate-700 dark:text-slate-200">{stockLabel || '—'}</span>
+                              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Depósito:</span><span className="text-sm font-black text-slate-700 dark:text-slate-200">{stockLabel || '—'}</span>
                               {warnings.length > 0 && (
                                 <span className="text-[10px] font-bold uppercase tracking-wide text-rose-600 dark:text-rose-400">
                                   ✗ Sin stock: {warnings.join(', ')}
