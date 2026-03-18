@@ -41,7 +41,6 @@ export interface StockCategory {
 export interface StockParametroCatalogo {
     id: string;
     producto: string;
-    envase?: string | null;
     cantidad?: number | null;
     peso_tamano?: number | null;
     unidad_medida: StockUnidadMedida;

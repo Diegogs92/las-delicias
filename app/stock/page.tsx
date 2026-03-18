@@ -589,9 +589,9 @@ export default function StockPage() {
         catalog_id: entry.id,
         material_id: linkedMaterial?.id ?? null,
         name: linkedMaterial?.name || entry.producto,
-        unidad_base: entry.unidad_base ?? entry.envase ?? null,
+        unidad_base: entry.unidad_base ?? null,
         unidad_transporte: entry.unidad_transporte ?? null,
-        envase: linkedMaterial?.envase ?? entry.unidad_transporte ?? entry.unidad_base ?? entry.envase ?? null,
+        envase: linkedMaterial?.envase ?? entry.unidad_transporte ?? entry.unidad_base ?? null,
         cantidad_por_envase: linkedMaterial?.cantidad_por_envase ?? entry.unidades_por_transporte ?? entry.cantidad ?? null,
         peso_tamano_por_unidad: linkedMaterial?.peso_tamano_por_unidad ?? entry.peso_tamano ?? null,
         unidad_presentacion: linkedMaterial?.unidad_presentacion ?? unitFromCatalog,
@@ -757,7 +757,7 @@ export default function StockPage() {
   const envaseOptions = useMemo(() => {
     const values = new Set<string>();
     catalog.forEach((entry) => {
-      const envase = String(entry.unidad_base || entry.envase || '').trim();
+      const envase = String(entry.unidad_base || '').trim();
       if (envase) values.add(envase);
     });
     return Array.from(values).sort((a, b) => a.localeCompare(b, 'es'));
@@ -1382,7 +1382,7 @@ export default function StockPage() {
     setCatalogDraftMode('EDIT');
     setCatalogDraftId(entry.id);
     setCatalogDraftName(entry.producto || '');
-    setCatalogDraftEnvase(entry.unidad_base || entry.envase || '');
+    setCatalogDraftEnvase(entry.unidad_base || '');
     setCatalogDraftUnidadTransporte(entry.unidad_transporte || '');
     setCatalogDraftCantidad(
       entry.unidades_por_transporte !== null && entry.unidades_por_transporte !== undefined
@@ -1442,12 +1442,9 @@ export default function StockPage() {
     const unidadBase = catalogDraftEnvase.trim() || null;
     const payload = {
       producto,
-      // nuevos campos
       unidad_base: unidadBase,
       unidad_transporte: unidadTransporte,
       unidades_por_transporte: cantidad ? Number(cantidad) : null,
-      // backwards compat: envase = transporte si existe, sino base
-      envase: unidadTransporte || unidadBase,
       cantidad,
       peso_tamano: pesoTamano,
       unidad_medida: catalogDraftUnidad,
@@ -2055,7 +2052,7 @@ export default function StockPage() {
                           <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-baseline gap-2">
                             <p className="text-lg font-black text-slate-900 dark:text-white">{catalogEntry?.producto || material.name}</p>
-                            {(catalogEntry?.unidad_transporte || catalogEntry?.unidad_base || catalogEntry?.envase) && (() => {
+                            {(catalogEntry?.unidad_transporte || catalogEntry?.unidad_base) && (() => {
                               const envaseColors = [
                                 'bg-blue-600 text-white dark:bg-blue-500',
                                 'bg-violet-600 text-white dark:bg-violet-500',
@@ -2066,11 +2063,11 @@ export default function StockPage() {
                                 'bg-orange-600 text-white dark:bg-orange-500',
                                 'bg-cyan-600 text-white dark:bg-cyan-500',
                               ];
-                              const colorKey = catalogEntry.unidad_transporte || catalogEntry.unidad_base || catalogEntry.envase || '';
+                              const colorKey = catalogEntry.unidad_transporte || catalogEntry.unidad_base || '';
                               const idx = envaseOptions.indexOf(colorKey) % envaseColors.length;
                               const color = envaseColors[Math.max(0, idx)];
                               const unidadTransporte = catalogEntry.unidad_transporte;
-                              const unidadBase = catalogEntry.unidad_base || catalogEntry.envase || '';
+                              const unidadBase = catalogEntry.unidad_base || '';
                               const unidadesPorTransporte = catalogEntry.unidades_por_transporte ?? catalogEntry.cantidad;
                               const pesoTamano = catalogEntry.peso_tamano;
                               const unidadMedida = catalogEntry.unidad_medida;
