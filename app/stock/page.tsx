@@ -1628,30 +1628,56 @@ export default function StockPage() {
 
         {activeMainTab === 'RESUMEN' && (
         <>
-        <section className="rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
+        <section className="flex flex-col rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
           <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-300">
-            Stock por destino
+            STOCK POR DESTINO
           </p>
           {destinationStockSummary.length === 0 ? (
             <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              No hay destinos activos.
+              NO HAY DESTINOS ACTIVOS.
             </div>
           ) : (
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {destinationStockSummary.map((destinationSummary) => (
-                <div
-                  key={destinationSummary.destinationId}
-                  className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 dark:border-slate-700 dark:bg-slate-800/50"
-                >
-                  <p className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
-                    {destinationSummary.destinationName}
-                  </p>
-                  <p className="mt-2 text-5xl font-black leading-none text-slate-900 dark:text-white">
-                    {formatDecimal(destinationSummary.total)}
-                  </p>
-                  <p className="mt-1.5 text-xs text-slate-400">ítems en stock</p>
-                </div>
-              ))}
+            <div className="mt-3 grid flex-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" style={{ gridAutoRows: '1fr' }}>
+              {destinationStockSummary.map((destinationSummary) => {
+                const products = destinationProductRows.get(destinationSummary.destinationId) || [];
+                return (
+                  <div
+                    key={destinationSummary.destinationId}
+                    className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 dark:border-slate-700 dark:bg-slate-800/50"
+                  >
+                    {/* Vista normal */}
+                    <div className="flex h-full flex-col transition-opacity duration-200 group-hover:opacity-0">
+                      <p className="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                        {destinationSummary.destinationName.toUpperCase()}
+                      </p>
+                      <p className="mt-2 text-5xl font-black leading-none text-slate-900 dark:text-white">
+                        {formatDecimal(destinationSummary.total)}
+                      </p>
+                      <p className="mt-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">ÍTEMS EN STOCK</p>
+                    </div>
+                    {/* Vista hover: lista de productos */}
+                    <div className="absolute inset-0 flex flex-col overflow-y-auto rounded-2xl bg-slate-900 p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:bg-slate-700">
+                      <p className="mb-2 text-xs font-black uppercase tracking-widest text-slate-300">
+                        {destinationSummary.destinationName.toUpperCase()}
+                      </p>
+                      {products.length === 0 ? (
+                        <p className="text-xs font-bold uppercase text-slate-500">SIN STOCK</p>
+                      ) : (
+                        <ul className="space-y-1.5">
+                          {products.map((product) => (
+                            <li key={product.catalogId} className="flex items-baseline justify-between gap-2">
+                              <span className="text-xs font-bold uppercase text-slate-200">{product.materialName.toUpperCase()}</span>
+                              <span className="shrink-0 text-sm font-black text-white">
+                                {formatDecimal(product.quantity)}{product.unit ? ` ${product.unit}` : ''}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>
