@@ -1992,7 +1992,7 @@ export default function StockPage() {
                           )}
                           <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-baseline gap-2">
-                            <p className="text-lg font-black text-slate-900 dark:text-white">{material.name}</p>
+                            <p className="text-lg font-black text-slate-900 dark:text-white">{catalogEntry?.producto || material.name}</p>
                             {catalogEntry?.envase && (() => {
                               const envaseColors = [
                                 'bg-blue-600 text-white dark:bg-blue-500',
