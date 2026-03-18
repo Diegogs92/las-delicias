@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowDownLeft, ArrowUpRight, Package, Pencil, Printer, ScanBarcode, Search, Tablet, Trash2, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Moon, Package, Pencil, Printer, ScanBarcode, Search, Sun, Tablet, Trash2, X } from 'lucide-react';
+import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -98,6 +99,7 @@ const DEFAULT_STOCK_DESTINATIONS = ['Sangucheria', 'Pasteleria', 'Cantina', 'Fan
 export default function StockPage() {
   const { isAdmin, isDeveloper, userName } = useAuth();
   const { showToast, ToastContainer } = useToast();
+  const { isDark, toggleTheme } = useTheme();
   const canManageStockConfig = isAdmin || isDeveloper;
   const searchParams = useSearchParams();
   const isTabletMode = searchParams.get('tablet') === 'true';
@@ -1537,16 +1539,21 @@ export default function StockPage() {
     <div className="app-module module-stock mx-auto w-full max-w-screen-2xl space-y-5 text-slate-900 dark:text-white">
       <ToastContainer />
         {isTabletMode && (
-          <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
-            <div className="flex items-center gap-2">
-              <Tablet className="h-4 w-4 text-slate-500" />
-              <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">Vista de tablet</span>
-            </div>
+          <div className="fixed right-4 top-4 z-40 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+              aria-label="Cambiar tema"
+            >
+              {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-500" />}
+            </button>
             <a
               href="/stock"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+              className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >
-              ✕ Salir
+              <X className="h-3.5 w-3.5" />
+              Salir de vista de tablet
             </a>
           </div>
         )}
