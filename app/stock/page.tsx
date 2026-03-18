@@ -2064,95 +2064,83 @@ export default function StockPage() {
                   return (
                     <div
                       key={material.catalog_id}
-                      className="rounded-2xl border border-slate-200 bg-white px-4 py-4 dark:border-slate-700 dark:bg-slate-800/40"
+                      className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800/40"
                     >
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
                           {catalogEntry?.foto_url ? (
                             <img
                               src={catalogEntry.foto_url}
                               alt={material.name}
-                              className="h-16 w-16 shrink-0 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                              className="h-10 w-10 shrink-0 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
                             />
                           ) : (
-                            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700">
-                              <Package className="h-7 w-7 text-slate-300 dark:text-slate-500" />
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-700">
+                              <Package className="h-5 w-5 text-slate-300 dark:text-slate-500" />
                             </div>
                           )}
                           <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-baseline gap-2">
-                            <p className="text-lg font-black text-slate-900 dark:text-white">{catalogEntry?.producto || material.name}</p>
-                            {(catalogEntry?.unidad_transporte || catalogEntry?.unidad_base) && (() => {
-                              const color = 'bg-slate-500 text-white dark:bg-slate-600';
-                              const unidadTransporte = catalogEntry.unidad_transporte;
-                              const unidadBase = catalogEntry.unidad_base || '';
-                              const unidadesPorTransporte = catalogEntry.unidades_por_transporte ?? catalogEntry.cantidad;
-                              const pesoTamano = catalogEntry.peso_tamano;
-                              const unidadMedida = catalogEntry.unidad_medida;
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="text-sm font-bold text-slate-900 dark:text-white">{catalogEntry?.producto || material.name}</p>
+                              {(catalogEntry?.unidad_transporte || catalogEntry?.unidad_base) && (() => {
+                                const color = 'bg-slate-500 text-white dark:bg-slate-600';
+                                const unidadTransporte = catalogEntry.unidad_transporte;
+                                const unidadBase = catalogEntry.unidad_base || '';
+                                const unidadesPorTransporte = catalogEntry.unidades_por_transporte ?? catalogEntry.cantidad;
+                                const pesoTamano = catalogEntry.peso_tamano;
+                                const unidadMedida = catalogEntry.unidad_medida;
 
-                              // formato completo: "PACK DE 4 BOTELLAS DE 5 L"
-                              const parts: string[] = [];
-                              if (unidadTransporte) parts.push(unidadTransporte);
-                              else if (unidadBase) parts.push(unidadBase);
-                              if (unidadTransporte && unidadesPorTransporte && unidadBase) {
-                                const n = Number(unidadesPorTransporte);
-                                const lower = unidadBase.toLowerCase();
-                                const lastChar = lower[lower.length - 1];
-                                const plural = n > 1
-                                  ? (/[aeiouáéíóú]/.test(lastChar) ? `${lower}s` : `${lower}es`)
-                                  : lower;
-                                parts.push(`DE ${unidadesPorTransporte} ${plural}`);
-                              }
-                              if (pesoTamano && unidadMedida) parts.push(`DE ${pesoTamano} ${unidadMedida.toUpperCase()}`);
+                                const parts: string[] = [];
+                                if (unidadTransporte) parts.push(unidadTransporte);
+                                else if (unidadBase) parts.push(unidadBase);
+                                if (unidadTransporte && unidadesPorTransporte && unidadBase) {
+                                  const n = Number(unidadesPorTransporte);
+                                  const lower = unidadBase.toLowerCase();
+                                  const lastChar = lower[lower.length - 1];
+                                  const plural = n > 1
+                                    ? (/[aeiouáéíóú]/.test(lastChar) ? `${lower}s` : `${lower}es`)
+                                    : lower;
+                                  parts.push(`DE ${unidadesPorTransporte} ${plural}`);
+                                }
+                                if (pesoTamano && unidadMedida) parts.push(`DE ${pesoTamano} ${unidadMedida.toUpperCase()}`);
 
-                              return (
-                                <span className={`rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${color}`}>
-                                  {parts.join(' ')}
+                                return (
+                                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${color}`}>
+                                    {parts.join(' ')}
+                                  </span>
+                                );
+                              })()}
+                              <span className="text-sm font-black text-slate-700 dark:text-slate-200">{stockLabel || '—'}</span>
+                              {warnings.length > 0 && (
+                                <span className="text-[10px] font-bold uppercase tracking-wide text-rose-600 dark:text-rose-400">
+                                  ✗ Sin stock: {warnings.join(', ')}
                                 </span>
-                              );
-                            })()}
-                          </div>
-                          <p className="mt-0.5 text-2xl font-black text-slate-700 dark:text-slate-200">
-                            {stockLabel || '—'}
-                          </p>
-                          {warnings.length === 0 ? (
-                            <p className="mt-1 text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
-                              ✓ Con stock en todos los destinos
-                            </p>
-                          ) : (
-                            <p className="mt-1 text-xs font-bold uppercase tracking-wide text-rose-600 dark:text-rose-400">
-                              ✗ Sin stock en: {warnings.join(', ')}
-                            </p>
-                          )}
-                          {catalogEntry?.codigo_barras ? (
-                            <p className="mt-1 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
-                              <ScanBarcode className="h-3.5 w-3.5" />
-                              {catalogEntry.codigo_barras}
-                            </p>
-                          ) : (
-                            <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-amber-500 dark:text-amber-400">
-                              <ScanBarcode className="h-3.5 w-3.5" />
-                              Sin código de barras
-                            </p>
-                          )}
+                              )}
+                            </div>
+                            {catalogEntry?.codigo_barras && (
+                              <p className="flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500">
+                                <ScanBarcode className="h-3 w-3" />
+                                {catalogEntry.codigo_barras}
+                              </p>
+                            )}
                           </div>
                         </div>
-                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openMovementModal('IN', material.catalog_id)}
-                            className="flex min-h-[48px] items-center gap-1.5 rounded-xl border-2 border-emerald-300 bg-emerald-50 px-4 text-sm font-black text-emerald-800 transition active:scale-95 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-900/20 dark:text-emerald-300"
+                            className="flex items-center gap-1 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-800 transition active:scale-95 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-900/20 dark:text-emerald-300"
                           >
-                            <ArrowDownLeft className="h-4 w-4" />
+                            <ArrowDownLeft className="h-3.5 w-3.5" />
                             Ingresar
                           </button>
                           <button
                             type="button"
                             disabled={Number(material.quantity || 0) <= 0}
                             onClick={() => openMovementModal('OUT', material.catalog_id)}
-                            className="flex min-h-[48px] items-center gap-1.5 rounded-xl border-2 border-rose-300 bg-rose-50 px-4 text-sm font-black text-rose-800 transition active:scale-95 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-700/60 dark:bg-rose-900/20 dark:text-rose-300"
+                            className="flex items-center gap-1 rounded-lg border-2 border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-black text-rose-800 transition active:scale-95 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-700/60 dark:bg-rose-900/20 dark:text-rose-300"
                           >
-                            <ArrowUpRight className="h-4 w-4" />
+                            <ArrowUpRight className="h-3.5 w-3.5" />
                             Egresar
                           </button>
                           {canManageStockConfig && catalogEntry && (
@@ -2161,32 +2149,32 @@ export default function StockPage() {
                                 <button
                                   type="button"
                                   onClick={() => { setBarcodeAssignEntryId(catalogEntry.id); setBarcodeAssignValue(''); }}
-                                  className="flex min-h-[48px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-700 transition hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950 dark:text-amber-300 dark:hover:bg-amber-900"
+                                  className="flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-700 transition hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950 dark:text-amber-300 dark:hover:bg-amber-900"
                                 >
-                                  <ScanBarcode className="h-4 w-4" />
-                                  Asignar código
+                                  <ScanBarcode className="h-3.5 w-3.5" />
+                                  Código
                                 </button>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => { setBarcodeAssignEntryId(catalogEntry.id); setBarcodeAssignValue(catalogEntry.codigo_barras!); }}
-                                  className="flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                  className="flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                                 >
-                                  <Printer className="h-4 w-4" />
+                                  <Printer className="h-3.5 w-3.5" />
                                   Etiqueta
                                 </button>
                               )}
                               <button
                                 type="button"
                                 onClick={() => startCatalogEdit(catalogEntry)}
-                                className="min-h-[48px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                               >
                                 Editar
                               </button>
                               <button
                                 type="button"
                                 onClick={() => disableCatalogProduct(catalogEntry)}
-                                className="min-h-[48px] rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-600 transition hover:bg-rose-100"
+                                className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-100"
                               >
                                 Quitar
                               </button>
