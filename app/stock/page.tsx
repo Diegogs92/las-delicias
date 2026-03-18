@@ -1656,17 +1656,17 @@ export default function StockPage() {
                       <p className="text-sm font-bold uppercase tracking-widest text-slate-400">ÍTEMS EN STOCK</p>
                     </div>
                     {/* Vista hover: lista de productos */}
-                    <div className="absolute inset-0 flex flex-col overflow-y-auto rounded-2xl bg-slate-900 p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:bg-slate-700">
-                      <p className="mb-2 text-xs font-black uppercase tracking-widest text-slate-300">
+                    <div className="absolute inset-0 flex flex-col overflow-y-auto rounded-2xl bg-[#c77a1f] p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:bg-slate-700">
+                      <p className="mb-2 text-xs font-black uppercase tracking-widest text-white/70">
                         {destinationSummary.destinationName.toUpperCase()}
                       </p>
                       {products.length === 0 ? (
-                        <p className="text-xs font-bold uppercase text-slate-500">SIN STOCK</p>
+                        <p className="text-xs font-bold uppercase text-white/50">SIN STOCK</p>
                       ) : (
                         <ul className="space-y-1.5">
                           {products.map((product) => (
                             <li key={product.catalogId} className="flex items-baseline justify-between gap-2">
-                              <span className="text-xs font-bold uppercase text-slate-200">{product.materialName.toUpperCase()}</span>
+                              <span className="text-xs font-bold uppercase text-white/80">{product.materialName.toUpperCase()}</span>
                               <span className="shrink-0 text-sm font-black text-white">
                                 {formatDecimal(product.quantity)}{product.unit ? ` ${product.unit}` : ''}
                               </span>
