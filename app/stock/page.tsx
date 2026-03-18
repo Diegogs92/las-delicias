@@ -1536,7 +1536,7 @@ export default function StockPage() {
   };
 
   return (
-    <div className="app-module module-stock mx-auto w-full max-w-screen-2xl space-y-5 text-slate-900 dark:text-white">
+    <div className="app-module module-stock mx-auto w-full max-w-screen-2xl space-y-5 text-slate-900 dark:text-white [&_section]:shadow-md">
       <ToastContainer />
         {isTabletMode && (
           <div className="fixed right-4 top-4 z-40 flex items-center gap-2">
@@ -1562,7 +1562,7 @@ export default function StockPage() {
           <div>
             <div className="flex items-center gap-2">
               <Package className="h-5 w-5 text-primary dark:text-dark-accent" />
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Stock</h1>
+              <h1 className="text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">Stock</h1>
             </div>
             <p className="text-sm text-slate-500 dark:text-slate-400">
               Ingreso y egreso de materia prima.
@@ -1585,7 +1585,7 @@ export default function StockPage() {
           <button
             type="button"
             onClick={() => openMovementModal('IN')}
-            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-emerald-300 bg-emerald-50 text-emerald-800 shadow-sm transition active:scale-[0.98] active:bg-emerald-200 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 dark:hover:bg-emerald-900"
+            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-[3px] border-emerald-500 bg-emerald-50 text-emerald-900 shadow-lg transition active:scale-[0.98] active:bg-emerald-200 hover:bg-emerald-100 dark:border-emerald-500 dark:bg-emerald-950 dark:text-emerald-200 dark:hover:bg-emerald-900"
           >
             <ArrowDownLeft className="h-10 w-10 stroke-[2.5]" />
             <span className="text-3xl font-black tracking-wider">INGRESO</span>
@@ -1594,7 +1594,7 @@ export default function StockPage() {
           <button
             type="button"
             onClick={() => openMovementModal('OUT')}
-            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-rose-300 bg-rose-50 text-rose-800 shadow-sm transition active:scale-[0.98] active:bg-rose-200 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-900"
+            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-[3px] border-rose-500 bg-rose-50 text-rose-900 shadow-lg transition active:scale-[0.98] active:bg-rose-200 hover:bg-rose-100 dark:border-rose-500 dark:bg-rose-950 dark:text-rose-200 dark:hover:bg-rose-900"
           >
             <ArrowUpRight className="h-10 w-10 stroke-[2.5]" />
             <span className="text-3xl font-black tracking-wider">EGRESO</span>
@@ -1602,7 +1602,7 @@ export default function StockPage() {
           </button>
         </section>
 
-        <section className="w-full rounded-2xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section className="w-full rounded-2xl border-2 border-slate-300 bg-white p-2 shadow-md dark:border-slate-600 dark:bg-slate-900">
           <div className="grid grid-cols-4 gap-1.5">
             {[
               { id: 'RESUMEN' as const, label: 'Resumen' },
@@ -1628,8 +1628,8 @@ export default function StockPage() {
 
         {activeMainTab === 'RESUMEN' && (
         <>
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+        <section className="rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-300">
             Stock por destino
           </p>
           {destinationStockSummary.length === 0 ? (
@@ -1659,8 +1659,8 @@ export default function StockPage() {
         )}
 
         {activeMainTab === 'MOVIMIENTOS' && (
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-slate-500">Movimientos</h2>
+        <section className="rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
+          <h2 className="text-sm font-black uppercase tracking-[0.14em] text-slate-700 dark:text-slate-200">Movimientos</h2>
           {movements.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500">Todavia no hay movimientos registrados.</p>
           ) : (
@@ -1731,9 +1731,9 @@ export default function StockPage() {
         )}
 
         {activeMainTab === 'DESTINOS' && (
-          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <section className="space-y-3 rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-slate-500">Destinos</h2>
+              <h2 className="text-sm font-black uppercase tracking-[0.14em] text-slate-700 dark:text-slate-200">Destinos</h2>
               {canManageStockConfig && (
                 <form onSubmit={createDestination} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   <input
@@ -1856,9 +1856,9 @@ export default function StockPage() {
         )}
 
         {activeMainTab === 'CATALOGO' && (
-          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <section className="space-y-3 rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-slate-500">Catálogo</h2>
+              <h2 className="text-sm font-black uppercase tracking-[0.14em] text-slate-700 dark:text-slate-200">Catálogo</h2>
               {canManageStockConfig && (
                 <button
                   type="button"
