@@ -10,6 +10,26 @@ import type { RawMaterial, MovementType, StockParametroCatalogo, StockUnidadMedi
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 
+function BarcodeDisplay({ code }: { code: string }) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  useEffect(() => {
+    if (!svgRef.current || !code.trim()) return;
+    import('jsbarcode').then(({ default: JsBarcode }) => {
+      try {
+        JsBarcode(svgRef.current, code.trim(), {
+          format: 'CODE128',
+          displayValue: true,
+          fontSize: 14,
+          margin: 10,
+          width: 2,
+          height: 60,
+        });
+      } catch { /* invalid code */ }
+    });
+  }, [code]);
+  return <svg ref={svgRef} className="max-w-full" />;
+}
+
 type QuickMovementType = 'IN' | 'OUT';
 type StockViewFilter = 'WITH_STOCK' | 'WITHOUT_STOCK' | 'ALL';
 type StockMainTab = 'RESUMEN' | 'MOVIMIENTOS' | 'DESTINOS' | 'CATALOGO';
@@ -145,7 +165,6 @@ export default function StockPage() {
   const [barcodeAssignEntryId, setBarcodeAssignEntryId] = useState<string | null>(null);
   const [barcodeAssignValue, setBarcodeAssignValue] = useState('');
   const [savingBarcodeAssign, setSavingBarcodeAssign] = useState(false);
-  const barcodeSvgRef = useRef<SVGSVGElement | null>(null);
 
   const generateEAN13 = (): string => {
     const digits = Array.from({ length: 12 }, () => Math.floor(Math.random() * 10));
@@ -155,12 +174,15 @@ export default function StockPage() {
   };
 
   const printBarcode = (code: string, productName: string) => {
-    const svgEl = barcodeSvgRef.current;
-    if (!svgEl) return;
-    const svgContent = svgEl.outerHTML;
-    const win = window.open('', '_blank', 'width=400,height=300');
-    if (!win) return;
-    win.document.write(`<!DOCTYPE html>
+    import('jsbarcode').then(({ default: JsBarcode }) => {
+      const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      try {
+        JsBarcode(svgEl, code, { format: 'CODE128', displayValue: true, fontSize: 14, margin: 10, width: 2, height: 60 });
+      } catch { return; }
+      const svgContent = svgEl.outerHTML;
+      const win = window.open('', '_blank', 'width=400,height=300');
+      if (!win) return;
+      win.document.write(`<!DOCTYPE html>
 <html>
 <head>
   <title>Etiqueta: ${productName}</title>
@@ -181,7 +203,8 @@ export default function StockPage() {
   <script>window.onload = () => { window.print(); }<\/script>
 </body>
 </html>`);
-    win.document.close();
+      win.document.close();
+    });
   };
 
   const formatDecimal = useCallback((value: number) => {
@@ -498,29 +521,6 @@ export default function StockPage() {
     void fetchData();
   }, [fetchData]);
 
-  useEffect(() => {
-    const code = barcodeAssignValue.trim();
-    if (!code) return;
-    // rAF ensures the SVG element is mounted before JsBarcode runs
-    const raf = requestAnimationFrame(() => {
-      if (!barcodeSvgRef.current) return;
-      import('jsbarcode').then(({ default: JsBarcode }) => {
-        try {
-          JsBarcode(barcodeSvgRef.current, code, {
-            format: 'CODE128',
-            displayValue: true,
-            fontSize: 14,
-            margin: 10,
-            width: 2,
-            height: 60,
-          });
-        } catch {
-          // invalid code, ignore render
-        }
-      });
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [barcodeAssignValue, barcodeAssignEntryId]);
 
   const movementCatalogMaterials = useMemo<MovementCatalogMaterial[]>(() => {
     const materialByCatalogId = new Map<string, RawMaterial>();
@@ -2551,9 +2551,9 @@ export default function StockPage() {
 
                 <div className="mt-4 space-y-3">
                   {alreadyHadCode ? (
-                    /* Vista de solo lectura: barcode + número */
-                    <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white py-4 dark:border-slate-700 dark:bg-slate-800">
-                      <svg ref={barcodeSvgRef} className="max-w-full" />
+                    /* Vista de solo lectura: barcode renderizado */
+                    <div className="flex flex-col items-center overflow-hidden rounded-2xl border border-slate-200 bg-white py-4 dark:border-slate-700 dark:bg-slate-800">
+                      <BarcodeDisplay code={barcodeAssignValue} />
                     </div>
                   ) : (
                     /* Vista de edición: input + botón Generar */
@@ -2577,8 +2577,8 @@ export default function StockPage() {
                         </button>
                       </div>
                       {hasCode && (
-                        <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white py-4 dark:border-slate-700 dark:bg-slate-800">
-                          <svg ref={barcodeSvgRef} className="max-w-full" />
+                        <div className="flex flex-col items-center overflow-hidden rounded-2xl border border-slate-200 bg-white py-4 dark:border-slate-700 dark:bg-slate-800">
+                          <BarcodeDisplay code={barcodeAssignValue} />
                         </div>
                       )}
                     </>
