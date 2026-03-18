@@ -1179,33 +1179,40 @@ export default function StockPage() {
     let targetMaterialId = selectedCatalogMaterial.material_id;
     let currentQuantity = Number(selectedCatalogMaterial.quantity || 0);
 
-    if (!targetMaterialId) {
-      const { data: existingRows, error: existingError } = await (supabase as any)
-        .from('raw_materials')
-        .select('id, quantity')
-        .eq('parametro_catalogo_id', selectedCatalogMaterial.catalog_id)
-        .order('created_at', { ascending: true })
-        .limit(1);
-      if (existingError) throw existingError;
-
-      const existingMaterial = (existingRows || [])[0];
-      if (existingMaterial?.id) {
-        targetMaterialId = String(existingMaterial.id);
-        currentQuantity = Number(existingMaterial.quantity || 0);
-      } else {
-        const { data: createdMaterial, error: createMaterialError } = await (supabase as any)
-          .from('raw_materials')
-          .insert([{ parametro_catalogo_id: selectedCatalogMaterial.catalog_id, quantity: 0 }])
-          .select('id, quantity')
-          .single();
-        if (createMaterialError) throw createMaterialError;
-        targetMaterialId = String(createdMaterial.id);
-        currentQuantity = Number(createdMaterial.quantity || 0);
-      }
-    }
-
     setSaving(true);
     try {
+      if (!targetMaterialId) {
+        const { data: existingRows, error: existingError } = await (supabase as any)
+          .from('raw_materials')
+          .select('id, quantity')
+          .eq('parametro_catalogo_id', selectedCatalogMaterial.catalog_id)
+          .order('created_at', { ascending: true })
+          .limit(1);
+        if (existingError) throw existingError;
+
+        const existingMaterial = (existingRows || [])[0];
+        if (existingMaterial?.id) {
+          targetMaterialId = String(existingMaterial.id);
+          currentQuantity = Number(existingMaterial.quantity || 0);
+        } else {
+          const { data: createdMaterial, error: createMaterialError } = await (supabase as any)
+            .from('raw_materials')
+            .insert([{
+              parametro_catalogo_id: selectedCatalogMaterial.catalog_id,
+              name: selectedCatalogMaterial.name,
+              unit: selectedCatalogMaterial.unit || 'un',
+              quantity: 0,
+              min_stock: 0,
+              cost: 0,
+            }])
+            .select('id, quantity')
+            .single();
+          if (createMaterialError) throw createMaterialError;
+          targetMaterialId = String(createdMaterial.id);
+          currentQuantity = Number(createdMaterial.quantity || 0);
+        }
+      }
+
       const reasonText =
         movementType === 'IN'
           ? `Ingreso manual | Empleado: ${formatEmployeeName(selectedMovementEmployee)} | Fecha: ${formatDateForReason(movementDate)}`
