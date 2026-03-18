@@ -167,6 +167,7 @@ export default function StockPage() {
   const [showCatalogModal, setShowCatalogModal] = useState(false);
   const [catalogDraftFotoUrl, setCatalogDraftFotoUrl] = useState('');
   const [catalogDraftFotoFile, setCatalogDraftFotoFile] = useState<File | null>(null);
+  const [showEnvaseDropdown, setShowEnvaseDropdown] = useState(false);
 
   const [barcodeAssignEntryId, setBarcodeAssignEntryId] = useState<string | null>(null);
   const [barcodeAssignValue, setBarcodeAssignValue] = useState('');
@@ -2690,21 +2691,34 @@ export default function StockPage() {
                 <div>
                   <p className="mb-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">Presentación</p>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <div>
+                    <div className="relative">
                       <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Envase</label>
                       <input
                         type="text"
                         value={catalogDraftEnvase}
-                        onChange={(e) => setCatalogDraftEnvase(e.target.value)}
-                        list="stock-envase-options"
+                        onChange={(e) => { setCatalogDraftEnvase(e.target.value); setShowEnvaseDropdown(true); }}
+                        onFocus={() => setShowEnvaseDropdown(true)}
+                        onBlur={() => setTimeout(() => setShowEnvaseDropdown(false), 150)}
                         placeholder="Ej: Bolsa, Botella"
                         className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
-                      <datalist id="stock-envase-options">
-                        {envaseOptions.map((envase) => (
-                          <option key={envase} value={envase} />
-                        ))}
-                      </datalist>
+                      {showEnvaseDropdown && envaseOptions.filter((o) => !catalogDraftEnvase || o.toLowerCase().includes(catalogDraftEnvase.toLowerCase())).length > 0 && (
+                        <ul className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                          {envaseOptions
+                            .filter((o) => !catalogDraftEnvase || o.toLowerCase().includes(catalogDraftEnvase.toLowerCase()))
+                            .map((envase) => (
+                              <li key={envase}>
+                                <button
+                                  type="button"
+                                  onMouseDown={() => { setCatalogDraftEnvase(envase); setShowEnvaseDropdown(false); }}
+                                  className="w-full px-3 py-2 text-left text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                                >
+                                  {envase}
+                                </button>
+                              </li>
+                            ))}
+                        </ul>
+                      )}
                     </div>
                     <div>
                       <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Cant. por envase</label>
