@@ -603,6 +603,21 @@ h1, h2, h3, h4, h5, h6 {
   }
   html[data-tablet-mode="true"] .sidebar-offset > main {
     padding-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+  }
+  html[data-tablet-mode="true"] .module-stock {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem; /* equivalente a space-y-5 */
+  }
+  /* neutralizar margin-top de space-y-5 al pasar a flex column */
+  html[data-tablet-mode="true"] .module-stock > * {
+    margin-top: 0 !important;
+  }
+  html[data-tablet-mode="true"] .module-stock > section:last-child {
+    flex: 1;
   }
   html[data-tablet-mode="true"] body,
   html[data-tablet-mode="true"] .sidebar-offset > main {
