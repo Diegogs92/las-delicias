@@ -1991,7 +1991,28 @@ export default function StockPage() {
                             </div>
                           )}
                           <div className="min-w-0 flex-1">
-                          <p className="text-lg font-black text-slate-900 dark:text-white">{material.name}</p>
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <p className="text-lg font-black text-slate-900 dark:text-white">{material.name}</p>
+                            {catalogEntry?.envase && (() => {
+                              const envaseColors = [
+                                'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+                                'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300',
+                                'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+                                'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300',
+                                'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
+                                'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+                                'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
+                                'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
+                              ];
+                              const idx = envaseOptions.indexOf(catalogEntry.envase ?? '') % envaseColors.length;
+                              const color = envaseColors[Math.max(0, idx)];
+                              return (
+                                <span className={`rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${color}`}>
+                                  {catalogEntry.envase}
+                                </span>
+                              );
+                            })()}
+                          </div>
                           <p className="mt-0.5 text-2xl font-black text-slate-700 dark:text-slate-200">
                             {stockLabel || '—'}
                           </p>
