@@ -356,12 +356,12 @@ export default function StockPage() {
     const safeN = Math.max(0, Number(quantity || 0));
     const N = formatDecimal(safeN);
     const pluralizeEnvase = (label: string, n: number) => {
-      if (n <= 1) return label;
-      const upper = label.toUpperCase();
-      const lastChar = upper[upper.length - 1];
-      return /[AEIOUÁÉÍÓÚ]/.test(lastChar) ? `${upper}S` : `${upper}ES`;
+      if (n <= 1) return label.toLowerCase();
+      const lower = label.toLowerCase();
+      const lastChar = lower[lower.length - 1];
+      return /[aeiouáéíóú]/.test(lastChar) ? `${lower}s` : `${lower}es`;
     };
-    const envaseLabel = envase ? (safeN <= 1 ? envase.toUpperCase() : pluralizeEnvase(envase, safeN)) : null;
+    const envaseLabel = envase ? pluralizeEnvase(envase, safeN) : null;
     const hasCantidad = typeof cantidadPorEnvase === 'number' && Number.isFinite(cantidadPorEnvase) && cantidadPorEnvase > 1;
     const hasPeso = typeof pesoTamanoPorUnidad === 'number' && Number.isFinite(pesoTamanoPorUnidad);
     const unitLabel = (unidadPresentacion || unit || '').trim();
