@@ -500,22 +500,27 @@ export default function StockPage() {
 
   useEffect(() => {
     const code = barcodeAssignValue.trim();
-    if (!code || !barcodeSvgRef.current) return;
-    import('jsbarcode').then(({ default: JsBarcode }) => {
-      try {
-        JsBarcode(barcodeSvgRef.current, code, {
-          format: 'CODE128',
-          displayValue: true,
-          fontSize: 14,
-          margin: 10,
-          width: 2,
-          height: 60,
-        });
-      } catch {
-        // invalid code, ignore render
-      }
+    if (!code) return;
+    // rAF ensures the SVG element is mounted before JsBarcode runs
+    const raf = requestAnimationFrame(() => {
+      if (!barcodeSvgRef.current) return;
+      import('jsbarcode').then(({ default: JsBarcode }) => {
+        try {
+          JsBarcode(barcodeSvgRef.current, code, {
+            format: 'CODE128',
+            displayValue: true,
+            fontSize: 14,
+            margin: 10,
+            width: 2,
+            height: 60,
+          });
+        } catch {
+          // invalid code, ignore render
+        }
+      });
     });
-  }, [barcodeAssignValue]);
+    return () => cancelAnimationFrame(raf);
+  }, [barcodeAssignValue, barcodeAssignEntryId]);
 
   const movementCatalogMaterials = useMemo<MovementCatalogMaterial[]>(() => {
     const materialByCatalogId = new Map<string, RawMaterial>();
@@ -2545,31 +2550,38 @@ export default function StockPage() {
                 <p className="mt-1 text-lg font-black text-slate-900 dark:text-white">{entry?.producto || '—'}</p>
 
                 <div className="mt-4 space-y-3">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={barcodeAssignValue}
-                      onChange={(e) => setBarcodeAssignValue(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') void saveBarcodeAssign(); }}
-                      autoFocus
-                      placeholder="Escanea o escribe el código"
-                      className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                    />
-                    {!alreadyHadCode && (
-                      <button
-                        type="button"
-                        onClick={() => setBarcodeAssignValue(generateEAN13())}
-                        className="h-12 shrink-0 rounded-2xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                      >
-                        Generar
-                      </button>
-                    )}
-                  </div>
-
-                  {hasCode && (
+                  {alreadyHadCode ? (
+                    /* Vista de solo lectura: barcode + número */
                     <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white py-4 dark:border-slate-700 dark:bg-slate-800">
                       <svg ref={barcodeSvgRef} className="max-w-full" />
                     </div>
+                  ) : (
+                    /* Vista de edición: input + botón Generar */
+                    <>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={barcodeAssignValue}
+                          onChange={(e) => setBarcodeAssignValue(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') void saveBarcodeAssign(); }}
+                          autoFocus
+                          placeholder="Escanea o escribe el código"
+                          className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setBarcodeAssignValue(generateEAN13())}
+                          className="h-12 shrink-0 rounded-2xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                        >
+                          Generar
+                        </button>
+                      </div>
+                      {hasCode && (
+                        <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white py-4 dark:border-slate-700 dark:bg-slate-800">
+                          <svg ref={barcodeSvgRef} className="max-w-full" />
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
 
@@ -2584,23 +2596,33 @@ export default function StockPage() {
                       Imprimir etiqueta
                     </button>
                   )}
-                  <div className="flex gap-2">
+                  {alreadyHadCode ? (
                     <button
                       type="button"
                       onClick={() => { setBarcodeAssignEntryId(null); setBarcodeAssignValue(''); }}
-                      className="h-12 flex-1 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      className="h-12 w-full rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
-                      Cancelar
+                      Cerrar
                     </button>
-                    <button
-                      type="button"
-                      disabled={!hasCode || savingBarcodeAssign}
-                      onClick={() => void saveBarcodeAssign()}
-                      className="h-12 flex-1 rounded-2xl border border-primary bg-primary text-sm font-bold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {savingBarcodeAssign ? 'Guardando...' : 'Guardar'}
-                    </button>
-                  </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { setBarcodeAssignEntryId(null); setBarcodeAssignValue(''); }}
+                        className="h-12 flex-1 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!hasCode || savingBarcodeAssign}
+                        onClick={() => void saveBarcodeAssign()}
+                        className="h-12 flex-1 rounded-2xl border border-primary bg-primary text-sm font-bold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {savingBarcodeAssign ? 'Guardando...' : 'Guardar'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
