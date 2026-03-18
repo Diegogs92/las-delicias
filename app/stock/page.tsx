@@ -2083,19 +2083,7 @@ export default function StockPage() {
                           <div className="flex flex-wrap items-baseline gap-2">
                             <p className="text-lg font-black text-slate-900 dark:text-white">{catalogEntry?.producto || material.name}</p>
                             {(catalogEntry?.unidad_transporte || catalogEntry?.unidad_base) && (() => {
-                              const envaseColors = [
-                                'bg-blue-600 text-white dark:bg-blue-500',
-                                'bg-violet-600 text-white dark:bg-violet-500',
-                                'bg-amber-500 text-white dark:bg-amber-500',
-                                'bg-teal-600 text-white dark:bg-teal-500',
-                                'bg-rose-600 text-white dark:bg-rose-500',
-                                'bg-indigo-600 text-white dark:bg-indigo-500',
-                                'bg-orange-600 text-white dark:bg-orange-500',
-                                'bg-cyan-600 text-white dark:bg-cyan-500',
-                              ];
-                              const colorKey = catalogEntry.unidad_transporte || catalogEntry.unidad_base || '';
-                              const idx = envaseOptions.indexOf(colorKey) % envaseColors.length;
-                              const color = envaseColors[Math.max(0, idx)];
+                              const color = 'bg-slate-500 text-white dark:bg-slate-600';
                               const unidadTransporte = catalogEntry.unidad_transporte;
                               const unidadBase = catalogEntry.unidad_base || '';
                               const unidadesPorTransporte = catalogEntry.unidades_por_transporte ?? catalogEntry.cantidad;
