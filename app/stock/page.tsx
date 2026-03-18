@@ -2077,7 +2077,13 @@ export default function StockPage() {
                               if (unidadTransporte) parts.push(unidadTransporte);
                               else if (unidadBase) parts.push(unidadBase);
                               if (unidadTransporte && unidadesPorTransporte && unidadBase) {
-                                parts.push(`DE ${unidadesPorTransporte} ${unidadBase}${Number(unidadesPorTransporte) > 1 ? 'S' : ''}`);
+                                const n = Number(unidadesPorTransporte);
+                                const lower = unidadBase.toLowerCase();
+                                const lastChar = lower[lower.length - 1];
+                                const plural = n > 1
+                                  ? (/[aeiouáéíóú]/.test(lastChar) ? `${lower}s` : `${lower}es`)
+                                  : lower;
+                                parts.push(`DE ${unidadesPorTransporte} ${plural}`);
                               }
                               if (pesoTamano && unidadMedida) parts.push(`DE ${pesoTamano} ${unidadMedida.toUpperCase()}`);
 
