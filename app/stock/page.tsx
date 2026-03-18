@@ -2536,6 +2536,7 @@ export default function StockPage() {
       {barcodeAssignEntryId && (() => {
         const entry = catalog.find((c) => c.id === barcodeAssignEntryId);
         const hasCode = barcodeAssignValue.trim().length > 0;
+        const alreadyHadCode = Boolean(entry?.codigo_barras);
         return (
           <ModalPortal>
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
@@ -2554,13 +2555,15 @@ export default function StockPage() {
                       placeholder="Escanea o escribe el código"
                       className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setBarcodeAssignValue(generateEAN13())}
-                      className="h-12 shrink-0 rounded-2xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                    >
-                      Generar
-                    </button>
+                    {!alreadyHadCode && (
+                      <button
+                        type="button"
+                        onClick={() => setBarcodeAssignValue(generateEAN13())}
+                        className="h-12 shrink-0 rounded-2xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                      >
+                        Generar
+                      </button>
+                    )}
                   </div>
 
                   {hasCode && (
