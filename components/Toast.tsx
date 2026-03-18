@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, CheckCircle, AlertCircle, Info } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'info';
@@ -14,17 +14,19 @@ interface ToastProps {
 
 export default function Toast({ message, type, onClose, duration = 4000 }: ToastProps) {
   const [isVisible, setIsVisible] = useState(false);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
   useEffect(() => {
     setTimeout(() => setIsVisible(true), 10);
 
     const timer = setTimeout(() => {
       setIsVisible(false);
-      setTimeout(onClose, 300);
+      setTimeout(() => onCloseRef.current(), 300);
     }, duration);
 
     return () => clearTimeout(timer);
-  }, [duration, onClose]);
+  }, [duration]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getIcon = () => {
     switch (type) {
@@ -47,9 +49,9 @@ export default function Toast({ message, type, onClose, duration = 4000 }: Toast
 
   const getBgColor = () => {
     switch (type) {
-      case 'success': return 'bg-green-50 dark:bg-green-950/50';
-      case 'error': return 'bg-red-50 dark:bg-red-950/50';
-      case 'info': return 'bg-blue-50 dark:bg-blue-950/50';
+      case 'success': return 'bg-green-50 dark:bg-green-950';
+      case 'error': return 'bg-red-50 dark:bg-red-950';
+      case 'info': return 'bg-blue-50 dark:bg-blue-950';
     }
   };
 
@@ -63,10 +65,10 @@ export default function Toast({ message, type, onClose, duration = 4000 }: Toast
   };
 
   return (
-    <div className="fixed top-4 right-4 z-[10000] max-w-sm">
+    <div className="fixed top-1/2 left-1/2 z-[10000] w-[min(90vw,24rem)] -translate-x-1/2 -translate-y-1/2">
       <div
-        className={`relative rounded-lg border border-l-4 ${getBorderColor()} border-slate-200 ${getBgColor()} px-4 py-3 shadow-lg transition-all duration-300 dark:border-slate-700 ${
-          isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4'
+        className={`relative rounded-lg border border-l-4 ${getBorderColor()} border-slate-200 ${getBgColor()} px-4 py-3 shadow-2xl transition-all duration-300 dark:border-slate-700 ${
+          isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
         }`}
       >
         <button
