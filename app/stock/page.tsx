@@ -2305,7 +2305,7 @@ export default function StockPage() {
                                 <div className="min-w-0">
                                   <p className="truncate text-xl font-black text-slate-900 dark:text-white">{selectedMaterial.name}</p>
                                   <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                                    Stock actual: {formatStockLabel({
+                                    Stock actual: {formatEnvasesLabel({
                                       quantity: Number(selectedMaterial.quantity || 0),
                                       unit: selectedMaterial.unit,
                                       envase: selectedMaterial.envase,
