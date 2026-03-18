@@ -2069,21 +2069,27 @@ export default function StockPage() {
                               const colorKey = catalogEntry.unidad_transporte || catalogEntry.unidad_base || catalogEntry.envase || '';
                               const idx = envaseOptions.indexOf(colorKey) % envaseColors.length;
                               const color = envaseColors[Math.max(0, idx)];
-                              const hasTransport = !!catalogEntry.unidad_transporte;
-                              const badgeText = hasTransport
-                                ? `${catalogEntry.unidades_por_transporte ?? catalogEntry.cantidad ?? ''} ${catalogEntry.unidad_transporte}`.trim()
-                                : (catalogEntry.unidad_base || catalogEntry.envase || '');
+                              const unidadTransporte = catalogEntry.unidad_transporte;
+                              const unidadBase = catalogEntry.unidad_base || catalogEntry.envase || '';
+                              const unidadesPorTransporte = catalogEntry.unidades_por_transporte ?? catalogEntry.cantidad;
+                              const pesoTamano = catalogEntry.peso_tamano;
+                              const unidadMedida = catalogEntry.unidad_medida;
+
+                              // formato completo: "PACK DE 4 BOTELLAS DE 5 L"
+                              const parts: string[] = [];
+                              if (unidadTransporte) parts.push(unidadTransporte);
+                              else if (unidadBase) parts.push(unidadBase);
+                              if (unidadTransporte && unidadesPorTransporte && unidadBase) {
+                                parts.push(`DE ${unidadesPorTransporte} ${unidadBase}${Number(unidadesPorTransporte) > 1 ? 'S' : ''}`);
+                              }
+                              if (pesoTamano && unidadMedida) parts.push(`DE ${pesoTamano} ${unidadMedida.toUpperCase()}`);
+
                               return (
                                 <span className={`rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${color}`}>
-                                  {badgeText}
+                                  {parts.join(' ')}
                                 </span>
                               );
                             })()}
-                            {catalogEntry?.peso_tamano && catalogEntry.unidad_medida && (
-                              <span className="rounded-md bg-slate-700 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white dark:bg-slate-600">
-                                {catalogEntry.unidad_base && catalogEntry.unidad_transporte ? `${catalogEntry.unidad_base} · ` : ''}{catalogEntry.peso_tamano} {catalogEntry.unidad_medida}
-                              </span>
-                            )}
                           </div>
                           <p className="mt-0.5 text-2xl font-black text-slate-700 dark:text-slate-200">
                             {stockLabel || '—'}
