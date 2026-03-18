@@ -2785,7 +2785,7 @@ export default function StockPage() {
                       )}
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Cant. por envase</label>
+                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Cantidad de envases</label>
                       <input
                         type="text"
                         value={catalogDraftCantidad}
