@@ -161,6 +161,7 @@ export default function StockPage() {
   const [catalogDraftUnidad, setCatalogDraftUnidad] = useState<StockUnidadMedida>('un');
   const [catalogDraftCodigoBarras, setCatalogDraftCodigoBarras] = useState('');
   const [savingCatalogDraft, setSavingCatalogDraft] = useState(false);
+  const [showCatalogModal, setShowCatalogModal] = useState(false);
 
   const [barcodeAssignEntryId, setBarcodeAssignEntryId] = useState<string | null>(null);
   const [barcodeAssignValue, setBarcodeAssignValue] = useState('');
@@ -1309,6 +1310,7 @@ export default function StockPage() {
   };
 
   const resetCatalogDraft = () => {
+    setShowCatalogModal(false);
     setCatalogDraftMode('CREATE');
     setCatalogDraftId('');
     setCatalogDraftName('');
@@ -1328,6 +1330,7 @@ export default function StockPage() {
     setCatalogDraftPesoTamano(entry.peso_tamano !== null && entry.peso_tamano !== undefined ? String(entry.peso_tamano) : '');
     setCatalogDraftUnidad(entry.unidad_medida || 'un');
     setCatalogDraftCodigoBarras(entry.codigo_barras || '');
+    setShowCatalogModal(true);
   };
 
   const saveCatalogDraft = async (e: React.FormEvent) => {
@@ -1852,122 +1855,13 @@ export default function StockPage() {
               {canManageStockConfig && (
                 <button
                   type="button"
-                  onClick={resetCatalogDraft}
+                  onClick={() => { resetCatalogDraft(); setShowCatalogModal(true); }}
                   className="h-10 rounded-lg border border-primary bg-primary px-4 text-sm font-bold text-white hover:bg-primary/90"
                 >
                   Nuevo producto
                 </button>
               )}
             </div>
-
-            {canManageStockConfig && (
-              <form onSubmit={saveCatalogDraft} className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
-                <p className="text-sm font-bold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-300">
-                  {catalogDraftMode === 'CREATE' ? 'Alta de producto' : 'Edicion de producto'}
-                </p>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">Nombre del producto *</label>
-                    <input
-                      type="text"
-                      value={catalogDraftName}
-                      onChange={(e) => setCatalogDraftName(e.target.value)}
-                      placeholder="Ej: Harina 000"
-                      className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      <ScanBarcode className="h-3.5 w-3.5" />
-                      Codigo de barras
-                    </label>
-                    <input
-                      type="text"
-                      value={catalogDraftCodigoBarras}
-                      onChange={(e) => setCatalogDraftCodigoBarras(e.target.value)}
-                      placeholder="Escanea o ingresa el codigo"
-                      className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <p className="mb-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">Presentacion</p>
-                  <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                    <div>
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Envase</label>
-                      <input
-                        type="text"
-                        value={catalogDraftEnvase}
-                        onChange={(e) => setCatalogDraftEnvase(e.target.value)}
-                        list="stock-envase-options"
-                        placeholder="Ej: Bolsa, Botella"
-                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      />
-                      <datalist id="stock-envase-options">
-                        {envaseOptions.map((envase) => (
-                          <option key={envase} value={envase} />
-                        ))}
-                      </datalist>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Cant. por envase</label>
-                      <input
-                        type="text"
-                        value={catalogDraftCantidad}
-                        onChange={(e) => setCatalogDraftCantidad(e.target.value)}
-                        placeholder="Ej: 12"
-                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Peso / Tamano</label>
-                      <input
-                        type="text"
-                        value={catalogDraftPesoTamano}
-                        onChange={(e) => setCatalogDraftPesoTamano(e.target.value)}
-                        placeholder="Ej: 1,5"
-                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Unidad</label>
-                      <select
-                        value={catalogDraftUnidad}
-                        onChange={(e) => setCatalogDraftUnidad(e.target.value as StockUnidadMedida)}
-                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      >
-                        <option value="un">Unidades (un)</option>
-                        <option value="kg">Kilogramos (kg)</option>
-                        <option value="g">Gramos (g)</option>
-                        <option value="l">Litros (l)</option>
-                        <option value="ml">Mililitros (ml)</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
-                  <button
-                    type="submit"
-                    disabled={savingCatalogDraft}
-                    className="h-10 rounded-lg border border-primary bg-primary px-5 text-sm font-bold text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {savingCatalogDraft ? 'Guardando...' : catalogDraftMode === 'CREATE' ? 'Agregar producto' : 'Guardar cambios'}
-                  </button>
-                  {catalogDraftMode === 'EDIT' && (
-                    <button
-                      type="button"
-                      onClick={resetCatalogDraft}
-                      className="h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      Cancelar edicion
-                    </button>
-                  )}
-                </div>
-              </form>
-            )}
 
             <div className="relative">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
@@ -2629,6 +2523,120 @@ export default function StockPage() {
           </ModalPortal>
         );
       })()}
+
+      {showCatalogModal && canManageStockConfig && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+            <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+              <p className="text-lg font-black text-slate-900 dark:text-white">
+                {catalogDraftMode === 'CREATE' ? 'Nuevo producto' : 'Editar producto'}
+              </p>
+
+              <form onSubmit={saveCatalogDraft} className="mt-4 space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">Nombre del producto *</label>
+                    <input
+                      type="text"
+                      value={catalogDraftName}
+                      onChange={(e) => setCatalogDraftName(e.target.value)}
+                      placeholder="Ej: Harina 000"
+                      autoFocus
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      <ScanBarcode className="h-3.5 w-3.5" />
+                      Código de barras
+                    </label>
+                    <input
+                      type="text"
+                      value={catalogDraftCodigoBarras}
+                      onChange={(e) => setCatalogDraftCodigoBarras(e.target.value)}
+                      placeholder="Escanea o ingresa el código"
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">Presentación</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Envase</label>
+                      <input
+                        type="text"
+                        value={catalogDraftEnvase}
+                        onChange={(e) => setCatalogDraftEnvase(e.target.value)}
+                        list="stock-envase-options"
+                        placeholder="Ej: Bolsa, Botella"
+                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      />
+                      <datalist id="stock-envase-options">
+                        {envaseOptions.map((envase) => (
+                          <option key={envase} value={envase} />
+                        ))}
+                      </datalist>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Cant. por envase</label>
+                      <input
+                        type="text"
+                        value={catalogDraftCantidad}
+                        onChange={(e) => setCatalogDraftCantidad(e.target.value)}
+                        placeholder="Ej: 12"
+                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Peso / Tamaño</label>
+                      <input
+                        type="text"
+                        value={catalogDraftPesoTamano}
+                        onChange={(e) => setCatalogDraftPesoTamano(e.target.value)}
+                        placeholder="Ej: 1,5"
+                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Unidad</label>
+                      <select
+                        value={catalogDraftUnidad}
+                        onChange={(e) => setCatalogDraftUnidad(e.target.value as StockUnidadMedida)}
+                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      >
+                        <option value="un">Unidades (un)</option>
+                        <option value="kg">Kilogramos (kg)</option>
+                        <option value="g">Gramos (g)</option>
+                        <option value="l">Litros (l)</option>
+                        <option value="ml">Mililitros (ml)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+                  <button
+                    type="button"
+                    onClick={resetCatalogDraft}
+                    className="h-10 flex-1 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingCatalogDraft}
+                    className="h-10 flex-1 rounded-xl border border-primary bg-primary text-sm font-bold text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {savingCatalogDraft ? 'Guardando...' : catalogDraftMode === 'CREATE' ? 'Agregar producto' : 'Guardar cambios'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       <ConfirmationModal
         isOpen={Boolean(movementToDelete)}
