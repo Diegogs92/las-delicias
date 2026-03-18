@@ -338,6 +338,41 @@ export default function StockPage() {
     return `${formatDecimal(safeQuantity)}${unitLabel ? ` ${unitLabel}` : ''}`.trim();
   }, [formatDecimal]);
 
+  const formatEnvasesLabel = useCallback(({
+    quantity,
+    envase,
+    cantidadPorEnvase,
+    pesoTamanoPorUnidad,
+    unidadPresentacion,
+    unit,
+  }: {
+    quantity: number;
+    envase?: string | null;
+    cantidadPorEnvase?: number | null;
+    pesoTamanoPorUnidad?: number | null;
+    unidadPresentacion?: string | null;
+    unit?: string | null;
+  }) => {
+    const safeN = Math.max(0, Number(quantity || 0));
+    const N = formatDecimal(safeN);
+    const pluralizeEnvase = (label: string, n: number) => {
+      if (n <= 1) return label;
+      const upper = label.toUpperCase();
+      const lastChar = upper[upper.length - 1];
+      return /[AEIOUÁÉÍÓÚ]/.test(lastChar) ? `${upper}S` : `${upper}ES`;
+    };
+    const envaseLabel = envase ? (safeN <= 1 ? envase.toUpperCase() : pluralizeEnvase(envase, safeN)) : null;
+    const hasCantidad = typeof cantidadPorEnvase === 'number' && Number.isFinite(cantidadPorEnvase) && cantidadPorEnvase > 1;
+    const hasPeso = typeof pesoTamanoPorUnidad === 'number' && Number.isFinite(pesoTamanoPorUnidad);
+    const unitLabel = (unidadPresentacion || unit || '').trim();
+
+    const parts: string[] = [`${N}${envaseLabel ? ` ${envaseLabel}` : ''}`];
+    if (hasCantidad) parts.push(`${formatDecimal(Number(cantidadPorEnvase))}`);
+    if (hasPeso) parts.push(`${formatDecimal(Number(pesoTamanoPorUnidad))}${unitLabel ? ` ${unitLabel}` : ''}`);
+
+    return parts.join(' de ');
+  }, [formatDecimal]);
+
   const parseQuantityValue = (value: string) => {
     const parsed = Number(value.replace(',', '.'));
     return Number.isFinite(parsed) ? parsed : 0;
@@ -2472,12 +2507,13 @@ export default function StockPage() {
                             {projectedStockState.isNegative && <span className="mr-1">⚠</span>}
                             En depósito quedarán:{' '}
                             <span className="font-black">
-                              {formatProjectedStockLabel({
+                              {formatEnvasesLabel({
                                 quantity: projectedStockState.displayQuantity,
-                                unit: selectedMaterial.unit,
+                                envase: selectedMaterial.envase,
                                 cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
                                 pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
                                 unidadPresentacion: selectedMaterial.unidad_presentacion,
+                                unit: selectedMaterial.unit,
                               })}
                             </span>
                           </div>
@@ -2486,12 +2522,13 @@ export default function StockPage() {
                           <div className="rounded-2xl bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-700 dark:bg-sky-900/20 dark:text-sky-300">
                             En {projectedDestinationState.destinationLabel} quedarán:{' '}
                             <span className="font-black">
-                              {formatProjectedStockLabel({
+                              {formatEnvasesLabel({
                                 quantity: projectedDestinationState.projectedQuantity,
-                                unit: selectedMaterial.unit,
+                                envase: selectedMaterial.envase,
                                 cantidadPorEnvase: selectedMaterial.cantidad_por_envase,
                                 pesoTamanoPorUnidad: selectedMaterial.peso_tamano_por_unidad,
                                 unidadPresentacion: selectedMaterial.unidad_presentacion,
+                                unit: selectedMaterial.unit,
                               })}
                             </span>
                           </div>
