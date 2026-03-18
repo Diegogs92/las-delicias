@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowDownLeft, ArrowUpRight, Package, Pencil, ScanBarcode, Search, Tablet, Trash2, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Package, Pencil, Printer, ScanBarcode, Search, Tablet, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -141,6 +141,48 @@ export default function StockPage() {
   const [catalogDraftUnidad, setCatalogDraftUnidad] = useState<StockUnidadMedida>('un');
   const [catalogDraftCodigoBarras, setCatalogDraftCodigoBarras] = useState('');
   const [savingCatalogDraft, setSavingCatalogDraft] = useState(false);
+
+  const [barcodeAssignEntryId, setBarcodeAssignEntryId] = useState<string | null>(null);
+  const [barcodeAssignValue, setBarcodeAssignValue] = useState('');
+  const [savingBarcodeAssign, setSavingBarcodeAssign] = useState(false);
+  const barcodeSvgRef = useRef<SVGSVGElement | null>(null);
+
+  const generateEAN13 = (): string => {
+    const digits = Array.from({ length: 12 }, () => Math.floor(Math.random() * 10));
+    const sum = digits.reduce((acc, d, i) => acc + d * (i % 2 === 0 ? 1 : 3), 0);
+    const check = (10 - (sum % 10)) % 10;
+    return [...digits, check].join('');
+  };
+
+  const printBarcode = (code: string, productName: string) => {
+    const svgEl = barcodeSvgRef.current;
+    if (!svgEl) return;
+    const svgContent = svgEl.outerHTML;
+    const win = window.open('', '_blank', 'width=400,height=300');
+    if (!win) return;
+    win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <title>Etiqueta: ${productName}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+    .label { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1px solid #ccc; border-radius: 8px; padding: 16px 24px; }
+    .name { font-size: 14px; font-weight: 700; text-align: center; color: #111; }
+    svg { display: block; }
+    @media print { body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <div class="label">
+    <p class="name">${productName}</p>
+    ${svgContent}
+  </div>
+  <script>window.onload = () => { window.print(); }<\/script>
+</body>
+</html>`);
+    win.document.close();
+  };
 
   const formatDecimal = useCallback((value: number) => {
     if (!Number.isFinite(value)) return '';
@@ -455,6 +497,25 @@ export default function StockPage() {
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    const code = barcodeAssignValue.trim();
+    if (!code || !barcodeSvgRef.current) return;
+    import('jsbarcode').then(({ default: JsBarcode }) => {
+      try {
+        JsBarcode(barcodeSvgRef.current, code, {
+          format: 'CODE128',
+          displayValue: true,
+          fontSize: 14,
+          margin: 10,
+          width: 2,
+          height: 60,
+        });
+      } catch {
+        // invalid code, ignore render
+      }
+    });
+  }, [barcodeAssignValue]);
 
   const movementCatalogMaterials = useMemo<MovementCatalogMaterial[]>(() => {
     const materialByCatalogId = new Map<string, RawMaterial>();
@@ -1351,6 +1412,32 @@ export default function StockPage() {
     }
   };
 
+  const saveBarcodeAssign = async () => {
+    if (!barcodeAssignEntryId) return;
+    const code = barcodeAssignValue.trim();
+    if (!code) {
+      showToast('Escanea o ingresa el codigo de barras.', 'error');
+      return;
+    }
+    setSavingBarcodeAssign(true);
+    try {
+      const { error } = await (supabase as any)
+        .from('stock_parametros_catalogo')
+        .update({ codigo_barras: code })
+        .eq('id', barcodeAssignEntryId);
+      if (error) throw error;
+      showToast('Codigo de barras asignado.', 'success');
+      setBarcodeAssignEntryId(null);
+      setBarcodeAssignValue('');
+      await fetchData();
+    } catch (error) {
+      console.error('Error assigning barcode:', error);
+      showToast('No se pudo guardar el codigo.', 'error');
+    } finally {
+      setSavingBarcodeAssign(false);
+    }
+  };
+
   const createDestination = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canManageStockConfig) return;
@@ -1483,7 +1570,7 @@ export default function StockPage() {
           <button
             type="button"
             onClick={() => openMovementModal('IN')}
-            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-emerald-300 bg-emerald-50 text-emerald-800 shadow-sm transition active:scale-[0.98] active:bg-emerald-200 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-900/20 dark:text-emerald-300 dark:hover:bg-emerald-900/35"
+            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-emerald-300 bg-emerald-50 text-emerald-800 shadow-sm transition active:scale-[0.98] active:bg-emerald-200 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 dark:hover:bg-emerald-900"
           >
             <ArrowDownLeft className="h-10 w-10 stroke-[2.5]" />
             <span className="text-3xl font-black tracking-wider">INGRESO</span>
@@ -1492,7 +1579,7 @@ export default function StockPage() {
           <button
             type="button"
             onClick={() => openMovementModal('OUT')}
-            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-rose-300 bg-rose-50 text-rose-800 shadow-sm transition active:scale-[0.98] active:bg-rose-200 hover:bg-rose-100 dark:border-rose-700/60 dark:bg-rose-900/20 dark:text-rose-300 dark:hover:bg-rose-900/35"
+            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-rose-300 bg-rose-50 text-rose-800 shadow-sm transition active:scale-[0.98] active:bg-rose-200 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-900"
           >
             <ArrowUpRight className="h-10 w-10 stroke-[2.5]" />
             <span className="text-3xl font-black tracking-wider">EGRESO</span>
@@ -1947,10 +2034,15 @@ export default function StockPage() {
                               ✗ Sin stock en: {warnings.join(', ')}
                             </p>
                           )}
-                          {catalogEntry?.codigo_barras && (
+                          {catalogEntry?.codigo_barras ? (
                             <p className="mt-1 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
                               <ScanBarcode className="h-3.5 w-3.5" />
                               {catalogEntry.codigo_barras}
+                            </p>
+                          ) : (
+                            <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-amber-500 dark:text-amber-400">
+                              <ScanBarcode className="h-3.5 w-3.5" />
+                              Sin código de barras
                             </p>
                           )}
                         </div>
@@ -1974,6 +2066,25 @@ export default function StockPage() {
                           </button>
                           {canManageStockConfig && catalogEntry && (
                             <>
+                              {!catalogEntry.codigo_barras ? (
+                                <button
+                                  type="button"
+                                  onClick={() => { setBarcodeAssignEntryId(catalogEntry.id); setBarcodeAssignValue(''); }}
+                                  className="flex min-h-[48px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-700 transition hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950 dark:text-amber-300 dark:hover:bg-amber-900"
+                                >
+                                  <ScanBarcode className="h-4 w-4" />
+                                  Asignar código
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => { setBarcodeAssignEntryId(catalogEntry.id); setBarcodeAssignValue(catalogEntry.codigo_barras!); }}
+                                  className="flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                >
+                                  <Printer className="h-4 w-4" />
+                                  Etiqueta
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => startCatalogEdit(catalogEntry)}
@@ -2416,6 +2527,78 @@ export default function StockPage() {
                     </div>
                   </div>
                 </form>
+              </div>
+            </div>
+          </ModalPortal>
+        );
+      })()}
+
+      {barcodeAssignEntryId && (() => {
+        const entry = catalog.find((c) => c.id === barcodeAssignEntryId);
+        const hasCode = barcodeAssignValue.trim().length > 0;
+        return (
+          <ModalPortal>
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+              <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Código de barras</p>
+                <p className="mt-1 text-lg font-black text-slate-900 dark:text-white">{entry?.producto || '—'}</p>
+
+                <div className="mt-4 space-y-3">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={barcodeAssignValue}
+                      onChange={(e) => setBarcodeAssignValue(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') void saveBarcodeAssign(); }}
+                      autoFocus
+                      placeholder="Escanea o escribe el código"
+                      className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setBarcodeAssignValue(generateEAN13())}
+                      className="h-12 shrink-0 rounded-2xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    >
+                      Generar
+                    </button>
+                  </div>
+
+                  {hasCode && (
+                    <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white py-4 dark:border-slate-700 dark:bg-slate-800">
+                      <svg ref={barcodeSvgRef} className="max-w-full" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4 flex flex-col gap-2">
+                  {hasCode && (
+                    <button
+                      type="button"
+                      onClick={() => printBarcode(barcodeAssignValue.trim(), entry?.producto || '')}
+                      className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      <Printer className="h-4 w-4" />
+                      Imprimir etiqueta
+                    </button>
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setBarcodeAssignEntryId(null); setBarcodeAssignValue(''); }}
+                      className="h-12 flex-1 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!hasCode || savingBarcodeAssign}
+                      onClick={() => void saveBarcodeAssign()}
+                      className="h-12 flex-1 rounded-2xl border border-primary bg-primary text-sm font-bold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {savingBarcodeAssign ? 'Guardando...' : 'Guardar'}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </ModalPortal>
