@@ -1738,7 +1738,7 @@ export default function StockPage() {
                     className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 dark:border-slate-700 dark:bg-slate-800/50"
                   >
                     {/* Vista normal */}
-                    <div className="flex h-full flex-col items-center justify-center gap-3 transition-opacity duration-200 group-hover:opacity-0">
+                    <div className="flex h-full flex-col items-center justify-center gap-3 transition-opacity duration-200 group-hover:opacity-20">
                       <p className="text-lg font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
                         {destinationSummary.destinationName.toUpperCase()}
                       </p>
@@ -1748,7 +1748,7 @@ export default function StockPage() {
                       <p className="text-sm font-bold uppercase tracking-widest text-slate-400">ÍTEMS EN STOCK</p>
                     </div>
                     {/* Vista hover: lista de productos */}
-                    <div className="absolute inset-0 flex flex-col overflow-y-auto rounded-2xl bg-[#c77a1f] p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:bg-slate-700">
+                    <div className="absolute inset-0 flex flex-col overflow-y-auto rounded-2xl bg-[#c77a1f]/85 p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:bg-slate-700/85">
                       <p className="mb-2 text-xs font-black uppercase tracking-widest text-white/70">
                         {destinationSummary.destinationName.toUpperCase()}
                       </p>
