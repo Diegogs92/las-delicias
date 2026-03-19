@@ -631,7 +631,7 @@ export default function TiendaVirtualConfigPage() {
   };
 
   const eliminarProducto = async (item: CatalogItem) => {
-    const ok = window.confirm(`Desactivar "${item.nombre}" del catalogo?`);
+    const ok = window.confirm(`Desactivar "${item.nombre}" del catálogo?`);
     if (!ok) return;
 
     setDeletingId(item.id);
@@ -761,7 +761,7 @@ export default function TiendaVirtualConfigPage() {
             <Store className="h-5 w-5 text-primary dark:text-dark-accent" />
             <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Tienda virtual</h1>
           </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo de productos y ventas online.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Catálogo de productos y ventas online.</p>
         </div>
         <Link
           href="/tienda-virtual"
@@ -782,7 +782,7 @@ export default function TiendaVirtualConfigPage() {
               : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
           }`}
         >
-          Catalogo
+          Catálogo
         </button>
         <button
           type="button"
@@ -920,7 +920,7 @@ export default function TiendaVirtualConfigPage() {
             )}
 
             {loading ? (
-              <p className="py-10 text-center text-sm text-slate-500">Cargando catalogo...</p>
+              <p className="py-10 text-center text-sm text-slate-500">Cargando catálogo...</p>
             ) : filteredCatalogo.length === 0 ? (
               <p className="py-10 text-center text-sm text-slate-500">No hay productos para mostrar.</p>
             ) : (
