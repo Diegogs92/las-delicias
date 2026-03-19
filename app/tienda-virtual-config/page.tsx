@@ -69,6 +69,17 @@ type VentaRegistro = {
 
 type SucursalTienda = 'fanzolato' | 'don_bosco';
 
+type Presentacion = {
+  id: string;
+  producto_id: string;
+  nombre: string;
+  cantidad: number | null;
+  unidad_medida: string | null;
+  precio: number;
+  activo: boolean;
+  orden: number;
+};
+
 const IMAGE_COLUMNS = ['imagen_url', 'image_url', 'foto_url'] as const;
 const STOCK_COLUMNS = ['stock', 'cantidad_stock', 'cantidad_disponible'] as const;
 const SUCURSAL_STOCK_COLUMNS = {
@@ -122,6 +133,17 @@ export default function TiendaVirtualConfigPage() {
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [deliveryCostInput, setDeliveryCostInput] = useState('0');
   const [savingDeliveryCost, setSavingDeliveryCost] = useState(false);
+
+  // Presentaciones
+  const [presentacionesModalProduct, setPresentacionesModalProduct] = useState<CatalogItem | null>(null);
+  const [presentaciones, setPresentaciones] = useState<Presentacion[]>([]);
+  const [loadingPresentaciones, setLoadingPresentaciones] = useState(false);
+  const [savingPresentacion, setSavingPresentacion] = useState(false);
+  const [editingPresentacion, setEditingPresentacion] = useState<Presentacion | null>(null);
+  const [pNombre, setPNombre] = useState('');
+  const [pCantidad, setPCantidad] = useState('');
+  const [pUnidad, setPUnidad] = useState('');
+  const [pPrecio, setPPrecio] = useState('');
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
@@ -912,6 +934,97 @@ export default function TiendaVirtualConfigPage() {
     }
   };
 
+  const openPresentacionesModal = async (item: CatalogItem) => {
+    setPresentacionesModalProduct(item);
+    setLoadingPresentaciones(true);
+    setPresentaciones([]);
+    resetPresentacionForm();
+    try {
+      const { data, error } = await supabaseAny
+        .from('tienda_virtual_presentaciones')
+        .select('*')
+        .eq('producto_id', item.id)
+        .eq('activo', true)
+        .order('orden', { ascending: true });
+      if (error) throw error;
+      setPresentaciones((data as Presentacion[]) || []);
+    } catch (err) {
+      console.error('Error cargando presentaciones:', err);
+      showToast('No se pudieron cargar las presentaciones.', 'error');
+    } finally {
+      setLoadingPresentaciones(false);
+    }
+  };
+
+  const resetPresentacionForm = () => {
+    setEditingPresentacion(null);
+    setPNombre('');
+    setPCantidad('');
+    setPUnidad('');
+    setPPrecio('');
+  };
+
+  const startEditPresentacion = (p: Presentacion) => {
+    setEditingPresentacion(p);
+    setPNombre(p.nombre);
+    setPCantidad(p.cantidad != null ? String(p.cantidad) : '');
+    setPUnidad(p.unidad_medida || '');
+    setPPrecio(String(p.precio));
+  };
+
+  const submitPresentacion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!presentacionesModalProduct) return;
+    const nombreClean = pNombre.trim();
+    const precioNum = Math.round(Number(pPrecio));
+    if (!nombreClean) { showToast('Ingresá un nombre.', 'error'); return; }
+    if (!Number.isFinite(precioNum) || precioNum < 0) { showToast('Ingresá un precio válido.', 'error'); return; }
+    const cantidadNum = pCantidad.trim() ? Number(pCantidad) : null;
+    const unidadClean = pUnidad.trim() || null;
+    setSavingPresentacion(true);
+    try {
+      if (editingPresentacion) {
+        const { error } = await supabaseAny
+          .from('tienda_virtual_presentaciones')
+          .update({ nombre: nombreClean, cantidad: cantidadNum, unidad_medida: unidadClean, precio: precioNum })
+          .eq('id', editingPresentacion.id);
+        if (error) throw error;
+        setPresentaciones((prev) => prev.map((p) => p.id === editingPresentacion.id ? { ...p, nombre: nombreClean, cantidad: cantidadNum, unidad_medida: unidadClean, precio: precioNum } : p));
+        showToast('Presentación actualizada.', 'success');
+      } else {
+        const nextOrden = presentaciones.length;
+        const { data, error } = await supabaseAny
+          .from('tienda_virtual_presentaciones')
+          .insert({ producto_id: presentacionesModalProduct.id, nombre: nombreClean, cantidad: cantidadNum, unidad_medida: unidadClean, precio: precioNum, orden: nextOrden })
+          .select('*')
+          .single();
+        if (error) throw error;
+        setPresentaciones((prev) => [...prev, data as Presentacion]);
+        showToast('Presentación agregada.', 'success');
+      }
+      resetPresentacionForm();
+    } catch (err) {
+      console.error('Error guardando presentación:', err);
+      showToast('No se pudo guardar la presentación.', 'error');
+    } finally {
+      setSavingPresentacion(false);
+    }
+  };
+
+  const eliminarPresentacion = async (p: Presentacion) => {
+    try {
+      const { error } = await supabaseAny
+        .from('tienda_virtual_presentaciones')
+        .update({ activo: false })
+        .eq('id', p.id);
+      if (error) throw error;
+      setPresentaciones((prev) => prev.filter((x) => x.id !== p.id));
+    } catch (err) {
+      console.error('Error eliminando presentación:', err);
+      showToast('No se pudo eliminar.', 'error');
+    }
+  };
+
   if (!isDeveloper) {
     return (
       <div className="flex h-[50vh] items-center justify-center">
@@ -1073,7 +1186,14 @@ export default function TiendaVirtualConfigPage() {
                       ))}
                     </div>
 
-                    <div className="mt-3 flex items-center justify-end gap-2">
+                    <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void openPresentacionesModal(item)}
+                        className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300 dark:hover:bg-indigo-900/20"
+                      >
+                        Presentaciones
+                      </button>
                       <button
                         type="button"
                         onClick={() => openEditModal(item)}
@@ -1502,6 +1622,142 @@ export default function TiendaVirtualConfigPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {presentacionesModalProduct && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={() => { setPresentacionesModalProduct(null); resetPresentacionForm(); }}
+          >
+            <div
+              className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">Presentaciones</h3>
+                  <p className="text-xs text-slate-500">{presentacionesModalProduct.nombre}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setPresentacionesModalProduct(null); resetPresentacionForm(); }}
+                  className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Lista de presentaciones existentes */}
+              <div className="mb-4 space-y-2">
+                {loadingPresentaciones ? (
+                  <p className="py-4 text-center text-sm text-slate-500">Cargando...</p>
+                ) : presentaciones.length === 0 ? (
+                  <p className="py-4 text-center text-sm text-slate-400">Sin presentaciones aún.</p>
+                ) : (
+                  presentaciones.map((p) => (
+                    <div key={p.id} className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-slate-800 dark:text-white">{p.nombre}</p>
+                        <p className="text-xs text-slate-500">
+                          {p.cantidad != null ? `${p.cantidad} ` : ''}{p.unidad_medida || ''}{p.cantidad != null || p.unidad_medida ? ' · ' : ''}{formatCurrency(p.precio)}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 gap-2 ml-3">
+                        <button
+                          type="button"
+                          onClick={() => startEditPresentacion(p)}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void eliminarPresentacion(p)}
+                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Formulario para agregar/editar */}
+              <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 dark:border-indigo-900/40 dark:bg-indigo-950/20">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-indigo-600 dark:text-indigo-400">
+                  {editingPresentacion ? 'Editar presentación' : 'Nueva presentación'}
+                </p>
+                <form onSubmit={(e) => void submitPresentacion(e)} className="space-y-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Nombre *</label>
+                    <input
+                      required
+                      placeholder="Ej: Unidad, Paquete x6, Por kilo"
+                      value={pNombre}
+                      onChange={(e) => setPNombre(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Cantidad</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        placeholder="Ej: 250, 0.5, 6"
+                        value={pCantidad}
+                        onChange={(e) => setPCantidad(e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Unidad de medida</label>
+                      <input
+                        placeholder="Ej: gramos, kg, unidades"
+                        value={pUnidad}
+                        onChange={(e) => setPUnidad(e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Precio *</label>
+                    <input
+                      required
+                      type="number"
+                      min="0"
+                      placeholder="Ej: 2300"
+                      value={pPrecio}
+                      onChange={(e) => setPPrecio(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-1">
+                    {editingPresentacion && (
+                      <button
+                        type="button"
+                        onClick={resetPresentacionForm}
+                        className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                      >
+                        Cancelar
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={savingPresentacion}
+                      className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+                    >
+                      {savingPresentacion ? 'Guardando...' : editingPresentacion ? 'Actualizar' : 'Agregar'}
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
         </ModalPortal>
