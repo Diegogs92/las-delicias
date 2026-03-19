@@ -985,7 +985,9 @@ export default function TiendaVirtualConfigPage() {
                               )}
                             </div>
                             {/* Stock inline */}
-                            <div className="mt-2 flex items-center gap-2">
+                            <div className="mt-2 space-y-1">
+                              <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400">Stock</p>
+                              <div className="flex items-center gap-3">
                               {(['db', 'fb'] as const).map((key) => {
                                 const label = key === 'db' ? 'Don Bosco' : 'Yerba Buena';
                                 const storeKey = key === 'db' ? 'stockDonBosco' : 'stockFanzolato';
@@ -994,7 +996,7 @@ export default function TiendaVirtualConfigPage() {
                                 const displayVal = draftVal !== undefined ? draftVal : currentVal;
                                 return (
                                   <div key={key} className="flex items-center gap-1">
-                                    <span className="text-[10px] font-semibold text-slate-400">{label === 'Don Bosco' ? 'DB' : 'YB'}</span>
+                                    <span className="text-[11px] font-medium text-slate-500">{label}</span>
                                     <input
                                       type="text"
                                       inputMode="numeric"
@@ -1023,6 +1025,7 @@ export default function TiendaVirtualConfigPage() {
                                 );
                               })}
                               {savingStockId === item.id && <span className="text-[10px] text-slate-400">Guardando...</span>}
+                              </div>
                             </div>
                             <div className="mt-2 flex gap-1.5">
                               <button
