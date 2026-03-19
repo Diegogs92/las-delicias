@@ -894,13 +894,6 @@ export default function TiendaVirtualConfigPage() {
                         <span className="rounded-md bg-primary/10 px-2.5 py-1 text-xs font-bold uppercase tracking-[0.1em] text-primary dark:bg-primary/20">{seccion}</span>
                         <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
                       </div>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {categorias.map((cat) => (
-                          <span key={cat} className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
-                            {cat}
-                          </span>
-                        ))}
-                      </div>
                     </div>
                     <div className="space-y-5">
                       {categorias.map((categoria) => (
