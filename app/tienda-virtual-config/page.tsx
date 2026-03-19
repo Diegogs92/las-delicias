@@ -98,6 +98,7 @@ export default function TiendaVirtualConfigPage() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editando, setEditando] = useState<CatalogItem | null>(null);
+  const [editNombre, setEditNombre] = useState('');
   const [precio, setPrecio] = useState('');
   const [photoOptions, setPhotoOptions] = useState<ProductPhotoOption[]>([]);
   const [loadingPhotos, setLoadingPhotos] = useState(false);
@@ -542,6 +543,7 @@ export default function TiendaVirtualConfigPage() {
 
   const openEditModal = (item: CatalogItem) => {
     setEditando(item);
+    setEditNombre(item.nombre);
     setPrecio(item.precio != null ? String(item.precio) : '');
     setSelectedPhotoUrl(item.imagenUrl || '');
     setImagenPreview(item.imagenUrl);
@@ -552,6 +554,7 @@ export default function TiendaVirtualConfigPage() {
     if (saving) return;
     setFormOpen(false);
     setEditando(null);
+    setEditNombre('');
     setPrecio('');
     setSelectedPhotoUrl('');
     setImagenPreview(null);
@@ -587,6 +590,8 @@ export default function TiendaVirtualConfigPage() {
   const submitProducto = async (e: FormEvent) => {
     e.preventDefault();
     if (!editando) return;
+    const nombreClean = editNombre.trim();
+    if (!nombreClean) { showToast('El nombre no puede estar vacío.', 'error'); return; }
     const precioNum = precio.trim() ? Math.round(Number(precio)) : null;
     if (precioNum !== null && (!Number.isFinite(precioNum) || precioNum < 0)) {
       showToast('Ingresa un precio valido.', 'error');
@@ -597,7 +602,7 @@ export default function TiendaVirtualConfigPage() {
     try {
       const { error } = await supabaseAny
         .from('tienda_virtual_productos')
-        .update({ precio: precioNum })
+        .update({ nombre: nombreClean, precio: precioNum })
         .eq('id', editando.id);
       if (error) throw error;
       await saveImageReference(editando.id, selectedPhotoUrl || null);
@@ -743,7 +748,7 @@ export default function TiendaVirtualConfigPage() {
             <Store className="h-5 w-5 text-primary dark:text-dark-accent" />
             <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Tienda virtual</h1>
           </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo de salon, gestion de stock y ventas.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Catalogo de productos y ventas online.</p>
         </div>
         <Link
           href="/tienda-virtual"
@@ -807,68 +812,91 @@ export default function TiendaVirtualConfigPage() {
 
         {tab === 'catalogo' && (
           <>
-            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
-              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Costo de envio (delivery)</p>
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="relative w-full sm:max-w-[220px]">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">$</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={formatThousands(deliveryCostInput)}
-                    onChange={(e) => setDeliveryCostInput(e.target.value.replace(/\D/g, ''))}
-                    className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-7 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    aria-label="Costo de envio para delivery"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void saveDeliveryCost()}
-                  disabled={savingDeliveryCost}
-                  className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
-                >
-                  {savingDeliveryCost ? 'Guardando...' : 'Guardar costo'}
-                </button>
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2 dark:border-slate-700/50 dark:bg-slate-800/30">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Envío delivery:</span>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">$</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={formatThousands(deliveryCostInput)}
+                  onChange={(e) => setDeliveryCostInput(e.target.value.replace(/\D/g, ''))}
+                  className="w-32 rounded-md border border-slate-200 bg-white py-1.5 pl-6 pr-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  aria-label="Costo de envio para delivery"
+                />
               </div>
+              <button
+                type="button"
+                onClick={() => void saveDeliveryCost()}
+                disabled={savingDeliveryCost}
+                className="inline-flex h-7 items-center rounded-md bg-primary px-3 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
+              >
+                {savingDeliveryCost ? 'Guardando...' : 'Guardar'}
+              </button>
             </div>
 
-            {/* Nav secciones */}
+            {/* Stats + Nav secciones */}
             {!loading && secciones.length > 0 && (
-              <div className="mt-4 space-y-2">
+              <div className="mt-4 space-y-3">
+                {/* Stats strip */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">{filteredCatalogo.length}</span> productos
+                  </span>
+                  {filteredCatalogo.filter((p) => p.precio == null).length > 0 && (
+                    <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
+                      <span className="font-semibold">{filteredCatalogo.filter((p) => p.precio == null).length}</span> sin precio
+                    </span>
+                  )}
+                  {filteredCatalogo.filter((p) => !p.imagenUrl).length > 0 && (
+                    <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                      <span className="font-semibold">{filteredCatalogo.filter((p) => !p.imagenUrl).length}</span> sin foto
+                    </span>
+                  )}
+                </div>
+                {/* Sección tabs */}
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => { setSelectedSeccion(null); setSelectedCategoria(null); }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-primary text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}
                   >
                     Todas
+                    <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${!selectedSeccion ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}`}>{catalogo.length}</span>
                   </button>
-                  {secciones.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => { setSelectedSeccion(s); setSelectedCategoria(null); }}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}
-                    >
-                      {s}
-                    </button>
-                  ))}
+                  {secciones.map((s) => {
+                    const cnt = catalogo.filter((p) => p.seccion === s).length;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => { setSelectedSeccion(s); setSelectedCategoria(null); }}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-primary text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}
+                      >
+                        {s}
+                        <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${selectedSeccion === s ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}`}>{cnt}</span>
+                      </button>
+                    );
+                  })}
                 </div>
+                {/* Categoría chips */}
                 {selectedSeccion && categoriasDeLaSeccion.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={() => setSelectedCategoria(null)}
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${!selectedCategoria ? 'bg-primary/15 text-primary' : 'border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`}
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${!selectedCategoria ? 'bg-primary/15 text-primary dark:bg-primary/25' : 'border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`}
                     >
-                      Todas las categorías
+                      Todas
                     </button>
                     {categoriasDeLaSeccion.map((c) => (
                       <button
                         key={c}
                         type="button"
                         onClick={() => setSelectedCategoria(c)}
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${selectedCategoria === c ? 'bg-primary/15 text-primary' : 'border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${selectedCategoria === c ? 'bg-primary/15 text-primary dark:bg-primary/25' : 'border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`}
                       >
                         {c}
                       </button>
@@ -903,30 +931,37 @@ export default function TiendaVirtualConfigPage() {
                       {productosDeSeccion.filter((p) => p.categoria === categoria).map((item) => (
                         <article
                           key={item.id}
-                          className="group flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60"
+                          className="group flex gap-3 rounded-xl border bg-white p-3 transition hover:border-slate-300 dark:bg-slate-800/60 dark:hover:border-slate-600"
+                          style={{ borderColor: item.precio == null ? 'rgb(251 191 36 / 0.5)' : undefined }}
                         >
-                          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                          <div className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg ${item.imagenUrl ? 'border border-slate-200 dark:border-slate-700' : 'border-2 border-dashed border-slate-200 dark:border-slate-700'} bg-slate-50 dark:bg-slate-900`}>
                             {item.imagenUrl ? (
                               <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover" />
                             ) : (
                               <div className="flex h-full items-center justify-center text-slate-300 dark:text-slate-600">
-                                <Store className="h-6 w-6" />
+                                <Store className="h-5 w-5" />
                               </div>
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{item.nombre}</p>
+                            <p className="truncate text-sm font-bold leading-tight text-slate-900 dark:text-white">{item.nombre}</p>
                             {item.unidad_de_venta && (
-                              <p className="truncate text-xs text-slate-500">{item.unidad_de_venta}</p>
+                              <p className="truncate text-[11px] text-slate-400">{item.unidad_de_venta}</p>
                             )}
-                            <p className="mt-0.5 text-sm font-black text-primary">
-                              {item.precio != null ? formatCurrency(item.precio) : <span className="text-slate-400 font-normal">Sin precio</span>}
-                            </p>
-                            <div className="mt-2 flex flex-wrap gap-1.5">
+                            <div className="mt-1">
+                              {item.precio != null ? (
+                                <span className="text-sm font-black text-primary">{formatCurrency(item.precio)}</span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
+                                  Sin precio
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-2 flex gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => openEditModal(item)}
-                                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+                                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                               >
                                 <Pencil className="h-3 w-3" />
                                 Editar
@@ -935,7 +970,7 @@ export default function TiendaVirtualConfigPage() {
                                 type="button"
                                 onClick={() => void eliminarProducto(item)}
                                 disabled={deletingId === item.id}
-                                className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300"
+                                className="inline-flex items-center gap-1 rounded-md border border-rose-100 bg-white px-2 py-1 text-[11px] font-semibold text-rose-500 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/50 dark:bg-slate-900 dark:text-rose-400"
                               >
                                 <Trash2 className="h-3 w-3" />
                                 {deletingId === item.id ? '...' : 'Quitar'}
@@ -1259,6 +1294,16 @@ export default function TiendaVirtualConfigPage() {
               </div>
 
               <form onSubmit={submitProducto} className="space-y-4">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Nombre</label>
+                  <input
+                    type="text"
+                    required
+                    value={editNombre}
+                    onChange={(e) => setEditNombre(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Precio</label>
                   <div className="relative">
