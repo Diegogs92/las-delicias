@@ -824,12 +824,22 @@ export default function TiendaVirtualConfigPage() {
             ) : filteredCatalogo.length === 0 ? (
               <p className="py-10 text-center text-sm text-slate-500">No hay productos para mostrar.</p>
             ) : (
-              <div className="mt-4 space-y-6">
-                {Array.from(new Set(filteredCatalogo.map((p) => p.seccion))).map((seccion) => (
+              <div className="mt-4 space-y-8">
+                {Array.from(new Set(filteredCatalogo.map((p) => p.seccion))).map((seccion) => {
+                  const productosDeSeccion = filteredCatalogo.filter((p) => p.seccion === seccion);
+                  const categorias = Array.from(new Set(productosDeSeccion.map((p) => p.categoria)));
+                  return (
                   <div key={seccion}>
-                    <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-slate-400 dark:text-slate-500">{seccion}</h3>
-                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                      {filteredCatalogo.filter((p) => p.seccion === seccion).map((item) => (
+                    <div className="mb-3 flex items-center gap-2">
+                      <span className="rounded-md bg-primary/10 px-2.5 py-1 text-xs font-bold uppercase tracking-[0.1em] text-primary dark:bg-primary/20">{seccion}</span>
+                      <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                    </div>
+                    <div className="space-y-5">
+                      {categorias.map((categoria) => (
+                        <div key={categoria}>
+                          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500">{categoria}</p>
+                          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      {productosDeSeccion.filter((p) => p.categoria === categoria).map((item) => (
                         <article
                           key={item.id}
                           className="group flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60"
@@ -854,13 +864,6 @@ export default function TiendaVirtualConfigPage() {
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => void openPresentacionesModal(item)}
-                                className="inline-flex items-center rounded-md border border-indigo-200 bg-white px-2 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300"
-                              >
-                                Presentaciones
-                              </button>
-                              <button
-                                type="button"
                                 onClick={() => openEditModal(item)}
                                 className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
                               >
@@ -880,9 +883,13 @@ export default function TiendaVirtualConfigPage() {
                           </div>
                         </article>
                       ))}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </>
@@ -1207,70 +1214,38 @@ export default function TiendaVirtualConfigPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Imagen</label>
-                  <div className="mb-2">
-                    <label className={`inline-flex h-8 cursor-pointer items-center justify-center rounded-md border px-3 text-xs font-semibold transition ${uploadingPhoto ? 'opacity-60 cursor-not-allowed border-slate-300 bg-slate-100 text-slate-500' : 'border-primary bg-primary text-white hover:bg-primary-dark'}`}>
-                      {uploadingPhoto ? 'Subiendo...' : '+ Subir imagen'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="sr-only"
-                        disabled={uploadingPhoto}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) void uploadPhoto(file);
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
-                  </div>
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/50">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedPhotoUrl('');
-                        setImagenPreview(null);
-                      }}
-                      className={`mb-2 inline-flex h-8 items-center justify-center rounded-md border px-3 text-xs font-semibold transition ${
-                        !selectedPhotoUrl
-                          ? 'border-primary bg-primary text-white'
-                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      Sin imagen
-                    </button>
-                    {loadingPhotos ? (
-                      <p className="py-4 text-center text-xs text-slate-500">Cargando miniaturas...</p>
-                    ) : photoOptions.length === 0 ? (
-                      <p className="py-4 text-center text-xs text-slate-500">Aún no hay fotos subidas.</p>
-                    ) : (
-                      <div className="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto pr-1">
-                        {photoOptions.map((photo) => {
-                          const selected = selectedPhotoUrl === photo.url;
-                          return (
-                            <button
-                              key={photo.url}
-                              type="button"
-                              onClick={() => {
-                                setSelectedPhotoUrl(photo.url);
-                                setImagenPreview(photo.url);
-                              }}
-                              title={photo.name}
-                              className={`overflow-hidden rounded-md border-2 transition ${
-                                selected
-                                  ? 'border-primary'
-                                  : 'border-transparent hover:border-slate-300 dark:hover:border-slate-600'
-                              }`}
-                            >
-                              <img src={photo.url} alt={photo.name} className="h-16 w-full object-cover" />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                  {imagenPreview && (
-                    <div className="mt-2 h-28 w-40 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
-                      <img src={imagenPreview} alt="Vista previa" className="h-full w-full object-cover" />
+                  {loadingPhotos ? (
+                    <p className="py-4 text-center text-xs text-slate-500">Cargando...</p>
+                  ) : (
+                    <div className="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/50">
+                      {/* Celda: subir nueva */}
+                      <label className={`flex h-16 cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed text-center text-[10px] font-semibold transition ${uploadingPhoto ? 'border-slate-300 text-slate-400 opacity-60' : 'border-slate-300 text-slate-500 hover:border-primary hover:text-primary dark:border-slate-600 dark:text-slate-400'}`}>
+                        {uploadingPhoto ? '...' : (<><span className="text-lg leading-none">+</span><span>Subir</span></>)}
+                        <input type="file" accept="image/*" className="sr-only" disabled={uploadingPhoto} onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadPhoto(file); e.target.value = ''; }} />
+                      </label>
+                      {/* Celda: sin imagen */}
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedPhotoUrl(''); setImagenPreview(null); }}
+                        className={`flex h-16 items-center justify-center rounded-md border-2 text-[10px] font-semibold transition ${!selectedPhotoUrl ? 'border-primary bg-primary/10 text-primary' : 'border-transparent bg-white text-slate-500 hover:border-slate-300 dark:bg-slate-900'}`}
+                      >
+                        Sin imagen
+                      </button>
+                      {/* Fotos existentes */}
+                      {photoOptions.map((photo) => {
+                        const selected = selectedPhotoUrl === photo.url;
+                        return (
+                          <button
+                            key={photo.url}
+                            type="button"
+                            onClick={() => { setSelectedPhotoUrl(photo.url); setImagenPreview(photo.url); }}
+                            title={photo.name}
+                            className={`overflow-hidden rounded-md border-2 transition ${selected ? 'border-primary' : 'border-transparent hover:border-slate-300 dark:hover:border-slate-600'}`}
+                          >
+                            <img src={photo.url} alt={photo.name} className="h-16 w-full object-cover" />
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
