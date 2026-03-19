@@ -1000,7 +1000,7 @@ export default function TiendaVirtualConfigPage() {
                                     <input
                                       type="text"
                                       inputMode="numeric"
-                                      placeholder="∞"
+                                      placeholder="0"
                                       title={label}
                                       value={displayVal}
                                       disabled={savingStockId === item.id}
