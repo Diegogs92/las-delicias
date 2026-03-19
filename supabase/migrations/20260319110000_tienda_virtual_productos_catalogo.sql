@@ -35,14 +35,6 @@ CREATE TRIGGER tvp_updated_at
   BEFORE UPDATE ON public.tienda_virtual_productos
   FOR EACH ROW EXECUTE FUNCTION public.tienda_virtual_productos_set_updated_at();
 
--- Actualizar tienda_virtual_presentaciones para apuntar a la nueva tabla
-ALTER TABLE public.tienda_virtual_presentaciones
-  DROP CONSTRAINT IF EXISTS tienda_virtual_presentaciones_producto_id_fkey;
-
-ALTER TABLE public.tienda_virtual_presentaciones
-  ADD CONSTRAINT tienda_virtual_presentaciones_producto_id_fkey
-  FOREIGN KEY (producto_id) REFERENCES public.tienda_virtual_productos(id) ON DELETE CASCADE;
-
 -- Seed: todos los productos del CSV Parámetros - Tienda virtual.csv
 INSERT INTO public.tienda_virtual_productos (seccion, categoria, nombre, unidad_de_venta, orden) VALUES
   -- PANADERIA - PAN

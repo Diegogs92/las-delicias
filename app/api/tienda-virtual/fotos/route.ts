@@ -1,29 +1,35 @@
-import { promises as fs } from 'fs';
-import path from 'path';
 import { NextResponse } from 'next/server';
+import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif']);
+const BUCKET = 'tienda-virtual-fotos';
 
 export async function GET() {
   try {
-    const fotosDir = path.resolve(process.cwd(), 'fotos');
-    const entries = await fs.readdir(fotosDir, { withFileTypes: true });
-    const photos = entries
-      .filter((entry) => entry.isFile())
-      .map((entry) => entry.name)
-      .filter((name) => IMAGE_EXTENSIONS.has(path.extname(name).toLowerCase()))
-      .sort((a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }))
-      .map((name) => ({
-        name,
-        url: `/api/tienda-virtual/fotos/${encodeURIComponent(name)}`,
-      }));
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase.storage.from(BUCKET).list('', {
+      limit: 500,
+      sortBy: { column: 'name', order: 'asc' },
+    });
+
+    if (error) throw error;
+
+    const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif']);
+    const photos = (data || [])
+      .filter((f) => {
+        const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase();
+        return IMAGE_EXTENSIONS.has(ext);
+      })
+      .map((f) => {
+        const { data: urlData } = supabase.storage.from(BUCKET).getPublicUrl(f.name);
+        return { name: f.name, url: urlData.publicUrl };
+      });
 
     return NextResponse.json({ ok: true, photos });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'No se pudo listar la carpeta de fotos.';
+    const message = error instanceof Error ? error.message : 'No se pudo listar las fotos.';
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }

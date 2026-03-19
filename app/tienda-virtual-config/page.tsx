@@ -103,6 +103,7 @@ export default function TiendaVirtualConfigPage() {
   const [loadingPhotos, setLoadingPhotos] = useState(false);
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState('');
   const [imagenPreview, setImagenPreview] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deliveryCostInput, setDeliveryCostInput] = useState('0');
   const [savingDeliveryCost, setSavingDeliveryCost] = useState(false);
@@ -549,6 +550,25 @@ export default function TiendaVirtualConfigPage() {
       .update({ foto_url: imageUrl })
       .eq('id', productId);
     if (error) throw error;
+  };
+
+  const uploadPhoto = async (file: File) => {
+    setUploadingPhoto(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/tienda-virtual/fotos/upload', { method: 'POST', body: formData });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.ok) throw new Error(String(json?.error || 'No se pudo subir la imagen.'));
+      setSelectedPhotoUrl(json.url);
+      setImagenPreview(json.url);
+      // refrescar la galería
+      void loadProductPhotos();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Error al subir imagen.', 'error');
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const submitProducto = async (e: FormEvent) => {
@@ -1187,6 +1207,22 @@ export default function TiendaVirtualConfigPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Imagen</label>
+                  <div className="mb-2">
+                    <label className={`inline-flex h-8 cursor-pointer items-center justify-center rounded-md border px-3 text-xs font-semibold transition ${uploadingPhoto ? 'opacity-60 cursor-not-allowed border-slate-300 bg-slate-100 text-slate-500' : 'border-primary bg-primary text-white hover:bg-primary-dark'}`}>
+                      {uploadingPhoto ? 'Subiendo...' : '+ Subir imagen'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        disabled={uploadingPhoto}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void uploadPhoto(file);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
                   <div className="rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/50">
                     <button
                       type="button"
@@ -1205,7 +1241,7 @@ export default function TiendaVirtualConfigPage() {
                     {loadingPhotos ? (
                       <p className="py-4 text-center text-xs text-slate-500">Cargando miniaturas...</p>
                     ) : photoOptions.length === 0 ? (
-                      <p className="py-4 text-center text-xs text-slate-500">No hay fotos disponibles en la carpeta.</p>
+                      <p className="py-4 text-center text-xs text-slate-500">Aún no hay fotos subidas.</p>
                     ) : (
                       <div className="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto pr-1">
                         {photoOptions.map((photo) => {
