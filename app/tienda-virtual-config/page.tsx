@@ -1214,40 +1214,28 @@ export default function TiendaVirtualConfigPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Imagen</label>
-                  {loadingPhotos ? (
-                    <p className="py-4 text-center text-xs text-slate-500">Cargando...</p>
-                  ) : (
-                    <div className="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/50">
-                      {/* Celda: subir nueva */}
-                      <label className={`flex h-16 cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed text-center text-[10px] font-semibold transition ${uploadingPhoto ? 'border-slate-300 text-slate-400 opacity-60' : 'border-slate-300 text-slate-500 hover:border-primary hover:text-primary dark:border-slate-600 dark:text-slate-400'}`}>
-                        {uploadingPhoto ? '...' : (<><span className="text-lg leading-none">+</span><span>Subir</span></>)}
+                  <div className="flex items-center gap-4">
+                    {selectedPhotoUrl ? (
+                      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                        <img src={selectedPhotoUrl} alt="Imagen del producto" className="h-full w-full object-cover" />
+                      </div>
+                    ) : (
+                      <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-400 dark:border-slate-600 dark:bg-slate-800">
+                        <Store className="h-8 w-8" />
+                      </div>
+                    )}
+                    <div className="flex flex-col gap-2">
+                      <label className={`inline-flex cursor-pointer items-center justify-center rounded-lg border px-4 py-2 text-sm font-semibold transition ${uploadingPhoto ? 'cursor-not-allowed border-slate-300 bg-slate-100 text-slate-400 opacity-60' : 'border-primary bg-primary text-white hover:bg-primary-dark'}`}>
+                        {uploadingPhoto ? 'Subiendo...' : selectedPhotoUrl ? 'Cambiar imagen' : '+ Subir imagen'}
                         <input type="file" accept="image/*" className="sr-only" disabled={uploadingPhoto} onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadPhoto(file); e.target.value = ''; }} />
                       </label>
-                      {/* Celda: sin imagen */}
-                      <button
-                        type="button"
-                        onClick={() => { setSelectedPhotoUrl(''); setImagenPreview(null); }}
-                        className={`flex h-16 items-center justify-center rounded-md border-2 text-[10px] font-semibold transition ${!selectedPhotoUrl ? 'border-primary bg-primary/10 text-primary' : 'border-transparent bg-white text-slate-500 hover:border-slate-300 dark:bg-slate-900'}`}
-                      >
-                        Sin imagen
-                      </button>
-                      {/* Fotos existentes */}
-                      {photoOptions.map((photo) => {
-                        const selected = selectedPhotoUrl === photo.url;
-                        return (
-                          <button
-                            key={photo.url}
-                            type="button"
-                            onClick={() => { setSelectedPhotoUrl(photo.url); setImagenPreview(photo.url); }}
-                            title={photo.name}
-                            className={`overflow-hidden rounded-md border-2 transition ${selected ? 'border-primary' : 'border-transparent hover:border-slate-300 dark:hover:border-slate-600'}`}
-                          >
-                            <img src={photo.url} alt={photo.name} className="h-16 w-full object-cover" />
-                          </button>
-                        );
-                      })}
+                      {selectedPhotoUrl && (
+                        <button type="button" onClick={() => { setSelectedPhotoUrl(''); setImagenPreview(null); }} className="text-xs font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400">
+                          Quitar imagen
+                        </button>
+                      )}
                     </div>
-                  )}
+                  </div>
                 </div>
                 <div className="flex justify-end gap-3 pt-2">
                   <button
