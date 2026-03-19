@@ -19,6 +19,8 @@ type CatalogItem = {
   unidad_de_venta: string | null;
   precio: number | null;
   imagenUrl: string | null;
+  stockDonBosco: number | null;
+  stockFanzolato: number | null;
 };
 
 type ProductPhotoOption = {
@@ -100,6 +102,8 @@ export default function TiendaVirtualConfigPage() {
   const [editando, setEditando] = useState<CatalogItem | null>(null);
   const [editNombre, setEditNombre] = useState('');
   const [precio, setPrecio] = useState('');
+  const [stockDonBosco, setStockDonBosco] = useState('');
+  const [stockFanzolato, setStockFanzolato] = useState('');
   const [photoOptions, setPhotoOptions] = useState<ProductPhotoOption[]>([]);
   const [loadingPhotos, setLoadingPhotos] = useState(false);
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState('');
@@ -353,7 +357,7 @@ export default function TiendaVirtualConfigPage() {
       setLoading(true);
       const { data, error } = await supabase
         .from('tienda_virtual_productos')
-        .select('id, seccion, categoria, nombre, unidad_de_venta, precio, foto_url, activo')
+        .select('id, seccion, categoria, nombre, unidad_de_venta, precio, foto_url, stock_don_bosco, stock_fanzolato, activo')
         .eq('activo', true)
         .order('orden', { ascending: true });
 
@@ -367,6 +371,8 @@ export default function TiendaVirtualConfigPage() {
         unidad_de_venta: row.unidad_de_venta ? String(row.unidad_de_venta) : null,
         precio: row.precio != null ? Number(row.precio) : null,
         imagenUrl: row.foto_url ? String(row.foto_url) : null,
+        stockDonBosco: row.stock_don_bosco != null ? Number(row.stock_don_bosco) : null,
+        stockFanzolato: row.stock_fanzolato != null ? Number(row.stock_fanzolato) : null,
       }));
 
       setCatalogo(mapped);
@@ -545,6 +551,8 @@ export default function TiendaVirtualConfigPage() {
     setEditando(item);
     setEditNombre(item.nombre);
     setPrecio(item.precio != null ? String(item.precio) : '');
+    setStockDonBosco(item.stockDonBosco != null ? String(item.stockDonBosco) : '');
+    setStockFanzolato(item.stockFanzolato != null ? String(item.stockFanzolato) : '');
     setSelectedPhotoUrl(item.imagenUrl || '');
     setImagenPreview(item.imagenUrl);
     setFormOpen(true);
@@ -556,6 +564,8 @@ export default function TiendaVirtualConfigPage() {
     setEditando(null);
     setEditNombre('');
     setPrecio('');
+    setStockDonBosco('');
+    setStockFanzolato('');
     setSelectedPhotoUrl('');
     setImagenPreview(null);
   };
@@ -598,11 +608,14 @@ export default function TiendaVirtualConfigPage() {
       return;
     }
 
+    const stockDB = stockDonBosco.trim() ? Math.max(0, Math.round(Number(stockDonBosco))) : null;
+    const stockFB = stockFanzolato.trim() ? Math.max(0, Math.round(Number(stockFanzolato))) : null;
+
     setSaving(true);
     try {
       const { error } = await supabaseAny
         .from('tienda_virtual_productos')
-        .update({ nombre: nombreClean, precio: precioNum })
+        .update({ nombre: nombreClean, precio: precioNum, stock_don_bosco: stockDB, stock_fanzolato: stockFB })
         .eq('id', editando.id);
       if (error) throw error;
       await saveImageReference(editando.id, selectedPhotoUrl || null);
@@ -1316,6 +1329,33 @@ export default function TiendaVirtualConfigPage() {
                       onChange={(e) => setPrecio(e.target.value.replace(/\D/g, ''))}
                       className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-7 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Stock disponible <span className="normal-case font-normal text-slate-400">(vacío = sin límite)</span></label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="mb-1 text-[11px] text-slate-400">Don Bosco</p>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="Sin límite"
+                        value={stockDonBosco}
+                        onChange={(e) => setStockDonBosco(e.target.value.replace(/\D/g, ''))}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                    </div>
+                    <div>
+                      <p className="mb-1 text-[11px] text-slate-400">Yerba Buena</p>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="Sin límite"
+                        value={stockFanzolato}
+                        onChange={(e) => setStockFanzolato(e.target.value.replace(/\D/g, ''))}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                    </div>
                   </div>
                 </div>
                 <div>

@@ -7,20 +7,12 @@ import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import { generateSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 
-type SalonProductRow = {
-  id: string;
-  nombre: string;
-  precio: number;
-  categoria?: string | null;
-  activo?: boolean | null;
-  [key: string]: any;
-};
-
 type CatalogItem = {
   id: string;
   nombre: string;
   precio: number;
   categoria: string;
+  unidadDeVenta: string | null;
   imagenUrl: string | null;
   stockByBranch: Record<SucursalTienda, number>;
 };
@@ -87,12 +79,7 @@ type NominatimSuggestion = {
   };
 };
 
-const IMAGE_COLUMNS = ['imagen_url', 'image_url', 'foto_url'] as const;
-const STOCK_COLUMNS = ['stock', 'cantidad_stock', 'cantidad_disponible'] as const;
-const SUCURSAL_COLUMNS = {
-  fanzolato: 'stock_fanzolato',
-  don_bosco: 'stock_don_bosco',
-} as const;
+const STOCK_UNLIMITED = 9999; // cuando stock es NULL = sin control
 const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
   fanzolato: {
     key: 'fanzolato',
@@ -107,8 +94,6 @@ const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
     direccion: 'Don Bosco 1715, San Miguel de Tucuman',
   },
 };
-const LOCAL_IMAGE_MAP_KEY = 'tienda_virtual_salon_image_map_v1';
-const LOCAL_STOCK_MAP_KEY = 'tienda_virtual_salon_stock_map_v1';
 const WHATSAPP_PHONE = '+543815151163';
 const TRANSFER_ALIAS = 'DIEGOGS92';
 const normalizeAddressLabel = (address: string) => address.replace(/\bTucuman\b/gi, 'Tucum\u00E1n');
@@ -160,13 +145,6 @@ export default function TiendaVirtualClientesPage() {
   const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
   const [deliveryCost, setDeliveryCost] = useState(0);
 
-  const [imageColumn, setImageColumn] = useState<string | null>(null);
-  const [stockColumn, setStockColumn] = useState<string | null>(null);
-  const [stockFanzolatoColumn, setStockFanzolatoColumn] = useState<string | null>(null);
-  const [stockDonBoscoColumn, setStockDonBoscoColumn] = useState<string | null>(null);
-
-  const [localImageMap, setLocalImageMap] = useState<Record<string, string>>({});
-  const [localStockMap, setLocalStockMap] = useState<Record<string, number>>({});
 
   const branchLabel = useCallback((branch: SucursalTienda) => {
     const option = branchOptions.find((item) => item.key === branch);
@@ -178,35 +156,6 @@ export default function TiendaVirtualClientesPage() {
     return option?.direccion ?? SUCURSAL_DEFAULTS[branch].direccion;
   }, [branchOptions]);
 
-  const loadLocalImageMap = useCallback(() => {
-    if (typeof window === 'undefined') return {};
-    try {
-      const raw = window.localStorage.getItem(LOCAL_IMAGE_MAP_KEY);
-      if (!raw) return {};
-      return (JSON.parse(raw) as Record<string, string>) ?? {};
-    } catch {
-      return {};
-    }
-  }, []);
-
-  const loadLocalStockMap = useCallback(() => {
-    if (typeof window === 'undefined') return {};
-    try {
-      const raw = window.localStorage.getItem(LOCAL_STOCK_MAP_KEY);
-      if (!raw) return {};
-      return (JSON.parse(raw) as Record<string, number>) ?? {};
-    } catch {
-      return {};
-    }
-  }, []);
-
-  const detectColumn = useCallback(async (table: string, columns: readonly string[]) => {
-    for (const col of columns) {
-      const { error } = await supabase.from(table).select(`id, ${col}`).limit(1);
-      if (!error) return col;
-    }
-    return null;
-  }, []);
 
   const branchFromCode = useCallback((codigo: string): SucursalTienda | null => {
     const normalized = codigo.trim().toUpperCase();
@@ -255,123 +204,43 @@ export default function TiendaVirtualClientesPage() {
     }
   }, [branchFromCode]);
 
-  const fetchCatalogo = useCallback(
-    async (
-      detectedImageColumn: string | null,
-      detectedStockColumn: string | null,
-      detectedStockFanzolatoColumn: string | null,
-      detectedStockDonBoscoColumn: string | null,
-      imageMap: Record<string, string>,
-      stockMap: Record<string, number>
-    ) => {
-      try {
-        setLoading(true);
-        const columns = ['id', 'nombre', 'precio', 'categoria', 'activo'];
-        if (detectedImageColumn) columns.push(detectedImageColumn);
-        if (detectedStockColumn) columns.push(detectedStockColumn);
-        if (detectedStockFanzolatoColumn) columns.push(detectedStockFanzolatoColumn);
-        if (detectedStockDonBoscoColumn) columns.push(detectedStockDonBoscoColumn);
+  const fetchCatalogo = useCallback(async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('tienda_virtual_productos')
+        .select('id, nombre, precio, seccion, categoria, unidad_de_venta, foto_url, stock_don_bosco, stock_fanzolato, activo')
+        .eq('activo', true)
+        .order('orden', { ascending: true });
 
-        const { data, error } = await supabase
-          .from('reventa_productos_salon')
-          .select(columns.join(', '))
-          .eq('activo', true)
-          .order('nombre', { ascending: true });
+      if (error) throw error;
 
-        if (error) throw error;
+      const mapped: CatalogItem[] = (data || []).map((row: any) => ({
+        id: String(row.id),
+        nombre: String(row.nombre || ''),
+        precio: Number(row.precio || 0),
+        categoria: String(row.categoria || row.seccion || ''),
+        unidadDeVenta: row.unidad_de_venta ? String(row.unidad_de_venta) : null,
+        imagenUrl: row.foto_url ? String(row.foto_url) : null,
+        stockByBranch: {
+          fanzolato: row.stock_fanzolato == null ? STOCK_UNLIMITED : Math.max(0, Number(row.stock_fanzolato)),
+          don_bosco: row.stock_don_bosco == null ? STOCK_UNLIMITED : Math.max(0, Number(row.stock_don_bosco)),
+        },
+      }));
 
-        const rows = (data || []) as SalonProductRow[];
-        const mapped: CatalogItem[] = rows.map((row) => {
-          const dbStock = detectedStockColumn ? Number(row[detectedStockColumn] ?? 0) : 0;
-          const fallbackStock = Number(stockMap[row.id] ?? 0);
-          const stockFallback = Math.max(0, detectedStockColumn ? dbStock : fallbackStock);
-          const stockFanzolato = detectedStockFanzolatoColumn
-            ? Math.max(0, Number(row[detectedStockFanzolatoColumn] ?? 0))
-            : stockFallback;
-          const stockDonBosco = detectedStockDonBoscoColumn
-            ? Math.max(0, Number(row[detectedStockDonBoscoColumn] ?? 0))
-            : stockFallback;
-          return {
-            id: row.id,
-            nombre: String(row.nombre || ''),
-            precio: Number(row.precio || 0),
-            categoria: String(row.categoria || 'Sin categoria'),
-            imagenUrl: detectedImageColumn ? (row[detectedImageColumn] as string | null) ?? null : null,
-            stockByBranch: {
-              fanzolato: stockFanzolato,
-              don_bosco: stockDonBosco,
-            },
-          };
-        });
-
-        setCatalogo(mapped);
-      } catch (error) {
-        console.error('Error cargando catalogo publico:', error);
-        showToast('No se pudo cargar el catalogo.', 'error');
-      } finally {
-        setLoading(false);
-      }
-    },
-    [showToast]
-  );
+      setCatalogo(mapped);
+    } catch (error) {
+      console.error('Error cargando catalogo publico:', error);
+      showToast('No se pudo cargar el catalogo.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
 
   useEffect(() => {
-    const imageMap = loadLocalImageMap();
-    const stockMap = loadLocalStockMap();
-    setLocalImageMap(imageMap);
-    setLocalStockMap(stockMap);
     void loadBranchOptions();
-
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === LOCAL_STOCK_MAP_KEY || event.key === LOCAL_IMAGE_MAP_KEY) {
-        const nextImageMap = loadLocalImageMap();
-        const nextStockMap = loadLocalStockMap();
-        setLocalImageMap(nextImageMap);
-        setLocalStockMap(nextStockMap);
-        void fetchCatalogo(
-          imageColumn,
-          stockColumn,
-          stockFanzolatoColumn,
-          stockDonBoscoColumn,
-          nextImageMap,
-          nextStockMap
-        );
-      }
-    };
-
-    window.addEventListener('storage', onStorage);
-
-    void (async () => {
-      const detectedImage = await detectColumn('reventa_productos_salon', IMAGE_COLUMNS);
-      const detectedStock = await detectColumn('reventa_productos_salon', STOCK_COLUMNS);
-      const detectedStockFanzolato = await detectColumn('reventa_productos_salon', [SUCURSAL_COLUMNS.fanzolato]);
-      const detectedStockDonBosco = await detectColumn('reventa_productos_salon', [SUCURSAL_COLUMNS.don_bosco]);
-      setImageColumn(detectedImage);
-      setStockColumn(detectedStock);
-      setStockFanzolatoColumn(detectedStockFanzolato);
-      setStockDonBoscoColumn(detectedStockDonBosco);
-      await fetchCatalogo(
-        detectedImage,
-        detectedStock,
-        detectedStockFanzolato,
-        detectedStockDonBosco,
-        imageMap,
-        stockMap
-      );
-    })();
-
-    return () => window.removeEventListener('storage', onStorage);
-  }, [
-    detectColumn,
-    fetchCatalogo,
-    imageColumn,
-    stockColumn,
-    stockFanzolatoColumn,
-    stockDonBoscoColumn,
-    loadLocalImageMap,
-    loadLocalStockMap,
-    loadBranchOptions,
-  ]);
+    void fetchCatalogo();
+  }, [loadBranchOptions, fetchCatalogo]);
 
   useEffect(() => {
     void (async () => {
