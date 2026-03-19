@@ -107,6 +107,8 @@ export default function TiendaVirtualConfigPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deliveryCostInput, setDeliveryCostInput] = useState('0');
   const [savingDeliveryCost, setSavingDeliveryCost] = useState(false);
+  const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
+  const [selectedCategoria, setSelectedCategoria] = useState<string | null>(null);
 
   // Presentaciones
   const [presentacionesModalProduct, setPresentacionesModalProduct] = useState<CatalogItem | null>(null);
@@ -396,16 +398,27 @@ export default function TiendaVirtualConfigPage() {
     if (next) setSelectedVenta(next);
   }, [ventas, selectedVenta]);
 
+  const secciones = useMemo(() => Array.from(new Set(catalogo.map((p) => p.seccion))), [catalogo]);
+
+  const categoriasDeLaSeccion = useMemo(
+    () => selectedSeccion
+      ? Array.from(new Set(catalogo.filter((p) => p.seccion === selectedSeccion).map((p) => p.categoria)))
+      : [],
+    [catalogo, selectedSeccion]
+  );
+
   const filteredCatalogo = useMemo(() => {
+    let result = catalogo;
     const q = query.trim().toLowerCase();
-    if (!q) return catalogo;
-    return catalogo.filter(
-      (p) =>
-        p.nombre.toLowerCase().includes(q) ||
-        p.categoria.toLowerCase().includes(q) ||
-        p.seccion.toLowerCase().includes(q)
+    if (q) result = result.filter((p) =>
+      p.nombre.toLowerCase().includes(q) ||
+      p.categoria.toLowerCase().includes(q) ||
+      p.seccion.toLowerCase().includes(q)
     );
-  }, [catalogo, query]);
+    if (selectedSeccion) result = result.filter((p) => p.seccion === selectedSeccion);
+    if (selectedCategoria) result = result.filter((p) => p.categoria === selectedCategoria);
+    return result;
+  }, [catalogo, query, selectedSeccion, selectedCategoria]);
 
 
   const openVentaDetail = (venta: VentaRegistro) => {
@@ -818,6 +831,52 @@ export default function TiendaVirtualConfigPage() {
                 </button>
               </div>
             </div>
+
+            {/* Nav secciones */}
+            {!loading && secciones.length > 0 && (
+              <div className="mt-4 space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setSelectedSeccion(null); setSelectedCategoria(null); }}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}
+                  >
+                    Todas
+                  </button>
+                  {secciones.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => { setSelectedSeccion(s); setSelectedCategoria(null); }}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                {selectedSeccion && categoriasDeLaSeccion.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCategoria(null)}
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${!selectedCategoria ? 'bg-primary/15 text-primary' : 'border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`}
+                    >
+                      Todas las categorías
+                    </button>
+                    {categoriasDeLaSeccion.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setSelectedCategoria(c)}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${selectedCategoria === c ? 'bg-primary/15 text-primary' : 'border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {loading ? (
               <p className="py-10 text-center text-sm text-slate-500">Cargando catalogo...</p>
