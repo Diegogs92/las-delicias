@@ -102,8 +102,8 @@ export default function TiendaVirtualConfigPage() {
   const [editando, setEditando] = useState<CatalogItem | null>(null);
   const [editNombre, setEditNombre] = useState('');
   const [precio, setPrecio] = useState('');
-  const [stockDonBosco, setStockDonBosco] = useState('');
-  const [stockFanzolato, setStockFanzolato] = useState('');
+  const [stockDrafts, setStockDrafts] = useState<Record<string, { db: string; fb: string }>>({});
+  const [savingStockId, setSavingStockId] = useState<string | null>(null);
   const [photoOptions, setPhotoOptions] = useState<ProductPhotoOption[]>([]);
   const [loadingPhotos, setLoadingPhotos] = useState(false);
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState('');
@@ -551,8 +551,6 @@ export default function TiendaVirtualConfigPage() {
     setEditando(item);
     setEditNombre(item.nombre);
     setPrecio(item.precio != null ? String(item.precio) : '');
-    setStockDonBosco(item.stockDonBosco != null ? String(item.stockDonBosco) : '');
-    setStockFanzolato(item.stockFanzolato != null ? String(item.stockFanzolato) : '');
     setSelectedPhotoUrl(item.imagenUrl || '');
     setImagenPreview(item.imagenUrl);
     setFormOpen(true);
@@ -564,10 +562,29 @@ export default function TiendaVirtualConfigPage() {
     setEditando(null);
     setEditNombre('');
     setPrecio('');
-    setStockDonBosco('');
-    setStockFanzolato('');
     setSelectedPhotoUrl('');
     setImagenPreview(null);
+  };
+
+  const saveStock = async (item: CatalogItem, db: string, fb: string) => {
+    const stockDB = db.trim() ? Math.max(0, Math.round(Number(db))) : null;
+    const stockFB = fb.trim() ? Math.max(0, Math.round(Number(fb))) : null;
+    if (stockDB === item.stockDonBosco && stockFB === item.stockFanzolato) return;
+    setSavingStockId(item.id);
+    try {
+      const { error } = await supabaseAny
+        .from('tienda_virtual_productos')
+        .update({ stock_don_bosco: stockDB, stock_fanzolato: stockFB })
+        .eq('id', item.id);
+      if (error) throw error;
+      setCatalogo((prev) =>
+        prev.map((p) => p.id === item.id ? { ...p, stockDonBosco: stockDB, stockFanzolato: stockFB } : p)
+      );
+    } catch {
+      showToast('No se pudo guardar el stock.', 'error');
+    } finally {
+      setSavingStockId(null);
+    }
   };
 
   const saveImageReference = async (productId: string, imageUrl: string | null) => {
@@ -608,14 +625,11 @@ export default function TiendaVirtualConfigPage() {
       return;
     }
 
-    const stockDB = stockDonBosco.trim() ? Math.max(0, Math.round(Number(stockDonBosco))) : null;
-    const stockFB = stockFanzolato.trim() ? Math.max(0, Math.round(Number(stockFanzolato))) : null;
-
     setSaving(true);
     try {
       const { error } = await supabaseAny
         .from('tienda_virtual_productos')
-        .update({ nombre: nombreClean, precio: precioNum, stock_don_bosco: stockDB, stock_fanzolato: stockFB })
+        .update({ nombre: nombreClean, precio: precioNum })
         .eq('id', editando.id);
       if (error) throw error;
       await saveImageReference(editando.id, selectedPhotoUrl || null);
@@ -969,6 +983,46 @@ export default function TiendaVirtualConfigPage() {
                                   Sin precio
                                 </span>
                               )}
+                            </div>
+                            {/* Stock inline */}
+                            <div className="mt-2 flex items-center gap-2">
+                              {(['db', 'fb'] as const).map((key) => {
+                                const label = key === 'db' ? 'Don Bosco' : 'Yerba Buena';
+                                const storeKey = key === 'db' ? 'stockDonBosco' : 'stockFanzolato';
+                                const currentVal = item[storeKey] != null ? String(item[storeKey]) : '';
+                                const draftVal = stockDrafts[item.id]?.[key];
+                                const displayVal = draftVal !== undefined ? draftVal : currentVal;
+                                return (
+                                  <div key={key} className="flex items-center gap-1">
+                                    <span className="text-[10px] font-semibold text-slate-400">{label === 'Don Bosco' ? 'DB' : 'YB'}</span>
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      placeholder="∞"
+                                      title={label}
+                                      value={displayVal}
+                                      disabled={savingStockId === item.id}
+                                      onChange={(e) => {
+                                        const v = e.target.value.replace(/\D/g, '');
+                                        setStockDrafts((prev) => ({
+                                          ...prev,
+                                          [item.id]: { db: prev[item.id]?.db ?? currentVal, fb: prev[item.id]?.fb ?? currentVal, [key]: v },
+                                        }));
+                                      }}
+                                      onBlur={() => {
+                                        const draft = stockDrafts[item.id];
+                                        if (!draft) return;
+                                        const otherKey = key === 'db' ? 'fb' : 'db';
+                                        const otherStore = key === 'db' ? 'stockFanzolato' : 'stockDonBosco';
+                                        const otherVal = draft[otherKey] !== undefined ? draft[otherKey] : (item[otherStore] != null ? String(item[otherStore]) : '');
+                                        void saveStock(item, key === 'db' ? draft.db : otherVal, key === 'fb' ? draft.fb : otherVal);
+                                      }}
+                                      className="w-12 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-center text-[11px] text-slate-700 focus:border-primary focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                    />
+                                  </div>
+                                );
+                              })}
+                              {savingStockId === item.id && <span className="text-[10px] text-slate-400">Guardando...</span>}
                             </div>
                             <div className="mt-2 flex gap-1.5">
                               <button
@@ -1329,33 +1383,6 @@ export default function TiendaVirtualConfigPage() {
                       onChange={(e) => setPrecio(e.target.value.replace(/\D/g, ''))}
                       className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-7 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Stock disponible <span className="normal-case font-normal text-slate-400">(vacío = sin límite)</span></label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <p className="mb-1 text-[11px] text-slate-400">Don Bosco</p>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        placeholder="Sin límite"
-                        value={stockDonBosco}
-                        onChange={(e) => setStockDonBosco(e.target.value.replace(/\D/g, ''))}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      />
-                    </div>
-                    <div>
-                      <p className="mb-1 text-[11px] text-slate-400">Yerba Buena</p>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        placeholder="Sin límite"
-                        value={stockFanzolato}
-                        onChange={(e) => setStockFanzolato(e.target.value.replace(/\D/g, ''))}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      />
-                    </div>
                   </div>
                 </div>
                 <div>
