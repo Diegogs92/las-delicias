@@ -971,7 +971,7 @@ export default function TiendaVirtualConfigPage() {
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold leading-tight text-slate-900 dark:text-white">{item.nombre}</p>
+                            <p className="text-sm font-bold leading-tight text-slate-900 dark:text-white">{item.nombre}</p>
                             {item.unidad_de_venta && (
                               <p className="truncate text-[11px] text-slate-400">{item.unidad_de_venta}</p>
                             )}
@@ -987,7 +987,7 @@ export default function TiendaVirtualConfigPage() {
                             {/* Stock inline */}
                             <div className="mt-2 space-y-1">
                               <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400">Stock</p>
-                              <div className="flex items-center gap-3">
+                              <div className="grid grid-cols-2 gap-2">
                               {(['db', 'fb'] as const).map((key) => {
                                 const label = key === 'db' ? 'Don Bosco' : 'Yerba Buena';
                                 const storeKey = key === 'db' ? 'stockDonBosco' : 'stockFanzolato';
@@ -995,8 +995,8 @@ export default function TiendaVirtualConfigPage() {
                                 const draftVal = stockDrafts[item.id]?.[key];
                                 const displayVal = draftVal !== undefined ? draftVal : currentVal;
                                 return (
-                                  <div key={key} className="flex items-center gap-1">
-                                    <span className="text-[11px] font-medium text-slate-500">{label}</span>
+                                  <div key={key} className="flex flex-col gap-0.5">
+                                    <span className="whitespace-nowrap text-[10px] font-medium text-slate-500 leading-tight">{label}</span>
                                     <input
                                       type="text"
                                       inputMode="numeric"
@@ -1019,13 +1019,13 @@ export default function TiendaVirtualConfigPage() {
                                         const otherVal = draft[otherKey] !== undefined ? draft[otherKey] : (item[otherStore] != null ? String(item[otherStore]) : '');
                                         void saveStock(item, key === 'db' ? draft.db : otherVal, key === 'fb' ? draft.fb : otherVal);
                                       }}
-                                      className="w-12 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-center text-[11px] text-slate-700 focus:border-primary focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                      className="w-full rounded border border-slate-200 bg-white px-1.5 py-0.5 text-center text-[11px] text-slate-700 focus:border-primary focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                                     />
                                   </div>
                                 );
                               })}
-                              {savingStockId === item.id && <span className="text-[10px] text-slate-400">Guardando...</span>}
                               </div>
+                              {savingStockId === item.id && <span className="text-[10px] text-slate-400">Guardando...</span>}
                             </div>
                             <div className="mt-2 flex gap-1.5">
                               <button
