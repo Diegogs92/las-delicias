@@ -102,6 +102,9 @@ export default function TiendaVirtualConfigPage() {
   const [editando, setEditando] = useState<CatalogItem | null>(null);
   const [editNombre, setEditNombre] = useState('');
   const [precio, setPrecio] = useState('');
+  const [newSeccion, setNewSeccion] = useState('');
+  const [newCategoria, setNewCategoria] = useState('');
+  const [newUnidadDeVenta, setNewUnidadDeVenta] = useState('');
   const [stockDrafts, setStockDrafts] = useState<Record<string, { db: string; fb: string }>>({});
   const [savingStockId, setSavingStockId] = useState<string | null>(null);
   const [photoOptions, setPhotoOptions] = useState<ProductPhotoOption[]>([]);
@@ -556,12 +559,27 @@ export default function TiendaVirtualConfigPage() {
     setFormOpen(true);
   };
 
+  const openNewModal = () => {
+    setEditando(null);
+    setEditNombre('');
+    setPrecio('');
+    setNewSeccion(secciones[0] ?? '');
+    setNewCategoria('');
+    setNewUnidadDeVenta('');
+    setSelectedPhotoUrl('');
+    setImagenPreview(null);
+    setFormOpen(true);
+  };
+
   const closeFormModal = () => {
     if (saving) return;
     setFormOpen(false);
     setEditando(null);
     setEditNombre('');
     setPrecio('');
+    setNewSeccion('');
+    setNewCategoria('');
+    setNewUnidadDeVenta('');
     setSelectedPhotoUrl('');
     setImagenPreview(null);
   };
@@ -616,7 +634,6 @@ export default function TiendaVirtualConfigPage() {
 
   const submitProducto = async (e: FormEvent) => {
     e.preventDefault();
-    if (!editando) return;
     const nombreClean = editNombre.trim();
     if (!nombreClean) { showToast('El nombre no puede estar vacío.', 'error'); return; }
     const precioNum = precio.trim() ? Math.round(Number(precio)) : null;
@@ -627,13 +644,39 @@ export default function TiendaVirtualConfigPage() {
 
     setSaving(true);
     try {
-      const { error } = await supabaseAny
-        .from('tienda_virtual_productos')
-        .update({ nombre: nombreClean, precio: precioNum })
-        .eq('id', editando.id);
-      if (error) throw error;
-      await saveImageReference(editando.id, selectedPhotoUrl || null);
-      showToast('Producto actualizado.', 'success');
+      if (editando) {
+        const { error } = await supabaseAny
+          .from('tienda_virtual_productos')
+          .update({ nombre: nombreClean, precio: precioNum })
+          .eq('id', editando.id);
+        if (error) throw error;
+        await saveImageReference(editando.id, selectedPhotoUrl || null);
+        showToast('Producto actualizado.', 'success');
+      } else {
+        const seccionClean = newSeccion.trim();
+        const categoriaClean = newCategoria.trim();
+        if (!seccionClean || !categoriaClean) {
+          showToast('Sección y categoría son obligatorias.', 'error');
+          setSaving(false);
+          return;
+        }
+        const { data, error } = await supabaseAny
+          .from('tienda_virtual_productos')
+          .insert({
+            nombre: nombreClean,
+            seccion: seccionClean,
+            categoria: categoriaClean,
+            unidad_de_venta: newUnidadDeVenta.trim() || null,
+            precio: precioNum,
+            foto_url: selectedPhotoUrl || null,
+            activo: true,
+          })
+          .select('id')
+          .single();
+        if (error) throw error;
+        showToast('Producto creado.', 'success');
+        void data;
+      }
       closeFormModal();
       await fetchCatalogo();
     } catch (error) {
@@ -870,6 +913,13 @@ export default function TiendaVirtualConfigPage() {
                   <span className="text-xs text-slate-500 dark:text-slate-400">
                     <span className="font-semibold text-slate-700 dark:text-slate-200">{filteredCatalogo.length}</span> productos
                   </span>
+                  <button
+                    type="button"
+                    onClick={openNewModal}
+                    className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-dark"
+                  >
+                    + Nuevo producto
+                  </button>
                   {filteredCatalogo.filter((p) => p.precio == null).length > 0 && (
                     <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
@@ -1349,9 +1399,9 @@ export default function TiendaVirtualConfigPage() {
             >
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">Editar producto</h3>
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">{editando ? 'Editar producto' : 'Nuevo producto'}</h3>
                   {editando && (
-                    <p className="mt-0.5 text-sm text-slate-500">{editando.nombre}</p>
+                    <p className="mt-0.5 text-sm text-slate-500">{editando.seccion} · {editando.categoria}</p>
                   )}
                 </div>
                 <button
@@ -1374,6 +1424,51 @@ export default function TiendaVirtualConfigPage() {
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   />
                 </div>
+                {!editando && (
+                  <>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Sección <span className="text-rose-500">*</span></label>
+                        <select
+                          required
+                          value={newSeccion}
+                          onChange={(e) => setNewSeccion(e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        >
+                          <option value="">Seleccionar...</option>
+                          {secciones.map((s) => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Categoría <span className="text-rose-500">*</span></label>
+                        <input
+                          type="text"
+                          required
+                          list="categorias-list"
+                          value={newCategoria}
+                          onChange={(e) => setNewCategoria(e.target.value)}
+                          placeholder="Ej: PAN, FACTURAS..."
+                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                        <datalist id="categorias-list">
+                          {Array.from(new Set(catalogo.filter((p) => !newSeccion || p.seccion === newSeccion).map((p) => p.categoria))).map((c) => (
+                            <option key={c} value={c} />
+                          ))}
+                        </datalist>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Unidad de venta</label>
+                      <input
+                        type="text"
+                        value={newUnidadDeVenta}
+                        onChange={(e) => setNewUnidadDeVenta(e.target.value)}
+                        placeholder="Ej: Unidad, Medio kilo, Docena..."
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                    </div>
+                  </>
+                )}
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Precio</label>
                   <div className="relative">
