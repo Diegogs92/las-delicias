@@ -97,6 +97,33 @@ const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
 };
 const WHATSAPP_PHONE = '+543812011518';
 const TRANSFER_ALIAS = 'DELICIAS.TIENDA';
+
+function parseUnidad(unidad: string | null): { factor: number; base: string } | null {
+  if (!unidad) return null;
+  const u = unidad.trim().toLowerCase();
+  if (u === 'medio kilo' || u === '1/2 kilo' || u === '1/2 kg') return { factor: 0.5, base: 'kg' };
+  if (u === 'kilo' || u === '1 kilo' || u === 'kilogramo' || u === '1 kg') return { factor: 1, base: 'kg' };
+  const kiloMatch = u.match(/^(\d+(?:[.,]\d+)?)\s*kilo(?:s|gramos?)?$/) ?? u.match(/^(\d+(?:[.,]\d+)?)\s*kg$/);
+  if (kiloMatch) return { factor: parseFloat(kiloMatch[1].replace(',', '.')), base: 'kg' };
+  const gramMatch = u.match(/^(\d+)\s*g(?:ramos?)?$/);
+  if (gramMatch) return { factor: parseInt(gramMatch[1]), base: 'g' };
+  if (u === 'docena') return { factor: 12, base: 'unidades' };
+  if (u === 'media docena') return { factor: 6, base: 'unidades' };
+  const dozenMatch = u.match(/^(\d+)\s*docenas?$/);
+  if (dozenMatch) return { factor: parseInt(dozenMatch[1]) * 12, base: 'unidades' };
+  return null;
+}
+
+function stockLabel(stock: number, unidad: string | null): string {
+  if (stock === STOCK_UNLIMITED) return 'Disponible';
+  const parsed = parseUnidad(unidad);
+  if (parsed) {
+    const total = stock * parsed.factor;
+    const totalStr = Number.isInteger(total) ? String(total) : total.toFixed(1).replace('.', ',');
+    return `Disponible: ${totalStr} ${parsed.base}`;
+  }
+  return `Disponible: ${stock}${unidad ? ` \u00D7 ${unidad}` : ''}`;
+}
 const normalizeAddressLabel = (address: string) => address.replace(/\bTucuman\b/gi, 'Tucum\u00E1n');
 const normalizeSuggestionKey = (value: string) =>
   value
@@ -730,9 +757,7 @@ export default function TiendaVirtualClientesPage() {
                           <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
                             {agotado
                               ? 'Sin stock'
-                              : stockActivo === STOCK_UNLIMITED
-                                ? 'Disponible'
-                                : `Disponible: ${stockActivo}${item.unidadDeVenta ? ` \u00D7 ${item.unidadDeVenta}` : ''}`}
+                              : stockLabel(stockActivo, item.unidadDeVenta)}
                           </p>
                           <div className="mt-3 flex items-center justify-between">
                             <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
@@ -772,9 +797,7 @@ export default function TiendaVirtualClientesPage() {
                     <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
                       {agotado
                         ? 'Sin stock'
-                        : stockActivo === STOCK_UNLIMITED
-                          ? 'Disponible'
-                          : `Disponible: ${stockActivo}${item.unidadDeVenta ? ` \u00D7 ${item.unidadDeVenta}` : ''}`}
+                        : stockLabel(stockActivo, item.unidadDeVenta)}
                     </p>
                     <div className="mt-3 flex items-center justify-between">
                       <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
