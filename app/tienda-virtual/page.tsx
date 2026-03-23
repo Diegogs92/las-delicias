@@ -631,7 +631,7 @@ export default function TiendaVirtualClientesPage() {
         <div>
           <h1 className="flex items-center gap-2 text-xl font-extrabold text-primary dark:text-dark-accent sm:text-3xl">
             <img src="/logo-las-delicias.svg" alt="Las Delicias" className="h-[80px] w-[80px] rounded-full object-contain" />
-            <span>Hac\u00E9 tu pedido online en Las Delicias</span>
+            <span>Hacé tu pedido online en Las Delicias</span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {'Est\u00E1s comprando en'} {branchLabel(currentBranch)} - {normalizeAddressLabel(branchAddress(currentBranch))}
