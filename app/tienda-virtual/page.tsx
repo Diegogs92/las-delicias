@@ -728,7 +728,11 @@ export default function TiendaVirtualClientesPage() {
                           <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{item.nombre}</p>
                           <p className="mt-1 text-sm font-black text-primary">{formatCurrency(item.precio)}</p>
                           <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
-                            {agotado ? 'Sin stock' : `Disponible: ${stockActivo}`}
+                            {agotado
+                              ? 'Sin stock'
+                              : stockActivo === STOCK_UNLIMITED
+                                ? 'Disponible'
+                                : `Disponible: ${stockActivo}${item.unidadDeVenta ? ` ${item.unidadDeVenta}` : ''}`}
                           </p>
                           <div className="mt-3 flex items-center justify-between">
                             <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
@@ -766,7 +770,11 @@ export default function TiendaVirtualClientesPage() {
                     <p className="mt-0.5 text-xs text-slate-500">{item.categoria}</p>
                     <p className="mt-1 text-sm font-black text-primary">{formatCurrency(item.precio)}</p>
                     <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
-                      {agotado ? 'Sin stock' : `Disponible: ${stockActivo}`}
+                      {agotado
+                        ? 'Sin stock'
+                        : stockActivo === STOCK_UNLIMITED
+                          ? 'Disponible'
+                          : `Disponible: ${stockActivo}${item.unidadDeVenta ? ` ${item.unidadDeVenta}` : ''}`}
                     </p>
                     <div className="mt-3 flex items-center justify-between">
                       <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
