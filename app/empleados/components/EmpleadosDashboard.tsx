@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Pizza, Wallet, X, Printer, Settings } from 'lucide-react';
+import { AlertCircle, Pizza, Wallet, X, Printer } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { DashboardKpi } from '@/components/DashboardKpi';
@@ -9,7 +9,7 @@ import { formatDateDisplay } from '../utils';
 import ModalPortal from '@/components/ModalPortal';
 import {
   getPeriodoLiquidacionRange,
-  getPeriodoRangeByMonthYearConfigured,
+  getPeriodoRangeForMonth,
 } from '@/lib/empleadosPeriodos';
 
 interface DashboardStats {
@@ -49,14 +49,6 @@ interface AdelantoRow {
   descripcion: string;
   empleado_nombre: string;
   empleado_apellido: string | null;
-}
-
-interface PeriodoConfigRow {
-  id: string;
-  anio: number;
-  mes: number;
-  fecha_inicio: string;
-  fecha_fin: string;
 }
 
 type ModalType = 'faltas' | 'consumos' | 'adelantos' | null;
@@ -152,14 +144,6 @@ export default function EmpleadosDashboard({
   const [reportEmployees, setReportEmployees] = useState<Array<{ id: string; nombre: string; apellido: string | null }>>([]);
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [reportEmployeeQuery, setReportEmployeeQuery] = useState('');
-  const [periodoConfigSource, setPeriodoConfigSource] = useState<'manual' | 'missing'>('manual');
-  const [showPeriodConfigModal, setShowPeriodConfigModal] = useState(false);
-  const [savingConfig, setSavingConfig] = useState(false);
-  const [periodOverrides, setPeriodOverrides] = useState<PeriodoConfigRow[]>([]);
-  const [overrideYear, setOverrideYear] = useState(initialPeriodEnd.year);
-  const [overrideMonth, setOverrideMonth] = useState(initialPeriodEnd.month + 1);
-  const [overrideFrom, setOverrideFrom] = useState(initialPeriodo.fecha_inicio);
-  const [overrideTo, setOverrideTo] = useState(initialPeriodo.fecha_fin);
   const autoOpenTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -181,7 +165,7 @@ export default function EmpleadosDashboard({
 
   useEffect(() => {
     if (!showPrintReportModal) return;
-    void applyReportPeriodoSelection(reportPeriodMonth + 1, reportPeriodYear);
+    applyReportPeriodoSelection(reportPeriodMonth + 1, reportPeriodYear);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showPrintReportModal, reportPeriodMonth, reportPeriodYear]);
 
@@ -203,18 +187,7 @@ export default function EmpleadosDashboard({
   }, [autoOpenPrintReportToken, currentMonth, currentYear]);
 
   useEffect(() => {
-    void (async () => {
-      try {
-        await loadPeriodConfigData();
-      } catch (error) {
-        console.error('Error cargando configuracion de periodos:', error);
-      }
-      try {
-        await applyPeriodoSelection(periodMonth + 1, periodYear);
-      } catch (error) {
-        console.error('Error aplicando periodo configurado:', error);
-      }
-    })();
+    applyPeriodoSelection(periodMonth + 1, periodYear);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -223,37 +196,14 @@ export default function EmpleadosDashboard({
     return Array.from({ length: 9 }, (_, i) => currentYear - 4 + i);
   })();
 
-  const loadPeriodConfigData = async () => {
-    const overridesRes = await supabaseAny
-      .from('empleados_periodos_config')
-      .select('id, anio, mes, fecha_inicio, fecha_fin')
-      .order('anio', { ascending: false })
-      .order('mes', { ascending: false });
-    if (overridesRes.error) throw overridesRes.error;
-    setPeriodOverrides((overridesRes.data || []) as PeriodoConfigRow[]);
-  };
-
-  const applyPeriodoSelection = async (month: number, year: number) => {
-    const resolved = await getPeriodoRangeByMonthYearConfigured(year, month);
-    if (!resolved) {
-      setDateFrom('9999-12-31');
-      setDateTo('0001-01-01');
-      setPeriodoConfigSource('missing');
-      return;
-    }
+  const applyPeriodoSelection = (month: number, year: number) => {
+    const resolved = getPeriodoRangeForMonth(year, month);
     setDateFrom(resolved.from);
     setDateTo(resolved.to);
-    setPeriodoConfigSource('manual');
   };
 
-  const applyReportPeriodoSelection = async (month: number, year: number) => {
-    const resolved = await getPeriodoRangeByMonthYearConfigured(year, month);
-    if (!resolved) {
-      setReportFrom('');
-      setReportTo('');
-      setReportError('No hay un periodo manual configurado para ese mes/año.');
-      return;
-    }
+  const applyReportPeriodoSelection = (month: number, year: number) => {
+    const resolved = getPeriodoRangeForMonth(year, month);
     setReportError('');
     setReportFrom(resolved.from);
     setReportTo(resolved.to);
@@ -720,32 +670,6 @@ export default function EmpleadosDashboard({
     }
   };
 
-  const saveOverride = async () => {
-    if (!overrideFrom || !overrideTo || overrideFrom > overrideTo) return;
-    setSavingConfig(true);
-    try {
-      const { error } = await supabaseAny
-        .from('empleados_periodos_config')
-        .upsert(
-          {
-            anio: overrideYear,
-            mes: overrideMonth,
-            fecha_inicio: overrideFrom,
-            fecha_fin: overrideTo,
-          },
-          { onConflict: 'anio,mes' }
-        );
-      if (error) throw error;
-      await loadPeriodConfigData();
-      if (periodYear === overrideYear && periodMonth + 1 === overrideMonth) {
-        await applyPeriodoSelection(overrideMonth, overrideYear);
-      }
-    } catch (error) {
-      console.error('Error guardando override de periodo:', error);
-    } finally {
-      setSavingConfig(false);
-    }
-  };
 
   async function loadReportEmployees() {
     try {
@@ -768,21 +692,7 @@ export default function EmpleadosDashboard({
     );
   };
 
-  const deleteOverride = async (id: string) => {
-    setSavingConfig(true);
-    try {
-      const { error } = await supabaseAny.from('empleados_periodos_config').delete().eq('id', id);
-      if (error) throw error;
-      await loadPeriodConfigData();
-      await applyPeriodoSelection(periodMonth + 1, periodYear);
-    } catch (error) {
-      console.error('Error eliminando override de periodo:', error);
-    } finally {
-      setSavingConfig(false);
-    }
-  };
-
-  const isPeriodoFilterActive = periodoConfigSource === 'manual' && Boolean(dateFrom && dateTo);
+  const isPeriodoFilterActive = Boolean(dateFrom && dateTo);
   const periodoSeleccionadoLabel = `${MONTH_NAMES[periodMonth]} ${periodYear}`;
 
   return (
@@ -797,7 +707,7 @@ export default function EmpleadosDashboard({
                 onChange={(e) => {
                   const nextMonth = Number(e.target.value);
                   setPeriodMonth(nextMonth);
-                  void applyPeriodoSelection(nextMonth + 1, periodYear);
+                  applyPeriodoSelection(nextMonth + 1, periodYear);
                 }}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               >
@@ -812,7 +722,7 @@ export default function EmpleadosDashboard({
                 onChange={(e) => {
                   const nextYear = Number(e.target.value);
                   setPeriodYear(nextYear);
-                  void applyPeriodoSelection(periodMonth + 1, nextYear);
+                  applyPeriodoSelection(periodMonth + 1, nextYear);
                 }}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               >
@@ -840,19 +750,6 @@ export default function EmpleadosDashboard({
             >
               Quitar filtro por periodo
             </button>
-            {canConfigurePeriods && (
-              <button
-                type="button"
-                onClick={() => {
-                  setShowPeriodConfigModal(true);
-                  void loadPeriodConfigData();
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <Settings className="h-4 w-4" />
-                Configurar periodos
-              </button>
-            )}
             <button
               type="button"
               onClick={() => {
@@ -886,126 +783,8 @@ export default function EmpleadosDashboard({
           {isPeriodoFilterActive
             ? `Periodo seleccionado: ${periodoSeleccionadoLabel} (${formatDateDisplay(dateFrom)} - ${formatDateDisplay(dateTo)}).`
             : 'Mostrando todos los periodos.'}
-          <span className="ml-2">
-            {periodoConfigSource === 'manual'
-              ? 'Periodo manual configurado.'
-              : 'No hay periodo manual configurado para el mes/año seleccionado.'}
-          </span>
         </div>
       </div>
-
-      {showPeriodConfigModal && canConfigurePeriods && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => setShowPeriodConfigModal(false)}
-          >
-            <div
-              className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Configuracion de periodos</h3>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                Configura manualmente cada periodo por mes y año.
-              </p>
-
-              <div className="mt-4 rounded-lg border border-slate-200 p-4 dark:border-slate-700">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Periodo manual por mes</p>
-                <div className="mt-2 grid gap-2 sm:grid-cols-4">
-                  <select
-                    value={overrideMonth}
-                    onChange={(e) => setOverrideMonth(Number(e.target.value))}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  >
-                    {MONTH_NAMES.map((name, idx) => (
-                      <option key={`ov-month-${name}`} value={idx + 1}>{name}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={overrideYear}
-                    onChange={(e) => setOverrideYear(Number(e.target.value))}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  >
-                    {yearOptions.map((year) => (
-                      <option key={`ov-year-${year}`} value={year}>{year}</option>
-                    ))}
-                  </select>
-                  <input
-                    type="date"
-                    value={overrideFrom}
-                    onChange={(e) => setOverrideFrom(e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                  <input
-                    type="date"
-                    value={overrideTo}
-                    onChange={(e) => setOverrideTo(e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </div>
-                <div className="mt-3 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => void saveOverride()}
-                    disabled={savingConfig || !overrideFrom || !overrideTo || overrideFrom > overrideTo}
-                    className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60"
-                  >
-                    Guardar ajuste
-                  </button>
-                </div>
-
-                <div className="mt-3 max-h-52 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700">
-                  {periodOverrides.length === 0 ? (
-                    <p className="px-3 py-3 text-sm text-slate-500">No hay ajustes configurados.</p>
-                  ) : (
-                    <table className="w-full text-left">
-                      <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60">
-                          <th className="px-3 py-2 text-xs font-semibold text-slate-500">Periodo</th>
-                          <th className="px-3 py-2 text-xs font-semibold text-slate-500">Desde</th>
-                          <th className="px-3 py-2 text-xs font-semibold text-slate-500">Hasta</th>
-                          <th className="px-3 py-2 text-xs font-semibold text-slate-500">Accion</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {periodOverrides.map((row) => (
-                          <tr key={row.id} className="border-b border-slate-100 dark:border-slate-800">
-                            <td className="px-3 py-2 text-sm text-slate-700 dark:text-slate-200">
-                              {MONTH_NAMES[row.mes - 1]} {row.anio}
-                            </td>
-                            <td className="px-3 py-2 text-sm text-slate-600 dark:text-slate-300">{formatDateDisplay(row.fecha_inicio)}</td>
-                            <td className="px-3 py-2 text-sm text-slate-600 dark:text-slate-300">{formatDateDisplay(row.fecha_fin)}</td>
-                            <td className="px-3 py-2">
-                              <button
-                                type="button"
-                                onClick={() => void deleteOverride(row.id)}
-                                disabled={savingConfig}
-                                className="rounded-lg border border-rose-200 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-900/20"
-                              >
-                                Eliminar
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-5 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowPeriodConfigModal(false)}
-                  className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  Cerrar
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
 
       {showPrintReportModal && (
         <ModalPortal>

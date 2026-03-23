@@ -6,14 +6,12 @@ type Periodo = {
   fecha_fin: string;
 };
 
-const CIERRE_DIA = 25;
-
 type BrowserSupabase = typeof supabase;
 
 export type PeriodoConfigurado = {
   from: string;
   to: string;
-  source: 'manual';
+  source: 'auto';
 };
 
 function toLocalIsoDate(d: Date) {
@@ -23,63 +21,39 @@ function toLocalIsoDate(d: Date) {
   return `${y}-${m}-${day}`;
 }
 
+function lastDayOfMonth(year: number, month1to12: number): Date {
+  return new Date(year, month1to12, 0);
+}
+
+export function getPeriodoRangeForMonth(year: number, month1to12: number): PeriodoConfigurado {
+  const from = `${year}-${String(month1to12).padStart(2, '0')}-01`;
+  const to = toLocalIsoDate(lastDayOfMonth(year, month1to12));
+  return { from, to, source: 'auto' };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function getPeriodoRangeByMonthYearConfigured(
   year: number,
   month1to12: number,
-  client: BrowserSupabase = supabase
-): Promise<PeriodoConfigurado | null> {
-  const { data: periodData, error: periodError } = await (client as any)
-    .from('empleados_periodos_config')
-    .select('fecha_inicio, fecha_fin')
-    .eq('anio', year)
-    .eq('mes', month1to12)
-    .maybeSingle();
-  if (periodError) throw periodError;
-
-  if (periodData?.fecha_inicio && periodData?.fecha_fin) {
-    return {
-      from: String(periodData.fecha_inicio),
-      to: String(periodData.fecha_fin),
-      source: 'manual',
-    };
-  }
-
-  return null;
+  _client: BrowserSupabase = supabase
+): Promise<PeriodoConfigurado> {
+  return getPeriodoRangeForMonth(year, month1to12);
 }
 
 export function getPeriodoLiquidacionRange(baseDate: Date = new Date()) {
   const year = baseDate.getFullYear();
-  const month = baseDate.getMonth();
-  const day = baseDate.getDate();
-
-  const start = day <= CIERRE_DIA
-    ? new Date(year, month - 1, CIERRE_DIA + 1)
-    : new Date(year, month, CIERRE_DIA + 1);
-  const end = day <= CIERRE_DIA
-    ? new Date(year, month, CIERRE_DIA)
-    : new Date(year, month + 1, CIERRE_DIA);
-
-  return { fecha_inicio: toLocalIsoDate(start), fecha_fin: toLocalIsoDate(end) };
+  const month1to12 = baseDate.getMonth() + 1;
+  const range = getPeriodoRangeForMonth(year, month1to12);
+  return { fecha_inicio: range.from, fecha_fin: range.to };
 }
 
-export async function getPeriodoLiquidacionRangeConfigured(baseDate: Date = new Date(), client: BrowserSupabase = supabase) {
-  const today = toLocalIsoDate(baseDate);
-  const { data: currentPeriod, error } = await (client as any)
-    .from('empleados_periodos_config')
-    .select('fecha_inicio, fecha_fin')
-    .lte('fecha_inicio', today)
-    .gte('fecha_fin', today)
-    .order('fecha_inicio', { ascending: false })
-    .maybeSingle();
-  if (error) throw error;
-  if (!currentPeriod?.fecha_inicio || !currentPeriod?.fecha_fin) {
-    throw new Error('No hay un periodo manual configurado que incluya la fecha actual.');
-  }
-  return { fecha_inicio: String(currentPeriod.fecha_inicio), fecha_fin: String(currentPeriod.fecha_fin) };
+export async function getPeriodoLiquidacionRangeConfigured(baseDate: Date = new Date(), _client: BrowserSupabase = supabase) {
+  return getPeriodoLiquidacionRange(baseDate);
 }
 
 export async function getOrCreateOpenPeriodo(): Promise<Periodo> {
-  const range = await getPeriodoLiquidacionRangeConfigured();
+  const range = getPeriodoLiquidacionRange();
+
   const { data: openPeriodos, error: openError } = await (supabase as any)
     .from('empleados_periodos')
     .select('id, fecha_inicio, fecha_fin')
