@@ -554,6 +554,9 @@ export default function TiendaVirtualConfigPage() {
     setEditando(item);
     setEditNombre(item.nombre);
     setPrecio(item.precio != null ? String(item.precio) : '');
+    setNewSeccion(item.seccion);
+    setNewCategoria(item.categoria);
+    setNewUnidadDeVenta(item.unidad_de_venta ?? '');
     setSelectedPhotoUrl(item.imagenUrl || '');
     setImagenPreview(item.imagenUrl);
     setFormOpen(true);
@@ -642,24 +645,30 @@ export default function TiendaVirtualConfigPage() {
       return;
     }
 
+    const seccionClean = newSeccion.trim();
+    const categoriaClean = newCategoria.trim();
+    if (!seccionClean || !categoriaClean) {
+      showToast('Sección y categoría son obligatorias.', 'error');
+      return;
+    }
+
     setSaving(true);
     try {
       if (editando) {
         const { error } = await supabaseAny
           .from('tienda_virtual_productos')
-          .update({ nombre: nombreClean, precio: precioNum })
+          .update({
+            nombre: nombreClean,
+            precio: precioNum,
+            seccion: seccionClean,
+            categoria: categoriaClean,
+            unidad_de_venta: newUnidadDeVenta.trim() || null,
+          })
           .eq('id', editando.id);
         if (error) throw error;
         await saveImageReference(editando.id, selectedPhotoUrl || null);
         showToast('Producto actualizado.', 'success');
       } else {
-        const seccionClean = newSeccion.trim();
-        const categoriaClean = newCategoria.trim();
-        if (!seccionClean || !categoriaClean) {
-          showToast('Sección y categoría son obligatorias.', 'error');
-          setSaving(false);
-          return;
-        }
         const { data, error } = await supabaseAny
           .from('tienda_virtual_productos')
           .insert({
@@ -1424,51 +1433,47 @@ export default function TiendaVirtualConfigPage() {
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   />
                 </div>
-                {!editando && (
-                  <>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Sección <span className="text-rose-500">*</span></label>
-                        <select
-                          required
-                          value={newSeccion}
-                          onChange={(e) => setNewSeccion(e.target.value)}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                        >
-                          <option value="">Seleccionar...</option>
-                          {secciones.map((s) => <option key={s} value={s}>{s}</option>)}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Categoría <span className="text-rose-500">*</span></label>
-                        <input
-                          type="text"
-                          required
-                          list="categorias-list"
-                          value={newCategoria}
-                          onChange={(e) => setNewCategoria(e.target.value)}
-                          placeholder="Ej: PAN, FACTURAS..."
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                        />
-                        <datalist id="categorias-list">
-                          {Array.from(new Set(catalogo.filter((p) => !newSeccion || p.seccion === newSeccion).map((p) => p.categoria))).map((c) => (
-                            <option key={c} value={c} />
-                          ))}
-                        </datalist>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Unidad de venta</label>
-                      <input
-                        type="text"
-                        value={newUnidadDeVenta}
-                        onChange={(e) => setNewUnidadDeVenta(e.target.value)}
-                        placeholder="Ej: Unidad, Medio kilo, Docena..."
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      />
-                    </div>
-                  </>
-                )}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Sección <span className="text-rose-500">*</span></label>
+                    <select
+                      required
+                      value={newSeccion}
+                      onChange={(e) => setNewSeccion(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    >
+                      <option value="">Seleccionar...</option>
+                      {secciones.map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Categoría <span className="text-rose-500">*</span></label>
+                    <input
+                      type="text"
+                      required
+                      list="categorias-list"
+                      value={newCategoria}
+                      onChange={(e) => setNewCategoria(e.target.value)}
+                      placeholder="Ej: PAN, FACTURAS..."
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                    <datalist id="categorias-list">
+                      {Array.from(new Set(catalogo.filter((p) => !newSeccion || p.seccion === newSeccion).map((p) => p.categoria))).map((c) => (
+                        <option key={c} value={c} />
+                      ))}
+                    </datalist>
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Unidad de venta</label>
+                  <input
+                    type="text"
+                    value={newUnidadDeVenta}
+                    onChange={(e) => setNewUnidadDeVenta(e.target.value)}
+                    placeholder="Ej: Unidad, Medio kilo, Docena..."
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Precio</label>
                   <div className="relative">
