@@ -111,6 +111,7 @@ function parseUnidad(unidad: string | null): { factor: number; base: string } | 
   if (u === 'media docena') return { factor: 6, base: 'unidades' };
   const dozenMatch = u.match(/^(\d+)\s*docenas?$/);
   if (dozenMatch) return { factor: parseInt(dozenMatch[1]) * 12, base: 'unidades' };
+  if (u === 'unidad' || u === 'unidades') return { factor: 1, base: 'unidades' };
   return null;
 }
 
