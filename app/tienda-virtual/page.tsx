@@ -112,6 +112,7 @@ function parseUnidad(unidad: string | null): { factor: number; base: string } | 
   const dozenMatch = u.match(/^(\d+)\s*docenas?$/);
   if (dozenMatch) return { factor: parseInt(dozenMatch[1]) * 12, base: 'unidades' };
   if (u === 'unidad' || u === 'unidades') return { factor: 1, base: 'unidades' };
+  if (u.startsWith('paquete')) return { factor: 1, base: 'paquetes' };
   return null;
 }
 
