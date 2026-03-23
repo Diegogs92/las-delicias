@@ -732,7 +732,7 @@ export default function TiendaVirtualClientesPage() {
                               ? 'Sin stock'
                               : stockActivo === STOCK_UNLIMITED
                                 ? 'Disponible'
-                                : `Disponible: ${stockActivo}${item.unidadDeVenta ? ` ${item.unidadDeVenta}` : ''}`}
+                                : `Disponible: ${stockActivo}${item.unidadDeVenta ? ` \u00D7 ${item.unidadDeVenta}` : ''}`}
                           </p>
                           <div className="mt-3 flex items-center justify-between">
                             <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
@@ -774,7 +774,7 @@ export default function TiendaVirtualClientesPage() {
                         ? 'Sin stock'
                         : stockActivo === STOCK_UNLIMITED
                           ? 'Disponible'
-                          : `Disponible: ${stockActivo}${item.unidadDeVenta ? ` ${item.unidadDeVenta}` : ''}`}
+                          : `Disponible: ${stockActivo}${item.unidadDeVenta ? ` \u00D7 ${item.unidadDeVenta}` : ''}`}
                     </p>
                     <div className="mt-3 flex items-center justify-between">
                       <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
