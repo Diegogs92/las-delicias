@@ -11,6 +11,7 @@ type CatalogItem = {
   id: string;
   nombre: string;
   precio: number;
+  seccion: string;
   categoria: string;
   unidadDeVenta: string | null;
   imagenUrl: string | null;
@@ -94,8 +95,8 @@ const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
     direccion: 'Don Bosco 1715, San Miguel de Tucuman',
   },
 };
-const WHATSAPP_PHONE = '+543815151163';
-const TRANSFER_ALIAS = 'DIEGOGS92';
+const WHATSAPP_PHONE = '+543812011518';
+const TRANSFER_ALIAS = 'DELICIAS.TIENDA';
 const normalizeAddressLabel = (address: string) => address.replace(/\bTucuman\b/gi, 'Tucum\u00E1n');
 const normalizeSuggestionKey = (value: string) =>
   value
@@ -144,6 +145,7 @@ export default function TiendaVirtualClientesPage() {
   const [addressLoading, setAddressLoading] = useState(false);
   const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
   const [deliveryCost, setDeliveryCost] = useState(0);
+  const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
 
 
   const branchLabel = useCallback((branch: SucursalTienda) => {
@@ -219,6 +221,7 @@ export default function TiendaVirtualClientesPage() {
         id: String(row.id),
         nombre: String(row.nombre || ''),
         precio: Number(row.precio || 0),
+        seccion: String(row.seccion || ''),
         categoria: String(row.categoria || row.seccion || ''),
         unidadDeVenta: row.unidad_de_venta ? String(row.unidad_de_venta) : null,
         imagenUrl: row.foto_url ? String(row.foto_url) : null,
@@ -255,11 +258,49 @@ export default function TiendaVirtualClientesPage() {
     })();
   }, []);
 
+  const secciones = useMemo(() => {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const p of catalogo) {
+      if (p.seccion && !seen.has(p.seccion)) {
+        seen.add(p.seccion);
+        result.push(p.seccion);
+      }
+    }
+    return result;
+  }, [catalogo]);
+
   const filteredCatalogo = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return catalogo;
-    return catalogo.filter((p) => p.nombre.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q));
-  }, [catalogo, query]);
+    let items = catalogo;
+    if (q) {
+      items = items.filter((p) =>
+        p.nombre.toLowerCase().includes(q) ||
+        p.categoria.toLowerCase().includes(q) ||
+        p.seccion.toLowerCase().includes(q)
+      );
+    } else if (selectedSeccion) {
+      items = items.filter((p) => p.seccion === selectedSeccion);
+    }
+    return items;
+  }, [catalogo, query, selectedSeccion]);
+
+  const groupedCatalogo = useMemo(() => {
+    const q = query.trim();
+    if (q) return null; // búsqueda libre: sin agrupar
+    const groups: { categoria: string; items: CatalogItem[] }[] = [];
+    const seen = new Map<string, CatalogItem[]>();
+    for (const p of filteredCatalogo) {
+      const cat = p.categoria || 'Sin categoría';
+      if (!seen.has(cat)) {
+        const arr: CatalogItem[] = [];
+        seen.set(cat, arr);
+        groups.push({ categoria: cat, items: arr });
+      }
+      seen.get(cat)!.push(p);
+    }
+    return groups;
+  }, [filteredCatalogo, query]);
 
   const cartItems = useMemo(
     () =>
@@ -590,7 +631,7 @@ export default function TiendaVirtualClientesPage() {
         <div>
           <h1 className="flex items-center gap-2 text-xl font-extrabold text-primary dark:text-dark-accent sm:text-3xl">
             <img src="/logo-las-delicias.svg" alt="Las Delicias" className="h-[80px] w-[80px] rounded-full object-contain" />
-            <span>Hace tu pedido online en Las Delicias</span>
+            <span>Hac\u00E9 tu pedido online en Las Delicias</span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {'Est\u00E1s comprando en'} {branchLabel(currentBranch)} - {normalizeAddressLabel(branchAddress(currentBranch))}
@@ -630,16 +671,79 @@ export default function TiendaVirtualClientesPage() {
             <input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setQuery(e.target.value); if (e.target.value.trim()) setSelectedSeccion(null); }}
               placeholder="Buscar producto o categoria"
               className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
 
+          {!query.trim() && secciones.length > 1 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedSeccion(null)}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+              >
+                Todo
+              </button>
+              {secciones.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+
           {loading ? (
             <p className="py-10 text-center text-sm text-slate-500">Cargando productos...</p>
           ) : filteredCatalogo.length === 0 ? (
             <p className="py-10 text-center text-sm text-slate-500">No encontramos productos con esa busqueda.</p>
+          ) : groupedCatalogo ? (
+            <div className="mt-4 space-y-6">
+              {groupedCatalogo.map(({ categoria, items }) => (
+                <div key={categoria}>
+                  <h3 className="mb-2.5 text-xs font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{categoria}</h3>
+                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                    {items.map((item) => {
+                      const inCart = carrito[item.id] || 0;
+                      const stockActivo = item.stockByBranch[currentBranch] ?? 0;
+                      const agotado = stockActivo <= 0;
+                      return (
+                        <article
+                          key={item.id}
+                          className="group rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60"
+                        >
+                          <div className="mb-2 aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                            {item.imagenUrl ? (
+                              <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-110" />
+                            ) : (
+                              <div className="flex h-full items-center justify-center text-slate-400"><Store className="h-8 w-8" /></div>
+                            )}
+                          </div>
+                          <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{item.nombre}</p>
+                          <p className="mt-1 text-sm font-black text-primary">{formatCurrency(item.precio)}</p>
+                          <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
+                            {agotado ? 'Sin stock' : `Disponible: ${stockActivo}`}
+                          </p>
+                          <div className="mt-3 flex items-center justify-between">
+                            <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                              <button type="button" onClick={() => removeFromCart(item.id)} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
+                              <span className="min-w-[28px] text-center text-sm font-semibold text-slate-700 dark:text-slate-200">{inCart}</span>
+                              <button type="button" onClick={() => addToCart(item.id)} disabled={agotado} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : (
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {filteredCatalogo.map((item) => {
@@ -653,15 +757,9 @@ export default function TiendaVirtualClientesPage() {
                   >
                     <div className="mb-2 aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                       {item.imagenUrl ? (
-                        <img
-                          src={item.imagenUrl}
-                          alt={item.nombre}
-                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-110"
-                        />
+                        <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-110" />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-slate-400">
-                          <Store className="h-8 w-8" />
-                        </div>
+                        <div className="flex h-full items-center justify-center text-slate-400"><Store className="h-8 w-8" /></div>
                       )}
                     </div>
                     <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{item.nombre}</p>
@@ -672,22 +770,9 @@ export default function TiendaVirtualClientesPage() {
                     </p>
                     <div className="mt-3 flex items-center justify-between">
                       <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                        <button
-                          type="button"
-                          onClick={() => removeFromCart(item.id)}
-                          className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-                        >
-                          -
-                        </button>
+                        <button type="button" onClick={() => removeFromCart(item.id)} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
                         <span className="min-w-[28px] text-center text-sm font-semibold text-slate-700 dark:text-slate-200">{inCart}</span>
-                        <button
-                          type="button"
-                          onClick={() => addToCart(item.id)}
-                          disabled={agotado}
-                          className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800"
-                        >
-                          +
-                        </button>
+                        <button type="button" onClick={() => addToCart(item.id)} disabled={agotado} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
                       </div>
                     </div>
                   </article>
