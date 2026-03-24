@@ -659,33 +659,33 @@ export default function TiendaVirtualClientesPage() {
   return (
     <div className="app-module mx-auto w-full max-w-screen-2xl space-y-6 px-3 pb-8 pt-6 sm:px-6 lg:px-8">
       <ToastContainer />
-      <header className="module-hero flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-extrabold text-primary dark:text-dark-accent sm:text-3xl">
-            <img src="/logo-las-delicias.svg" alt="Las Delicias" className="h-[80px] w-[80px] rounded-full object-contain" />
-            <span>Hacé tu pedido online en Las Delicias</span>
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {'Est\u00E1s comprando en'} {branchLabel(currentBranch)} - {normalizeAddressLabel(branchAddress(currentBranch))}
-          </p>
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-          <div className="flex flex-wrap items-center gap-2">
-            {branchOptions.map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                onClick={() => changeBranch(option.key)}
-                className={`rounded-full border px-3 py-2 text-xs font-semibold transition sm:text-sm ${
-                  currentBranch === option.key
-                    ? 'border-primary bg-primary text-white'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                }`}
-              >
-                {option.nombre}
-              </button>
-            ))}
+      <header className="module-hero flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="flex items-center gap-3">
+          <img src="/logo-las-delicias.svg" alt="Las Delicias" className="h-12 w-12 shrink-0 rounded-full object-contain sm:h-16 sm:w-16" />
+          <div>
+            <h1 className="text-lg font-extrabold leading-tight text-primary dark:text-dark-accent sm:text-2xl md:text-3xl">
+              Hacé tu pedido online en Las Delicias
+            </h1>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+              {'Est\u00E1s comprando en'} {branchLabel(currentBranch)} - {normalizeAddressLabel(branchAddress(currentBranch))}
+            </p>
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {branchOptions.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              onClick={() => changeBranch(option.key)}
+              className={`rounded-full border px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+                currentBranch === option.key
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+            >
+              {option.nombre}
+            </button>
+          ))}
         </div>
       </header>
 
@@ -710,11 +710,11 @@ export default function TiendaVirtualClientesPage() {
           </div>
 
           {!query.trim() && secciones.length > 1 && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button
                 type="button"
                 onClick={() => setSelectedSeccion(null)}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
               >
                 Todo
               </button>
@@ -723,7 +723,7 @@ export default function TiendaVirtualClientesPage() {
                   key={s}
                   type="button"
                   onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
                 >
                   {s}
                 </button>
@@ -740,7 +740,7 @@ export default function TiendaVirtualClientesPage() {
               {groupedCatalogo.map(({ categoria, items }) => (
                 <div key={categoria}>
                   <h3 className="mb-2.5 text-xs font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{categoria}</h3>
-                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
                     {items.map((item) => {
                       const inCart = carrito[item.id] || 0;
                       const stockActivo = item.stockByBranch[currentBranch] ?? 0;
@@ -766,9 +766,9 @@ export default function TiendaVirtualClientesPage() {
                           </p>
                           <div className="mt-3 flex items-center justify-between">
                             <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                              <button type="button" onClick={() => removeFromCart(item.id)} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
+                              <button type="button" onClick={() => removeFromCart(item.id)} className="min-h-[36px] min-w-[36px] px-2 py-1 text-base font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
                               <span className="min-w-[28px] text-center text-sm font-semibold text-slate-700 dark:text-slate-200">{inCart}</span>
-                              <button type="button" onClick={() => addToCart(item.id)} disabled={agotado} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
+                              <button type="button" onClick={() => addToCart(item.id)} disabled={agotado} className="min-h-[36px] min-w-[36px] px-2 py-1 text-base font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
                             </div>
                           </div>
                         </article>
@@ -779,7 +779,7 @@ export default function TiendaVirtualClientesPage() {
               ))}
             </div>
           ) : (
-            <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
               {filteredCatalogo.map((item) => {
                 const inCart = carrito[item.id] || 0;
                 const stockActivo = item.stockByBranch[currentBranch] ?? 0;
@@ -952,11 +952,11 @@ export default function TiendaVirtualClientesPage() {
       {showConfirmModal && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
             onClick={() => (confirming ? null : setShowConfirmModal(false))}
           >
             <div
-              className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-2xl sm:p-6"
               onClick={(e) => e.stopPropagation()}
             >
               <h3 className="text-xl font-bold text-slate-900 dark:text-white">Finalizar pedido</h3>
@@ -1114,12 +1114,12 @@ export default function TiendaVirtualClientesPage() {
                 )}
               </div>
 
-              <div className="mt-5 flex justify-end gap-3">
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
                 <button
                   type="button"
                   disabled={confirming}
                   onClick={() => setShowConfirmModal(false)}
-                  className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800 sm:w-auto"
                 >
                   Cancelar
                 </button>
@@ -1127,7 +1127,7 @@ export default function TiendaVirtualClientesPage() {
                   type="button"
                   disabled={confirming}
                   onClick={() => void confirmarCompra()}
-                  className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60 sm:w-auto"
                 >
                   {!confirming && <MessageCircle className="h-4 w-4" />}
                   {confirming ? 'Procesando...' : 'Enviar pedido por WhatsApp'}
