@@ -130,7 +130,6 @@ export default function EmployeeProfilePanel({
     const [itemToDelete, setItemToDelete] = useState<any>(null);
 
     const [editingItem, setEditingItem] = useState<any>(null);
-    const [presentismoStatus, setPresentismoStatus] = useState<'con' | 'sin'>('con');
     const [planillaId, setPlanillaId] = useState<string | null>(null);
     const [descontadoInput, setDescontadoInput] = useState('');
     const [carryoverPendiente, setCarryoverPendiente] = useState(0);
@@ -206,12 +205,6 @@ export default function EmployeeProfilePanel({
                 return fecha.getFullYear() === ahora.getFullYear() && fecha.getMonth() === ahora.getMonth();
             });
 
-            const faltasPeriodo = planillaPeriodo.filter((d: any) =>
-                d.trabajado === false || String(d.tipo || '').startsWith('falta')
-            );
-            const llegadasTardePeriodo = planillaPeriodo.filter((d: any) => d.tipo === 'llegada_tarde');
-            const sinPresentismo = faltasPeriodo.length >= 1 || llegadasTardePeriodo.length >= 3;
-            setPresentismoStatus(sinPresentismo ? 'sin' : 'con');
             const sortTimestamp = (item: any) => {
                 if (item?.created_at) return new Date(item.created_at).getTime();
                 if (item?.fecha) return new Date(item.fecha).getTime();
@@ -747,6 +740,7 @@ export default function EmployeeProfilePanel({
     const totalLlegadasTardePeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'llegada_tarde').length;
     }, [periodHistory]);
+    const presentismoStatus: 'con' | 'sin' = totalFaltasPeriodo >= 1 || totalLlegadasTardePeriodo >= 3 ? 'sin' : 'con';
     const totalFeriadosPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'feriado').length;
     }, [periodHistory]);
