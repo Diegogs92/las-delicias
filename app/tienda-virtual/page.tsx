@@ -646,7 +646,7 @@ export default function TiendaVirtualClientesPage() {
                   {'\u{1F4F1} '}{' '}
                   {option.key === 'fanzolato'
                     ? 'Próximamente en Yerba Buena'
-                    : `${option.nombre.toUpperCase()} - ${normalizeAddressLabel(option.direccion)}`}
+                    : normalizeAddressLabel(option.direccion)}
                 </button>
               ))
             )}
