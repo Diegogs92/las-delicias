@@ -160,6 +160,8 @@ export default function StockPage() {
   const [selectedMaterialId, setSelectedMaterialId] = useState('');
   const [movementSearch, setMovementSearch] = useState('');
   const [barcodeInput, setBarcodeInput] = useState('');
+  const [confirmCatalogEntry, setConfirmCatalogEntry] = useState<StockParametroCatalogo | null>(null);
+  const [confirmDestinationEntry, setConfirmDestinationEntry] = useState<{ id: string; nombre: string } | null>(null);
   const [quantity, setQuantity] = useState('');
   const [movementDate, setMovementDate] = useState(() => {
     const now = new Date();
@@ -1519,8 +1521,10 @@ export default function StockPage() {
 
   const disableCatalogProduct = async (entry: StockParametroCatalogo) => {
     if (!canManageStockConfig) return;
-    const confirmed = window.confirm(`Quitar "${entry.producto}" del catalogo activo?`);
-    if (!confirmed) return;
+    setConfirmCatalogEntry(entry);
+  };
+
+  const doDisableCatalogProduct = async (entry: StockParametroCatalogo) => {
 
     try {
       const { error } = await (supabase as any)
@@ -1626,8 +1630,10 @@ export default function StockPage() {
 
   const disableDestination = async (destination: StockDestinationRow) => {
     if (!canManageStockConfig) return;
-    const confirmed = window.confirm(`Quitar destino "${destination.nombre}"?`);
-    if (!confirmed) return;
+    setConfirmDestinationEntry({ id: destination.id, nombre: destination.nombre });
+  };
+
+  const doDisableDestination = async (destination: { id: string; nombre: string }) => {
 
     setSavingDestination(true);
     try {
@@ -2481,12 +2487,11 @@ export default function StockPage() {
                               −
                             </button>
                             <input
-                              type="number"
-                              step="0.01"
-                              min="0"
+                              type="text"
+                              inputMode="decimal"
                               required
                               value={quantity}
-                              onChange={(e) => setQuantity(e.target.value)}
+                              onChange={(e) => setQuantity(e.target.value.replace(',', '.'))}
                               placeholder="0"
                               className="h-16 w-full rounded-2xl border-2 border-slate-200 bg-white px-0 text-center text-3xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                             />
@@ -2880,6 +2885,27 @@ export default function StockPage() {
         title="Eliminar movimiento"
         message={movementDeleteMessage}
         confirmText={movementActionId ? 'Eliminando...' : 'Eliminar'}
+        cancelText="Cancelar"
+        isDangerous
+      />
+
+      <ConfirmationModal
+        isOpen={!!confirmCatalogEntry}
+        onClose={() => setConfirmCatalogEntry(null)}
+        onConfirm={() => { if (confirmCatalogEntry) void doDisableCatalogProduct(confirmCatalogEntry); }}
+        title="Quitar del catálogo"
+        message={`¿Quitar "${confirmCatalogEntry?.producto}" del catálogo activo?`}
+        confirmText="Quitar"
+        cancelText="Cancelar"
+        isDangerous
+      />
+      <ConfirmationModal
+        isOpen={!!confirmDestinationEntry}
+        onClose={() => setConfirmDestinationEntry(null)}
+        onConfirm={() => { if (confirmDestinationEntry) void doDisableDestination(confirmDestinationEntry); }}
+        title="Quitar destino"
+        message={`¿Quitar el destino "${confirmDestinationEntry?.nombre}"?`}
+        confirmText="Quitar"
         cancelText="Cancelar"
         isDangerous
       />
