@@ -2082,30 +2082,13 @@ export default function StockPage() {
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <p className="text-sm font-bold text-slate-900 dark:text-white">{catalogEntry?.producto || material.name}</p>
-                              {(catalogEntry?.unidad_transporte || catalogEntry?.unidad_base) && (() => {
-                                const color = 'bg-slate-500 text-white dark:bg-slate-600';
-                                const unidadTransporte = catalogEntry.unidad_transporte;
-                                const unidadBase = catalogEntry.unidad_base || '';
-                                const unidadesPorTransporte = catalogEntry.unidades_por_transporte ?? catalogEntry.cantidad;
-                                const pesoTamano = catalogEntry.peso_tamano;
-                                const unidadMedida = catalogEntry.unidad_medida;
-
+                              {(catalogEntry?.unidad_base || catalogEntry?.peso_tamano) && (() => {
                                 const parts: string[] = [];
-                                if (unidadTransporte) parts.push(unidadTransporte);
-                                else if (unidadBase) parts.push(unidadBase);
-                                if (unidadTransporte && unidadesPorTransporte && unidadBase) {
-                                  const n = Number(unidadesPorTransporte);
-                                  const lower = unidadBase.toLowerCase();
-                                  const lastChar = lower[lower.length - 1];
-                                  const plural = n > 1
-                                    ? (/[aeiouáéíóú]/.test(lastChar) ? `${lower}s` : `${lower}es`)
-                                    : lower;
-                                  parts.push(`DE ${unidadesPorTransporte} ${plural}`);
-                                }
-                                if (pesoTamano && unidadMedida) parts.push(`DE ${pesoTamano} ${unidadMedida.toUpperCase()}`);
-
+                                if (catalogEntry.unidad_base) parts.push(catalogEntry.unidad_base);
+                                if (catalogEntry.peso_tamano && catalogEntry.unidad_medida) parts.push(`${catalogEntry.peso_tamano} ${catalogEntry.unidad_medida.toUpperCase()}`);
+                                else if (catalogEntry.peso_tamano) parts.push(String(catalogEntry.peso_tamano));
                                 return (
-                                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${color}`}>
+                                  <span className="rounded bg-slate-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white dark:bg-slate-600">
                                     {parts.join(' ')}
                                   </span>
                                 );
