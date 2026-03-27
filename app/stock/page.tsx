@@ -2862,31 +2862,6 @@ export default function StockPage() {
                   </div>
                 </div>
 
-                <div>
-                  <p className="mb-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">Transporte / empaque (opcional)</p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Unidad de transporte</label>
-                      <input
-                        type="text"
-                        value={catalogDraftUnidadTransporte}
-                        onChange={(e) => setCatalogDraftUnidadTransporte(e.target.value)}
-                        placeholder="Ej: Pack, Caja, Fardo"
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Unidades por transporte</label>
-                      <input
-                        type="text"
-                        value={catalogDraftCantidad}
-                        onChange={(e) => setCatalogDraftCantidad(e.target.value)}
-                        placeholder="Ej: 4"
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    </div>
-                  </div>
-                </div>
 
                 <div className="flex gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
                   <button
