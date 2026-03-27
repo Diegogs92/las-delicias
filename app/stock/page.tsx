@@ -152,7 +152,7 @@ export default function StockPage() {
   const [employees, setEmployees] = useState<StockEmployeeOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [stockFilter, setStockFilter] = useState<StockViewFilter>('WITH_STOCK');
+  const [stockFilter, setStockFilter] = useState<StockViewFilter>('ALL');
   const [activeMainTab, setActiveMainTab] = useState<StockMainTab>('RESUMEN');
 
   const [movementType, setMovementType] = useState<QuickMovementType | null>(null);
