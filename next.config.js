@@ -11,7 +11,6 @@ const nextConfig = {
     return [
       { source: '/dev', destination: '/sandbox' },
       { source: '/tienda', destination: '/tienda-virtual' },
-      { source: '/admin', destination: '/' },
       { source: '/admin/:path*', destination: '/:path*' },
     ];
   },
