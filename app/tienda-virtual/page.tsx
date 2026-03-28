@@ -636,19 +636,26 @@ export default function TiendaVirtualClientesPage() {
                 Cargando sucursales...
               </div>
             ) : (
-              branchOptions.map((option) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  onClick={() => changeBranch(option.key)}
-                  className="mx-auto w-full max-w-2xl rounded-full border-2 border-primary bg-white px-5 py-3 text-center text-sm font-bold text-primary shadow-[4px_4px_0_rgba(15,23,42,0.08)] transition hover:bg-primary hover:text-white dark:border-dark-accent dark:bg-slate-900 dark:text-dark-accent dark:hover:bg-dark-accent dark:hover:text-slate-900 sm:text-base"
-                >
-                  {'\u{1F4F1} '}{' '}
-                  {option.key === 'fanzolato'
-                    ? 'Próximamente en Yerba Buena'
-                    : normalizeAddressLabel(option.direccion)}
-                </button>
-              ))
+              branchOptions.map((option) =>
+                option.key === 'fanzolato' ? (
+                  <div
+                    key={option.key}
+                    className="mx-auto w-full max-w-2xl rounded-full border-2 border-primary bg-white px-5 py-3 text-center text-sm font-bold text-primary shadow-[4px_4px_0_rgba(15,23,42,0.08)] transition hover:bg-primary hover:text-white dark:border-dark-accent dark:bg-slate-900 dark:text-dark-accent dark:hover:bg-dark-accent dark:hover:text-slate-900 sm:text-base cursor-default"
+                  >
+                    {'\u{1F4F1} '}{' '}Próximamente en Yerba Buena
+                  </div>
+                ) : (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => changeBranch(option.key)}
+                    className="mx-auto w-full max-w-2xl rounded-full border-2 border-primary bg-white px-5 py-3 text-center text-sm font-bold text-primary shadow-[4px_4px_0_rgba(15,23,42,0.08)] transition hover:bg-primary hover:text-white dark:border-dark-accent dark:bg-slate-900 dark:text-dark-accent dark:hover:bg-dark-accent dark:hover:text-slate-900 sm:text-base"
+                  >
+                    {'\u{1F4F1} '}{' '}
+                    {normalizeAddressLabel(option.direccion)}
+                  </button>
+                )
+              )
             )}
           </div>
         </section>
