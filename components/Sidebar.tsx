@@ -47,7 +47,7 @@ export default function Sidebar() {
   const canViewBackoffice = isAdmin || isReader;
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const isPublicStoreRoute = pathname === '/tienda-virtual';
+  const isPublicStoreRoute = pathname === '/tienda-virtual' || pathname === '/tienda';
 
   useEffect(() => {
     document.documentElement.setAttribute('data-sidebar-collapsed', collapsed ? 'true' : 'false');

@@ -4,10 +4,10 @@ const nextConfig = {
   outputFileTracingRoot: __dirname,
   async rewrites() {
     return [
-      {
-        source: '/dev',
-        destination: '/sandbox',
-      },
+      { source: '/dev', destination: '/sandbox' },
+      { source: '/tienda', destination: '/tienda-virtual' },
+      { source: '/admin', destination: '/' },
+      { source: '/admin/:path*', destination: '/:path*' },
     ];
   },
 };
