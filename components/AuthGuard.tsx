@@ -8,7 +8,7 @@ import LoadingOverlay from './LoadingOverlay';
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   const pathname = usePathname();
-  const isPublicStoreRoute = pathname === '/tienda-virtual';
+  const isPublicStoreRoute = pathname === '/tienda-virtual' || pathname === '/tienda';
 
   if (isLoading) {
     return <LoadingOverlay />;
