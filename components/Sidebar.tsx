@@ -66,7 +66,7 @@ export default function Sidebar() {
   const navGroups: NavGroup[] = [
     {
       items: [
-        { href: '/', label: 'Inicio', icon: Home, enabled: true },
+        { href: '/admin', label: 'Inicio', icon: Home, enabled: true },
         { href: '/pedidos', label: 'Sanguchitos', icon: Sandwich, enabled: true },
         { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
         { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },

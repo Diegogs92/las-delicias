@@ -2,6 +2,11 @@
 const nextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: __dirname,
+  async redirects() {
+    return [
+      { source: '/', destination: '/tienda', permanent: false },
+    ];
+  },
   async rewrites() {
     return [
       { source: '/dev', destination: '/sandbox' },
