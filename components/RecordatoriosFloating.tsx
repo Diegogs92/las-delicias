@@ -43,6 +43,7 @@ const formatFechaHoraDisplay = (fecha?: string | null, hora?: string | null) => 
 export default function RecordatoriosFloating({ inline = false }: { inline?: boolean }) {
   const pathname = usePathname();
   const { employeeId, isAdmin } = useAuth();
+  if (pathname === '/tienda-virtual' || pathname === '/tienda') return null;
   const { isPanelOpen } = useEmployeePanel();
   const { showToast, ToastContainer } = useToast();
   const [recordatorios, setRecordatorios] = useState<Recordatorio[]>([]);
