@@ -674,36 +674,41 @@ export default function TiendaVirtualClientesPage() {
               Hacé tu pedido online en Las Delicias
             </h1>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-              {'Est\u00E1s comprando en'} {branchLabel(currentBranch)} - {normalizeAddressLabel(branchAddress(currentBranch))}
+              Estás comprando en la sucursal de {normalizeAddressLabel(branchAddress(currentBranch))}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {branchOptions.map((option) => (
-            <button
-              key={option.key}
-              type="button"
-              onClick={() => changeBranch(option.key)}
-              className={`rounded-full border px-3 py-2 text-xs font-semibold transition sm:text-sm ${
-                currentBranch === option.key
-                  ? 'border-primary bg-primary text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-              }`}
-            >
-              {option.nombre}
-            </button>
-          ))}
+          {branchOptions.map((option) =>
+            option.key === 'fanzolato' ? (
+              <span
+                key={option.key}
+                className="rounded-full border px-3 py-2 text-xs font-semibold border-slate-200 bg-white text-slate-400 cursor-default dark:border-slate-700 dark:bg-slate-900 dark:text-slate-600"
+                title="Próximamente"
+              >
+                {option.nombre}
+              </span>
+            ) : (
+              <button
+                key={option.key}
+                type="button"
+                onClick={() => changeBranch(option.key)}
+                className={`rounded-full border px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+                  currentBranch === option.key
+                    ? 'border-primary bg-primary text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                {option.nombre}
+              </button>
+            )
+          )}
         </div>
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-3">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Estas comprando en</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              {branchLabel(currentBranch)} - {branchAddress(currentBranch)}
-            </p>
-          </div>
+
 
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
