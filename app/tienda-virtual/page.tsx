@@ -626,10 +626,27 @@ export default function TiendaVirtualClientesPage() {
 
   if (!selectedBranch) {
     return (
-      <div className="app-module mx-auto flex min-h-[80vh] w-full max-w-5xl items-center px-3 py-8 sm:px-6 lg:px-8">
+      <div className="relative app-module mx-auto flex min-h-[80vh] w-full max-w-5xl items-center px-3 py-8 sm:px-6 lg:px-8">
+        <style>{`
+          @keyframes tv-marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+          }
+          .tv-marquee { animation: tv-marquee 18s linear infinite; }
+        `}</style>
+        {/* Banner scrolling Yerba Buena */}
+        <div className="fixed top-0 left-0 right-0 z-50 overflow-hidden bg-primary/90 py-1.5">
+          <div className="tv-marquee flex whitespace-nowrap">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <span key={i} className="mx-10 text-xs font-bold text-white">
+                📍 Próximamente en Yerba Buena
+              </span>
+            ))}
+          </div>
+        </div>
         <ToastContainer />
         <section className="module-hero w-full p-6 text-center sm:p-8">
-          <img src="/logo-las-delicias.svg" alt="Las Delicias" className="mx-auto h-40 w-40 object-contain sm:h-52 sm:w-52" />
+          <img src="/logo-las-delicias.svg" alt="Las Delicias" className="mx-auto h-80 w-80 object-contain sm:h-96 sm:w-96" />
           <h1 className="mt-2 text-2xl font-extrabold text-primary dark:text-dark-accent sm:text-3xl">Las Delicias, ahora desde tu casa</h1>
           <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300 sm:text-base">
             {'Eleg\u00ED tu sucursal para comenzar tu pedido.'}
@@ -640,15 +657,9 @@ export default function TiendaVirtualClientesPage() {
                 Cargando sucursales...
               </div>
             ) : (
-              branchOptions.map((option) =>
-                option.key === 'fanzolato' ? (
-                  <div
-                    key={option.key}
-                    className="mx-auto w-full max-w-2xl rounded-full border-2 border-primary bg-white px-5 py-3 text-center text-sm font-bold text-primary shadow-[4px_4px_0_rgba(15,23,42,0.08)] transition hover:bg-primary hover:text-white dark:border-dark-accent dark:bg-slate-900 dark:text-dark-accent dark:hover:bg-dark-accent dark:hover:text-slate-900 sm:text-base cursor-default"
-                  >
-                    {'\u{1F4F1} '}{' '}Próximamente en Yerba Buena
-                  </div>
-                ) : (
+              branchOptions
+                .filter((option) => option.key !== 'fanzolato')
+                .map((option) => (
                   <button
                     key={option.key}
                     type="button"
@@ -658,8 +669,7 @@ export default function TiendaVirtualClientesPage() {
                     {'\u{1F4F1} '}{' '}
                     {normalizeAddressLabel(option.direccion)}
                   </button>
-                )
-              )
+                ))
             )}
           </div>
         </section>
