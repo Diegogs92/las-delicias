@@ -1397,10 +1397,11 @@ export default function TiendaVirtualConfigPage() {
             onClick={() => setSelectedVenta(null)}
           >
             <div
-              className="w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:p-5"
+              className="flex w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              style={{ maxHeight: '90vh' }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">Detalle de venta</h3>
                 <button
                   type="button"
@@ -1411,7 +1412,8 @@ export default function TiendaVirtualConfigPage() {
                 </button>
               </div>
 
-              <div className="grid gap-3 lg:grid-cols-[1.1fr_0.9fr]">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+              <div className="grid gap-3">
                 <div>
                   <div className="mb-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/60">
                     <p className="font-semibold text-slate-700 dark:text-slate-200">ID: {selectedVenta.id}</p>
@@ -1576,6 +1578,7 @@ export default function TiendaVirtualConfigPage() {
                     </div>
                   )}
                 </div>
+              </div>
               </div>
             </div>
           </div>
