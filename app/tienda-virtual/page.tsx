@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Banknote, Bike, Check, Landmark, MessageCircle, Search, ShoppingCart, Store, X } from 'lucide-react';
+import { Banknote, Bike, Check, Clock, Landmark, MessageCircle, Search, ShoppingCart, Sparkles, Store, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -16,6 +16,7 @@ type CatalogItem = {
   unidadDeVenta: string | null;
   imagenUrl: string | null;
   stockByBranch: Record<SucursalTienda, number>;
+  etiqueta: string | null;
 };
 
 type VentaItem = {
@@ -180,6 +181,11 @@ export default function TiendaVirtualClientesPage() {
   const [whatsappPhone, setWhatsappPhone] = useState(DEFAULT_WHATSAPP_PHONE);
   const [transferAlias, setTransferAlias] = useState(DEFAULT_TRANSFER_ALIAS);
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
+  const [lastAddedId, setLastAddedId] = useState<string | null>(null);
+  const [suggestionItems, setSuggestionItems] = useState<CatalogItem[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState<VentaRegistro | null>(null);
+  const [confirmedMedioPago, setConfirmedMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
 
 
   const branchLabel = useCallback((branch: SucursalTienda) => {
@@ -243,15 +249,29 @@ export default function TiendaVirtualClientesPage() {
   const fetchCatalogo = useCallback(async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      let rawData: any[] | null = null;
+      let hasEtiqueta = true;
+
+      const result = await supabase
         .from('tienda_virtual_productos')
-        .select('id, nombre, precio, seccion, categoria, unidad_de_venta, foto_url, stock_don_bosco, stock_fanzolato, activo')
+        .select('id, nombre, precio, seccion, categoria, unidad_de_venta, foto_url, stock_don_bosco, stock_fanzolato, activo, etiqueta')
         .eq('activo', true)
         .order('orden', { ascending: true });
 
-      if (error) throw error;
+      if (result.error) {
+        hasEtiqueta = false;
+        const retry = await supabase
+          .from('tienda_virtual_productos')
+          .select('id, nombre, precio, seccion, categoria, unidad_de_venta, foto_url, stock_don_bosco, stock_fanzolato, activo')
+          .eq('activo', true)
+          .order('orden', { ascending: true });
+        if (retry.error) throw retry.error;
+        rawData = retry.data;
+      } else {
+        rawData = result.data;
+      }
 
-      const mapped: CatalogItem[] = (data || []).map((row: any) => ({
+      const mapped: CatalogItem[] = (rawData || []).map((row: any) => ({
         id: String(row.id),
         nombre: String(row.nombre || ''),
         precio: Number(row.precio || 0),
@@ -263,6 +283,7 @@ export default function TiendaVirtualClientesPage() {
           fanzolato: row.stock_fanzolato == null ? STOCK_UNLIMITED : Math.max(0, Number(row.stock_fanzolato)),
           don_bosco: row.stock_don_bosco == null ? STOCK_UNLIMITED : Math.max(0, Number(row.stock_don_bosco)),
         },
+        etiqueta: hasEtiqueta && row.etiqueta ? String(row.etiqueta) : null,
       }));
 
       setCatalogo(mapped);
@@ -373,6 +394,23 @@ export default function TiendaVirtualClientesPage() {
     }
 
     setCarrito((prev) => ({ ...prev, [productId]: current + 1 }));
+
+    // Animación de agregado
+    setLastAddedId(productId);
+    window.setTimeout(() => setLastAddedId(null), 400);
+
+    // Sugerencias de productos relacionados
+    if (product) {
+      const newCarrito = { ...carrito, [productId]: current + 1 };
+      const related = catalogo
+        .filter((p) => p.id !== productId && p.seccion === product.seccion && !(newCarrito[p.id] > 0) && (p.stockByBranch[selectedBranch] ?? 0) > 0)
+        .slice(0, 3);
+      if (related.length > 0) {
+        setSuggestionItems(related);
+        setShowSuggestions(true);
+        window.setTimeout(() => setShowSuggestions(false), 5000);
+      }
+    }
   };
 
   const removeFromCart = (productId: string) => {
@@ -601,13 +639,15 @@ export default function TiendaVirtualClientesPage() {
         ...detalleItems,
       ].join('\n');
 
+      const pagoActual = medioPago;
       setCarrito({});
       setShowConfirmModal(false);
       setClienteNombre('');
       setModalidadEntrega(null);
       setMedioPago(null);
       setDireccionEntrega('');
-      showToast(`Pedido ${pedido.id} generado. Enviando mensaje por WhatsApp...`, 'success');
+      setConfirmedOrder(pedido);
+      setConfirmedMedioPago(pagoActual);
       openWhatsApp(message);
     } catch (error) {
       console.error('Error generando pedido de tienda virtual:', error);
@@ -722,6 +762,25 @@ export default function TiendaVirtualClientesPage() {
   return (
     <div className="app-module mx-auto w-full max-w-screen-2xl space-y-6 px-0 pb-8 pt-6 sm:px-6 lg:px-8">
       <ToastContainer />
+      <style>{`
+        @keyframes tv-add-bounce {
+          0% { transform: scale(1); }
+          40% { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(199,122,31,0.3); }
+          100% { transform: scale(1); box-shadow: none; }
+        }
+        .tv-add-bounce { animation: tv-add-bounce 0.35s ease-out; }
+        @keyframes tv-confirm-pop {
+          0% { transform: scale(0.5); opacity: 0; }
+          70% { transform: scale(1.1); }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        .tv-confirm-pop { animation: tv-confirm-pop 0.5s ease-out forwards; }
+        @keyframes tv-suggestions-in {
+          0% { transform: translateY(100%); opacity: 0; }
+          100% { transform: translateY(0); opacity: 1; }
+        }
+        .tv-suggestions-in { animation: tv-suggestions-in 0.3s ease-out forwards; }
+      `}</style>
       <header className="module-hero flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="flex items-center gap-3">
           <div>
@@ -815,23 +874,29 @@ export default function TiendaVirtualClientesPage() {
                       return (
                         <article
                           key={item.id}
-                          className="group rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:p-2.5 dark:border-slate-700 dark:bg-slate-800/60"
+                          className={`group rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:p-2.5 dark:border-slate-700 dark:bg-slate-800/60 transition-transform${lastAddedId === item.id ? ' tv-add-bounce' : ''}`}
                         >
-                          <div className="mb-2 aspect-square sm:aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                          <div className="relative mb-2 aspect-square sm:aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                             {item.imagenUrl ? (
                               <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-110" />
                             ) : (
                               <div className="flex h-full items-center justify-center text-slate-400"><Store className="h-8 w-8" /></div>
                             )}
+                            {item.etiqueta && (
+                              <span className={`absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[10px] font-black uppercase leading-tight ${item.etiqueta.toLowerCase() === 'nuevo' ? 'bg-blue-500 text-white' : item.etiqueta.toLowerCase().includes('popular') || item.etiqueta.toLowerCase().includes('vendido') ? 'bg-amber-500 text-white' : 'bg-primary text-white'}`}>
+                                {item.etiqueta}
+                              </span>
+                            )}
+                            {inCart > 0 && (
+                              <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-black text-white">{inCart}</span>
+                            )}
                           </div>
                           <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{item.nombre}</p>
                           <p className="mt-1 text-sm font-black text-primary">{formatCurrency(item.precio)}</p>
                           <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
-                            {agotado
-                              ? 'Sin stock'
-                              : stockLabel(stockActivo, item.unidadDeVenta)}
+                            {agotado ? 'Sin stock' : stockLabel(stockActivo, item.unidadDeVenta)}
                           </p>
-                          <div className="mt-3 flex items-center justify-between">
+                          <div className="mt-2 flex items-center justify-between">
                             <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                               <button type="button" onClick={() => removeFromCart(item.id)} className="min-h-[36px] min-w-[36px] px-2 py-1 text-base font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
                               <span className="min-w-[28px] text-center text-sm font-semibold text-slate-700 dark:text-slate-200">{inCart}</span>
@@ -854,28 +919,34 @@ export default function TiendaVirtualClientesPage() {
                 return (
                   <article
                     key={item.id}
-                    className="group rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:p-2.5 dark:border-slate-700 dark:bg-slate-800/60"
+                    className={`group rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:p-2.5 dark:border-slate-700 dark:bg-slate-800/60 transition-transform${lastAddedId === item.id ? ' tv-add-bounce' : ''}`}
                   >
-                    <div className="mb-2 aspect-square sm:aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                    <div className="relative mb-2 aspect-square sm:aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                       {item.imagenUrl ? (
                         <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-110" />
                       ) : (
                         <div className="flex h-full items-center justify-center text-slate-400"><Store className="h-8 w-8" /></div>
+                      )}
+                      {item.etiqueta && (
+                        <span className={`absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[10px] font-black uppercase leading-tight ${item.etiqueta.toLowerCase() === 'nuevo' ? 'bg-blue-500 text-white' : item.etiqueta.toLowerCase().includes('popular') || item.etiqueta.toLowerCase().includes('vendido') ? 'bg-amber-500 text-white' : 'bg-primary text-white'}`}>
+                          {item.etiqueta}
+                        </span>
+                      )}
+                      {inCart > 0 && (
+                        <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-black text-white">{inCart}</span>
                       )}
                     </div>
                     <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{item.nombre}</p>
                     <p className="mt-0.5 text-xs text-slate-500">{item.categoria}</p>
                     <p className="mt-1 text-sm font-black text-primary">{formatCurrency(item.precio)}</p>
                     <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
-                      {agotado
-                        ? 'Sin stock'
-                        : stockLabel(stockActivo, item.unidadDeVenta)}
+                      {agotado ? 'Sin stock' : stockLabel(stockActivo, item.unidadDeVenta)}
                     </p>
-                    <div className="mt-3 flex items-center justify-between">
+                    <div className="mt-2 flex items-center justify-between">
                       <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                        <button type="button" onClick={() => removeFromCart(item.id)} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
+                        <button type="button" onClick={() => removeFromCart(item.id)} className="min-h-[36px] min-w-[36px] px-2 py-1 text-base font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
                         <span className="min-w-[28px] text-center text-sm font-semibold text-slate-700 dark:text-slate-200">{inCart}</span>
-                        <button type="button" onClick={() => addToCart(item.id)} disabled={agotado} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
+                        <button type="button" onClick={() => addToCart(item.id)} disabled={agotado} className="min-h-[36px] min-w-[36px] px-2 py-1 text-base font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
                       </div>
                     </div>
                   </article>
@@ -939,15 +1010,33 @@ export default function TiendaVirtualClientesPage() {
         </aside>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setShowMobileCart(true)}
-        className="fixed bottom-4 right-4 z-[80] inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-xl transition hover:bg-emerald-700 xl:hidden"
-      >
-        <ShoppingCart className="h-4 w-4" />
-        <span>Carrito</span>
-        <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{totalUnidadesCarrito}</span>
-      </button>
+      {/* Sticky cart bar - móvil */}
+      <div className="fixed bottom-0 left-0 right-0 z-[80] xl:hidden">
+        {cartItems.length > 0 ? (
+          <div className="border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-xl backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/95">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowMobileCart(true)}
+                className="flex flex-1 items-center gap-3 rounded-xl bg-slate-100 px-3 py-2.5 dark:bg-slate-800"
+              >
+                <ShoppingCart className="h-4 w-4 shrink-0 text-primary" />
+                <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  {totalUnidadesCarrito} {totalUnidadesCarrito === 1 ? 'producto' : 'productos'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={openCheckout}
+                className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-bold text-white shadow-md transition hover:bg-primary/90"
+              >
+                <span className="text-sm">{formatCurrency(totalCarrito)}</span>
+                <Check className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       {showMobileCart && (
         <ModalPortal>
@@ -1028,6 +1117,25 @@ export default function TiendaVirtualClientesPage() {
             >
               <h3 className="text-xl font-bold text-slate-900 dark:text-white">Finalizar pedido</h3>
 
+              {/* Barra de progreso */}
+              {(() => {
+                const step = !clienteNombre.trim() ? 1 : !modalidadEntrega || !medioPago ? 2 : 3;
+                const labels = ['Tu nombre', 'Modalidad y pago', 'Listo'];
+                return (
+                  <div className="mt-3 flex items-center gap-1.5">
+                    {[1, 2, 3].map((s) => (
+                      <div key={s} className="flex items-center gap-1.5">
+                        <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black transition ${step >= s ? 'bg-primary text-white' : 'bg-slate-200 text-slate-400 dark:bg-slate-700'}`}>
+                          {step > s ? <Check className="h-3.5 w-3.5" /> : s}
+                        </div>
+                        {s < 3 && <div className={`h-0.5 w-6 rounded transition ${step > s ? 'bg-primary' : 'bg-slate-200 dark:bg-slate-700'}`} />}
+                      </div>
+                    ))}
+                    <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">{labels[step - 1]}</span>
+                  </div>
+                );
+              })()}
+
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
@@ -1085,6 +1193,13 @@ export default function TiendaVirtualClientesPage() {
                     </button>
                   </div>
                 </div>
+
+                {modalidadEntrega && (
+                  <div className="sm:col-span-2 flex items-center gap-2 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:border-amber-900/30 dark:bg-amber-900/20 dark:text-amber-200">
+                    <Clock className="h-3.5 w-3.5 shrink-0" />
+                    {modalidadEntrega === 'takeaway' ? 'Retiro estimado en local: ~20 min' : 'Delivery estimado: ~45–60 min'}
+                  </div>
+                )}
 
                 {modalidadEntrega && (
                   <div className="sm:col-span-2">
@@ -1200,6 +1315,93 @@ export default function TiendaVirtualClientesPage() {
                   {confirming ? 'Procesando...' : 'Enviar pedido por WhatsApp'}
                 </button>
               </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* Panel de sugerencias */}
+      {showSuggestions && suggestionItems.length > 0 && (
+        <div className="tv-suggestions-in fixed bottom-20 left-2 right-2 z-[75] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900 xl:hidden">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              También podría interesarte
+            </p>
+            <button type="button" onClick={() => setShowSuggestions(false)}>
+              <X className="h-4 w-4 text-slate-400" />
+            </button>
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {suggestionItems.map((sug) => (
+              <div key={sug.id} className="flex w-28 flex-none flex-col">
+                <div className="aspect-square w-full overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
+                  {sug.imagenUrl
+                    ? <img src={sug.imagenUrl} alt={sug.nombre} className="h-full w-full object-cover" />
+                    : <div className="flex h-full items-center justify-center"><Store className="h-6 w-6 text-slate-400" /></div>
+                  }
+                </div>
+                <p className="mt-1 truncate text-xs font-semibold text-slate-800 dark:text-white">{sug.nombre}</p>
+                <p className="text-xs font-black text-primary">{formatCurrency(sug.precio)}</p>
+                <button
+                  type="button"
+                  onClick={() => { addToCart(sug.id); setShowSuggestions(false); }}
+                  className="mt-1 w-full rounded-lg bg-primary/10 py-1 text-xs font-bold text-primary transition hover:bg-primary/20"
+                >
+                  Agregar
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Pantalla de confirmación (idea #10) */}
+      {confirmedOrder && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[99999] flex items-center justify-center overflow-y-auto bg-white p-6 dark:bg-slate-950">
+            <div className="w-full max-w-sm text-center">
+              <div className="tv-confirm-pop mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
+                <Check className="h-12 w-12 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <h2 className="text-3xl font-black text-slate-900 dark:text-white">¡Pedido enviado!</h2>
+              <p className="mt-1 text-slate-500 dark:text-slate-400">
+                Tu pedido <span className="font-bold text-primary">#{confirmedOrder.id}</span> fue registrado correctamente.
+              </p>
+
+              <div className="mt-6 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-left dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">¿Qué sigue?</p>
+                <ol className="mt-3 space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
+                  <li className="flex items-start gap-2">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-black text-primary">1</span>
+                    Se abrió WhatsApp con el detalle de tu pedido.
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-black text-primary">2</span>
+                    Enviá el mensaje para confirmar tu compra.
+                  </li>
+                  {confirmedMedioPago === 'transferencia' && (
+                    <li className="flex items-start gap-2">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-black text-primary">3</span>
+                      Realizá la transferencia al alias <strong className="text-primary">"{transferAlias}"</strong> por el monto total.
+                    </li>
+                  )}
+                  {confirmedMedioPago === 'efectivo' && (
+                    <li className="flex items-start gap-2">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-black text-primary">3</span>
+                      Pagás en efectivo al retirar en el local. ¡Listo!
+                    </li>
+                  )}
+                </ol>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setConfirmedOrder(null)}
+                className="mt-6 w-full rounded-full bg-primary py-3 text-base font-black text-white shadow-lg transition hover:bg-primary/90 active:scale-95"
+              >
+                Hacer otro pedido
+              </button>
             </div>
           </div>
         </ModalPortal>
