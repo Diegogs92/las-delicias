@@ -855,68 +855,58 @@ export default function TiendaVirtualConfigPage() {
   }
 
   return (
-    <div className="app-module mx-auto w-full max-w-screen-2xl space-y-6">
+    <div className="app-module mx-auto w-full max-w-screen-2xl space-y-5">
       <ToastContainer />
 
-      <header className="module-hero flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <Store className="h-5 w-5 text-primary dark:text-dark-accent" />
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Tienda virtual</h1>
+            <h1 className="text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">Tienda virtual</h1>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400">Catálogo de productos y ventas online.</p>
         </div>
         <Link
           href="/tienda-virtual"
           target="_blank"
-          className="inline-flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
         >
-          Abrir link de clientes
+          <Eye className="h-4 w-4" />
+          Ver tienda
         </Link>
       </header>
 
-      <div className="inline-flex max-w-full rounded-xl border border-slate-200 bg-white/80 p-1 dark:border-slate-700 dark:bg-slate-900/70">
-        <button
-          type="button"
-          onClick={() => setTab('catalogo')}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-            tab === 'catalogo'
-              ? 'bg-primary text-white'
-              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-          }`}
-        >
-          Catálogo
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTab('ventas');
-            void loadVentas();
-          }}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-            tab === 'ventas'
-              ? 'bg-primary text-white'
-              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-          }`}
-        >
-          Ventas
-        </button>
-        {isDeveloper && (
-          <button
-            type="button"
-            onClick={() => setTab('configuracion')}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-              tab === 'configuracion'
-                ? 'bg-primary text-white'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-            }`}
-          >
-            Configuración
-          </button>
-        )}
-      </div>
+      {/* Tab bar — estilo stock tablet */}
+      <section className="w-full rounded-2xl border-2 border-slate-300 bg-white p-2 shadow-md dark:border-slate-600 dark:bg-slate-900">
+        <div className={`grid gap-1.5 ${isDeveloper ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {[
+            { id: 'catalogo' as const, label: 'Catálogo' },
+            { id: 'ventas' as const, label: 'Ventas', badge: ventas.filter((v) => v.estado === 'pendiente_comprobante').length },
+            ...(isDeveloper ? [{ id: 'configuracion' as const, label: 'Configuración', badge: 0 }] : []),
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => { setTab(t.id); if (t.id === 'ventas') void loadVentas(); }}
+              className={`relative min-h-[64px] rounded-xl text-base font-black uppercase tracking-wider transition ${
+                tab === t.id
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              {t.label}
+              {t.badge != null && t.badge > 0 && (
+                <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-black text-white">
+                  {t.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
+        {/* Búsqueda */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -924,7 +914,7 @@ export default function TiendaVirtualConfigPage() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar producto o categoria..."
+              placeholder={tab === 'ventas' ? 'Buscar venta...' : 'Buscar producto o categoría...'}
               className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
@@ -941,41 +931,50 @@ export default function TiendaVirtualConfigPage() {
 
         {tab === 'catalogo' && (
           <>
-            {/* Stats + Nav secciones */}
+            {/* Stats cards + controles */}
             {!loading && secciones.length > 0 && (
               <div className="mt-4 space-y-3">
-                {/* Stats strip */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-slate-700 dark:text-slate-200">{filteredCatalogo.length}</span> productos
-                  </span>
-                  <div className="ml-auto flex items-center gap-2">
-                    <div className="inline-flex rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                      <button
-                        type="button"
-                        onClick={() => setViewMode('grid')}
-                        title="Vista grilla"
-                        className={`rounded-l-lg p-1.5 transition ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'}`}
-                      >
-                        <LayoutGrid className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setViewMode('list')}
-                        title="Vista lista"
-                        className={`rounded-r-lg p-1.5 transition ${viewMode === 'list' ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'}`}
-                      >
-                        <LayoutList className="h-4 w-4" />
-                      </button>
+                {/* Stats cards */}
+                <div className="grid grid-cols-3 gap-3">
+                  {[
+                    { label: 'Total', value: catalogo.length, color: 'text-slate-900 dark:text-white' },
+                    { label: 'Sin precio', value: catalogo.filter((p) => p.precio == null).length, color: 'text-amber-600 dark:text-amber-400' },
+                    { label: 'Sin foto', value: catalogo.filter((p) => !p.imagenUrl).length, color: 'text-slate-400 dark:text-slate-500' },
+                  ].map((stat) => (
+                    <div key={stat.label} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center dark:border-slate-700 dark:bg-slate-800/40">
+                      <p className={`text-3xl font-black ${stat.color}`}>{stat.value}</p>
+                      <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{stat.label}</p>
                     </div>
+                  ))}
+                </div>
+                {/* Acciones + toggle vista */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                     <button
                       type="button"
-                      onClick={openNewModal}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-dark"
+                      onClick={() => setViewMode('grid')}
+                      title="Vista grilla"
+                      className={`rounded-l-lg p-1.5 transition ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'}`}
                     >
-                      + Nuevo producto
+                      <LayoutGrid className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('list')}
+                      title="Vista lista"
+                      className={`rounded-r-lg p-1.5 transition ${viewMode === 'list' ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'}`}
+                    >
+                      <LayoutList className="h-4 w-4" />
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={openNewModal}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white transition hover:bg-primary-dark"
+                  >
+                    + Nuevo producto
+                  </button>
+                </div>
                   {filteredCatalogo.filter((p) => p.precio == null).length > 0 && (
                     <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
@@ -1245,8 +1244,21 @@ export default function TiendaVirtualConfigPage() {
 
         {tab === 'ventas' && (
           <>
+            {/* Stats de ventas */}
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              {[
+                { label: 'Pendientes', value: ventas.filter((v) => v.estado === 'pendiente_comprobante').length, color: 'text-amber-600 dark:text-amber-400' },
+                { label: 'Confirmadas', value: ventas.filter((v) => v.estado === 'confirmada').length, color: 'text-emerald-600 dark:text-emerald-400' },
+                { label: 'Rechazadas', value: ventas.filter((v) => v.estado === 'rechazada').length, color: 'text-rose-500 dark:text-rose-400' },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center dark:border-slate-700 dark:bg-slate-800/40">
+                  <p className={`text-3xl font-black ${stat.color}`}>{stat.value}</p>
+                  <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{stat.label}</p>
+                </div>
+              ))}
+            </div>
             {ventas.length === 0 ? (
-              <p className="py-10 text-center text-sm text-slate-500">No hay ventas registradas aun.</p>
+              <p className="mt-6 py-10 text-center text-sm text-slate-500">No hay ventas registradas aun.</p>
             ) : (
               <div className="mt-4 space-y-2">
                 {ventas.map((venta) => (
@@ -1317,8 +1329,8 @@ export default function TiendaVirtualConfigPage() {
 
         {tab === 'configuracion' && isDeveloper && (
           <div className="mt-4 space-y-6">
-            <div className="rounded-lg border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-700/50 dark:bg-slate-800/30">
-              <h3 className="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">Costo de envío</h3>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+              <h3 className="mb-4 text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">Costo de envío</h3>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Delivery:</span>
                 <div className="relative">
@@ -1343,8 +1355,8 @@ export default function TiendaVirtualConfigPage() {
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-700/50 dark:bg-slate-800/30">
-              <h3 className="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">Datos de contacto y pago</h3>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+              <h3 className="mb-4 text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">Datos de contacto y pago</h3>
               <div className="flex flex-wrap items-end gap-4">
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Celular WhatsApp</label>
