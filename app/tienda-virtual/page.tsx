@@ -720,7 +720,7 @@ export default function TiendaVirtualClientesPage() {
   }
 
   return (
-    <div className="app-module mx-auto w-full max-w-screen-2xl space-y-6 px-3 pb-8 pt-6 sm:px-6 lg:px-8">
+    <div className="app-module mx-auto w-full max-w-screen-2xl space-y-6 px-1.5 pb-8 pt-6 sm:px-6 lg:px-8">
       <ToastContainer />
       <header className="module-hero flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="flex items-center gap-3">
@@ -807,7 +807,7 @@ export default function TiendaVirtualClientesPage() {
               {groupedCatalogo.map(({ categoria, items }) => (
                 <div key={categoria}>
                   <h3 className="mb-2.5 text-xs font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{categoria}</h3>
-                  <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5 lg:grid-cols-4">
                     {items.map((item) => {
                       const inCart = carrito[item.id] || 0;
                       const stockActivo = item.stockByBranch[currentBranch] ?? 0;
@@ -846,7 +846,7 @@ export default function TiendaVirtualClientesPage() {
               ))}
             </div>
           ) : (
-            <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-1.5 sm:gap-2.5 lg:grid-cols-4">
               {filteredCatalogo.map((item) => {
                 const inCart = carrito[item.id] || 0;
                 const stockActivo = item.stockByBranch[currentBranch] ?? 0;
