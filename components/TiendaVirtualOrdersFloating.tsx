@@ -1,0 +1,105 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { ShoppingBag } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/useToast';
+
+const ORDER_PREFIX = 'TV_ORDER:';
+const ORDER_AUTHOR = 'tienda_virtual_order';
+
+function decodeOrderBasic(mensaje: string): { id: string; estado: string; clienteNombre: string } | null {
+  if (!mensaje.startsWith(ORDER_PREFIX)) return null;
+  try {
+    const payload = JSON.parse(mensaje.slice(ORDER_PREFIX.length));
+    return {
+      id: String(payload?.id || ''),
+      estado: String(payload?.estado || 'pendiente_comprobante'),
+      clienteNombre: String(payload?.clienteNombre || '').trim(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export default function TiendaVirtualOrdersFloating() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
+  const { showToast, ToastContainer } = useToast();
+  const [pendingCount, setPendingCount] = useState(0);
+  const initialLoadDone = useRef(false);
+
+  const fetchPendingCount = useCallback(async () => {
+    const { data, error } = await (supabase as any)
+      .from('comentarios')
+      .select('id, mensaje')
+      .eq('autor_usuario', ORDER_AUTHOR);
+
+    if (error) return;
+
+    const rows = (data || []) as Array<{ id: string; mensaje: string }>;
+    const pending = rows.filter((row) => {
+      const order = decodeOrderBasic(String(row.mensaje || ''));
+      return order?.estado === 'pendiente_comprobante';
+    });
+    setPendingCount(pending.length);
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    void fetchPendingCount().then(() => {
+      initialLoadDone.current = true;
+    });
+
+    const channel = (supabase as any)
+      .channel('tienda-virtual-orders-notify')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'comentarios' },
+        (payload: { new: { mensaje: string; autor_usuario: string } }) => {
+          const row = payload.new;
+          if (row.autor_usuario !== ORDER_AUTHOR) return;
+          const order = decodeOrderBasic(String(row.mensaje || ''));
+          if (!order) return;
+          const nombre = order.clienteNombre ? ` de ${order.clienteNombre}` : '';
+          showToast(`Nuevo pedido en tienda virtual${nombre}`, 'info');
+          void fetchPendingCount();
+        },
+      )
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'comentarios' }, () => {
+        void fetchPendingCount();
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'comentarios' }, () => {
+        void fetchPendingCount();
+      })
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [isAuthenticated, fetchPendingCount, showToast]);
+
+  const isPublicRoute = pathname === '/tienda-virtual' || pathname === '/tienda';
+  if (isPublicRoute || !isAuthenticated) return <ToastContainer />;
+
+  return (
+    <>
+      <ToastContainer />
+      {pendingCount > 0 && (
+        <button
+          type="button"
+          onClick={() => router.push('/tienda-virtual-config?tab=ventas')}
+          title="Ver pedidos de tienda virtual"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-primary/90 active:scale-95"
+        >
+          <ShoppingBag size={18} />
+          <span>{pendingCount} pedido{pendingCount !== 1 ? 's' : ''}</span>
+        </button>
+      )}
+    </>
+  );
+}

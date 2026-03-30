@@ -12,6 +12,7 @@ import { EmployeePanelProvider } from "@/contexts/EmployeePanelContext";
 import ActionButtonNormalizer from "@/components/ActionButtonNormalizer";
 import ModalStyleNormalizer from "@/components/ModalStyleNormalizer";
 import TopRightUserActions from "@/components/TopRightUserActions";
+import TiendaVirtualOrdersFloating from "@/components/TiendaVirtualOrdersFloating";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -81,6 +82,7 @@ export default function RootLayout({
                   </main>
                   <Footer />
                 </div>
+                <TiendaVirtualOrdersFloating />
                 <ActionButtonNormalizer />
                 <ModalStyleNormalizer />
                 <SpeedInsights />

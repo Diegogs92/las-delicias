@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Eye, Pencil, Printer, Search, Store, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
@@ -82,8 +83,12 @@ export default function TiendaVirtualConfigPage() {
   const { isDeveloper } = useAuth();
   const { showToast, ToastContainer } = useToast();
   const supabaseAny = supabase as any;
+  const searchParams = useSearchParams();
 
-  const [tab, setTab] = useState<TiendaTab>('catalogo');
+  const [tab, setTab] = useState<TiendaTab>(() => {
+    const param = searchParams?.get('tab');
+    return param === 'ventas' ? 'ventas' : 'catalogo';
+  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
