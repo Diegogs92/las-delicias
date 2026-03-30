@@ -700,16 +700,7 @@ export default function TiendaVirtualClientesPage() {
             100% { transform: translateX(-50%); }
           }
           .tv-marquee { animation: tv-marquee 18s linear infinite; }
-          @keyframes tv-swipe-up {
-            0%, 100% { transform: translateY(0); opacity: 0.5; }
-            50% { transform: translateY(-10px); opacity: 1; }
-          }
-          .tv-swipe-arrow { animation: tv-swipe-up 1.5s ease-in-out infinite; }
-          @keyframes tv-swipe-fade {
-            0%, 100% { opacity: 0.6; }
-            50% { opacity: 1; }
-          }
-          .tv-swipe-hint { animation: tv-swipe-fade 1.5s ease-in-out infinite; }
+
         `}</style>
         {/* Banner scrolling Yerba Buena */}
         <div className="fixed top-0 left-0 right-0 z-50 overflow-hidden bg-primary/90 py-1.5">
@@ -742,23 +733,12 @@ export default function TiendaVirtualClientesPage() {
             )}
           </div>
         </section>
-        {/* Mobile: swipe-up hint */}
-        <div className="sm:hidden fixed bottom-8 left-0 right-0 z-40 flex flex-col items-center gap-2 pointer-events-none select-none">
-          <div className="tv-swipe-arrow text-primary dark:text-dark-accent drop-shadow-md">
-            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 19V5M5 12l7-7 7 7"/>
-            </svg>
-          </div>
-          <p className="tv-swipe-hint px-6 text-center text-base font-black tracking-widest text-primary dark:text-dark-accent uppercase drop-shadow-sm sm:text-lg">
-            Deslizá hacia arriba y empezá a disfrutar
-          </p>
-        </div>
-        {/* Desktop: botón ingreso */}
-        <div className="hidden sm:flex fixed bottom-10 left-0 right-0 z-40 justify-center">
+        {/* Botón ingreso (móvil y desktop) */}
+        <div className="fixed bottom-10 left-0 right-0 z-40 flex justify-center px-6">
           <button
             type="button"
             onClick={() => changeBranch('don_bosco')}
-            className="rounded-full bg-primary px-10 py-4 text-lg font-black text-white shadow-lg transition hover:bg-primary/90 active:scale-95 uppercase tracking-wide"
+            className="w-full max-w-xs rounded-full bg-primary px-10 py-4 text-lg font-black text-white shadow-lg transition hover:bg-primary/90 active:scale-95 uppercase tracking-wide sm:w-auto"
           >
             Ingresar a la tienda
           </button>
