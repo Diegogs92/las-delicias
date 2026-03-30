@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Eye, LayoutGrid, LayoutList, Pencil, Printer, Search, Store, Trash2, X } from 'lucide-react';
+import { Eye, LayoutGrid, LayoutList, Pencil, Printer, Search, Settings, Store, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -866,23 +866,34 @@ export default function TiendaVirtualConfigPage() {
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400">Catálogo de productos y ventas online.</p>
         </div>
-        <Link
-          href="/tienda-virtual"
-          target="_blank"
-          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-        >
-          <Eye className="h-4 w-4" />
-          Ver tienda
-        </Link>
+        <div className="flex items-center gap-2">
+          {isDeveloper && (
+            <button
+              type="button"
+              onClick={() => setTab('configuracion')}
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <Settings className="h-4 w-4" />
+              Configuración
+            </button>
+          )}
+          <Link
+            href="/tienda-virtual"
+            target="_blank"
+            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            <Eye className="h-4 w-4" />
+            Ver tienda
+          </Link>
+        </div>
       </header>
 
       {/* Tab bar — estilo stock tablet */}
       <section className="w-full rounded-2xl border-2 border-slate-300 bg-white p-2 shadow-md dark:border-slate-600 dark:bg-slate-900">
-        <div className={`grid gap-1.5 ${isDeveloper ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <div className="grid grid-cols-2 gap-1.5">
           {[
             { id: 'catalogo' as const, label: 'Catálogo' },
             { id: 'ventas' as const, label: 'Ventas', badge: ventas.filter((v) => v.estado === 'pendiente_comprobante').length },
-            ...(isDeveloper ? [{ id: 'configuracion' as const, label: 'Configuración', badge: 0 }] : []),
           ].map((t) => (
             <button
               key={t.id}
