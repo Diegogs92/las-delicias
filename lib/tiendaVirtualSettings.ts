@@ -4,21 +4,27 @@ const SETTINGS_AUTHOR_USER = 'tienda_virtual_config';
 const SETTINGS_PREFIX = 'TV_CONFIG:';
 const DEFAULT_SETTINGS = {
   deliveryCost: 0,
+  whatsappPhone: '+543812011518',
+  transferAlias: 'DELICIAS.TIENDA',
 };
 
-const parseSettings = (raw: string) => {
+export type TiendaVirtualSettings = typeof DEFAULT_SETTINGS;
+
+const parseSettings = (raw: string): TiendaVirtualSettings | null => {
   if (!raw.startsWith(SETTINGS_PREFIX)) return null;
   try {
     const payload = JSON.parse(raw.slice(SETTINGS_PREFIX.length));
     const deliveryCost = Math.max(0, Math.round(Number(payload?.deliveryCost || 0)));
-    return { deliveryCost };
+    const whatsappPhone = String(payload?.whatsappPhone || DEFAULT_SETTINGS.whatsappPhone).trim();
+    const transferAlias = String(payload?.transferAlias || DEFAULT_SETTINGS.transferAlias).trim();
+    return { deliveryCost, whatsappPhone, transferAlias };
   } catch {
     return null;
   }
 };
 
-const encodeSettings = (deliveryCost: number) =>
-  `${SETTINGS_PREFIX}${JSON.stringify({ deliveryCost: Math.max(0, Math.round(deliveryCost)) })}`;
+const encodeSettings = (settings: TiendaVirtualSettings) =>
+  `${SETTINGS_PREFIX}${JSON.stringify(settings)}`;
 
 export const getTiendaVirtualSettings = async () => {
   const supabase = getSupabaseAdmin();
@@ -37,11 +43,22 @@ export const getTiendaVirtualSettings = async () => {
   return parsed ?? DEFAULT_SETTINGS;
 };
 
-export const setTiendaVirtualDeliveryCost = async (deliveryCost: number) => {
+export const setTiendaVirtualSettings = async (updates: Partial<TiendaVirtualSettings>) => {
   const supabase = getSupabaseAdmin();
-  const safeDeliveryCost = Math.max(0, Math.round(Number(deliveryCost || 0)));
+  const current = await getTiendaVirtualSettings();
+  const next: TiendaVirtualSettings = {
+    deliveryCost: updates.deliveryCost !== undefined
+      ? Math.max(0, Math.round(Number(updates.deliveryCost || 0)))
+      : current.deliveryCost,
+    whatsappPhone: updates.whatsappPhone !== undefined
+      ? String(updates.whatsappPhone).trim() || current.whatsappPhone
+      : current.whatsappPhone,
+    transferAlias: updates.transferAlias !== undefined
+      ? String(updates.transferAlias).trim() || current.transferAlias
+      : current.transferAlias,
+  };
   const payload = {
-    mensaje: encodeSettings(safeDeliveryCost),
+    mensaje: encodeSettings(next),
     autor_nombre: 'tv_config',
     autor_usuario: SETTINGS_AUTHOR_USER,
   };
@@ -59,10 +76,14 @@ export const setTiendaVirtualDeliveryCost = async (deliveryCost: number) => {
   if (latest?.id) {
     const { error } = await (supabase as any).from('comentarios').update(payload).eq('id', latest.id);
     if (error) throw new Error(error.message);
-    return { deliveryCost: safeDeliveryCost };
+    return next;
   }
 
   const { error } = await (supabase as any).from('comentarios').insert([payload]);
   if (error) throw new Error(error.message);
-  return { deliveryCost: safeDeliveryCost };
+  return next;
 };
+
+/** @deprecated use setTiendaVirtualSettings */
+export const setTiendaVirtualDeliveryCost = (deliveryCost: number) =>
+  setTiendaVirtualSettings({ deliveryCost });

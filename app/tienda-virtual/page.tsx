@@ -95,8 +95,8 @@ const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
     direccion: 'Don Bosco 1715, San Miguel de Tucuman',
   },
 };
-const WHATSAPP_PHONE = '+543812011518';
-const TRANSFER_ALIAS = 'DELICIAS.TIENDA';
+const DEFAULT_WHATSAPP_PHONE = '+543812011518';
+const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
 
 function parseUnidad(unidad: string | null): { factor: number; base: string } | null {
   if (!unidad) return null;
@@ -177,6 +177,8 @@ export default function TiendaVirtualClientesPage() {
   const [addressLoading, setAddressLoading] = useState(false);
   const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
   const [deliveryCost, setDeliveryCost] = useState(0);
+  const [whatsappPhone, setWhatsappPhone] = useState(DEFAULT_WHATSAPP_PHONE);
+  const [transferAlias, setTransferAlias] = useState(DEFAULT_TRANSFER_ALIAS);
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
 
 
@@ -284,6 +286,8 @@ export default function TiendaVirtualClientesPage() {
         const json = await response.json().catch(() => ({}));
         if (!response.ok || !json?.ok) return;
         setDeliveryCost(Math.max(0, Math.round(Number(json?.settings?.deliveryCost || 0))));
+        if (json?.settings?.whatsappPhone) setWhatsappPhone(String(json.settings.whatsappPhone));
+        if (json?.settings?.transferAlias) setTransferAlias(String(json.settings.transferAlias));
       } catch {
         setDeliveryCost(0);
       }
@@ -425,7 +429,7 @@ export default function TiendaVirtualClientesPage() {
   };
 
   const openWhatsApp = (message: string) => {
-    const phone = WHATSAPP_PHONE.replace(/\D/g, '');
+    const phone = whatsappPhone.replace(/\D/g, '');
     const text = encodeURIComponent(message);
     const appUrl = `whatsapp://send?phone=${phone}&text=${text}`;
     const webUrl = `https://wa.me/${phone}?text=${text}`;
@@ -1072,7 +1076,7 @@ export default function TiendaVirtualClientesPage() {
                   </div>
                   {medioPago === 'transferencia' && (
                     <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-                      Para confirmar tu compra, realiza una transferencia al alias <strong>"{TRANSFER_ALIAS}"</strong>.
+                      Para confirmar tu compra, realiza una transferencia al alias <strong>"{transferAlias}"</strong>.
                     </p>
                   )}
                   {modalidadEntrega === 'delivery' && (

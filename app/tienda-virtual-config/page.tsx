@@ -120,6 +120,9 @@ export default function TiendaVirtualConfigPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deliveryCostInput, setDeliveryCostInput] = useState('0');
   const [savingDeliveryCost, setSavingDeliveryCost] = useState(false);
+  const [whatsappPhoneInput, setWhatsappPhoneInput] = useState('');
+  const [transferAliasInput, setTransferAliasInput] = useState('');
+  const [savingContact, setSavingContact] = useState(false);
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
   const [selectedCategoria, setSelectedCategoria] = useState<string | null>(null);
 
@@ -150,8 +153,10 @@ export default function TiendaVirtualConfigPage() {
       if (!response.ok || !json?.ok) return;
       const cost = Math.max(0, Math.round(Number(json?.settings?.deliveryCost || 0)));
       setDeliveryCostInput(String(cost));
+      setWhatsappPhoneInput(String(json?.settings?.whatsappPhone || ''));
+      setTransferAliasInput(String(json?.settings?.transferAlias || ''));
     } catch (error) {
-      console.error('Error cargando costo de envio:', error);
+      console.error('Error cargando configuracion de tienda:', error);
     }
   }, []);
 
@@ -193,6 +198,30 @@ export default function TiendaVirtualConfigPage() {
       showToast('No se pudo guardar el costo de envio.', 'error');
     } finally {
       setSavingDeliveryCost(false);
+    }
+  };
+
+  const saveContact = async () => {
+    const phone = whatsappPhoneInput.trim();
+    const alias = transferAliasInput.trim();
+    if (!phone && !alias) return;
+    setSavingContact(true);
+    try {
+      const response = await fetch('/api/tienda-virtual/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ whatsappPhone: phone, transferAlias: alias }),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !json?.ok) {
+        throw new Error(String(json?.error || 'No se pudo guardar.'));
+      }
+      showToast('Datos de contacto actualizados.', 'success');
+    } catch (error) {
+      console.error('Error guardando datos de contacto:', error);
+      showToast('No se pudo guardar los datos de contacto.', 'error');
+    } finally {
+      setSavingContact(false);
     }
   };
 
@@ -916,6 +945,38 @@ export default function TiendaVirtualConfigPage() {
                 className="inline-flex h-7 items-center rounded-md bg-primary px-3 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
               >
                 {savingDeliveryCost ? 'Guardando...' : 'Guardar'}
+              </button>
+            </div>
+
+            {/* Celular y alias de transferencia */}
+            <div className="mt-3 flex flex-wrap items-end gap-3 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-3 dark:border-slate-700/50 dark:bg-slate-800/30">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Celular WhatsApp</label>
+                <input
+                  type="text"
+                  value={whatsappPhoneInput}
+                  onChange={(e) => setWhatsappPhoneInput(e.target.value)}
+                  placeholder="+543812011518"
+                  className="w-44 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Alias de transferencia</label>
+                <input
+                  type="text"
+                  value={transferAliasInput}
+                  onChange={(e) => setTransferAliasInput(e.target.value.toUpperCase())}
+                  placeholder="DELICIAS.TIENDA"
+                  className="w-44 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => void saveContact()}
+                disabled={savingContact}
+                className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
+              >
+                {savingContact ? 'Guardando...' : 'Guardar'}
               </button>
             </div>
 
