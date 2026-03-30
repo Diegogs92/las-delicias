@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Eye, Pencil, Printer, Search, Store, Trash2, X } from 'lucide-react';
+import { Eye, LayoutGrid, LayoutList, Pencil, Printer, Search, Store, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -125,6 +125,7 @@ export default function TiendaVirtualConfigPage() {
   const [whatsappPhoneInput, setWhatsappPhoneInput] = useState('');
   const [transferAliasInput, setTransferAliasInput] = useState('');
   const [savingContact, setSavingContact] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
   const [selectedCategoria, setSelectedCategoria] = useState<string | null>(null);
 
@@ -948,13 +949,33 @@ export default function TiendaVirtualConfigPage() {
                   <span className="text-xs text-slate-500 dark:text-slate-400">
                     <span className="font-semibold text-slate-700 dark:text-slate-200">{filteredCatalogo.length}</span> productos
                   </span>
-                  <button
-                    type="button"
-                    onClick={openNewModal}
-                    className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-dark"
-                  >
-                    + Nuevo producto
-                  </button>
+                  <div className="ml-auto flex items-center gap-2">
+                    <div className="inline-flex rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                      <button
+                        type="button"
+                        onClick={() => setViewMode('grid')}
+                        title="Vista grilla"
+                        className={`rounded-l-lg p-1.5 transition ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'}`}
+                      >
+                        <LayoutGrid className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewMode('list')}
+                        title="Vista lista"
+                        className={`rounded-r-lg p-1.5 transition ${viewMode === 'list' ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'}`}
+                      >
+                        <LayoutList className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={openNewModal}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-dark"
+                    >
+                      + Nuevo producto
+                    </button>
+                  </div>
                   {filteredCatalogo.filter((p) => p.precio == null).length > 0 && (
                     <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
@@ -1039,102 +1060,178 @@ export default function TiendaVirtualConfigPage() {
                       {categorias.map((categoria) => (
                         <div key={categoria}>
                           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500">{categoria}</p>
-                          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                      {productosDeSeccion.filter((p) => p.categoria === categoria).map((item) => (
-                        <article
-                          key={item.id}
-                          className="group flex gap-3 rounded-xl border bg-white p-3 transition hover:border-slate-300 dark:bg-slate-800/60 dark:hover:border-slate-600"
-                          style={{ borderColor: item.precio == null ? 'rgb(251 191 36 / 0.5)' : undefined }}
-                        >
-                          <div className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg ${item.imagenUrl ? 'border border-slate-200 dark:border-slate-700' : 'border-2 border-dashed border-slate-200 dark:border-slate-700'} bg-slate-50 dark:bg-slate-900`}>
-                            {item.imagenUrl ? (
-                              <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover" />
-                            ) : (
-                              <div className="flex h-full items-center justify-center text-slate-300 dark:text-slate-600">
-                                <Store className="h-5 w-5" />
-                              </div>
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold leading-tight text-slate-900 dark:text-white">{item.nombre}</p>
-                            {item.unidad_de_venta && (
-                              <p className="truncate text-[11px] text-slate-400">{item.unidad_de_venta}</p>
-                            )}
-                            <div className="mt-1">
-                              {item.precio != null ? (
-                                <span className="text-sm font-black text-primary">{formatCurrency(item.precio)}</span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
-                                  Sin precio
-                                </span>
-                              )}
-                            </div>
-                            {/* Stock inline */}
-                            <div className="mt-2 space-y-1">
-                              <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400">Stock</p>
-                              <div className="grid grid-cols-2 gap-2">
-                              {(['db', 'fb'] as const).map((key) => {
-                                const label = key === 'db' ? 'Don Bosco' : 'Yerba Buena';
-                                const storeKey = key === 'db' ? 'stockDonBosco' : 'stockFanzolato';
-                                const currentVal = item[storeKey] != null ? String(item[storeKey]) : '';
-                                const draftVal = stockDrafts[item.id]?.[key];
-                                const displayVal = draftVal !== undefined ? draftVal : currentVal;
+                          {viewMode === 'grid' ? (
+                            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                              {productosDeSeccion.filter((p) => p.categoria === categoria).map((item) => {
+                                const renderStockInputs = (['db', 'fb'] as const).map((key) => {
+                                  const label = key === 'db' ? 'Don Bosco' : 'Yerba Buena';
+                                  const storeKey = key === 'db' ? 'stockDonBosco' : 'stockFanzolato';
+                                  const currentVal = item[storeKey] != null ? String(item[storeKey]) : '';
+                                  const draftVal = stockDrafts[item.id]?.[key];
+                                  const displayVal = draftVal !== undefined ? draftVal : currentVal;
+                                  return (
+                                    <div key={key} className="flex flex-col gap-0.5">
+                                      <span className="whitespace-nowrap text-[10px] font-medium text-slate-500 leading-tight">{label}</span>
+                                      <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        placeholder="0"
+                                        title={label}
+                                        value={displayVal}
+                                        disabled={savingStockId === item.id}
+                                        onChange={(e) => {
+                                          const v = e.target.value.replace(/\D/g, '');
+                                          setStockDrafts((prev) => ({
+                                            ...prev,
+                                            [item.id]: { db: prev[item.id]?.db ?? currentVal, fb: prev[item.id]?.fb ?? currentVal, [key]: v },
+                                          }));
+                                        }}
+                                        onBlur={() => {
+                                          const draft = stockDrafts[item.id];
+                                          if (!draft) return;
+                                          const otherKey = key === 'db' ? 'fb' : 'db';
+                                          const otherStore = key === 'db' ? 'stockFanzolato' : 'stockDonBosco';
+                                          const otherVal = draft[otherKey] !== undefined ? draft[otherKey] : (item[otherStore] != null ? String(item[otherStore]) : '');
+                                          void saveStock(item, key === 'db' ? draft.db : otherVal, key === 'fb' ? draft.fb : otherVal);
+                                        }}
+                                        className="w-full rounded border border-slate-200 bg-white px-1.5 py-1 text-center text-sm font-bold text-slate-700 focus:border-primary focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                      />
+                                    </div>
+                                  );
+                                });
                                 return (
-                                  <div key={key} className="flex flex-col gap-0.5">
-                                    <span className="whitespace-nowrap text-[10px] font-medium text-slate-500 leading-tight">{label}</span>
-                                    <input
-                                      type="text"
-                                      inputMode="numeric"
-                                      placeholder="0"
-                                      title={label}
-                                      value={displayVal}
-                                      disabled={savingStockId === item.id}
-                                      onChange={(e) => {
-                                        const v = e.target.value.replace(/\D/g, '');
-                                        setStockDrafts((prev) => ({
-                                          ...prev,
-                                          [item.id]: { db: prev[item.id]?.db ?? currentVal, fb: prev[item.id]?.fb ?? currentVal, [key]: v },
-                                        }));
-                                      }}
-                                      onBlur={() => {
-                                        const draft = stockDrafts[item.id];
-                                        if (!draft) return;
-                                        const otherKey = key === 'db' ? 'fb' : 'db';
-                                        const otherStore = key === 'db' ? 'stockFanzolato' : 'stockDonBosco';
-                                        const otherVal = draft[otherKey] !== undefined ? draft[otherKey] : (item[otherStore] != null ? String(item[otherStore]) : '');
-                                        void saveStock(item, key === 'db' ? draft.db : otherVal, key === 'fb' ? draft.fb : otherVal);
-                                      }}
-                                      className="w-full rounded border border-slate-200 bg-white px-1.5 py-0.5 text-center text-[11px] text-slate-700 focus:border-primary focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                                    />
-                                  </div>
+                                  <article
+                                    key={item.id}
+                                    className="group flex gap-3 rounded-xl border bg-white p-3 transition hover:border-slate-300 dark:bg-slate-800/60 dark:hover:border-slate-600"
+                                    style={{ borderColor: item.precio == null ? 'rgb(251 191 36 / 0.5)' : undefined }}
+                                  >
+                                    <div className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg ${item.imagenUrl ? 'border border-slate-200 dark:border-slate-700' : 'border-2 border-dashed border-slate-200 dark:border-slate-700'} bg-slate-50 dark:bg-slate-900`}>
+                                      {item.imagenUrl ? (
+                                        <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover" />
+                                      ) : (
+                                        <div className="flex h-full items-center justify-center text-slate-300 dark:text-slate-600">
+                                          <Store className="h-5 w-5" />
+                                        </div>
+                                      )}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-sm font-bold leading-tight text-slate-900 dark:text-white">{item.nombre}</p>
+                                      {item.unidad_de_venta && (
+                                        <p className="truncate text-[11px] text-slate-400">{item.unidad_de_venta}</p>
+                                      )}
+                                      <div className="mt-1">
+                                        {item.precio != null ? (
+                                          <span className="text-sm font-black text-primary">{formatCurrency(item.precio)}</span>
+                                        ) : (
+                                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
+                                            Sin precio
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="mt-2 space-y-1">
+                                        <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400">Stock</p>
+                                        <div className="grid grid-cols-2 gap-2">{renderStockInputs}</div>
+                                        {savingStockId === item.id && <span className="text-[10px] text-slate-400">Guardando...</span>}
+                                      </div>
+                                      <div className="mt-2 flex gap-1.5">
+                                        <button type="button" onClick={() => openEditModal(item)} className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                                          <Pencil className="h-3 w-3" />Editar
+                                        </button>
+                                        <button type="button" onClick={() => void eliminarProducto(item)} disabled={deletingId === item.id} className="inline-flex items-center gap-1 rounded-md border border-rose-100 bg-white px-2 py-1 text-[11px] font-semibold text-rose-500 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/50 dark:bg-slate-900 dark:text-rose-400">
+                                          <Trash2 className="h-3 w-3" />{deletingId === item.id ? '...' : 'Quitar'}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </article>
                                 );
                               })}
-                              </div>
-                              {savingStockId === item.id && <span className="text-[10px] text-slate-400">Guardando...</span>}
                             </div>
-                            <div className="mt-2 flex gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => openEditModal(item)}
-                                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                              >
-                                <Pencil className="h-3 w-3" />
-                                Editar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void eliminarProducto(item)}
-                                disabled={deletingId === item.id}
-                                className="inline-flex items-center gap-1 rounded-md border border-rose-100 bg-white px-2 py-1 text-[11px] font-semibold text-rose-500 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/50 dark:bg-slate-900 dark:text-rose-400"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                                {deletingId === item.id ? '...' : 'Quitar'}
-                              </button>
+                          ) : (
+                            /* Vista lista */
+                            <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-900">
+                              {productosDeSeccion.filter((p) => p.categoria === categoria).map((item) => (
+                                <div
+                                  key={item.id}
+                                  className="flex items-center gap-3 px-3 py-2.5"
+                                  style={{ borderLeftWidth: item.precio == null ? 3 : 0, borderLeftColor: 'rgb(251 191 36)' }}
+                                >
+                                  {/* Imagen */}
+                                  <div className={`h-10 w-10 shrink-0 overflow-hidden rounded-lg ${item.imagenUrl ? 'border border-slate-200 dark:border-slate-700' : 'border-2 border-dashed border-slate-200 dark:border-slate-700'} bg-slate-50 dark:bg-slate-800`}>
+                                    {item.imagenUrl ? (
+                                      <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover" />
+                                    ) : (
+                                      <div className="flex h-full items-center justify-center text-slate-300 dark:text-slate-600">
+                                        <Store className="h-4 w-4" />
+                                      </div>
+                                    )}
+                                  </div>
+                                  {/* Nombre y precio */}
+                                  <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{item.nombre}</p>
+                                    <div className="flex items-center gap-2">
+                                      {item.precio != null ? (
+                                        <span className="text-sm font-black text-primary">{formatCurrency(item.precio)}</span>
+                                      ) : (
+                                        <span className="inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">Sin precio</span>
+                                      )}
+                                      {item.unidad_de_venta && (
+                                        <span className="truncate text-[11px] text-slate-400">{item.unidad_de_venta}</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  {/* Stock */}
+                                  <div className="flex shrink-0 items-center gap-3">
+                                    {(['db', 'fb'] as const).map((key) => {
+                                      const label = key === 'db' ? 'DB' : 'YB';
+                                      const storeKey = key === 'db' ? 'stockDonBosco' : 'stockFanzolato';
+                                      const currentVal = item[storeKey] != null ? String(item[storeKey]) : '';
+                                      const draftVal = stockDrafts[item.id]?.[key];
+                                      const displayVal = draftVal !== undefined ? draftVal : currentVal;
+                                      return (
+                                        <div key={key} className="flex flex-col items-center gap-0.5">
+                                          <span className="text-[10px] font-semibold uppercase text-slate-400">{label}</span>
+                                          <input
+                                            type="text"
+                                            inputMode="numeric"
+                                            placeholder="0"
+                                            title={key === 'db' ? 'Don Bosco' : 'Yerba Buena'}
+                                            value={displayVal}
+                                            disabled={savingStockId === item.id}
+                                            onChange={(e) => {
+                                              const v = e.target.value.replace(/\D/g, '');
+                                              setStockDrafts((prev) => ({
+                                                ...prev,
+                                                [item.id]: { db: prev[item.id]?.db ?? currentVal, fb: prev[item.id]?.fb ?? currentVal, [key]: v },
+                                              }));
+                                            }}
+                                            onBlur={() => {
+                                              const draft = stockDrafts[item.id];
+                                              if (!draft) return;
+                                              const otherKey = key === 'db' ? 'fb' : 'db';
+                                              const otherStore = key === 'db' ? 'stockFanzolato' : 'stockDonBosco';
+                                              const otherVal = draft[otherKey] !== undefined ? draft[otherKey] : (item[otherStore] != null ? String(item[otherStore]) : '');
+                                              void saveStock(item, key === 'db' ? draft.db : otherVal, key === 'fb' ? draft.fb : otherVal);
+                                            }}
+                                            className="w-14 rounded border border-slate-200 bg-slate-50 px-1 py-1 text-center text-base font-black text-slate-700 focus:border-primary focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                                          />
+                                        </div>
+                                      );
+                                    })}
+                                    {savingStockId === item.id && <span className="text-[10px] text-slate-400">...</span>}
+                                  </div>
+                                  {/* Acciones */}
+                                  <div className="flex shrink-0 gap-1">
+                                    <button type="button" onClick={() => openEditModal(item)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800" title="Editar">
+                                      <Pencil className="h-4 w-4" />
+                                    </button>
+                                    <button type="button" onClick={() => void eliminarProducto(item)} disabled={deletingId === item.id} className="rounded-md p-1.5 text-rose-400 hover:bg-rose-50 disabled:opacity-60 dark:hover:bg-rose-900/30" title="Eliminar">
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
                             </div>
-                          </div>
-                        </article>
-                      ))}
-                          </div>
+                          )}
                         </div>
                       ))}
                     </div>
