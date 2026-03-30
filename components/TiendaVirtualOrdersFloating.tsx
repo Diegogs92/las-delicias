@@ -24,15 +24,18 @@ function decodeOrderBasic(mensaje: string): { id: string; estado: string; client
   }
 }
 
+const POLL_INTERVAL_MS = 15_000;
+
 export default function TiendaVirtualOrdersFloating() {
   const pathname = usePathname();
   const router = useRouter();
   const { isAuthenticated } = useAuth();
   const { showToast, ToastContainer } = useToast();
   const [pendingCount, setPendingCount] = useState(0);
+  const knownIdsRef = useRef<Set<string>>(new Set());
   const initialLoadDone = useRef(false);
 
-  const fetchPendingCount = useCallback(async () => {
+  const fetchPendingCount = useCallback(async ({ notify = false } = {}) => {
     const { data, error } = await (supabase as any)
       .from('comentarios')
       .select('id, mensaje')
@@ -45,8 +48,20 @@ export default function TiendaVirtualOrdersFloating() {
       const order = decodeOrderBasic(String(row.mensaje || ''));
       return order?.estado === 'pendiente_comprobante';
     });
+
+    if (notify && initialLoadDone.current) {
+      for (const row of pending) {
+        if (!knownIdsRef.current.has(row.id)) {
+          const order = decodeOrderBasic(String(row.mensaje || ''));
+          const nombre = order?.clienteNombre ? ` de ${order.clienteNombre}` : '';
+          showToast(`Nuevo pedido en tienda virtual${nombre}`, 'info');
+        }
+      }
+    }
+
+    knownIdsRef.current = new Set(pending.map((r) => r.id));
     setPendingCount(pending.length);
-  }, []);
+  }, [showToast]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -55,6 +70,12 @@ export default function TiendaVirtualOrdersFloating() {
       initialLoadDone.current = true;
     });
 
+    // Polling cada 15s como fuente principal de actualización
+    const pollTimer = window.setInterval(() => {
+      void fetchPendingCount({ notify: true });
+    }, POLL_INTERVAL_MS);
+
+    // Realtime como complemento (cuando esté habilitado en Supabase)
     const channel = (supabase as any)
       .channel('tienda-virtual-orders-notify')
       .on(
@@ -79,6 +100,7 @@ export default function TiendaVirtualOrdersFloating() {
       .subscribe();
 
     return () => {
+      window.clearInterval(pollTimer);
       void supabase.removeChannel(channel);
     };
   }, [isAuthenticated, fetchPendingCount, showToast]);
