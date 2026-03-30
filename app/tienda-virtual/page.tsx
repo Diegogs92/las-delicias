@@ -815,9 +815,9 @@ export default function TiendaVirtualClientesPage() {
                       return (
                         <article
                           key={item.id}
-                          className="group rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60"
+                          className="group rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:p-2.5 dark:border-slate-700 dark:bg-slate-800/60"
                         >
-                          <div className="mb-2 aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                          <div className="mb-2 aspect-square sm:aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                             {item.imagenUrl ? (
                               <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-110" />
                             ) : (
@@ -854,9 +854,9 @@ export default function TiendaVirtualClientesPage() {
                 return (
                   <article
                     key={item.id}
-                    className="group rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60"
+                    className="group rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:p-2.5 dark:border-slate-700 dark:bg-slate-800/60"
                   >
-                    <div className="mb-2 aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                    <div className="mb-2 aspect-square sm:aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                       {item.imagenUrl ? (
                         <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-110" />
                       ) : (
