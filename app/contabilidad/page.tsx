@@ -160,7 +160,7 @@ export default function GastosPage() {
   const [deleteTarget, setDeleteTarget] = useState<Gasto | null>(null);
   const [conceptosCatalogo, setConceptosCatalogo] = useState<ParamItem[]>([]);
   const [formasPagoCatalogo, setFormasPagoCatalogo] = useState<ParamItem[]>([]);
-  const [parametrosLoading, setParametrosLoading] = useState(true);
+  const [parametrosLoading, setConfiguraciónLoading] = useState(true);
   const [paramSaving, setParamSaving] = useState(false);
   const [nuevoConcepto, setNuevoConcepto] = useState('');
   const [nuevaFormaPago, setNuevaFormaPago] = useState('');
@@ -206,9 +206,9 @@ export default function GastosPage() {
     }
   }, [showToast]);
 
-  const fetchParametros = useCallback(async () => {
+  const fetchConfiguración = useCallback(async () => {
     try {
-      setParametrosLoading(true);
+      setConfiguraciónLoading(true);
       const [conceptosRes, formasRes] = await Promise.all([
         (supabase as any).from('gastos_conceptos').select('id, nombre').order('nombre'),
         (supabase as any).from('gastos_formas_pago').select('id, nombre').order('nombre'),
@@ -223,14 +223,14 @@ export default function GastosPage() {
       console.error('Error cargando parametros de contabilidad:', error);
       showToast('No se pudieron cargar los parametros.', 'error');
     } finally {
-      setParametrosLoading(false);
+      setConfiguraciónLoading(false);
     }
   }, [showToast]);
 
   useEffect(() => {
     if (!canAccess) return;
-    void Promise.all([fetchGastos(), fetchParametros()]);
-  }, [canAccess, fetchGastos, fetchParametros]);
+    void Promise.all([fetchGastos(), fetchConfiguración()]);
+  }, [canAccess, fetchGastos, fetchConfiguración]);
 
   const conceptosOptions = useMemo(() => {
     const dynamicGastos = items.map((item) => item.concepto).filter(Boolean);
@@ -423,7 +423,7 @@ export default function GastosPage() {
       const { error } = await (supabase as any).from('gastos_conceptos').insert({ nombre });
       if (error) throw error;
       setNuevoConcepto('');
-      await fetchParametros();
+      await fetchConfiguración();
       showToast('Concepto agregado.', 'success');
     } catch (error: any) {
       console.error('Error agregando concepto:', error);
@@ -446,7 +446,7 @@ export default function GastosPage() {
       const { error } = await (supabase as any).from('gastos_formas_pago').insert({ nombre });
       if (error) throw error;
       setNuevaFormaPago('');
-      await fetchParametros();
+      await fetchConfiguración();
       showToast('Forma de pago agregada.', 'success');
     } catch (error: any) {
       console.error('Error agregando forma de pago:', error);
@@ -466,7 +466,7 @@ export default function GastosPage() {
     try {
       const { error } = await (supabase as any).from('gastos_conceptos').delete().eq('id', id);
       if (error) throw error;
-      await fetchParametros();
+      await fetchConfiguración();
       showToast('Concepto eliminado.', 'success');
     } catch (error) {
       console.error('Error eliminando concepto:', error);
@@ -482,7 +482,7 @@ export default function GastosPage() {
     try {
       const { error } = await (supabase as any).from('gastos_formas_pago').delete().eq('id', id);
       if (error) throw error;
-      await fetchParametros();
+      await fetchConfiguración();
       showToast('Forma de pago eliminada.', 'success');
     } catch (error) {
       console.error('Error eliminando forma de pago:', error);
@@ -540,7 +540,7 @@ export default function GastosPage() {
                 className="btn-secondary inline-flex items-center gap-2"
               >
                 <Settings className="h-4 w-4" />
-                Parametros
+                Configuración
               </button>
               <button type="button" onClick={openTipoMovimientoModal} className="btn-primary inline-flex items-center gap-2">
                 <Plus className="h-4 w-4" />
@@ -886,7 +886,7 @@ export default function GastosPage() {
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div className="card w-full max-w-5xl space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Parametros</h3>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Configuración</h3>
                 <button
                   type="button"
                   onClick={() => setIsParamsModalOpen(false)}
