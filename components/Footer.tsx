@@ -24,9 +24,26 @@ export default function Footer() {
   const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' } | null>(null);
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
-  const hideCommentButton = pathname?.startsWith('/tienda-virtual') ?? false;
+  const isTiendaVirtual = (pathname?.startsWith('/tienda-virtual') || pathname === '/tienda') ?? false;
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) {
     return null;
+  }
+  if (isTiendaVirtual) {
+    return (
+      <footer className="pointer-events-none fixed bottom-3 right-4 z-30">
+        <p className="text-[10px] text-slate-400 dark:text-slate-600">
+          Desarrollado por{' '}
+          <a
+            href="https://wa.me/54315151163"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pointer-events-auto font-semibold hover:text-slate-600 dark:hover:text-slate-400"
+          >
+            DGS Solutions
+          </a>
+        </p>
+      </footer>
+    );
   }
 
   const showToast = (message: string, variant: 'success' | 'error' = 'success') => {
@@ -114,14 +131,12 @@ export default function Footer() {
       <div className="relative w-full flex flex-col gap-2 px-3 py-[15px] text-sm sm:px-6 lg:px-8">
         <div className="grid gap-4 text-center sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           <div className="flex justify-center sm:justify-start">
-            {!hideCommentButton && (
-              <button
-                onClick={openCommentForm}
-                className="btn-ghost flex items-center gap-2 text-xs uppercase tracking-wider"
-              >
-                <span>Deja tu comentario</span>
-              </button>
-            )}
+            <button
+              onClick={openCommentForm}
+              className="btn-ghost flex items-center gap-2 text-xs uppercase tracking-wider"
+            >
+              <span>Deja tu comentario</span>
+            </button>
           </div>
 
           <div className="flex items-center justify-center gap-1.5 text-xs">

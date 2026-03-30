@@ -625,14 +625,43 @@ export default function TiendaVirtualClientesPage() {
   };
 
   if (!selectedBranch) {
+    const handleTouchStart = (e: React.TouchEvent) => {
+      (e.currentTarget as HTMLElement).dataset.touchStartY = String(e.touches[0].clientY);
+    };
+    const handleTouchEnd = (e: React.TouchEvent) => {
+      const startY = Number((e.currentTarget as HTMLElement).dataset.touchStartY ?? 0);
+      const endY = e.changedTouches[0].clientY;
+      if (startY - endY > 50) {
+        changeBranch('don_bosco');
+      }
+    };
+    const handleWheel = (e: React.WheelEvent) => {
+      if (e.deltaY > 30) changeBranch('don_bosco');
+    };
+
     return (
-      <div className="relative app-module mx-auto flex min-h-[80vh] w-full max-w-5xl items-center px-3 py-8 sm:px-6 lg:px-8">
+      <div
+        className="relative app-module mx-auto flex min-h-[80vh] w-full max-w-5xl items-center px-3 py-8 sm:px-6 lg:px-8"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onWheel={handleWheel}
+      >
         <style>{`
           @keyframes tv-marquee {
             0% { transform: translateX(0); }
             100% { transform: translateX(-50%); }
           }
           .tv-marquee { animation: tv-marquee 18s linear infinite; }
+          @keyframes tv-swipe-up {
+            0%, 100% { transform: translateY(0); opacity: 0.5; }
+            50% { transform: translateY(-10px); opacity: 1; }
+          }
+          .tv-swipe-arrow { animation: tv-swipe-up 1.5s ease-in-out infinite; }
+          @keyframes tv-swipe-fade {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+          }
+          .tv-swipe-hint { animation: tv-swipe-fade 1.5s ease-in-out infinite; }
         `}</style>
         {/* Banner scrolling Yerba Buena */}
         <div className="fixed top-0 left-0 right-0 z-50 overflow-hidden bg-primary/90 py-1.5">
@@ -648,31 +677,34 @@ export default function TiendaVirtualClientesPage() {
         <section className="module-hero w-full p-6 text-center sm:p-8">
           <img src="/logo-las-delicias.svg" alt="Las Delicias" className="mx-auto h-80 w-80 object-contain sm:h-96 sm:w-96" />
           <h1 className="mt-2 text-2xl font-extrabold text-primary dark:text-dark-accent sm:text-3xl">Las Delicias, ahora desde tu casa</h1>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300 sm:text-base">
-            {'Eleg\u00ED tu sucursal para comenzar tu pedido.'}
-          </p>
-          <div className="mx-auto mt-6 grid max-w-3xl gap-3">
+          <div className="mx-auto mt-6 max-w-2xl">
             {!branchOptionsLoaded ? (
-              <div className="mx-auto w-full max-w-2xl rounded-full border-2 border-slate-200 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 sm:text-base">
-                Cargando sucursales...
-              </div>
+              <p className="text-sm text-slate-400 dark:text-slate-500">Cargando...</p>
             ) : (
               branchOptions
                 .filter((option) => option.key !== 'fanzolato')
                 .map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    onClick={() => changeBranch(option.key)}
-                    className="mx-auto w-full max-w-2xl rounded-full border-2 border-primary bg-white px-5 py-3 text-center text-sm font-bold text-primary shadow-[4px_4px_0_rgba(15,23,42,0.08)] transition hover:bg-primary hover:text-white dark:border-dark-accent dark:bg-slate-900 dark:text-dark-accent dark:hover:bg-dark-accent dark:hover:text-slate-900 sm:text-base"
-                  >
-                    {'\u{1F4F1} '}{' '}
-                    {normalizeAddressLabel(option.direccion)}
-                  </button>
+                  <p key={option.key} className="text-sm text-slate-600 dark:text-slate-300 sm:text-base">
+                    Estás por ingresar a la tienda virtual de la calle{' '}
+                    <span className="font-semibold text-primary dark:text-dark-accent">
+                      {normalizeAddressLabel(option.direccion)}
+                    </span>.
+                  </p>
                 ))
             )}
           </div>
         </section>
+        {/* Swipe-up hint */}
+        <div className="fixed bottom-8 left-0 right-0 z-40 flex flex-col items-center gap-2 pointer-events-none select-none">
+          <div className="tv-swipe-arrow text-primary dark:text-dark-accent drop-shadow-md">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 19V5M5 12l7-7 7 7"/>
+            </svg>
+          </div>
+          <p className="tv-swipe-hint px-6 text-center text-base font-black tracking-widest text-primary dark:text-dark-accent uppercase drop-shadow-sm sm:text-lg">
+            Deslizá hacia arriba y empezá a disfrutar
+          </p>
+        </div>
       </div>
     );
   }
