@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Banknote, Bike, Check, Clock, Landmark, MessageCircle, Search, ShoppingCart, Sparkles, Store, X } from 'lucide-react';
+import { Banknote, Bike, Check, Clock, Landmark, MessageCircle, Search, ShoppingCart, Sparkles, Store, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -422,6 +422,14 @@ export default function TiendaVirtualClientesPage() {
         return next;
       }
       return { ...prev, [productId]: current - 1 };
+    });
+  };
+
+  const deleteFromCart = (productId: string) => {
+    setCarrito((prev) => {
+      const next = { ...prev };
+      delete next[productId];
+      return next;
     });
   };
 
@@ -894,7 +902,7 @@ export default function TiendaVirtualClientesPage() {
                           <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{item.nombre}</p>
                           <p className="mt-1 text-sm font-black text-primary">{formatCurrency(item.precio)}</p>
                           <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
-                            {agotado ? 'Sin stock' : stockLabel(stockActivo, item.unidadDeVenta)}
+                            {agotado ? 'Producto no disponible' : stockLabel(stockActivo, item.unidadDeVenta)}
                           </p>
                           <div className="mt-2 flex items-center justify-between">
                             <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
@@ -940,7 +948,7 @@ export default function TiendaVirtualClientesPage() {
                     <p className="mt-0.5 text-xs text-slate-500">{item.categoria}</p>
                     <p className="mt-1 text-sm font-black text-primary">{formatCurrency(item.precio)}</p>
                     <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
-                      {agotado ? 'Sin stock' : stockLabel(stockActivo, item.unidadDeVenta)}
+                      {agotado ? 'Producto no disponible' : stockLabel(stockActivo, item.unidadDeVenta)}
                     </p>
                     <div className="mt-2 flex items-center justify-between">
                       <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
@@ -976,17 +984,21 @@ export default function TiendaVirtualClientesPage() {
             ) : (
               <div className="mt-4 space-y-2">
                 {cartItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
-                      <p className="text-xs text-slate-500">
-                        {item.qty} x {formatCurrency(item.precio)}
-                      </p>
+                  <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
+                      <button type="button" onClick={() => deleteFromCart(item.id)} className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
-                    <p className="text-sm font-black text-primary">{formatCurrency(item.precio * item.qty)}</p>
+                    <div className="mt-1.5 flex items-center justify-between">
+                      <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                        <button type="button" onClick={() => removeFromCart(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
+                        <span className="min-w-[24px] text-center text-xs font-semibold text-slate-700 dark:text-slate-200">{item.qty}</span>
+                        <button type="button" onClick={() => addToCart(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
+                      </div>
+                      <p className="text-sm font-black text-primary">{formatCurrency(item.precio * item.qty)}</p>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1071,17 +1083,21 @@ export default function TiendaVirtualClientesPage() {
               ) : (
                 <div className="mt-4 space-y-2">
                   {cartItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
-                        <p className="text-xs text-slate-500">
-                          {item.qty} x {formatCurrency(item.precio)}
-                        </p>
+                    <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
+                        <button type="button" onClick={() => deleteFromCart(item.id)} className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
-                      <p className="text-sm font-black text-primary">{formatCurrency(item.precio * item.qty)}</p>
+                      <div className="mt-1.5 flex items-center justify-between">
+                        <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                          <button type="button" onClick={() => removeFromCart(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
+                          <span className="min-w-[24px] text-center text-xs font-semibold text-slate-700 dark:text-slate-200">{item.qty}</span>
+                          <button type="button" onClick={() => addToCart(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
+                        </div>
+                        <p className="text-sm font-black text-primary">{formatCurrency(item.precio * item.qty)}</p>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1333,25 +1349,40 @@ export default function TiendaVirtualClientesPage() {
             </button>
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {suggestionItems.map((sug) => (
-              <div key={sug.id} className="flex w-28 flex-none flex-col">
-                <div className="aspect-square w-full overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
-                  {sug.imagenUrl
-                    ? <img src={sug.imagenUrl} alt={sug.nombre} className="h-full w-full object-cover" />
-                    : <div className="flex h-full items-center justify-center"><Store className="h-6 w-6 text-slate-400" /></div>
-                  }
+            {suggestionItems.map((sug) => {
+              const sugStock = sug.stockByBranch[currentBranch] ?? 0;
+              const sugAgotado = sugStock <= 0;
+              const sugInCart = carrito[sug.id] || 0;
+              return (
+                <div key={sug.id} className="flex w-28 flex-none flex-col">
+                  <div className="aspect-square w-full overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
+                    {sug.imagenUrl
+                      ? <img src={sug.imagenUrl} alt={sug.nombre} className="h-full w-full object-cover" />
+                      : <div className="flex h-full items-center justify-center"><Store className="h-6 w-6 text-slate-400" /></div>
+                    }
+                  </div>
+                  <p className="mt-1 truncate text-xs font-semibold text-slate-800 dark:text-white">{sug.nombre}</p>
+                  <p className="text-xs font-black text-primary">{formatCurrency(sug.precio)}</p>
+                  {sugAgotado ? (
+                    <p className="mt-1 text-[10px] font-semibold text-rose-500">No disponible</p>
+                  ) : sugInCart > 0 ? (
+                    <div className="mt-1 inline-flex items-center justify-between rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                      <button type="button" onClick={() => removeFromCart(sug.id)} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{sugInCart}</span>
+                      <button type="button" onClick={() => addToCart(sug.id)} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => addToCart(sug.id)}
+                      className="mt-1 w-full rounded-lg bg-primary/10 py-1 text-xs font-bold text-primary transition hover:bg-primary/20"
+                    >
+                      Agregar
+                    </button>
+                  )}
                 </div>
-                <p className="mt-1 truncate text-xs font-semibold text-slate-800 dark:text-white">{sug.nombre}</p>
-                <p className="text-xs font-black text-primary">{formatCurrency(sug.precio)}</p>
-                <button
-                  type="button"
-                  onClick={() => { addToCart(sug.id); setShowSuggestions(false); }}
-                  className="mt-1 w-full rounded-lg bg-primary/10 py-1 text-xs font-bold text-primary transition hover:bg-primary/20"
-                >
-                  Agregar
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
