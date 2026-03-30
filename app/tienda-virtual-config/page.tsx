@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 
-type TiendaTab = 'catalogo' | 'ventas';
+type TiendaTab = 'catalogo' | 'ventas' | 'configuracion';
 
 type CatalogItem = {
   id: string;
@@ -87,7 +87,9 @@ export default function TiendaVirtualConfigPage() {
 
   const [tab, setTab] = useState<TiendaTab>(() => {
     const param = searchParams?.get('tab');
-    return param === 'ventas' ? 'ventas' : 'catalogo';
+    if (param === 'ventas') return 'ventas';
+    if (param === 'configuracion') return 'configuracion';
+    return 'catalogo';
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -898,6 +900,19 @@ export default function TiendaVirtualConfigPage() {
         >
           Ventas
         </button>
+        {isDeveloper && (
+          <button
+            type="button"
+            onClick={() => setTab('configuracion')}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              tab === 'configuracion'
+                ? 'bg-primary text-white'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+            }`}
+          >
+            Configuración
+          </button>
+        )}
       </div>
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -925,61 +940,6 @@ export default function TiendaVirtualConfigPage() {
 
         {tab === 'catalogo' && (
           <>
-            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2 dark:border-slate-700/50 dark:bg-slate-800/30">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Envío delivery:</span>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">$</span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={formatThousands(deliveryCostInput)}
-                  onChange={(e) => setDeliveryCostInput(e.target.value.replace(/\D/g, ''))}
-                  className="w-32 rounded-md border border-slate-200 bg-white py-1.5 pl-6 pr-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  aria-label="Costo de envio para delivery"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => void saveDeliveryCost()}
-                disabled={savingDeliveryCost}
-                className="inline-flex h-7 items-center rounded-md bg-primary px-3 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
-              >
-                {savingDeliveryCost ? 'Guardando...' : 'Guardar'}
-              </button>
-            </div>
-
-            {/* Celular y alias de transferencia */}
-            <div className="mt-3 flex flex-wrap items-end gap-3 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-3 dark:border-slate-700/50 dark:bg-slate-800/30">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Celular WhatsApp</label>
-                <input
-                  type="text"
-                  value={whatsappPhoneInput}
-                  onChange={(e) => setWhatsappPhoneInput(e.target.value)}
-                  placeholder="+543812011518"
-                  className="w-44 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Alias de transferencia</label>
-                <input
-                  type="text"
-                  value={transferAliasInput}
-                  onChange={(e) => setTransferAliasInput(e.target.value.toUpperCase())}
-                  placeholder="DELICIAS.TIENDA"
-                  className="w-44 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => void saveContact()}
-                disabled={savingContact}
-                className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
-              >
-                {savingContact ? 'Guardando...' : 'Guardar'}
-              </button>
-            </div>
-
             {/* Stats + Nav secciones */}
             {!loading && secciones.length > 0 && (
               <div className="mt-4 space-y-3">
@@ -1256,6 +1216,70 @@ export default function TiendaVirtualConfigPage() {
               </div>
             )}
           </>
+        )}
+
+        {tab === 'configuracion' && isDeveloper && (
+          <div className="mt-4 space-y-6">
+            <div className="rounded-lg border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-700/50 dark:bg-slate-800/30">
+              <h3 className="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">Costo de envío</h3>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Delivery:</span>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">$</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatThousands(deliveryCostInput)}
+                    onChange={(e) => setDeliveryCostInput(e.target.value.replace(/\D/g, ''))}
+                    className="w-32 rounded-md border border-slate-200 bg-white py-1.5 pl-6 pr-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    aria-label="Costo de envio para delivery"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void saveDeliveryCost()}
+                  disabled={savingDeliveryCost}
+                  className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
+                >
+                  {savingDeliveryCost ? 'Guardando...' : 'Guardar'}
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-700/50 dark:bg-slate-800/30">
+              <h3 className="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">Datos de contacto y pago</h3>
+              <div className="flex flex-wrap items-end gap-4">
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Celular WhatsApp</label>
+                  <input
+                    type="text"
+                    value={whatsappPhoneInput}
+                    onChange={(e) => setWhatsappPhoneInput(e.target.value)}
+                    placeholder="+543812011518"
+                    className="w-48 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Alias de transferencia</label>
+                  <input
+                    type="text"
+                    value={transferAliasInput}
+                    onChange={(e) => setTransferAliasInput(e.target.value.toUpperCase())}
+                    placeholder="DELICIAS.TIENDA"
+                    className="w-48 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void saveContact()}
+                  disabled={savingContact}
+                  className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
+                >
+                  {savingContact ? 'Guardando...' : 'Guardar'}
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </section>
 
