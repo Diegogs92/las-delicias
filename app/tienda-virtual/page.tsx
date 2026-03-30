@@ -694,8 +694,8 @@ export default function TiendaVirtualClientesPage() {
             )}
           </div>
         </section>
-        {/* Swipe-up hint */}
-        <div className="fixed bottom-8 left-0 right-0 z-40 flex flex-col items-center gap-2 pointer-events-none select-none">
+        {/* Mobile: swipe-up hint */}
+        <div className="sm:hidden fixed bottom-8 left-0 right-0 z-40 flex flex-col items-center gap-2 pointer-events-none select-none">
           <div className="tv-swipe-arrow text-primary dark:text-dark-accent drop-shadow-md">
             <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 19V5M5 12l7-7 7 7"/>
@@ -704,6 +704,16 @@ export default function TiendaVirtualClientesPage() {
           <p className="tv-swipe-hint px-6 text-center text-base font-black tracking-widest text-primary dark:text-dark-accent uppercase drop-shadow-sm sm:text-lg">
             Deslizá hacia arriba y empezá a disfrutar
           </p>
+        </div>
+        {/* Desktop: botón ingreso */}
+        <div className="hidden sm:flex fixed bottom-10 left-0 right-0 z-40 justify-center">
+          <button
+            type="button"
+            onClick={() => changeBranch('don_bosco')}
+            className="rounded-full bg-primary px-10 py-4 text-lg font-black text-white shadow-lg transition hover:bg-primary/90 active:scale-95 uppercase tracking-wide"
+          >
+            Ingresar a la tienda
+          </button>
         </div>
       </div>
     );
@@ -714,7 +724,6 @@ export default function TiendaVirtualClientesPage() {
       <ToastContainer />
       <header className="module-hero flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="flex items-center gap-3">
-          <img src="/logo-las-delicias.svg" alt="Las Delicias" className="h-12 w-12 shrink-0 rounded-full object-contain sm:h-16 sm:w-16" />
           <div>
             <h1 className="text-lg font-extrabold leading-tight text-primary dark:text-dark-accent sm:text-2xl md:text-3xl">
               Hacé tu pedido online en Las Delicias
