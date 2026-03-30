@@ -975,19 +975,6 @@ export default function TiendaVirtualConfigPage() {
                     + Nuevo producto
                   </button>
                 </div>
-                  {filteredCatalogo.filter((p) => p.precio == null).length > 0 && (
-                    <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
-                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
-                      <span className="font-semibold">{filteredCatalogo.filter((p) => p.precio == null).length}</span> sin precio
-                    </span>
-                  )}
-                  {filteredCatalogo.filter((p) => !p.imagenUrl).length > 0 && (
-                    <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
-                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
-                      <span className="font-semibold">{filteredCatalogo.filter((p) => !p.imagenUrl).length}</span> sin foto
-                    </span>
-                  )}
-                </div>
                 {/* Sección tabs */}
                 <div className="flex flex-wrap gap-2">
                   <button
