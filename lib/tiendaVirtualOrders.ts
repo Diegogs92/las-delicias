@@ -218,27 +218,28 @@ const detectBranchStockColumn = async (sucursal: TiendaOrderBranch) => {
 };
 
 export const discountStockForOrder = async (order: TiendaOrder) => {
-  const stockColumn = (await detectBranchStockColumn(order.sucursal)) ?? (await detectStockColumn());
-  if (!stockColumn) {
-    throw new Error('No se encontro una columna de stock en reventa_productos_salon.');
-  }
-
+  const stockColumn = BRANCH_STOCK_COLUMNS[order.sucursal];
   const supabase = getSupabaseAdmin();
+
   for (const item of order.items) {
     const { data, error } = await (supabase as any)
-      .from('reventa_productos_salon')
+      .from('tienda_virtual_productos')
       .select(`id, ${stockColumn}`)
       .eq('id', item.id)
-      .single();
+      .maybeSingle();
     if (error) throw new Error(error.message);
+    if (!data) continue; // producto no encontrado, omitir
 
-    const currentStock = Number(data?.[stockColumn] ?? 0);
+    // Si stock es null significa ilimitado, no descontar
+    if (data[stockColumn] == null) continue;
+
+    const currentStock = Number(data[stockColumn]);
     if (currentStock < item.cantidad) {
       throw new Error(`Stock insuficiente para ${item.nombre}.`);
     }
 
     const { error: updateError } = await (supabase as any)
-      .from('reventa_productos_salon')
+      .from('tienda_virtual_productos')
       .update({ [stockColumn]: currentStock - item.cantidad })
       .eq('id', item.id);
 
