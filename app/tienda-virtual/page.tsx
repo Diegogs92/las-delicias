@@ -1065,30 +1065,26 @@ export default function TiendaVirtualClientesPage() {
       {/* Sticky cart bar - móvil */}
       <div className="fixed bottom-0 left-0 right-0 z-[80] xl:hidden">
         {cartItems.length > 0 ? (
-          <div className="border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-xl backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/95">
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setShowMobileCart(true)}
-                className="flex flex-1 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition active:scale-95 dark:border-slate-700 dark:bg-slate-800"
-              >
-                <div className="flex items-center gap-2">
-                  <ShoppingCart className="h-4 w-4 shrink-0 text-primary" />
-                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                    {totalUnidadesCarrito} {totalUnidadesCarrito === 1 ? 'producto' : 'productos'}
+          <div className="bg-white/95 px-3 py-3 shadow-xl backdrop-blur-sm dark:bg-slate-900/95">
+            <button
+              type="button"
+              onClick={() => setShowMobileCart(true)}
+              className="relative flex w-full items-center justify-between rounded-2xl bg-emerald-500 px-5 py-3.5 shadow-lg transition active:scale-[0.98] hover:bg-emerald-600"
+            >
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <ShoppingCart className="h-5 w-5 text-white" />
+                  <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-black text-emerald-600">
+                    {totalUnidadesCarrito}
                   </span>
                 </div>
-                <span className="text-xs font-bold text-primary">Ver →</span>
-              </button>
-              <button
-                type="button"
-                onClick={openCheckout}
-                className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-bold text-white shadow-md transition hover:bg-primary/90"
-              >
-                <span className="text-sm">{formatCurrency(totalCarrito)}</span>
-                <Check className="h-4 w-4" />
-              </button>
-            </div>
+                <span className="text-sm font-bold text-white/80">
+                  {totalUnidadesCarrito === 1 ? '1 producto' : `${totalUnidadesCarrito} productos`}
+                </span>
+              </div>
+              <span className="text-base font-black text-white">Ver carrito</span>
+              <span className="text-sm font-bold text-white/80">{formatCurrency(totalCarrito)}</span>
+            </button>
           </div>
         ) : null}
       </div>
