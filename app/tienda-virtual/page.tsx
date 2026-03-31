@@ -1071,19 +1071,14 @@ export default function TiendaVirtualClientesPage() {
               onClick={() => setShowMobileCart(true)}
               className="relative flex w-full items-center justify-between rounded-2xl bg-emerald-500 px-5 py-3.5 shadow-lg transition active:scale-[0.98] hover:bg-emerald-600"
             >
-              <div className="flex items-center gap-2">
-                <div className="relative">
-                  <ShoppingCart className="h-5 w-5 text-white" />
-                  <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-black text-emerald-600">
-                    {totalUnidadesCarrito}
-                  </span>
-                </div>
-                <span className="text-sm font-bold text-white/80">
-                  {totalUnidadesCarrito === 1 ? '1 producto' : `${totalUnidadesCarrito} productos`}
+              <div className="relative">
+                <ShoppingCart className="h-5 w-5 text-white" />
+                <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-black text-emerald-600">
+                  {totalUnidadesCarrito}
                 </span>
               </div>
-              <span className="text-base font-black text-white">Ver carrito</span>
-              <span className="text-sm font-bold text-white/80">{formatCurrency(totalCarrito)}</span>
+              <span className="text-xl font-black text-white">{formatCurrency(totalCarrito)}</span>
+              <span className="w-5" />
             </button>
           </div>
         ) : null}
