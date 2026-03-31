@@ -198,6 +198,7 @@ export default function TiendaVirtualClientesPage() {
   const [promos, setPromos] = useState<Promo[]>([]);
   const [showPromosModal, setShowPromosModal] = useState(false);
   const [carritoPromos, setCarritoPromos] = useState<Record<string, number>>({});
+  const [notaCliente, setNotaCliente] = useState('');
 
 
   const branchLabel = useCallback((branch: SucursalTienda) => {
@@ -722,6 +723,7 @@ export default function TiendaVirtualClientesPage() {
         '',
         '\u{1F6D2} Detalle del pedido:',
         ...detalleItems,
+        ...(notaCliente.trim() ? ['', `\u{1F4DD} Nota: ${notaCliente.trim()}`] : []),
       ].join('\n');
 
       const pagoActual = medioPago;
@@ -732,6 +734,7 @@ export default function TiendaVirtualClientesPage() {
       setModalidadEntrega(null);
       setMedioPago(null);
       setDireccionEntrega('');
+      setNotaCliente('');
       setConfirmedOrder(pedido);
       setConfirmedMedioPago(pagoActual);
       openWhatsApp(message);
@@ -881,24 +884,11 @@ export default function TiendaVirtualClientesPage() {
             <button
               type="button"
               onClick={() => setShowPromosModal(true)}
-              className="tv-promo-shimmer tv-promo-pulse mb-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-amber-500/30 px-4 py-4 text-left shadow-lg transition active:scale-[0.98]"
+              className="tv-promo-shimmer tv-promo-pulse mb-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-amber-600/30 px-4 py-4 text-left shadow-lg transition active:scale-[0.98]"
             >
-              <div className="flex items-center gap-3">
-                <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400 text-[#3b1f0e] shadow-md">
-                  <Tag className="h-6 w-6" />
-                  <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-black text-white shadow">
-                    {promos.length}
-                  </span>
-                </div>
-                <div>
-                  <p className="text-lg font-black uppercase leading-none tracking-wider text-amber-400">
-                    🔥 ¡Promos del día!
-                  </p>
-                  <p className="mt-0.5 text-xs font-medium text-amber-200/60">
-                    {promos.length === 1 ? '1 promoción especial' : `${promos.length} promociones especiales`} · Toca para ver
-                  </p>
-                </div>
-              </div>
+              <p className="text-lg font-black uppercase leading-tight tracking-wider text-amber-400">
+                🔥 ¡Promos del día!
+              </p>
               <div className="flex h-9 shrink-0 items-center gap-1 rounded-xl bg-amber-400 px-3 font-black text-[#3b1f0e] text-sm shadow">
                 VER <span className="text-base">→</span>
               </div>
@@ -1370,7 +1360,20 @@ export default function TiendaVirtualClientesPage() {
                 )}
               </div>
 
-              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <div className="mt-4">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                  Nota (opcional)
+                </label>
+                <textarea
+                  value={notaCliente}
+                  onChange={(e) => setNotaCliente(e.target.value)}
+                  placeholder="Ej: sin sal, alergia al gluten, tocar timbre 2B..."
+                  rows={2}
+                  className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
                 <button
                   type="button"
                   disabled={confirming}
@@ -1453,24 +1456,24 @@ export default function TiendaVirtualClientesPage() {
             onClick={() => setShowPromosModal(false)}
           >
             <div
-              className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[#2a1208] p-5 shadow-2xl sm:rounded-3xl"
+              className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl dark:bg-slate-900 sm:rounded-3xl"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header del modal */}
               <div className="mb-5 flex items-center justify-between">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <Tag className="h-4 w-4 text-amber-400" />
-                    <p className="text-xs font-bold uppercase tracking-[0.15em] text-amber-400/70">Las Delicias</p>
+                  <div className="flex items-center gap-1.5">
+                    <Tag className="h-3.5 w-3.5 text-amber-600" />
+                    <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-amber-600">Las Delicias</p>
                   </div>
-                  <h3 className="mt-0.5 text-2xl font-black uppercase tracking-wide text-white">
+                  <h3 className="mt-0.5 text-2xl font-black uppercase tracking-wide text-slate-900 dark:text-white">
                     🔥 Promos del día
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowPromosModal(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white/60 transition hover:bg-white/20 hover:text-white"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:border-slate-700 dark:hover:bg-slate-800"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1483,58 +1486,57 @@ export default function TiendaVirtualClientesPage() {
                   return (
                     <div
                       key={promo.id}
-                      className={`relative overflow-hidden rounded-2xl border-l-4 bg-[#3b1f0e] p-4 transition ${qty > 0 ? 'border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.15)]' : 'border-amber-800'}`}
+                      className={`relative overflow-hidden rounded-2xl border-2 p-4 transition ${qty > 0 ? 'border-amber-400 bg-amber-50 dark:bg-amber-900/10' : 'border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-800/50'}`}
                     >
-                      {/* Badge OFERTA */}
-                      {qty === 0 && (
-                        <span className="absolute right-3 top-3 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-400">
+                      {/* Badge */}
+                      {qty === 0 ? (
+                        <span className="absolute right-3 top-3 rounded-full bg-amber-600 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
                           OFERTA
                         </span>
-                      )}
-                      {qty > 0 && (
+                      ) : (
                         <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-black text-white">
                           <Check className="h-2.5 w-2.5" /> En tu carrito
                         </span>
                       )}
 
-                      <p className="pr-20 text-base font-black uppercase leading-tight tracking-wide text-white">
+                      <p className="pr-24 text-base font-black uppercase leading-tight tracking-wide text-slate-900 dark:text-white">
                         {promo.nombre}
                       </p>
                       {promo.descripcion && (
-                        <p className="mt-1 text-xs leading-relaxed text-amber-200/60">{promo.descripcion}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{promo.descripcion}</p>
                       )}
 
                       <div className="mt-3 flex items-center justify-between gap-2">
                         {promo.precio > 0 ? (
                           <div>
-                            <p className="text-[11px] font-semibold uppercase text-amber-200/50">Precio especial</p>
-                            <p className="text-3xl font-black leading-none text-amber-400">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Precio especial</p>
+                            <p className="text-3xl font-black leading-none text-amber-600">
                               {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(promo.precio)}
                             </p>
                           </div>
                         ) : <span />}
 
                         {qty > 0 ? (
-                          <div className="flex items-center gap-0.5 rounded-2xl border border-amber-400/30 bg-black/30 p-0.5">
+                          <div className="flex items-center gap-0.5 rounded-2xl border-2 border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
                             <button
                               type="button"
                               onClick={() => removePromoFromCart(promo.id)}
-                              className="flex h-9 w-9 items-center justify-center rounded-xl text-xl font-black text-amber-400 transition hover:bg-white/10"
+                              className="flex h-9 w-9 items-center justify-center rounded-xl text-xl font-black text-slate-600 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                             >−</button>
-                            <span className="min-w-[28px] text-center text-base font-black text-white">{qty}</span>
+                            <span className="min-w-[28px] text-center text-base font-black text-slate-900 dark:text-white">{qty}</span>
                             <button
                               type="button"
                               onClick={() => addPromoToCart(promo)}
-                              className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-xl font-black text-[#3b1f0e] transition hover:bg-amber-300"
+                              className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-600 text-xl font-black text-white transition hover:bg-amber-400"
                             >+</button>
                           </div>
                         ) : (
                           <button
                             type="button"
                             onClick={() => addPromoToCart(promo)}
-                            className="flex items-center gap-2 rounded-2xl bg-amber-400 px-4 py-2.5 text-sm font-black text-[#3b1f0e] shadow-md transition hover:bg-amber-300 active:scale-95"
+                            className="flex items-center gap-1.5 rounded-2xl bg-amber-600 px-4 py-2.5 text-sm font-black text-white shadow-sm transition hover:bg-amber-400 active:scale-95"
                           >
-                            <span className="text-base">+</span> Agregar
+                            + Agregar
                           </button>
                         )}
                       </div>
@@ -1542,7 +1544,7 @@ export default function TiendaVirtualClientesPage() {
                   );
                 })}
               </div>
-              <p className="mt-5 text-center text-[11px] text-amber-200/30">Sujeto a disponibilidad · Las Delicias</p>
+              <p className="mt-5 text-center text-[11px] text-slate-300 dark:text-slate-600">Sujeto a disponibilidad · Las Delicias</p>
             </div>
           </div>
         </ModalPortal>
