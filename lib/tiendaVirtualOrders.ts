@@ -35,6 +35,7 @@ export type TiendaOrder = {
   comprobanteArchivoId: string | null;
   comprobanteArchivoUrl: string | null;
   confirmadoAt: string | null;
+  nota: string | null;
   items: TiendaOrderItem[];
 };
 
@@ -106,6 +107,7 @@ const normalizeOrder = (input: any): TiendaOrder => {
     comprobanteArchivoId: input?.comprobanteArchivoId ? String(input.comprobanteArchivoId) : null,
     comprobanteArchivoUrl: input?.comprobanteArchivoUrl ? String(input.comprobanteArchivoUrl) : null,
     confirmadoAt: input?.confirmadoAt ? String(input.confirmadoAt) : null,
+    nota: input?.nota ? String(input.nota).trim() : null,
     items,
   };
 };

@@ -67,6 +67,7 @@ type VentaRegistro = {
   sucursal?: SucursalTienda;
   direccionEntrega?: string | null;
   ubicacionPin?: string | null;
+  nota?: string | null;
   items: VentaItem[];
 };
 
@@ -1624,6 +1625,12 @@ export default function TiendaVirtualConfigPage() {
                         <p className="text-slate-500">Direccion: {selectedVenta.direccionEntrega || '-'}</p>
                         <p className="text-slate-500">Pin mapa: {selectedVenta.ubicacionPin || '-'}</p>
                       </>
+                    )}
+                    {selectedVenta.nota && (
+                      <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 dark:border-amber-800/40 dark:bg-amber-900/20">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">Nota del cliente</p>
+                        <p className="mt-0.5 text-xs text-amber-900 dark:text-amber-200">{selectedVenta.nota}</p>
+                      </div>
                     )}
                   </div>
 

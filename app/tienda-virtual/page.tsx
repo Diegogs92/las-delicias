@@ -43,6 +43,7 @@ type VentaRegistro = {
   sucursal: SucursalTienda;
   direccionEntrega: string | null;
   ubicacionPin: string | null;
+  nota: string | null;
 };
 
 type SucursalTienda = 'fanzolato' | 'don_bosco';
@@ -534,6 +535,7 @@ export default function TiendaVirtualClientesPage() {
       sucursal: currentBranch,
       direccionEntrega: modalidadEntrega === 'delivery' ? direccionEntrega.trim() || null : null,
       ubicacionPin: null,
+      nota: notaCliente.trim() || null,
       items: items.map((item) => ({
         id: item.id,
         nombre: item.nombre,
