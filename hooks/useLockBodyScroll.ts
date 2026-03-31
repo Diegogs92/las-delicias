@@ -14,21 +14,14 @@ export function useLockBodyScroll(lock: boolean) {
     scrollYRef.current = window.scrollY;
 
     const originalOverflow = body.style.overflow;
-    const originalPosition = body.style.position;
-    const originalTop = body.style.top;
-    const originalWidth = body.style.width;
+    const originalOverflowX = body.style.overflowX;
 
     body.style.overflow = 'hidden';
-    body.style.position = 'fixed';
-    body.style.top = `-${scrollYRef.current}px`;
-    body.style.width = '100%';
+    body.style.overflowX = 'hidden';
 
     return () => {
       body.style.overflow = originalOverflow;
-      body.style.position = originalPosition;
-      body.style.top = originalTop;
-      body.style.width = originalWidth;
-      window.scrollTo(0, scrollYRef.current);
+      body.style.overflowX = originalOverflowX;
     };
   }, [lock]);
 }
