@@ -6,5 +6,10 @@ export const metadata: Metadata = {
 };
 
 export default function TiendaVirtualLayout({ children }: { children: React.ReactNode }) {
-  return <div style={{ overflowX: 'hidden', maxWidth: '100vw' }}>{children}</div>;
+  return (
+    <>
+      <style>{`html, body { overflow-x: hidden; max-width: 100vw; }`}</style>
+      <div style={{ overflowX: 'hidden', maxWidth: '100vw' }}>{children}</div>
+    </>
+  );
 }
