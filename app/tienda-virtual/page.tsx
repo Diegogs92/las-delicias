@@ -1558,8 +1558,8 @@ export default function TiendaVirtualClientesPage() {
       {/* Pantalla de confirmación (idea #10) */}
       {confirmedOrder && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[99999] flex items-center justify-center overflow-y-auto bg-white p-6 dark:bg-slate-950">
-            <div className="w-full max-w-sm text-center">
+          <div className="fixed inset-0 z-[99999] flex items-center justify-center overflow-x-hidden overflow-y-auto bg-white px-4 py-8 dark:bg-slate-950">
+            <div className="w-full max-w-sm min-w-0 text-center">
               <div className="tv-confirm-pop mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
                 <Check className="h-12 w-12 text-emerald-600 dark:text-emerald-400" />
               </div>
@@ -1582,7 +1582,7 @@ export default function TiendaVirtualClientesPage() {
                   {confirmedMedioPago === 'transferencia' && (
                     <li className="flex items-start gap-2">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-black text-primary">3</span>
-                      Realizá la transferencia al alias <strong className="text-primary">"{transferAlias}"</strong> por el monto total.
+                      Realizá la transferencia al alias <strong className="break-all text-primary">"{transferAlias}"</strong> por el monto total.
                     </li>
                   )}
                   {confirmedMedioPago === 'efectivo' && (
