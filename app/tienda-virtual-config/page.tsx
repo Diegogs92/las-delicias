@@ -1,9 +1,9 @@
 ﻿'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Clock, Eye, LayoutGrid, LayoutList, Package, Pencil, Printer, Search, Settings, ShoppingBag, Store, Tag, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Clock, Eye, LayoutGrid, LayoutList, Package, Pencil, Printer, Search, Settings, ShoppingBag, Store, Tag, Trash2, X, XCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -111,6 +111,8 @@ export default function TiendaVirtualConfigPage() {
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
   const [catalogo, setCatalogo] = useState<CatalogItem[]>([]);
+  const [newOrderBanner, setNewOrderBanner] = useState<string | null>(null);
+  const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 
   const [ventas, setVentas] = useState<VentaRegistro[]>([]);
@@ -505,6 +507,23 @@ export default function TiendaVirtualConfigPage() {
     void loadProductPhotos();
     void fetchCatalogo();
   }, [loadVentas, loadDeliveryCost, loadProductPhotos, fetchCatalogo]);
+
+  // Escuchar evento de nuevo pedido desde TiendaVirtualOrdersFloating
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const nombre = (e as CustomEvent<{ nombre: string }>).detail?.nombre || '';
+      setNewOrderBanner(nombre ? `Nuevo pedido de ${nombre}` : 'Ha ingresado un nuevo pedido');
+      setTab('ventas');
+      void loadVentas();
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = setTimeout(() => setNewOrderBanner(null), 8000);
+    };
+    window.addEventListener('tienda-new-order', handler);
+    return () => {
+      window.removeEventListener('tienda-new-order', handler);
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+    };
+  }, [loadVentas]);
 
   useEffect(() => {
     if (tab !== 'ventas') return;
@@ -1001,6 +1020,26 @@ export default function TiendaVirtualConfigPage() {
       </section>
 
       <section className="rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
+        {/* Banner nuevo pedido */}
+        {newOrderBanner && (
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-blue-600 px-4 py-3 text-white shadow-lg">
+            <div className="flex items-center gap-2.5">
+              <ShoppingBag className="h-5 w-5 shrink-0" />
+              <div>
+                <p className="text-sm font-black">¡Nuevo pedido!</p>
+                <p className="text-xs font-medium text-blue-100">{newOrderBanner}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNewOrderBanner(null)}
+              className="rounded-full p-1 hover:bg-blue-500"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
         {/* Búsqueda — solo en catálogo y ventas */}
         {(tab === 'catalogo' || tab === 'ventas') && (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1360,9 +1399,13 @@ export default function TiendaVirtualConfigPage() {
                         onClick={() => openVentaDetail(venta)}
                         className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800"
                       >
-                        {/* Ícono modalidad */}
-                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${venta.estado === 'pendiente_comprobante' ? 'bg-amber-100 dark:bg-amber-900/30' : venta.estado === 'confirmada' ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'bg-rose-100 dark:bg-rose-900/30'}`}>
-                          <ShoppingBag className={`h-4 w-4 ${venta.estado === 'pendiente_comprobante' ? 'text-amber-600' : venta.estado === 'confirmada' ? 'text-emerald-600' : 'text-rose-500'}`} />
+                        {/* Ícono dinámico por estado */}
+                        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${venta.estado === 'pendiente_comprobante' ? 'bg-amber-100 dark:bg-amber-900/30' : venta.estado === 'confirmada' ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'bg-rose-100 dark:bg-rose-900/30'}`}>
+                          {venta.estado === 'confirmada'
+                            ? <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                            : venta.estado === 'rechazada'
+                            ? <XCircle className="h-5 w-5 text-rose-500" />
+                            : <ShoppingBag className="h-5 w-5 text-amber-600" />}
                         </div>
                         {/* Info principal */}
                         <div className="min-w-0 flex-1">
@@ -1370,21 +1413,21 @@ export default function TiendaVirtualConfigPage() {
                             {venta.clienteNombre || 'Sin nombre'}
                           </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className="flex items-center gap-1 text-[11px] text-slate-400">
+                            <span className="flex items-center gap-1 text-xs text-slate-400">
                               <Clock className="h-3 w-3" />{fechaLabel}
                             </span>
-                            <span className="text-[11px] text-slate-400">·</span>
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-xs text-slate-400">·</span>
+                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                               {venta.totalUnidades} {venta.totalUnidades === 1 ? 'producto' : 'productos'}
                             </span>
-                            <span className="text-[11px] text-slate-400">·</span>
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-xs text-slate-400">·</span>
+                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                               {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}
                             </span>
                             {venta.modalidadEntrega === 'delivery' && (
                               <>
-                                <span className="text-[11px] text-slate-400">·</span>
-                                <span className="text-[11px] font-semibold text-blue-500">Delivery</span>
+                                <span className="text-xs text-slate-400">·</span>
+                                <span className="text-xs font-semibold text-blue-500">Delivery</span>
                               </>
                             )}
                           </div>
@@ -1618,7 +1661,7 @@ export default function TiendaVirtualConfigPage() {
             onClick={() => setSelectedVenta(null)}
           >
             <div
-              className="flex w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              className="flex w-full max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
               style={{ maxHeight: '90vh' }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -1674,7 +1717,7 @@ export default function TiendaVirtualConfigPage() {
                     </div>
                     <div>
                       <p className="font-bold uppercase tracking-wider text-slate-400">ID</p>
-                      <p className="mt-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500 break-all">{selectedVenta.id.slice(0, 8)}…</p>
+                      <p className="mt-0.5 font-mono text-sm font-semibold text-slate-600 dark:text-slate-300 break-all">{selectedVenta.id}</p>
                     </div>
                     {selectedVenta.modalidadEntrega === 'delivery' && selectedVenta.direccionEntrega && (
                       <div className="col-span-2">
