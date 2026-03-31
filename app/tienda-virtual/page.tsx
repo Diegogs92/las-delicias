@@ -748,7 +748,7 @@ export default function TiendaVirtualClientesPage() {
   }
 
   return (
-    <div className="app-module mx-auto w-full max-w-screen-2xl space-y-6 px-0 pb-8 pt-6 sm:px-6 lg:px-8">
+    <div className="app-module mx-auto w-full max-w-screen-2xl space-y-3 px-0 pb-8 pt-2 sm:px-6 sm:pt-6 lg:px-8">
       <ToastContainer />
       <style>{`
         @keyframes tv-add-bounce {
@@ -769,7 +769,7 @@ export default function TiendaVirtualClientesPage() {
         }
         .tv-suggestions-in { animation: tv-suggestions-in 0.3s ease-out forwards; }
       `}</style>
-      <header className="module-hero flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+      <header className="module-hero flex flex-col gap-1.5 px-3 sm:px-0 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="flex items-center gap-3">
           <div>
             <h1 className="text-lg font-extrabold leading-tight text-primary dark:text-dark-accent sm:text-2xl md:text-3xl">
@@ -779,32 +779,6 @@ export default function TiendaVirtualClientesPage() {
               Estás comprando en la sucursal de {normalizeAddressLabel(branchAddress(currentBranch))}
             </p>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {branchOptions.map((option) =>
-            option.key === 'fanzolato' ? (
-              <span
-                key={option.key}
-                className="rounded-full border px-3 py-2 text-xs font-semibold border-slate-200 bg-white text-slate-400 cursor-default dark:border-slate-700 dark:bg-slate-900 dark:text-slate-600"
-                title="Próximamente"
-              >
-                {option.nombre}
-              </span>
-            ) : (
-              <button
-                key={option.key}
-                type="button"
-                onClick={() => changeBranch(option.key)}
-                className={`rounded-full border px-3 py-2 text-xs font-semibold transition sm:text-sm ${
-                  currentBranch === option.key
-                    ? 'border-primary bg-primary text-white'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                }`}
-              >
-                {option.nombre}
-              </button>
-            )
-          )}
         </div>
       </header>
 
@@ -849,99 +823,84 @@ export default function TiendaVirtualClientesPage() {
             <p className="py-10 text-center text-sm text-slate-500">Cargando productos...</p>
           ) : filteredCatalogo.length === 0 ? (
             <p className="py-10 text-center text-sm text-slate-500">No encontramos productos con esa busqueda.</p>
-          ) : groupedCatalogo ? (
-            <div className="mt-4 space-y-6">
-              {groupedCatalogo.map(({ categoria, items }) => (
-                <div key={categoria}>
-                  <h3 className="mb-2.5 text-xs font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{categoria}</h3>
-                  <div className="grid grid-cols-2 gap-1 sm:gap-2.5 lg:grid-cols-4">
-                    {items.map((item) => {
-                      const inCart = carrito[item.id] || 0;
-                      const stockActivo = item.stockByBranch[currentBranch] ?? 0;
-                      const agotado = stockActivo <= 0;
-                      return (
-                        <article
-                          key={item.id}
-                          className={`group rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:p-2.5 dark:border-slate-700 dark:bg-slate-800/60 transition-transform${lastAddedId === item.id ? ' tv-add-bounce' : ''}`}
-                        >
-                          <div className="relative mb-2 aspect-square sm:aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                            {item.imagenUrl ? (
-                              <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-110" />
-                            ) : (
-                              <div className="flex h-full items-center justify-center text-slate-400"><Store className="h-8 w-8" /></div>
-                            )}
-                            {item.etiqueta && (
-                              <span className={`absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[10px] font-black uppercase leading-tight ${item.etiqueta.toLowerCase() === 'nuevo' ? 'bg-blue-500 text-white' : item.etiqueta.toLowerCase().includes('popular') || item.etiqueta.toLowerCase().includes('vendido') ? 'bg-amber-500 text-white' : 'bg-primary text-white'}`}>
-                                {item.etiqueta}
-                              </span>
-                            )}
-                            {inCart > 0 && (
-                              <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-black text-white">{inCart}</span>
-                            )}
-                          </div>
-                          <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{item.nombre}</p>
-                          <p className="mt-1 text-sm font-black text-primary">{formatCurrency(item.precio)}</p>
-                          <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
-                            {agotado ? 'Producto no disponible' : stockLabel(stockActivo, item.unidadDeVenta)}
-                          </p>
-                          <div className="mt-2 flex items-center justify-between">
-                            <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                              <button type="button" onClick={() => removeFromCart(item.id)} className="min-h-[36px] min-w-[36px] px-2 py-1 text-base font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
-                              <span className="min-w-[28px] text-center text-sm font-semibold text-slate-700 dark:text-slate-200">{inCart}</span>
-                              <button type="button" onClick={() => addToCart(item.id)} disabled={agotado} className="min-h-[36px] min-w-[36px] px-2 py-1 text-base font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-4 grid grid-cols-2 gap-1 sm:gap-2.5 lg:grid-cols-4">
-              {filteredCatalogo.map((item) => {
-                const inCart = carrito[item.id] || 0;
-                const stockActivo = item.stockByBranch[currentBranch] ?? 0;
-                const agotado = stockActivo <= 0;
-                return (
-                  <article
-                    key={item.id}
-                    className={`group rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:p-2.5 dark:border-slate-700 dark:bg-slate-800/60 transition-transform${lastAddedId === item.id ? ' tv-add-bounce' : ''}`}
-                  >
-                    <div className="relative mb-2 aspect-square sm:aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                      {item.imagenUrl ? (
-                        <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-110" />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-slate-400"><Store className="h-8 w-8" /></div>
-                      )}
-                      {item.etiqueta && (
-                        <span className={`absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[10px] font-black uppercase leading-tight ${item.etiqueta.toLowerCase() === 'nuevo' ? 'bg-blue-500 text-white' : item.etiqueta.toLowerCase().includes('popular') || item.etiqueta.toLowerCase().includes('vendido') ? 'bg-amber-500 text-white' : 'bg-primary text-white'}`}>
-                          {item.etiqueta}
-                        </span>
-                      )}
-                      {inCart > 0 && (
-                        <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-black text-white">{inCart}</span>
-                      )}
-                    </div>
-                    <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{item.nombre}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">{item.categoria}</p>
-                    <p className="mt-1 text-sm font-black text-primary">{formatCurrency(item.precio)}</p>
-                    <p className={`mt-1 text-xs font-semibold ${agotado ? 'text-rose-600' : 'text-emerald-700'}`}>
-                      {agotado ? 'Producto no disponible' : stockLabel(stockActivo, item.unidadDeVenta)}
+          ) : (() => {
+            const renderItem = (item: CatalogItem) => {
+              const inCart = carrito[item.id] || 0;
+              const stockActivo = item.stockByBranch[currentBranch] ?? 0;
+              const agotado = stockActivo <= 0;
+              return (
+                <article
+                  key={item.id}
+                  className={`flex gap-3 py-3 transition-colors${lastAddedId === item.id ? ' tv-add-bounce' : ''}`}
+                >
+                  {/* Texto */}
+                  <div className="flex min-w-0 flex-1 flex-col justify-center">
+                    {item.etiqueta && (
+                      <p className="mb-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                        ⭐ · {item.etiqueta}
+                      </p>
+                    )}
+                    <p className="font-bold text-slate-900 dark:text-white leading-snug">{item.nombre}</p>
+                    {item.unidadDeVenta && (
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{item.unidadDeVenta}</p>
+                    )}
+                    <p className="mt-1.5 text-base font-black text-slate-900 dark:text-white">
+                      {formatCurrency(item.precio)}
                     </p>
-                    <div className="mt-2 flex items-center justify-between">
-                      <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                        <button type="button" onClick={() => removeFromCart(item.id)} className="min-h-[36px] min-w-[36px] px-2 py-1 text-base font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
-                        <span className="min-w-[28px] text-center text-sm font-semibold text-slate-700 dark:text-slate-200">{inCart}</span>
-                        <button type="button" onClick={() => addToCart(item.id)} disabled={agotado} className="min-h-[36px] min-w-[36px] px-2 py-1 text-base font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
+                    {agotado && (
+                      <p className="mt-0.5 text-xs font-semibold text-rose-500">Producto no disponible</p>
+                    )}
+                  </div>
+                  {/* Imagen + controles */}
+                  <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
+                    {item.imagenUrl ? (
+                      <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-slate-300 dark:text-slate-600">
+                        <Store className="h-10 w-10" />
                       </div>
+                    )}
+                    {!agotado && (
+                      inCart > 0 ? (
+                        <div className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 rounded-full border border-slate-200 bg-white px-1 shadow-md dark:border-slate-700 dark:bg-slate-900">
+                          <button type="button" onClick={() => removeFromCart(item.id)} className="flex h-7 w-7 items-center justify-center rounded-full text-base font-black text-primary hover:bg-primary/10">−</button>
+                          <span className="min-w-[18px] text-center text-sm font-black text-slate-900 dark:text-white">{inCart}</span>
+                          <button type="button" onClick={() => addToCart(item.id)} className="flex h-7 w-7 items-center justify-center rounded-full text-base font-black text-primary hover:bg-primary/10">+</button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => addToCart(item.id)}
+                          className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xl font-black text-white shadow-md transition hover:bg-primary/90 active:scale-90"
+                        >
+                          +
+                        </button>
+                      )
+                    )}
+                  </div>
+                </article>
+              );
+            };
+
+            return groupedCatalogo ? (
+              <div className="mt-2 space-y-4">
+                {groupedCatalogo.map(({ categoria, items }) => (
+                  <div key={categoria}>
+                    <h3 className="sticky top-0 z-10 bg-white py-2 text-sm font-black uppercase tracking-[0.08em] text-slate-700 dark:bg-slate-900 dark:text-slate-200 px-4 -mx-4 border-b border-slate-100 dark:border-slate-800">
+                      {categoria}
+                    </h3>
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800 px-1">
+                      {items.map(renderItem)}
                     </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-2 divide-y divide-slate-100 dark:divide-slate-800 px-1">
+                {filteredCatalogo.map(renderItem)}
+              </div>
+            );
+          })()}
         </section>
 
         <aside className="hidden xl:block xl:sticky xl:top-6 xl:h-fit">

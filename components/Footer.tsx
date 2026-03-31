@@ -30,14 +30,14 @@ export default function Footer() {
   }
   if (isTiendaVirtual) {
     return (
-      <footer className="pointer-events-none fixed bottom-3 right-4 z-30">
+      <footer className="mt-8 pb-24 text-center">
         <p className="text-[10px] text-slate-400 dark:text-slate-600">
           Desarrollado por{' '}
           <a
             href="https://wa.me/54315151163"
             target="_blank"
             rel="noopener noreferrer"
-            className="pointer-events-auto font-semibold hover:text-slate-600 dark:hover:text-slate-400"
+            className="font-semibold hover:text-slate-600 dark:hover:text-slate-400"
           >
             DGS Solutions
           </a>
