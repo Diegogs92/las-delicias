@@ -1177,11 +1177,11 @@ export default function TiendaVirtualClientesPage() {
       {showConfirmModal && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+            className="fixed inset-0 z-[9999] flex items-end justify-center overflow-hidden bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
             onClick={() => (confirming ? null : setShowConfirmModal(false))}
           >
             <div
-              className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-2xl sm:p-6"
+              className="max-h-[92dvh] w-full max-w-xl overflow-x-hidden overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-2xl sm:p-6"
               onClick={(e) => e.stopPropagation()}
             >
               <h3 className="text-xl font-bold text-slate-900 dark:text-white">Finalizar pedido</h3>
