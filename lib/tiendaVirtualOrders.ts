@@ -232,7 +232,7 @@ export const discountStockForOrder = async (order: TiendaOrder) => {
     if (error) throw new Error(error.message);
     if (!data) continue; // producto no encontrado, omitir
 
-    // Si stock es null significa ilimitado, no descontar
+    // Si stock es null en BD, no hay nada que descontar
     if (data[stockColumn] == null) continue;
 
     const currentStock = Number(data[stockColumn]);
