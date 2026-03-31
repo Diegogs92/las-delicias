@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import { generateSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
+import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 
 type CatalogItem = {
   id: string;
@@ -199,6 +200,8 @@ export default function TiendaVirtualClientesPage() {
   const [showPromosModal, setShowPromosModal] = useState(false);
   const [carritoPromos, setCarritoPromos] = useState<Record<string, number>>({});
   const [notaCliente, setNotaCliente] = useState('');
+
+  useLockBodyScroll(showMobileCart || showConfirmModal || showPromosModal || !!confirmedOrder);
 
 
   const branchLabel = useCallback((branch: SucursalTienda) => {
