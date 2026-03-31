@@ -90,7 +90,8 @@ const SUCURSAL_LABELS: Record<SucursalTienda, string> = {
 };
 
 export default function TiendaVirtualConfigPage() {
-  const { isDeveloper } = useAuth();
+  const { isDeveloper, isAdmin } = useAuth();
+  const canAccess = isDeveloper || isAdmin;
   const { showToast, ToastContainer } = useToast();
   const supabaseAny = supabase as any;
   const searchParams = useSearchParams();
@@ -921,7 +922,7 @@ export default function TiendaVirtualConfigPage() {
     }
   };
 
-  if (!isDeveloper) {
+  if (!canAccess) {
     return (
       <div className="flex h-[50vh] items-center justify-center">
         <p className="text-lg text-slate-500">Acceso restringido.</p>
@@ -942,7 +943,7 @@ export default function TiendaVirtualConfigPage() {
           <p className="text-sm text-slate-500 dark:text-slate-400">Catálogo de productos y ventas online.</p>
         </div>
         <div className="flex items-center gap-2">
-          {isDeveloper && (
+          {canAccess && (
             <button
               type="button"
               onClick={() => setTab('configuracion')}
@@ -1550,7 +1551,7 @@ export default function TiendaVirtualConfigPage() {
           </div>
         )}
 
-        {tab === 'configuracion' && isDeveloper && (
+        {tab === 'configuracion' && canAccess && (
           <div className="mt-4 space-y-6">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
               <h3 className="mb-4 text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">Costo de envío</h3>
