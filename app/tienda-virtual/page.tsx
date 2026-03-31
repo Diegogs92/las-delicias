@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Banknote, Bike, Check, Clock, Landmark, MessageCircle, Search, ShoppingCart, Sparkles, Store, Tag, Trash2, X } from 'lucide-react';
+import { Banknote, Bike, Check, Clock, Landmark, MessageCircle, Search, ShoppingCart, Store, Tag, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -193,8 +193,7 @@ export default function TiendaVirtualClientesPage() {
   const [transferAlias, setTransferAlias] = useState(DEFAULT_TRANSFER_ALIAS);
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
-  const [suggestionItems, setSuggestionItems] = useState<CatalogItem[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
+
   const [confirmedOrder, setConfirmedOrder] = useState<VentaRegistro | null>(null);
   const [confirmedMedioPago, setConfirmedMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
   const [promos, setPromos] = useState<Promo[]>([]);
@@ -449,18 +448,6 @@ export default function TiendaVirtualClientesPage() {
     setLastAddedId(productId);
     window.setTimeout(() => setLastAddedId(null), 400);
 
-    // Sugerencias de productos relacionados
-    if (product) {
-      const newCarrito = { ...carrito, [productId]: current + 1 };
-      const related = catalogo
-        .filter((p) => p.id !== productId && p.seccion === product.seccion && !(newCarrito[p.id] > 0) && (p.stockByBranch[selectedBranch] ?? 0) > 0)
-        .slice(0, 3);
-      if (related.length > 0) {
-        setSuggestionItems(related);
-        setShowSuggestions(true);
-        window.setTimeout(() => setShowSuggestions(false), 5000);
-      }
-    }
   };
 
   const removeFromCart = (productId: string) => {
@@ -1402,56 +1389,6 @@ export default function TiendaVirtualClientesPage() {
         </ModalPortal>
       )}
 
-      {/* Panel de sugerencias */}
-      {showSuggestions && suggestionItems.length > 0 && (
-        <div className="tv-suggestions-in fixed bottom-20 left-2 right-2 z-[75] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900 xl:hidden">
-          <div className="mb-2 flex items-center justify-between">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              También podría interesarte
-            </p>
-            <button type="button" onClick={() => setShowSuggestions(false)}>
-              <X className="h-4 w-4 text-slate-400" />
-            </button>
-          </div>
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {suggestionItems.map((sug) => {
-              const sugStock = sug.stockByBranch[currentBranch] ?? 0;
-              const sugAgotado = sugStock <= 0;
-              const sugInCart = carrito[sug.id] || 0;
-              return (
-                <div key={sug.id} className="flex w-28 flex-none flex-col">
-                  <div className="aspect-square w-full overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
-                    {sug.imagenUrl
-                      ? <img src={sug.imagenUrl} alt={sug.nombre} className="h-full w-full object-cover" />
-                      : <div className="flex h-full items-center justify-center"><Store className="h-6 w-6 text-slate-400" /></div>
-                    }
-                  </div>
-                  <p className="mt-1 truncate text-xs font-semibold text-slate-800 dark:text-white">{sug.nombre}</p>
-                  <p className="text-xs font-black text-primary">{formatCurrency(sug.precio)}</p>
-                  {sugAgotado ? (
-                    <p className="mt-1 text-[10px] font-semibold text-rose-500">No disponible</p>
-                  ) : sugInCart > 0 ? (
-                    <div className="mt-1 inline-flex items-center justify-between rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                      <button type="button" onClick={() => removeFromCart(sug.id)} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
-                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{sugInCart}</span>
-                      <button type="button" onClick={() => addToCart(sug.id)} className="px-2 py-1 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => addToCart(sug.id)}
-                      className="mt-1 w-full rounded-lg bg-primary/10 py-1 text-xs font-bold text-primary transition hover:bg-primary/20"
-                    >
-                      Agregar
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {/* Modal de promos */}
       {showPromosModal && (
