@@ -5,7 +5,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ShoppingBag } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
-import { useToast } from '@/hooks/useToast';
 
 const ORDER_PREFIX = 'TV_ORDER:';
 const ORDER_AUTHOR = 'tienda_virtual_order';
@@ -50,27 +49,24 @@ function playOrderSound() {
 }
 
 const POLL_INTERVAL_MS = 15_000;
+const ALERT_DURATION_MS = 8_000;
 
 export default function TiendaVirtualOrdersFloating() {
   const pathname = usePathname();
   const router = useRouter();
   const { isAuthenticated } = useAuth();
-  const { showToast, ToastContainer } = useToast();
   const [pendingCount, setPendingCount] = useState(0);
+  const [alerting, setAlerting] = useState(false);
   const knownIdsRef = useRef<Set<string>>(new Set());
   const initialLoadDone = useRef(false);
+  const alertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const isAdminPage = pathname === '/tienda-virtual-config';
-
-  const notifyNewOrder = useCallback((nombre: string) => {
+  const triggerAlert = useCallback(() => {
     playOrderSound();
-    if (isAdminPage) {
-      // En la página admin: despachar evento interno en lugar del toast
-      window.dispatchEvent(new CustomEvent('tienda-new-order', { detail: { nombre } }));
-    } else {
-      showToast(`Nuevo pedido en tienda virtual${nombre ? ` de ${nombre}` : ''}`, 'info');
-    }
-  }, [isAdminPage, showToast]);
+    setAlerting(true);
+    if (alertTimerRef.current) clearTimeout(alertTimerRef.current);
+    alertTimerRef.current = setTimeout(() => setAlerting(false), ALERT_DURATION_MS);
+  }, []);
 
   const fetchPendingCount = useCallback(async ({ notify = false } = {}) => {
     const { data, error } = await (supabase as any)
@@ -89,15 +85,15 @@ export default function TiendaVirtualOrdersFloating() {
     if (notify && initialLoadDone.current) {
       for (const row of pending) {
         if (!knownIdsRef.current.has(row.id)) {
-          const order = decodeOrderBasic(String(row.mensaje || ''));
-          notifyNewOrder(order?.clienteNombre || '');
+          triggerAlert();
+          break;
         }
       }
     }
 
     knownIdsRef.current = new Set(pending.map((r) => r.id));
     setPendingCount(pending.length);
-  }, [notifyNewOrder]);
+  }, [triggerAlert]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -106,12 +102,10 @@ export default function TiendaVirtualOrdersFloating() {
       initialLoadDone.current = true;
     });
 
-    // Polling cada 15s como fuente principal de actualización
     const pollTimer = window.setInterval(() => {
       void fetchPendingCount({ notify: true });
     }, POLL_INTERVAL_MS);
 
-    // Realtime como complemento (cuando esté habilitado en Supabase)
     const channel = (supabase as any)
       .channel('tienda-virtual-orders-notify')
       .on(
@@ -122,7 +116,7 @@ export default function TiendaVirtualOrdersFloating() {
           if (row.autor_usuario !== ORDER_AUTHOR) return;
           const order = decodeOrderBasic(String(row.mensaje || ''));
           if (!order) return;
-          notifyNewOrder(order.clienteNombre || '');
+          triggerAlert();
           void fetchPendingCount();
         },
       )
@@ -137,26 +131,30 @@ export default function TiendaVirtualOrdersFloating() {
     return () => {
       window.clearInterval(pollTimer);
       void supabase.removeChannel(channel);
+      if (alertTimerRef.current) clearTimeout(alertTimerRef.current);
     };
-  }, [isAuthenticated, fetchPendingCount]);
+  }, [isAuthenticated, fetchPendingCount, triggerAlert]);
 
   const isPublicRoute = pathname === '/tienda-virtual' || pathname === '/tienda';
-  if (isPublicRoute || !isAuthenticated) return <ToastContainer />;
+  if (isPublicRoute || !isAuthenticated || pendingCount === 0) return null;
 
   return (
-    <>
-      <ToastContainer />
-      {pendingCount > 0 && (
-        <button
-          type="button"
-          onClick={() => router.push('/tienda-virtual-config?tab=ventas')}
-          title="Ver pedidos de tienda virtual"
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-primary/90 active:scale-95"
-        >
-          <ShoppingBag size={18} />
-          <span>{pendingCount} pedido{pendingCount !== 1 ? 's' : ''} en tienda virtual</span>
-        </button>
-      )}
-    </>
+    <button
+      type="button"
+      onClick={() => { setAlerting(false); router.push('/tienda-virtual-config?tab=ventas'); }}
+      title="Ver pedidos de tienda virtual"
+      className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white shadow-lg transition active:scale-95 ${
+        alerting
+          ? 'animate-pulse bg-blue-600 hover:bg-blue-700'
+          : 'bg-primary hover:bg-primary/90'
+      }`}
+    >
+      <ShoppingBag size={18} />
+      <span>
+        {alerting
+          ? '¡Ha ingresado un nuevo pedido!'
+          : `${pendingCount} pedido${pendingCount !== 1 ? 's' : ''} en tienda virtual`}
+      </span>
+    </button>
   );
 }

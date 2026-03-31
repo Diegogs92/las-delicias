@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, Clock, Eye, LayoutGrid, LayoutList, Package, Pencil, Printer, Search, Settings, ShoppingBag, Store, Tag, Trash2, X, XCircle } from 'lucide-react';
@@ -111,9 +111,6 @@ export default function TiendaVirtualConfigPage() {
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
   const [catalogo, setCatalogo] = useState<CatalogItem[]>([]);
-  const [newOrderBanner, setNewOrderBanner] = useState<string | null>(null);
-  const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
 
   const [ventas, setVentas] = useState<VentaRegistro[]>([]);
   const [selectedVenta, setSelectedVenta] = useState<VentaRegistro | null>(null);
@@ -508,22 +505,6 @@ export default function TiendaVirtualConfigPage() {
     void fetchCatalogo();
   }, [loadVentas, loadDeliveryCost, loadProductPhotos, fetchCatalogo]);
 
-  // Escuchar evento de nuevo pedido desde TiendaVirtualOrdersFloating
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const nombre = (e as CustomEvent<{ nombre: string }>).detail?.nombre || '';
-      setNewOrderBanner(nombre ? `Nuevo pedido de ${nombre}` : 'Ha ingresado un nuevo pedido');
-      setTab('ventas');
-      void loadVentas();
-      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
-      bannerTimerRef.current = setTimeout(() => setNewOrderBanner(null), 8000);
-    };
-    window.addEventListener('tienda-new-order', handler);
-    return () => {
-      window.removeEventListener('tienda-new-order', handler);
-      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
-    };
-  }, [loadVentas]);
 
   useEffect(() => {
     if (tab !== 'ventas') return;
@@ -1020,26 +1001,6 @@ export default function TiendaVirtualConfigPage() {
       </section>
 
       <section className="rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
-        {/* Banner nuevo pedido */}
-        {newOrderBanner && (
-          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-blue-600 px-4 py-3 text-white shadow-lg">
-            <div className="flex items-center gap-2.5">
-              <ShoppingBag className="h-5 w-5 shrink-0" />
-              <div>
-                <p className="text-sm font-black">¡Nuevo pedido!</p>
-                <p className="text-xs font-medium text-blue-100">{newOrderBanner}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setNewOrderBanner(null)}
-              className="rounded-full p-1 hover:bg-blue-500"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
         {/* Búsqueda — solo en catálogo y ventas */}
         {(tab === 'catalogo' || tab === 'ventas') && (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
