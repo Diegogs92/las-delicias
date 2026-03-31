@@ -197,6 +197,7 @@ export default function TiendaVirtualClientesPage() {
   const [confirmedMedioPago, setConfirmedMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
   const [promos, setPromos] = useState<Promo[]>([]);
   const [showPromosModal, setShowPromosModal] = useState(false);
+  const [carritoPromos, setCarritoPromos] = useState<Record<string, number>>({});
 
 
   const branchLabel = useCallback((branch: SucursalTienda) => {
@@ -384,17 +385,36 @@ export default function TiendaVirtualClientesPage() {
     return groups;
   }, [filteredCatalogo, query]);
 
-  const cartItems = useMemo(
-    () =>
-      Object.entries(carrito)
-        .map(([id, qty]) => {
-          const item = catalogo.find((p) => p.id === id);
-          if (!item || qty <= 0) return null;
-          return { ...item, qty };
-        })
-        .filter(Boolean) as Array<CatalogItem & { qty: number }>,
-    [carrito, catalogo]
-  );
+  const cartItems = useMemo(() => {
+    const catalogItems = Object.entries(carrito)
+      .map(([id, qty]) => {
+        const item = catalogo.find((p) => p.id === id);
+        if (!item || qty <= 0) return null;
+        return { ...item, qty };
+      })
+      .filter(Boolean) as Array<CatalogItem & { qty: number }>;
+
+    const promoItems = Object.entries(carritoPromos)
+      .map(([id, qty]) => {
+        const promo = promos.find((p) => p.id === id);
+        if (!promo || qty <= 0) return null;
+        return {
+          id: promo.id,
+          nombre: promo.nombre,
+          precio: promo.precio,
+          qty,
+          seccion: 'Promos',
+          categoria: 'Promos',
+          unidadDeVenta: null,
+          imagenUrl: null,
+          stockByBranch: { fanzolato: STOCK_UNLIMITED, don_bosco: STOCK_UNLIMITED },
+          etiqueta: '🏷️ Promo',
+        };
+      })
+      .filter(Boolean) as Array<CatalogItem & { qty: number }>;
+
+    return [...catalogItems, ...promoItems];
+  }, [carrito, carritoPromos, catalogo, promos]);
 
   const totalCarrito = useMemo(() => cartItems.reduce((acc, item) => acc + item.precio * item.qty, 0), [cartItems]);
   const totalUnidadesCarrito = useMemo(() => cartItems.reduce((acc, item) => acc + item.qty, 0), [cartItems]);
@@ -456,6 +476,38 @@ export default function TiendaVirtualClientesPage() {
       delete next[productId];
       return next;
     });
+  };
+
+  const addPromoToCart = (promo: Promo) => {
+    if (!selectedBranch) {
+      showToast('Antes de agregar, elegi una sucursal.', 'info');
+      return;
+    }
+    setCarritoPromos((prev) => ({ ...prev, [promo.id]: (prev[promo.id] || 0) + 1 }));
+  };
+  const removePromoFromCart = (promoId: string) => {
+    setCarritoPromos((prev) => {
+      const current = prev[promoId] || 0;
+      if (current <= 1) { const next = { ...prev }; delete next[promoId]; return next; }
+      return { ...prev, [promoId]: current - 1 };
+    });
+  };
+  const deletePromoFromCart = (promoId: string) => {
+    setCarritoPromos((prev) => { const next = { ...prev }; delete next[promoId]; return next; });
+  };
+
+  // Handlers unificados para el display del carrito
+  const smartRemove = (id: string) => {
+    if (carritoPromos[id] !== undefined) removePromoFromCart(id);
+    else removeFromCart(id);
+  };
+  const smartAdd = (id: string) => {
+    if (carritoPromos[id] !== undefined) setCarritoPromos((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
+    else addToCart(id);
+  };
+  const smartDelete = (id: string) => {
+    if (carritoPromos[id] !== undefined) deletePromoFromCart(id);
+    else deleteFromCart(id);
   };
 
   const createPendingOrder = async (items: Array<CatalogItem & { qty: number }>) => {
@@ -674,6 +726,7 @@ export default function TiendaVirtualClientesPage() {
 
       const pagoActual = medioPago;
       setCarrito({});
+      setCarritoPromos({});
       setShowConfirmModal(false);
       setClienteNombre('');
       setModalidadEntrega(null);
@@ -814,18 +867,18 @@ export default function TiendaVirtualClientesPage() {
             <button
               type="button"
               onClick={() => setShowPromosModal(true)}
-              className="mb-4 flex w-full items-center justify-between gap-3 rounded-xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 to-yellow-50 px-4 py-3 text-left transition hover:from-amber-100 hover:to-yellow-100 active:scale-[0.98] dark:border-amber-500 dark:from-amber-900/30 dark:to-yellow-900/20 dark:hover:from-amber-900/40"
+              className="mb-4 flex w-full items-center justify-between gap-3 rounded-2xl bg-[#3b1f0e] px-4 py-3.5 text-left shadow-md transition active:scale-[0.98] hover:brightness-110"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-400 text-white dark:bg-amber-500">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-[#3b1f0e]">
                   <Tag className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-black uppercase tracking-wide text-amber-800 dark:text-amber-300">¡Promos del día!</p>
-                  <p className="text-xs text-amber-700 dark:text-amber-400">{promos.length} {promos.length === 1 ? 'promoción disponible' : 'promociones disponibles'} · Toca para ver</p>
+                  <p className="text-base font-black uppercase tracking-wide text-amber-400">¡Promos del día!</p>
+                  <p className="text-xs text-amber-200/70">{promos.length} {promos.length === 1 ? 'promoción disponible' : 'promociones disponibles'}</p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-white dark:bg-amber-500">VER</span>
+              <span className="shrink-0 rounded-full border border-amber-400/50 px-3 py-1 text-xs font-black text-amber-400">VER →</span>
             </button>
           )}
 
@@ -969,15 +1022,15 @@ export default function TiendaVirtualClientesPage() {
                   <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
                     <div className="flex items-start justify-between gap-2">
                       <p className="min-w-0 truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
-                      <button type="button" onClick={() => deleteFromCart(item.id)} className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
+                      <button type="button" onClick={() => smartDelete(item.id)} className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                     <div className="mt-1.5 flex items-center justify-between">
                       <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                        <button type="button" onClick={() => removeFromCart(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
+                        <button type="button" onClick={() => smartRemove(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
                         <span className="min-w-[24px] text-center text-xs font-semibold text-slate-700 dark:text-slate-200">{item.qty}</span>
-                        <button type="button" onClick={() => addToCart(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
+                        <button type="button" onClick={() => smartAdd(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
                       </div>
                       <p className="text-sm font-black text-primary">{formatCurrency(item.precio * item.qty)}</p>
                     </div>
@@ -1068,7 +1121,7 @@ export default function TiendaVirtualClientesPage() {
                     <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
                       <div className="flex items-start justify-between gap-2">
                         <p className="min-w-0 truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
-                        <button type="button" onClick={() => deleteFromCart(item.id)} className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
+                        <button type="button" onClick={() => smartDelete(item.id)} className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
@@ -1394,22 +1447,42 @@ export default function TiendaVirtualClientesPage() {
                 </button>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                {promos.map((promo) => (
-                  <div
-                    key={promo.id}
-                    className="flex flex-col rounded-2xl border border-amber-900/60 bg-[#2a1508] p-4"
-                  >
-                    <p className="text-base font-black uppercase leading-tight text-white">{promo.nombre}</p>
-                    {promo.descripcion && (
-                      <p className="mt-1.5 text-xs leading-relaxed text-amber-200/80">{promo.descripcion}</p>
-                    )}
-                    {promo.precio > 0 && (
-                      <p className="mt-3 text-2xl font-black text-amber-400">
-                        {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(promo.precio)}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                {promos.map((promo) => {
+                  const qty = carritoPromos[promo.id] || 0;
+                  return (
+                    <div
+                      key={promo.id}
+                      className="flex flex-col rounded-2xl border border-amber-900/60 bg-[#2a1508] p-4"
+                    >
+                      <p className="text-base font-black uppercase leading-tight text-white">{promo.nombre}</p>
+                      {promo.descripcion && (
+                        <p className="mt-1.5 text-xs leading-relaxed text-amber-200/70">{promo.descripcion}</p>
+                      )}
+                      <div className="mt-3 flex items-end justify-between gap-2">
+                        {promo.precio > 0 ? (
+                          <p className="text-2xl font-black text-amber-400">
+                            {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(promo.precio)}
+                          </p>
+                        ) : <span />}
+                        {qty > 0 ? (
+                          <div className="flex items-center gap-1 rounded-xl border border-amber-400/40 bg-black/30 px-1">
+                            <button type="button" onClick={() => removePromoFromCart(promo.id)} className="flex h-8 w-8 items-center justify-center rounded-lg text-lg font-black text-amber-400 hover:bg-white/10">−</button>
+                            <span className="min-w-[20px] text-center text-sm font-black text-white">{qty}</span>
+                            <button type="button" onClick={() => addPromoToCart(promo)} className="flex h-8 w-8 items-center justify-center rounded-lg text-lg font-black text-amber-400 hover:bg-white/10">+</button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => addPromoToCart(promo)}
+                            className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-xl font-black text-[#3b1f0e] shadow transition hover:bg-amber-300 active:scale-90"
+                          >
+                            +
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
               <p className="mt-4 text-center text-[11px] text-amber-200/40">Consulta disponibilidad en el local · Las Delicias</p>
             </div>
