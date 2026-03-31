@@ -746,27 +746,8 @@ export default function TiendaVirtualClientesPage() {
   };
 
   if (!selectedBranch) {
-    const handleTouchStart = (e: React.TouchEvent) => {
-      (e.currentTarget as HTMLElement).dataset.touchStartY = String(e.touches[0].clientY);
-    };
-    const handleTouchEnd = (e: React.TouchEvent) => {
-      const startY = Number((e.currentTarget as HTMLElement).dataset.touchStartY ?? 0);
-      const endY = e.changedTouches[0].clientY;
-      if (startY - endY > 50) {
-        changeBranch('don_bosco');
-      }
-    };
-    const handleWheel = (e: React.WheelEvent) => {
-      if (e.deltaY > 30) changeBranch('don_bosco');
-    };
-
     return (
-      <div
-        className="relative app-module mx-auto flex min-h-[80vh] w-full max-w-5xl items-center px-3 py-8 sm:px-6 lg:px-8 overflow-x-hidden"
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        onWheel={handleWheel}
-      >
+      <div className="relative app-module mx-auto flex min-h-[80vh] w-full max-w-5xl items-center px-3 py-8 sm:px-6 lg:px-8 overflow-x-hidden">
         <style>{`
           @keyframes tv-marquee {
             0% { transform: translateX(0); }
@@ -776,7 +757,7 @@ export default function TiendaVirtualClientesPage() {
 
         `}</style>
         {/* Banner scrolling Yerba Buena */}
-        <div className="fixed left-0 right-0 z-50 overflow-hidden bg-primary/90 py-1.5" style={{ top: '44px' }}>
+        <div className="fixed left-0 right-0 top-0 z-50 overflow-hidden bg-primary/90 py-1.5">
           <div className="tv-marquee flex whitespace-nowrap">
             {Array.from({ length: 10 }).map((_, i) => (
               <span key={i} className="mx-10 text-xs font-bold text-white">
