@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Eye, LayoutGrid, LayoutList, Pencil, Printer, Search, Settings, Store, Tag, Trash2, X } from 'lucide-react';
+import { Clock, Eye, LayoutGrid, LayoutList, Package, Pencil, Printer, Search, Settings, ShoppingBag, Store, Tag, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -967,54 +967,55 @@ export default function TiendaVirtualConfigPage() {
       <section className="w-full rounded-2xl border-2 border-slate-300 bg-white p-2 shadow-md dark:border-slate-600 dark:bg-slate-900">
         <div className="grid grid-cols-3 gap-1.5">
           {[
-            { id: 'catalogo' as const, label: 'Catálogo' },
-            { id: 'ventas' as const, label: 'Ventas', badge: ventas.filter((v) => v.estado === 'pendiente_comprobante').length },
-            { id: 'promos' as const, label: 'Promos' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => { setTab(t.id); if (t.id === 'ventas') void loadVentas(); if (t.id === 'promos') void loadPromos(); }}
-              className={`relative min-h-[64px] rounded-xl text-base font-black uppercase tracking-wider transition ${
-                tab === t.id
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              {t.label}
-              {t.badge != null && t.badge > 0 && (
-                <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-black text-white">
-                  {t.badge}
+            { id: 'catalogo' as const, label: 'Catálogo', icon: Package },
+            { id: 'ventas' as const, label: 'Ventas', icon: ShoppingBag, badge: ventas.filter((v) => v.estado === 'pendiente_comprobante').length },
+            { id: 'promos' as const, label: 'Promos', icon: Tag },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => { setTab(t.id); if (t.id === 'ventas') void loadVentas(); if (t.id === 'promos') void loadPromos(); }}
+                className={`relative min-h-[64px] rounded-xl transition ${
+                  tab === t.id
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                <span className="flex flex-col items-center justify-center gap-1">
+                  <span className="relative">
+                    <Icon className="h-5 w-5" />
+                    {t.badge != null && t.badge > 0 && (
+                      <span className="absolute -right-2.5 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[11px] font-black text-white">
+                        {t.badge}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-xs font-black uppercase tracking-wider">{t.label}</span>
                 </span>
-              )}
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>
       </section>
 
       <section className="rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
-        {/* Búsqueda */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={tab === 'ventas' ? 'Buscar venta...' : 'Buscar producto o categoría...'}
-              className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
+        {/* Búsqueda — solo en catálogo y ventas */}
+        {(tab === 'catalogo' || tab === 'ventas') && (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={tab === 'ventas' ? 'Buscar por cliente...' : 'Buscar producto o categoría...'}
+                className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            </div>
           </div>
-          {tab === 'ventas' && (
-            <button
-              type="button"
-              onClick={clearVentas}
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300"
-            >
-              Limpiar historial
-            </button>
-          )}
-        </div>
+        )}
 
         {tab === 'catalogo' && (
           <>
@@ -1335,67 +1336,94 @@ export default function TiendaVirtualConfigPage() {
               <p className="mt-6 py-10 text-center text-sm text-slate-500">No hay ventas registradas aun.</p>
             ) : (
               <div className="mt-4 space-y-2">
-                {ventas.map((venta) => (
-                  <div
-                    key={venta.id}
-                    className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 dark:border-slate-700 dark:bg-slate-800/60"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => openVentaDetail(venta)}
-                      className="flex min-w-0 flex-1 items-center justify-between rounded-md px-2 py-1 text-left transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                {ventas.map((venta) => {
+                  const fechaVenta = new Date(venta.createdAt);
+                  const hoy = new Date();
+                  const esHoy = fechaVenta.toDateString() === hoy.toDateString();
+                  const fechaLabel = esHoy
+                    ? `Hoy ${fechaVenta.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
+                    : fechaVenta.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ' + fechaVenta.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+                  const estadoConfig = venta.estado === 'confirmada'
+                    ? { label: 'Confirmada', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }
+                    : venta.estado === 'pendiente_comprobante'
+                    ? venta.medioPago === 'efectivo'
+                      ? { label: 'Pendiente', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
+                      : { label: 'Sin comprobante', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
+                    : { label: 'Rechazada', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
+                  return (
+                    <div
+                      key={venta.id}
+                      className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2 py-2 shadow-sm dark:border-slate-700 dark:bg-slate-800/60"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">Venta {venta.id}</p>
-                        <p className="text-xs text-slate-500">
-                          {new Date(venta.createdAt).toLocaleString('es-AR')} | {venta.totalUnidades} productos |{' '}
-                          {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}
-                        </p>
-                      </div>
-                      <div className="ml-2 flex shrink-0 items-center gap-3">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${
-                            venta.estado === 'confirmada'
-                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
-                              : venta.estado === 'pendiente_comprobante'
-                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-                              : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
-                          }`}
-                        >
-                          {venta.estado === 'confirmada'
-                            ? 'Confirmada'
-                            : venta.estado === 'pendiente_comprobante'
-                            ? venta.medioPago === 'efectivo'
-                              ? 'Pendiente confirm.'
-                              : 'Pendiente'
-                            : 'Rechazada'}
-                        </span>
-                        <p className="text-sm font-black text-primary">
-                          {formatCurrency(Number(venta.total || 0) + Number(venta.costoEnvio || 0))}
-                        </p>
-                        <Eye className="h-4 w-4 text-slate-500" />
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setVentaToDelete(venta)}
-                      disabled={deletingVentaId === venta.id}
-                      className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-900/20"
-                    >
-                      {deletingVentaId === venta.id ? '...' : 'Eliminar'}
-                    </button>
-                    {venta.estado === 'confirmada' && (
                       <button
                         type="button"
-                        onClick={() => printVentaTicket(venta)}
-                        className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                        onClick={() => openVentaDetail(venta)}
+                        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800"
                       >
-                        <Printer className="h-3.5 w-3.5" />
-                        Imprimir
+                        {/* Ícono modalidad */}
+                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${venta.estado === 'pendiente_comprobante' ? 'bg-amber-100 dark:bg-amber-900/30' : venta.estado === 'confirmada' ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'bg-rose-100 dark:bg-rose-900/30'}`}>
+                          <ShoppingBag className={`h-4 w-4 ${venta.estado === 'pendiente_comprobante' ? 'text-amber-600' : venta.estado === 'confirmada' ? 'text-emerald-600' : 'text-rose-500'}`} />
+                        </div>
+                        {/* Info principal */}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                            {venta.clienteNombre || 'Sin nombre'}
+                          </p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="flex items-center gap-1 text-[11px] text-slate-400">
+                              <Clock className="h-3 w-3" />{fechaLabel}
+                            </span>
+                            <span className="text-[11px] text-slate-400">·</span>
+                            <span className="text-[11px] text-slate-400">
+                              {venta.totalUnidades} {venta.totalUnidades === 1 ? 'producto' : 'productos'}
+                            </span>
+                            <span className="text-[11px] text-slate-400">·</span>
+                            <span className="text-[11px] text-slate-400">
+                              {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}
+                            </span>
+                            {venta.modalidadEntrega === 'delivery' && (
+                              <>
+                                <span className="text-[11px] text-slate-400">·</span>
+                                <span className="text-[11px] font-semibold text-blue-500">Delivery</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        {/* Estado + monto */}
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <p className="text-sm font-black text-primary">
+                            {formatCurrency(Number(venta.total || 0) + Number(venta.costoEnvio || 0))}
+                          </p>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] ${estadoConfig.cls}`}>
+                            {estadoConfig.label}
+                          </span>
+                        </div>
                       </button>
-                    )}
-                  </div>
-                ))}
+                      {/* Acciones */}
+                      <div className="flex shrink-0 gap-1">
+                        {venta.estado === 'confirmada' && (
+                          <button
+                            type="button"
+                            onClick={() => printVentaTicket(venta)}
+                            title="Imprimir ticket"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
+                          >
+                            <Printer className="h-4 w-4" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setVentaToDelete(venta)}
+                          disabled={deletingVentaId === venta.id}
+                          title="Eliminar"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-100 bg-white text-rose-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 dark:border-rose-900/40 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-900/20"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </>
@@ -1595,45 +1623,75 @@ export default function TiendaVirtualConfigPage() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Detalle de venta</h3>
-                <button
-                  type="button"
-                  onClick={() => setSelectedVenta(null)}
-                  className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                    {selectedVenta.clienteNombre || 'Sin nombre'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {new Date(selectedVenta.createdAt).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wider ${
+                    selectedVenta.estado === 'confirmada'
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                      : selectedVenta.estado === 'pendiente_comprobante'
+                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                      : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
+                  }`}>
+                    {selectedVenta.estado === 'confirmada' ? 'Confirmada' : selectedVenta.estado === 'pendiente_comprobante' ? 'Pendiente' : 'Rechazada'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVenta(null)}
+                    className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
 
               <div className="flex-1 overflow-y-auto p-4 sm:p-5">
               <div className="grid gap-3">
                 <div>
-                  <div className="mb-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/60">
-                    <p className="font-semibold text-slate-700 dark:text-slate-200">ID: {selectedVenta.id}</p>
-                    <p className="text-slate-500">Fecha: {new Date(selectedVenta.createdAt).toLocaleString('es-AR')}</p>
-                    <p className="text-slate-500">Estado: {selectedVenta.estado === 'pendiente_comprobante' ? (selectedVenta.medioPago === 'efectivo' ? 'Pendiente de confirmacion manual' : 'Pendiente de comprobante') : selectedVenta.estado === 'confirmada' ? 'Confirmada' : 'Rechazada'}</p>
-                    <p className="text-slate-500">Cliente: {selectedVenta.clienteNombre || '-'}</p>
-                    <p className="text-slate-500">Sucursal: {SUCURSAL_LABELS[selectedVenta.sucursal || 'fanzolato']}</p>
-                    <p className="text-slate-500">
-                      Modalidad:{' '}
-                      {selectedVenta.modalidadEntrega === 'delivery' ? 'Delivery' : 'Retiro por local'}
-                    </p>
-                    <p className="text-slate-500">
-                      Medio de pago: {selectedVenta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}
-                    </p>
-                    {selectedVenta.modalidadEntrega === 'delivery' && (
-                      <>
-                        <p className="text-slate-500">Direccion: {selectedVenta.direccionEntrega || '-'}</p>
-                        <p className="text-slate-500">Pin mapa: {selectedVenta.ubicacionPin || '-'}</p>
-                      </>
-                    )}
-                    {selectedVenta.nota && (
-                      <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 dark:border-amber-800/40 dark:bg-amber-900/20">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">Nota del cliente</p>
-                        <p className="mt-0.5 text-xs text-amber-900 dark:text-amber-200">{selectedVenta.nota}</p>
+                  {/* Info del pedido */}
+                  <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/60">
+                    <div>
+                      <p className="font-bold uppercase tracking-wider text-slate-400">Sucursal</p>
+                      <p className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">{SUCURSAL_LABELS[selectedVenta.sucursal || 'fanzolato']}</p>
+                    </div>
+                    <div>
+                      <p className="font-bold uppercase tracking-wider text-slate-400">Modalidad</p>
+                      <p className={`mt-0.5 font-semibold ${selectedVenta.modalidadEntrega === 'delivery' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200'}`}>
+                        {selectedVenta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro por local'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-bold uppercase tracking-wider text-slate-400">Medio de pago</p>
+                      <p className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">
+                        {selectedVenta.medioPago === 'efectivo' ? '💵 Efectivo' : '🏦 Transferencia'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-bold uppercase tracking-wider text-slate-400">ID</p>
+                      <p className="mt-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500 break-all">{selectedVenta.id.slice(0, 8)}…</p>
+                    </div>
+                    {selectedVenta.modalidadEntrega === 'delivery' && selectedVenta.direccionEntrega && (
+                      <div className="col-span-2">
+                        <p className="font-bold uppercase tracking-wider text-slate-400">Dirección</p>
+                        <p className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">{selectedVenta.direccionEntrega}</p>
+                        {selectedVenta.ubicacionPin && (
+                          <p className="mt-0.5 text-slate-500">{selectedVenta.ubicacionPin}</p>
+                        )}
                       </div>
                     )}
                   </div>
+                  {selectedVenta.nota && (
+                    <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 dark:border-amber-800/40 dark:bg-amber-900/20">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">📝 Nota del cliente</p>
+                      <p className="mt-0.5 text-sm text-amber-900 dark:text-amber-200">{selectedVenta.nota}</p>
+                    </div>
+                  )}
 
                   <div className="space-y-1.5">
                     {selectedVenta.items.map((item, index) => (
