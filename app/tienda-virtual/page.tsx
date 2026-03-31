@@ -1070,12 +1070,15 @@ export default function TiendaVirtualClientesPage() {
               <button
                 type="button"
                 onClick={() => setShowMobileCart(true)}
-                className="flex flex-1 items-center gap-3 rounded-xl bg-slate-100 px-3 py-2.5 dark:bg-slate-800"
+                className="flex flex-1 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition active:scale-95 dark:border-slate-700 dark:bg-slate-800"
               >
-                <ShoppingCart className="h-4 w-4 shrink-0 text-primary" />
-                <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  {totalUnidadesCarrito} {totalUnidadesCarrito === 1 ? 'producto' : 'productos'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <ShoppingCart className="h-4 w-4 shrink-0 text-primary" />
+                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    {totalUnidadesCarrito} {totalUnidadesCarrito === 1 ? 'producto' : 'productos'}
+                  </span>
+                </div>
+                <span className="text-xs font-bold text-primary">Ver →</span>
               </button>
               <button
                 type="button"
