@@ -372,6 +372,7 @@ export default function TiendaVirtualConfigPage() {
       comprobanteRecibidoAt: venta?.comprobanteRecibidoAt ? String(venta.comprobanteRecibidoAt) : null,
       confirmadoAt: venta?.confirmadoAt ? String(venta.confirmadoAt) : estado === 'confirmada' ? String(venta?.createdAt || new Date().toISOString()) : null,
       comprobanteArchivoUrl: venta?.comprobanteArchivoUrl ? String(venta.comprobanteArchivoUrl) : null,
+      nota: venta?.nota ? String(venta.nota).trim() : null,
       items,
     };
   };
