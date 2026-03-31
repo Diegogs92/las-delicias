@@ -3,14 +3,23 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Eye, LayoutGrid, LayoutList, Pencil, Printer, Search, Settings, Store, Trash2, X } from 'lucide-react';
+import { Eye, LayoutGrid, LayoutList, Pencil, Printer, Search, Settings, Store, Tag, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 
-type TiendaTab = 'catalogo' | 'ventas' | 'configuracion';
+type TiendaTab = 'catalogo' | 'ventas' | 'promos' | 'configuracion';
+
+type Promo = {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  precio: number;
+  activo: boolean;
+  orden: number;
+};
 
 type CatalogItem = {
   id: string;
@@ -88,9 +97,15 @@ export default function TiendaVirtualConfigPage() {
   const [tab, setTab] = useState<TiendaTab>(() => {
     const param = searchParams?.get('tab');
     if (param === 'ventas') return 'ventas';
+    if (param === 'promos') return 'promos';
     if (param === 'configuracion') return 'configuracion';
     return 'catalogo';
   });
+  const [promos, setPromos] = useState<Promo[]>([]);
+  const [loadingPromos, setLoadingPromos] = useState(false);
+  const [savingPromo, setSavingPromo] = useState(false);
+  const [editandoPromo, setEditandoPromo] = useState<Promo | null>(null);
+  const [promoForm, setPromoForm] = useState({ nombre: '', descripcion: '', precio: '' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
@@ -390,6 +405,64 @@ export default function TiendaVirtualConfigPage() {
       console.error('Error limpiando historial de ventas:', error);
       showToast('No se pudo limpiar el historial.', 'error');
     }
+  };
+
+  const loadPromos = useCallback(async () => {
+    setLoadingPromos(true);
+    try {
+      const res = await fetch('/api/tienda-virtual/promos');
+      const json = await res.json().catch(() => ({}));
+      if (json?.ok) setPromos(json.promos ?? []);
+    } catch { /* silent */ } finally {
+      setLoadingPromos(false);
+    }
+  }, []);
+
+  const savePromo = async () => {
+    const nombre = promoForm.nombre.trim();
+    if (!nombre) { showToast('Escribí el nombre de la promo.', 'error'); return; }
+    setSavingPromo(true);
+    try {
+      const body = { ...promoForm, precio: Number(promoForm.precio.replace(/\D/g, '') || 0) };
+      const url = '/api/tienda-virtual/promos';
+      const method = editandoPromo ? 'PUT' : 'POST';
+      const payload = editandoPromo ? { ...body, id: editandoPromo.id } : body;
+      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const json = await res.json().catch(() => ({}));
+      if (!json?.ok) throw new Error(json?.error || 'Error guardando promo.');
+      showToast(editandoPromo ? 'Promo actualizada.' : 'Promo creada.', 'success');
+      setPromoForm({ nombre: '', descripcion: '', precio: '' });
+      setEditandoPromo(null);
+      void loadPromos();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Error guardando promo.', 'error');
+    } finally {
+      setSavingPromo(false);
+    }
+  };
+
+  const deletePromo = async (id: string) => {
+    if (!window.confirm('¿Eliminar esta promo?')) return;
+    try {
+      const res = await fetch(`/api/tienda-virtual/promos?id=${id}`, { method: 'DELETE' });
+      const json = await res.json().catch(() => ({}));
+      if (!json?.ok) throw new Error(json?.error);
+      showToast('Promo eliminada.', 'success');
+      void loadPromos();
+    } catch { showToast('No se pudo eliminar la promo.', 'error'); }
+  };
+
+  const togglePromoActivo = async (promo: Promo) => {
+    try {
+      const res = await fetch('/api/tienda-virtual/promos', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: promo.id, activo: !promo.activo }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!json?.ok) throw new Error(json?.error);
+      void loadPromos();
+    } catch { showToast('No se pudo actualizar la promo.', 'error'); }
   };
 
   const fetchCatalogo = useCallback(async () => {
@@ -890,15 +963,16 @@ export default function TiendaVirtualConfigPage() {
 
       {/* Tab bar — estilo stock tablet */}
       <section className="w-full rounded-2xl border-2 border-slate-300 bg-white p-2 shadow-md dark:border-slate-600 dark:bg-slate-900">
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5">
           {[
             { id: 'catalogo' as const, label: 'Catálogo' },
             { id: 'ventas' as const, label: 'Ventas', badge: ventas.filter((v) => v.estado === 'pendiente_comprobante').length },
+            { id: 'promos' as const, label: 'Promos' },
           ].map((t) => (
             <button
               key={t.id}
               type="button"
-              onClick={() => { setTab(t.id); if (t.id === 'ventas') void loadVentas(); }}
+              onClick={() => { setTab(t.id); if (t.id === 'ventas') void loadVentas(); if (t.id === 'promos') void loadPromos(); }}
               className={`relative min-h-[64px] rounded-xl text-base font-black uppercase tracking-wider transition ${
                 tab === t.id
                   ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
@@ -1323,6 +1397,123 @@ export default function TiendaVirtualConfigPage() {
               </div>
             )}
           </>
+        )}
+
+        {tab === 'promos' && (
+          <div className="mt-4 space-y-6">
+            {/* Formulario */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+              <h3 className="mb-4 text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                {editandoPromo ? 'Editar promo' : 'Nueva promo'}
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Nombre</label>
+                  <input
+                    type="text"
+                    value={promoForm.nombre}
+                    onChange={(e) => setPromoForm((p) => ({ ...p, nombre: e.target.value }))}
+                    placeholder="ej: Combo Vuelta al Cole"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Productos incluidos</label>
+                  <textarea
+                    value={promoForm.descripcion}
+                    onChange={(e) => setPromoForm((p) => ({ ...p, descripcion: e.target.value }))}
+                    placeholder="ej: medio kg de pan + 10 tortillas"
+                    rows={2}
+                    className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Precio</label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">$</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={promoForm.precio}
+                      onChange={(e) => setPromoForm((p) => ({ ...p, precio: e.target.value.replace(/\D/g, '') }))}
+                      placeholder="3500"
+                      className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-6 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+                <div className="flex items-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void savePromo()}
+                    disabled={savingPromo}
+                    className="inline-flex h-9 flex-1 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:opacity-60"
+                  >
+                    {savingPromo ? 'Guardando...' : editandoPromo ? 'Actualizar' : 'Agregar promo'}
+                  </button>
+                  {editandoPromo && (
+                    <button
+                      type="button"
+                      onClick={() => { setEditandoPromo(null); setPromoForm({ nombre: '', descripcion: '', precio: '' }); }}
+                      className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300"
+                    >
+                      Cancelar
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Lista de promos */}
+            {loadingPromos ? (
+              <p className="text-center text-sm text-slate-500">Cargando promos...</p>
+            ) : promos.length === 0 ? (
+              <p className="text-center text-sm text-slate-500">No hay promos todavía. Creá la primera arriba.</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {promos.map((promo) => (
+                  <div
+                    key={promo.id}
+                    className={`rounded-xl border-2 p-4 transition ${promo.activo ? 'border-primary/30 bg-amber-50/60 dark:bg-amber-900/10' : 'border-slate-200 bg-slate-50 opacity-60 dark:border-slate-700 dark:bg-slate-800/30'}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-black text-slate-900 dark:text-white">{promo.nombre}</p>
+                        {promo.descripcion && (
+                          <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">{promo.descripcion}</p>
+                        )}
+                        <p className="mt-2 text-lg font-black text-primary">
+                          ${Number(promo.precio).toLocaleString('es-AR')}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => togglePromoActivo(promo)}
+                          className={`rounded-lg px-2 py-1 text-xs font-bold transition ${promo.activo ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-slate-200 text-slate-500 hover:bg-slate-300'}`}
+                        >
+                          {promo.activo ? 'Activa' : 'Inactiva'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setEditandoPromo(promo); setPromoForm({ nombre: promo.nombre, descripcion: promo.descripcion, precio: String(promo.precio) }); }}
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deletePromo(promo.id)}
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         )}
 
         {tab === 'configuracion' && isDeveloper && (

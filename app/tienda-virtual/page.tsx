@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Banknote, Bike, Check, Clock, Landmark, MessageCircle, Search, ShoppingCart, Sparkles, Store, Trash2, X } from 'lucide-react';
+import { Banknote, Bike, Check, Clock, Landmark, MessageCircle, Search, ShoppingCart, Sparkles, Store, Tag, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -56,6 +56,15 @@ type SucursalOption = {
   codigo: string;
   nombre: string;
   direccion: string;
+};
+
+type Promo = {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  precio: number;
+  activo: boolean;
+  orden: number;
 };
 
 type AddressSuggestion = {
@@ -186,6 +195,8 @@ export default function TiendaVirtualClientesPage() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<VentaRegistro | null>(null);
   const [confirmedMedioPago, setConfirmedMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
+  const [promos, setPromos] = useState<Promo[]>([]);
+  const [showPromosModal, setShowPromosModal] = useState(false);
 
 
   const branchLabel = useCallback((branch: SucursalTienda) => {
@@ -299,6 +310,20 @@ export default function TiendaVirtualClientesPage() {
     void loadBranchOptions();
     void fetchCatalogo();
   }, [loadBranchOptions, fetchCatalogo]);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/tienda-virtual/promos', { cache: 'no-store' });
+        const json = await res.json().catch(() => ({}));
+        if (json?.ok && Array.isArray(json?.promos)) {
+          setPromos((json.promos as Promo[]).filter((p) => p.activo));
+        }
+      } catch {
+        // promos no críticas
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -785,6 +810,24 @@ export default function TiendaVirtualClientesPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
 
+          {promos.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowPromosModal(true)}
+              className="mb-4 flex w-full items-center justify-between gap-3 rounded-xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 to-yellow-50 px-4 py-3 text-left transition hover:from-amber-100 hover:to-yellow-100 active:scale-[0.98] dark:border-amber-500 dark:from-amber-900/30 dark:to-yellow-900/20 dark:hover:from-amber-900/40"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-400 text-white dark:bg-amber-500">
+                  <Tag className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-black uppercase tracking-wide text-amber-800 dark:text-amber-300">¡Promos del día!</p>
+                  <p className="text-xs text-amber-700 dark:text-amber-400">{promos.length} {promos.length === 1 ? 'promoción disponible' : 'promociones disponibles'} · Toca para ver</p>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-white dark:bg-amber-500">VER</span>
+            </button>
+          )}
 
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -1324,6 +1367,54 @@ export default function TiendaVirtualClientesPage() {
             })}
           </div>
         </div>
+      )}
+
+      {/* Modal de promos */}
+      {showPromosModal && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+            onClick={() => setShowPromosModal(false)}
+          >
+            <div
+              className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[#3b1f0e] p-5 shadow-2xl sm:rounded-3xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Tag className="h-5 w-5 text-amber-400" />
+                  <h3 className="text-xl font-black uppercase tracking-wide text-amber-400">Promos</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPromosModal(false)}
+                  className="rounded-full p-1.5 text-amber-200/60 transition hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {promos.map((promo) => (
+                  <div
+                    key={promo.id}
+                    className="flex flex-col rounded-2xl border border-amber-900/60 bg-[#2a1508] p-4"
+                  >
+                    <p className="text-base font-black uppercase leading-tight text-white">{promo.nombre}</p>
+                    {promo.descripcion && (
+                      <p className="mt-1.5 text-xs leading-relaxed text-amber-200/80">{promo.descripcion}</p>
+                    )}
+                    {promo.precio > 0 && (
+                      <p className="mt-3 text-2xl font-black text-amber-400">
+                        {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(promo.precio)}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-center text-[11px] text-amber-200/40">Consulta disponibilidad en el local · Las Delicias</p>
+            </div>
+          </div>
+        </ModalPortal>
       )}
 
       {/* Pantalla de confirmación (idea #10) */}
