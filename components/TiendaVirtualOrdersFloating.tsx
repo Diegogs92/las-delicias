@@ -24,6 +24,31 @@ function decodeOrderBasic(mensaje: string): { id: string; estado: string; client
   }
 }
 
+function playOrderSound() {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [880, 1100, 1320];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const t = ctx.currentTime + i * 0.12;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.25, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      osc.start(t);
+      osc.stop(t + 0.18);
+    });
+  } catch {
+    // Web Audio no disponible
+  }
+}
+
 const POLL_INTERVAL_MS = 15_000;
 
 export default function TiendaVirtualOrdersFloating() {
@@ -34,6 +59,18 @@ export default function TiendaVirtualOrdersFloating() {
   const [pendingCount, setPendingCount] = useState(0);
   const knownIdsRef = useRef<Set<string>>(new Set());
   const initialLoadDone = useRef(false);
+
+  const isAdminPage = pathname === '/tienda-virtual-config';
+
+  const notifyNewOrder = useCallback((nombre: string) => {
+    playOrderSound();
+    if (isAdminPage) {
+      // En la página admin: despachar evento interno en lugar del toast
+      window.dispatchEvent(new CustomEvent('tienda-new-order', { detail: { nombre } }));
+    } else {
+      showToast(`Nuevo pedido en tienda virtual${nombre ? ` de ${nombre}` : ''}`, 'info');
+    }
+  }, [isAdminPage, showToast]);
 
   const fetchPendingCount = useCallback(async ({ notify = false } = {}) => {
     const { data, error } = await (supabase as any)
@@ -53,15 +90,14 @@ export default function TiendaVirtualOrdersFloating() {
       for (const row of pending) {
         if (!knownIdsRef.current.has(row.id)) {
           const order = decodeOrderBasic(String(row.mensaje || ''));
-          const nombre = order?.clienteNombre ? ` de ${order.clienteNombre}` : '';
-          showToast(`Nuevo pedido en tienda virtual${nombre}`, 'info');
+          notifyNewOrder(order?.clienteNombre || '');
         }
       }
     }
 
     knownIdsRef.current = new Set(pending.map((r) => r.id));
     setPendingCount(pending.length);
-  }, [showToast]);
+  }, [notifyNewOrder]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -86,8 +122,7 @@ export default function TiendaVirtualOrdersFloating() {
           if (row.autor_usuario !== ORDER_AUTHOR) return;
           const order = decodeOrderBasic(String(row.mensaje || ''));
           if (!order) return;
-          const nombre = order.clienteNombre ? ` de ${order.clienteNombre}` : '';
-          showToast(`Nuevo pedido en tienda virtual${nombre}`, 'info');
+          notifyNewOrder(order.clienteNombre || '');
           void fetchPendingCount();
         },
       )
@@ -103,7 +138,7 @@ export default function TiendaVirtualOrdersFloating() {
       window.clearInterval(pollTimer);
       void supabase.removeChannel(channel);
     };
-  }, [isAuthenticated, fetchPendingCount, showToast]);
+  }, [isAuthenticated, fetchPendingCount]);
 
   const isPublicRoute = pathname === '/tienda-virtual' || pathname === '/tienda';
   if (isPublicRoute || !isAuthenticated) return <ToastContainer />;
