@@ -69,7 +69,7 @@ export default function Sidebar() {
         { href: '/admin', label: 'Inicio', icon: Home, enabled: true },
         { href: '/pedidos', label: 'Sanguchitos', icon: Sandwich, enabled: true },
         { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
-        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
+        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper || isAdmin },
         { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
         { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice },
         { href: '/contabilidad', label: 'Contabilidad', icon: DollarSign, enabled: isAdmin || isDeveloper || isReader },
