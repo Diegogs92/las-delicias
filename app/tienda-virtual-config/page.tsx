@@ -69,6 +69,7 @@ type VentaRegistro = {
   direccionEntrega?: string | null;
   ubicacionPin?: string | null;
   nota?: string | null;
+  fechaPedido?: string | null;
   items: VentaItem[];
 };
 
@@ -279,6 +280,9 @@ export default function TiendaVirtualConfigPage() {
           )}</p>`
         : '';
 
+    const fechaPedidoHtml = venta.fechaPedido
+      ? `<p><strong>Fecha pedido:</strong> ${escapeHtml(new Date(venta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }))} · 9 a 13 hs</p>`
+      : '';
     const notaHtml = venta.nota ? `<div class="sep"></div><p><strong>Nota:</strong> ${escapeHtml(venta.nota)}</p>` : '';
 
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${escapeHtml(
@@ -287,7 +291,7 @@ export default function TiendaVirtualConfigPage() {
       venta.id
     )}</p><p><strong>Fecha:</strong> ${escapeHtml(fecha)}</p><p><strong>Cliente:</strong> ${escapeHtml(
       venta.clienteNombre || '-'
-    )}</p><p><strong>Modalidad:</strong> ${escapeHtml(modalidadTexto)}</p><p><strong>Medio de pago:</strong> ${escapeHtml(medioPagoTexto)}</p>${deliveryExtra}<div class="sep"></div><table>${detalleItems}</table><div class="sep"></div><p><strong>Total productos:</strong> ${
+    )}</p>${fechaPedidoHtml}<p><strong>Modalidad:</strong> ${escapeHtml(modalidadTexto)}</p><p><strong>Medio de pago:</strong> ${escapeHtml(medioPagoTexto)}</p>${deliveryExtra}<div class="sep"></div><table>${detalleItems}</table><div class="sep"></div><p><strong>Total productos:</strong> ${
       venta.totalUnidades
     }</p>${costoEnvio > 0 ? `<p><strong>Costo envio:</strong> ${escapeHtml(formatCurrency(costoEnvio))}</p>` : ''}<p class="total"><strong>Total:</strong> ${escapeHtml(
       formatCurrency(totalFinal)
@@ -378,6 +382,7 @@ export default function TiendaVirtualConfigPage() {
       confirmadoAt: venta?.confirmadoAt ? String(venta.confirmadoAt) : estado === 'confirmada' ? String(venta?.createdAt || new Date().toISOString()) : null,
       comprobanteArchivoUrl: venta?.comprobanteArchivoUrl ? String(venta.comprobanteArchivoUrl) : null,
       nota: venta?.nota ? String(venta.nota).trim() : null,
+      fechaPedido: venta?.fechaPedido ? String(venta.fechaPedido) : null,
       items,
     };
   };
@@ -1628,7 +1633,7 @@ export default function TiendaVirtualConfigPage() {
             onClick={() => setSelectedVenta(null)}
           >
             <div
-              className="flex w-full max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              className="flex w-full max-w-4xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
               style={{ maxHeight: '90vh' }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -1670,6 +1675,7 @@ export default function TiendaVirtualConfigPage() {
                       { label: 'Sucursal', value: SUCURSAL_LABELS[selectedVenta.sucursal || 'fanzolato'] },
                       { label: 'Modalidad', value: selectedVenta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro por local' },
                       { label: 'Medio de pago', value: selectedVenta.medioPago === 'efectivo' ? '💵 Efectivo' : '🏦 Transferencia' },
+                      ...(selectedVenta.fechaPedido ? [{ label: 'Fecha pedido', value: `${new Date(selectedVenta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })} · 9 a 13 hs` }] : []),
                       { label: 'ID', value: selectedVenta.id },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex items-baseline gap-2">
@@ -1697,9 +1703,26 @@ export default function TiendaVirtualConfigPage() {
                         key={`${item.id}-${index}`}
                         className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-1.5 dark:border-slate-700"
                       >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
-                          <p className="text-[11px] text-slate-500">{item.cantidad} x {formatCurrency(item.precio)}</p>
+                        <div className="min-w-0 flex-1">
+                          {(() => {
+                            const colonIdx = item.nombre.indexOf(': ');
+                            if (colonIdx > -1) {
+                              const header = item.nombre.slice(0, colonIdx);
+                              const detalles = item.nombre.slice(colonIdx + 2).split(' | ');
+                              return (
+                                <>
+                                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{header}</p>
+                                  <div className="mt-0.5 space-y-0.5">
+                                    {detalles.map((d, i) => (
+                                      <p key={i} className="text-xs text-slate-500 dark:text-slate-400">{d}</p>
+                                    ))}
+                                  </div>
+                                </>
+                              );
+                            }
+                            return <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>;
+                          })()}
+                          <p className="mt-0.5 text-[11px] text-slate-400">{item.cantidad} x {formatCurrency(item.precio)}</p>
                         </div>
                         <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{formatCurrency(item.subtotal)}</p>
                       </div>
@@ -1730,24 +1753,14 @@ export default function TiendaVirtualConfigPage() {
 
                 <div>
                   {selectedVenta.estado === 'pendiente_comprobante' && (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 dark:border-amber-900/40 dark:bg-amber-900/20">
-                      <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
-                        Confirmacion manual
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300">
-                        {selectedVenta.medioPago === 'efectivo'
-                          ? 'Este pedido se paga en caja al retirar.'
-                          : 'Confirmá el pedido una vez verificado el pago.'}
-                      </p>
-                      <button
-                        type="button"
-                        disabled={confirmingVenta}
-                        onClick={() => void confirmarVentaPendiente()}
-                        className="mt-2 inline-flex h-10 items-center justify-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
-                      >
-                        {confirmingVenta ? 'Confirmando...' : selectedVenta.medioPago === 'efectivo' ? 'Confirmar venta manualmente' : 'Confirmar venta'}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      disabled={confirmingVenta}
+                      onClick={() => void confirmarVentaPendiente()}
+                      className="w-full rounded-lg bg-emerald-600 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                    >
+                      {confirmingVenta ? 'Confirmando...' : 'Confirmar venta'}
+                    </button>
                   )}
 
                   {selectedVenta.estado === 'confirmada' && (

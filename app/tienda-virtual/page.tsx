@@ -79,6 +79,8 @@ type AddressSuggestion = {
   lon: string;
 };
 
+type BundleSabor = { sabor: string; tipoPan: string; cantidad: number };
+
 type NominatimSuggestion = {
   display_name?: string;
   lat?: string;
@@ -197,7 +199,7 @@ export default function TiendaVirtualClientesPage() {
   const [transferAlias, setTransferAlias] = useState(DEFAULT_TRANSFER_ALIAS);
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
-  const [saborModal, setSaborModal] = useState<{ productId: string; maxSabores: number; panMode: 'single' | 'multi'; selected: { sabor: string; tipoPan: string[] }[] } | null>(null);
+  const [saborModal, setSaborModal] = useState<{ productId: string; maxSabores: number; totalUnidades: number; panMode: 'single' | 'multi'; selected: { sabor: string; tipoPan: string[]; cantidad: number }[] } | null>(null);
   const [fechaPedido, setFechaPedido] = useState('');
 
   const [confirmedOrder, setConfirmedOrder] = useState<VentaRegistro | null>(null);
@@ -205,6 +207,7 @@ export default function TiendaVirtualClientesPage() {
   const [promos, setPromos] = useState<Promo[]>([]);
   const [showPromosModal, setShowPromosModal] = useState(false);
   const [carritoPromos, setCarritoPromos] = useState<Record<string, number>>({});
+  const [carritoBundle, setCarritoBundle] = useState<Record<string, BundleSabor[]>>({});
   const [notaCliente, setNotaCliente] = useState('');
 
   useLockBodyScroll(showMobileCart || showConfirmModal || showPromosModal || !!confirmedOrder);
@@ -400,13 +403,15 @@ export default function TiendaVirtualClientesPage() {
       .map(([key, qty]) => {
         const parts = key.split('__');
         const productId = parts[0];
-        const sabor = parts[1];
-        const tipoPan = parts[2];
+        const isBundle = parts[1] === 'bdl';
+        const sabor = isBundle ? undefined : parts[1];
+        const tipoPan = isBundle ? undefined : parts[2];
+        const bundleSabores = isBundle ? (carritoBundle[key] ?? []) : undefined;
         const item = catalogo.find((p) => p.id === productId);
         if (!item || qty <= 0) return null;
-        return { ...item, id: key, sabor, tipoPan, qty };
+        return { ...item, id: key, sabor, tipoPan, bundleSabores, qty };
       })
-      .filter(Boolean) as Array<CatalogItem & { qty: number; sabor?: string; tipoPan?: string }>;
+      .filter(Boolean) as Array<CatalogItem & { qty: number; sabor?: string; tipoPan?: string; bundleSabores?: BundleSabor[] }>;
 
     const promoItems = Object.entries(carritoPromos)
       .map(([id, qty]) => {
@@ -428,7 +433,7 @@ export default function TiendaVirtualClientesPage() {
       .filter(Boolean) as Array<CatalogItem & { qty: number }>;
 
     return [...catalogItems, ...promoItems];
-  }, [carrito, carritoPromos, catalogo, promos]);
+  }, [carrito, carritoPromos, carritoBundle, catalogo, promos]);
 
   const totalCarrito = useMemo(() => cartItems.reduce((acc, item) => acc + item.precio * item.qty, 0), [cartItems]);
   const totalUnidadesCarrito = useMemo(() => cartItems.reduce((acc, item) => acc + item.qty, 0), [cartItems]);
@@ -445,7 +450,20 @@ export default function TiendaVirtualClientesPage() {
     return match ? parseInt(match[1], 10) : 1;
   };
 
-  const addToCart = (productId: string, variedad?: string, tipoPan?: string) => {
+  const getTotalUnidades = (product: CatalogItem): number => {
+    // Intenta de unidadDeVenta: "x 8 unidades" / "8 unidades" / "x 40 unidades"
+    if (product.unidadDeVenta) {
+      const m = product.unidadDeVenta.match(/(\d+)\s*unidad/i);
+      if (m) return parseInt(m[1], 10);
+    }
+    // Intenta del nombre: "3 sabores a elección x 24 unidades"
+    const mNombre = product.nombre.match(/[xX×]\s*(\d+)\s*unidad/i);
+    if (mNombre) return parseInt(mNombre[1], 10);
+    // Por defecto: 1 unidad por sabor
+    return getSaboresCount(product.nombre);
+  };
+
+  const addToCart = (productId: string, variedad?: string, tipoPan?: string, qty = 1) => {
     if (!selectedBranch) {
       showToast('Antes de agregar, elegi una sucursal.', 'info');
       return;
@@ -461,12 +479,12 @@ export default function TiendaVirtualClientesPage() {
     const totalInCart = Object.entries(carrito)
       .filter(([k]) => k === productId || k.startsWith(`${productId}__`))
       .reduce((sum, [, q]) => sum + q, 0);
-    if (totalInCart >= branchStock) {
+    if (totalInCart + qty > branchStock) {
       showToast('Este producto ya no tiene mas stock disponible.', 'info');
       return;
     }
 
-    setCarrito((prev) => ({ ...prev, [cartKey]: (prev[cartKey] || 0) + 1 }));
+    setCarrito((prev) => ({ ...prev, [cartKey]: (prev[cartKey] || 0) + qty }));
 
     // Animación de agregado
     setLastAddedId(productId);
@@ -485,12 +503,9 @@ export default function TiendaVirtualClientesPage() {
     });
   };
 
-  const deleteFromCart = (productId: string) => {
-    setCarrito((prev) => {
-      const next = { ...prev };
-      delete next[productId];
-      return next;
-    });
+  const deleteFromCart = (key: string) => {
+    setCarrito((prev) => { const next = { ...prev }; delete next[key]; return next; });
+    setCarritoBundle((prev) => { if (!prev[key]) return prev; const next = { ...prev }; delete next[key]; return next; });
   };
 
   const addPromoToCart = (promo: Promo) => {
@@ -554,7 +569,20 @@ export default function TiendaVirtualClientesPage() {
       items: items.map((item) => {
         const parts = item.id.split('__');
         const productId = parts[0];
-        const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string };
+        const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string; bundleSabores?: BundleSabor[] };
+        const bundleSabores = extItem.bundleSabores;
+        if (bundleSabores) {
+          const totalSandwiches = bundleSabores.reduce((acc, s) => acc + s.cantidad, 0);
+          const breakdown = bundleSabores.map((s) => `${s.cantidad}x ${s.sabor} (${s.tipoPan})`).join(' | ');
+          return {
+            id: productId,
+            nombre: `${totalSandwiches} sandwiches · ${item.nombre}: ${breakdown}`,
+            precio: item.precio,
+            cantidad: item.qty,
+            subtotal: item.precio * item.qty,
+            ...(item.unidadDeVenta ? { unidadDeVenta: item.unidadDeVenta } : {}),
+          };
+        }
         const sabor = extItem.sabor;
         const tipoPan = extItem.tipoPan;
         const sufijo = [sabor, tipoPan].filter(Boolean).join(' · ');
@@ -719,7 +747,12 @@ export default function TiendaVirtualClientesPage() {
       const pedido = await createPendingOrder(cartItems);
       const detalleItems = cartItems.map((item) => {
         const subtotal = item.precio * item.qty;
-        const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string };
+        const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string; bundleSabores?: BundleSabor[] };
+        if (extItem.bundleSabores) {
+          const totalSandwiches = extItem.bundleSabores.reduce((acc, s) => acc + s.cantidad, 0);
+          const breakdown = extItem.bundleSabores.map((s) => `  · ${s.cantidad}x ${s.sabor} (${s.tipoPan})`).join('\n');
+          return `• ${totalSandwiches} sandwiches · ${item.nombre} = ${formatCurrency(subtotal)}\n${breakdown}`;
+        }
         const sufijo = [extItem.sabor, extItem.tipoPan].filter(Boolean).join(' · ');
         const unidad = item.unidadDeVenta ? ` - ${item.unidadDeVenta}` : '';
         const nombreCompleto = (sufijo ? `${item.nombre} (${sufijo})` : item.nombre) + unidad;
@@ -999,7 +1032,7 @@ export default function TiendaVirtualClientesPage() {
                       isSandwicheria ? (
                         <button
                           type="button"
-                          onClick={() => setSaborModal({ productId: item.id, maxSabores: getSaboresCount(item.nombre), panMode: getPanMode(item.nombre), selected: [] })}
+                          onClick={() => setSaborModal({ productId: item.id, maxSabores: getSaboresCount(item.nombre), totalUnidades: getTotalUnidades(item), panMode: getPanMode(item.nombre), selected: [] })}
                           className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xl font-black text-white shadow-md transition hover:bg-primary/90 active:scale-90"
                         >
                           +
@@ -1066,15 +1099,24 @@ export default function TiendaVirtualClientesPage() {
             ) : (
               <div className="mt-4 space-y-2">
                 {cartItems.map((item) => {
-                  const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string };
+                  const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string; bundleSabores?: BundleSabor[] };
                   const saborItem = extItem.sabor;
                   const tipoPanItem = extItem.tipoPan;
+                  const bundleSabores = extItem.bundleSabores;
                   return (
                     <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
-                          {(saborItem || tipoPanItem) && (
+                          {bundleSabores ? (
+                            <div className="mt-0.5 space-y-0.5">
+                              {bundleSabores.map((s, i) => (
+                                <p key={i} className="text-xs text-primary font-medium dark:text-dark-accent">
+                                  {s.cantidad}x {s.sabor} · {s.tipoPan}
+                                </p>
+                              ))}
+                            </div>
+                          ) : (saborItem || tipoPanItem) && (
                             <p className="text-xs text-primary font-medium dark:text-dark-accent">
                               {[saborItem, tipoPanItem].filter(Boolean).join(' · ')}
                             </p>
@@ -1085,11 +1127,15 @@ export default function TiendaVirtualClientesPage() {
                         </button>
                       </div>
                       <div className="mt-1.5 flex items-center justify-between">
-                        <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                          <button type="button" onClick={() => smartRemove(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
-                          <span className="min-w-[24px] text-center text-xs font-semibold text-slate-700 dark:text-slate-200">{item.qty}</span>
-                          <button type="button" onClick={() => smartAdd(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
-                        </div>
+                        {bundleSabores ? (
+                          <button type="button" onClick={() => smartDelete(item.id)} className="text-xs text-slate-400 hover:text-rose-500">Quitar</button>
+                        ) : (
+                          <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                            <button type="button" onClick={() => smartRemove(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
+                            <span className="min-w-[24px] text-center text-xs font-semibold text-slate-700 dark:text-slate-200">{item.qty}</span>
+                            <button type="button" onClick={() => smartAdd(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
+                          </div>
+                        )}
                         <p className="text-sm font-black text-primary">{formatCurrency(item.precio * item.qty)}</p>
                       </div>
                     </div>
@@ -1119,8 +1165,13 @@ export default function TiendaVirtualClientesPage() {
       {/* Modal selección de sabor (SANGUCHERIA) */}
       {saborModal && (() => {
         const product = catalogo.find((p) => p.id === saborModal.productId);
-        const { maxSabores, selected, panMode } = saborModal;
-        const listo = selected.length === maxSabores && selected.every((s) => s.tipoPan.length > 0);
+        const { maxSabores, totalUnidades, selected, panMode } = saborModal;
+        const conCantidades = totalUnidades > maxSabores;
+        const sumCantidades = selected.reduce((acc, s) => acc + s.cantidad, 0);
+        const listo =
+          selected.length === maxSabores &&
+          selected.every((s) => s.tipoPan.length > 0) &&
+          (!conCantidades || sumCantidades === totalUnidades);
 
         const toggleSabor = (valor: string) => {
           setSaborModal((prev) => {
@@ -1130,7 +1181,17 @@ export default function TiendaVirtualClientesPage() {
               return { ...prev, selected: prev.selected.filter((_, i) => i !== idx) };
             }
             if (prev.selected.length >= prev.maxSabores) return prev;
-            return { ...prev, selected: [...prev.selected, { sabor: valor, tipoPan: [] }] };
+            return { ...prev, selected: [...prev.selected, { sabor: valor, tipoPan: [], cantidad: 1 }] };
+          });
+        };
+
+        const setCantidad = (saborIdx: number, delta: number) => {
+          setSaborModal((prev) => {
+            if (!prev) return prev;
+            const next = [...prev.selected];
+            const nueva = Math.max(1, next[saborIdx].cantidad + delta);
+            next[saborIdx] = { ...next[saborIdx], cantidad: nueva };
+            return { ...prev, selected: next };
           });
         };
 
@@ -1150,7 +1211,18 @@ export default function TiendaVirtualClientesPage() {
         };
 
         const confirmar = () => {
-          selected.forEach((s) => addToCart(saborModal.productId, s.sabor, s.tipoPan.join(' y ')));
+          if (conCantidades) {
+            const key = `${saborModal.productId}__bdl__${Date.now()}`;
+            setCarrito((prev) => ({ ...prev, [key]: 1 }));
+            setCarritoBundle((prev) => ({
+              ...prev,
+              [key]: selected.map((s) => ({ sabor: s.sabor, tipoPan: s.tipoPan.join(' y '), cantidad: s.cantidad })),
+            }));
+            setLastAddedId(saborModal.productId);
+            window.setTimeout(() => setLastAddedId(null), 400);
+          } else {
+            selected.forEach((s) => addToCart(saborModal.productId, s.sabor, s.tipoPan.join(' y '), 1));
+          }
           setSaborModal(null);
         };
 
@@ -1162,109 +1234,124 @@ export default function TiendaVirtualClientesPage() {
             >
               <div
                 className="flex w-full max-w-md flex-col rounded-t-2xl bg-white shadow-2xl dark:bg-slate-900 sm:rounded-2xl"
-                style={{ maxHeight: '82dvh' }}
+                style={{ maxHeight: '85dvh' }}
                 onClick={(e) => e.stopPropagation()}
               >
-                {/* Contenido scrolleable */}
-                <div className="flex-1 overflow-y-auto p-5">
-                {/* Cabecera */}
-                <div className="mb-3 flex items-start justify-between gap-2">
+                {/* Cabecera fija */}
+                <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-5 pt-5 pb-3 dark:border-slate-800">
                   <div>
-                    <h2 className="text-base font-black text-slate-900 dark:text-white">Elegí los sabores</h2>
-                    {product && <p className="text-xs text-slate-500 dark:text-slate-400">{product.nombre}</p>}
+                    <h2 className="text-base font-black text-slate-900 dark:text-white">
+                      {product?.nombre ?? 'Elegí los sabores'}
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Hasta {maxSabores} sabor{maxSabores !== 1 ? 'es' : ''}
+                      {conCantidades && ` · ${totalUnidades} unidades en total`}
+                    </p>
                   </div>
                   <button type="button" onClick={() => setSaborModal(null)} className="rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
                     <X className="h-5 w-5" />
                   </button>
                 </div>
 
-                {/* Progreso */}
-                <div className="mb-4 flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800">
-                  <div className="flex flex-1 gap-1">
-                    {Array.from({ length: maxSabores }).map((_, i) => (
-                      <div
-                        key={i}
-                        className={`h-2 flex-1 rounded-full transition-colors ${i < selected.length ? 'bg-primary' : 'bg-slate-200 dark:bg-slate-700'}`}
-                      />
-                    ))}
-                  </div>
-                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                    {selected.length}/{maxSabores}
-                  </span>
-                </div>
-
-                {/* Sabores seleccionados con tipo de pan */}
-                {selected.length > 0 && (
-                  <div className="mb-3 space-y-2">
-                    {selected.map((s, i) => (
-                      <div key={i} className="rounded-xl border border-primary/30 bg-primary/5 p-3 dark:bg-primary/10">
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="text-sm font-semibold text-primary">{s.sabor}</span>
-                          <button type="button" onClick={() => toggleSabor(s.sabor)} className="text-slate-400 hover:text-rose-500">
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {TIPOS_PAN.map((tipo) => (
-                            <button
-                              key={tipo}
-                              type="button"
-                              onClick={() => setTipoPan(i, tipo)}
-                              className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
-                                s.tipoPan.includes(tipo)
-                                  ? 'border-primary bg-primary text-white'
-                                  : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                              }`}
-                            >
-                              {tipo}
-                            </button>
-                          ))}
-                        </div>
-                        {s.tipoPan.length === 0 && (
-                          <p className="mt-1 text-[11px] text-amber-500 font-medium">
-                          {panMode === 'multi' ? 'Podés elegir uno o ambos tipos de pan' : 'Elegí el tipo de pan'}
-                        </p>
-                        )}
-                      </div>
-                    ))}
+                {/* Contador de unidades (solo cuando conCantidades) */}
+                {conCantidades && (
+                  <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-5 py-2 dark:border-slate-800 dark:bg-slate-800/50">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">Unidades distribuidas</span>
+                    <span className={`text-sm font-black ${sumCantidades === totalUnidades ? 'text-emerald-500' : 'text-amber-500'}`}>
+                      {sumCantidades} / {totalUnidades}
+                    </span>
                   </div>
                 )}
 
-                {/* Lista de variedades */}
-                <div className="space-y-4">
-                  {VARIEDADES_CATEGORIZADAS.filter((g) => g.label === 'Sandwiches').map((grupo) => (
-                    <div key={grupo.label}>
-                      <p className="mb-1.5 text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">{grupo.label}</p>
-                      <div className="space-y-1">
-                        {grupo.opciones.map((opcion) => {
-                          const yaElegido = selected.some((s) => s.sabor === opcion.value);
-                          const deshabilitado = !yaElegido && selected.length >= maxSabores;
-                          return (
-                            <button
-                              key={opcion.value}
-                              type="button"
-                              onClick={() => toggleSabor(opcion.value)}
-                              disabled={deshabilitado}
-                              className={`flex w-full items-center gap-2 rounded-xl border px-4 py-2.5 text-left text-sm font-semibold transition active:scale-[0.98] ${
-                                yaElegido
-                                  ? 'border-primary bg-primary/10 text-primary dark:bg-primary/20'
-                                  : deshabilitado
-                                  ? 'border-slate-100 bg-slate-50 text-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
-                                  : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-primary hover:bg-primary/5 hover:text-primary dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-                              }`}
-                            >
-                              {'veggie' in opcion && opcion.veggie && <span className="text-base">🌿</span>}
+                {/* Contenido scrolleable — lista completa con controles inline */}
+                <div className="flex-1 overflow-y-auto px-4 py-3">
+                  <div className="space-y-1.5">
+                    {VARIEDADES_CATEGORIZADAS.filter((g) => g.label === 'Sandwiches').flatMap((g) => g.opciones).map((opcion) => {
+                      const idx = selected.findIndex((s) => s.sabor === opcion.value);
+                      const yaElegido = idx >= 0;
+                      const s = yaElegido ? selected[idx] : null;
+                      const deshabilitado = !yaElegido && selected.length >= maxSabores;
+                      return (
+                        <div key={opcion.value} className={`rounded-xl border transition ${
+                          yaElegido
+                            ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                            : deshabilitado
+                            ? 'border-slate-100 bg-slate-50 opacity-40 dark:border-slate-800 dark:bg-slate-900'
+                            : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800'
+                        }`}>
+                          {/* Fila principal: nombre + agregar/quitar */}
+                          <div className="flex items-center gap-2 px-3 py-2.5">
+                            {'veggie' in opcion && opcion.veggie && <span className="text-sm">🌿</span>}
+                            <span className={`flex-1 text-sm font-semibold ${yaElegido ? 'text-primary' : deshabilitado ? 'text-slate-400' : 'text-slate-800 dark:text-slate-200'}`}>
                               {opcion.value}
-                              {yaElegido && <Check className="ml-auto h-4 w-4 shrink-0" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
+                            </span>
+                            {yaElegido ? (
+                              <div className="flex items-center gap-2">
+                                {conCantidades && (
+                                  <div className="flex items-center gap-0.5 rounded-full border border-primary/40 bg-white px-1 dark:bg-slate-900">
+                                    <button
+                                      type="button"
+                                      onClick={() => setCantidad(idx, -1)}
+                                      disabled={s!.cantidad <= 1}
+                                      className="flex h-7 w-7 items-center justify-center rounded-full text-base font-black text-primary hover:bg-primary/10 disabled:opacity-30"
+                                    >−</button>
+                                    <span className="min-w-[24px] text-center text-sm font-black text-slate-900 dark:text-white">{s!.cantidad}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setCantidad(idx, 1)}
+                                      disabled={sumCantidades >= totalUnidades}
+                                      className="flex h-7 w-7 items-center justify-center rounded-full text-base font-black text-primary hover:bg-primary/10 disabled:opacity-30"
+                                    >+</button>
+                                  </div>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => toggleSabor(opcion.value)}
+                                  className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => toggleSabor(opcion.value)}
+                                disabled={deshabilitado}
+                                className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white font-black text-base shadow-sm transition hover:bg-primary/90 disabled:opacity-30"
+                              >+</button>
+                            )}
+                          </div>
+                          {/* Tipo de pan (solo si está elegido) */}
+                          {yaElegido && s && (
+                            <div className="border-t border-primary/10 px-3 py-2">
+                              <div className="flex flex-wrap gap-1.5">
+                                {TIPOS_PAN.map((tipo) => (
+                                  <button
+                                    key={tipo}
+                                    type="button"
+                                    onClick={() => setTipoPan(idx, tipo)}
+                                    className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
+                                      s.tipoPan.includes(tipo)
+                                        ? 'border-primary bg-primary text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                    }`}
+                                  >
+                                    {tipo}
+                                  </button>
+                                ))}
+                              </div>
+                              {s.tipoPan.length === 0 && (
+                                <p className="mt-1 text-[11px] font-medium text-amber-500">
+                                  {panMode === 'multi' ? 'Podés elegir uno o ambos tipos de pan' : 'Elegí el tipo de pan'}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-
-                </div>{/* fin contenido scrolleable */}
 
                 {/* Botón confirmar fijo abajo */}
                 <div className="border-t border-slate-100 p-4 dark:border-slate-800">
@@ -1274,10 +1361,14 @@ export default function TiendaVirtualClientesPage() {
                     disabled={!listo}
                     className="w-full rounded-xl bg-primary py-3 text-sm font-black text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    {selected.length < maxSabores
-                      ? `Elegí ${maxSabores - selected.length} sabor${maxSabores - selected.length !== 1 ? 'es' : ''} más`
+                    {selected.length === 0
+                      ? 'Elegí un sabor para empezar'
                       : selected.some((s) => s.tipoPan.length === 0)
-                      ? 'Elegí el pan para cada sabor'
+                      ? 'Elegí el tipo de pan'
+                      : conCantidades && sumCantidades < totalUnidades
+                      ? `Faltan ${totalUnidades - sumCantidades} unidad${totalUnidades - sumCantidades !== 1 ? 'es' : ''} por distribuir`
+                      : selected.length < maxSabores
+                      ? 'Agregar al carrito'
                       : 'Agregar al carrito'}
                   </button>
                 </div>
@@ -1357,16 +1448,27 @@ export default function TiendaVirtualClientesPage() {
               ) : (
                 <div className="mt-4 space-y-2">
                   {cartItems.map((item) => {
-                    const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string };
-                  const saborItem = extItem.sabor;
-                  const tipoPanItem = extItem.tipoPan;
+                    const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string; bundleSabores?: BundleSabor[] };
+                    const saborItem = extItem.sabor;
+                    const tipoPanItem = extItem.tipoPan;
+                    const bundleSabores = extItem.bundleSabores;
                     return (
                       <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
-                            {saborItem && (
-                              <p className="text-xs text-primary font-medium dark:text-dark-accent">{saborItem}</p>
+                            {bundleSabores ? (
+                              <div className="mt-0.5 space-y-0.5">
+                                {bundleSabores.map((s, i) => (
+                                  <p key={i} className="text-xs text-primary font-medium dark:text-dark-accent">
+                                    {s.cantidad}x {s.sabor} · {s.tipoPan}
+                                  </p>
+                                ))}
+                              </div>
+                            ) : (saborItem || tipoPanItem) && (
+                              <p className="text-xs text-primary font-medium dark:text-dark-accent">
+                                {[saborItem, tipoPanItem].filter(Boolean).join(' · ')}
+                              </p>
                             )}
                           </div>
                           <button type="button" onClick={() => smartDelete(item.id)} className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
@@ -1374,11 +1476,15 @@ export default function TiendaVirtualClientesPage() {
                           </button>
                         </div>
                         <div className="mt-1.5 flex items-center justify-between">
-                          <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                            <button type="button" onClick={() => smartRemove(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
-                            <span className="min-w-[24px] text-center text-xs font-semibold text-slate-700 dark:text-slate-200">{item.qty}</span>
-                            <button type="button" onClick={() => smartAdd(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
-                          </div>
+                          {bundleSabores ? (
+                            <button type="button" onClick={() => smartDelete(item.id)} className="text-xs text-slate-400 hover:text-rose-500">Quitar</button>
+                          ) : (
+                            <div className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                              <button type="button" onClick={() => smartRemove(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">-</button>
+                              <span className="min-w-[24px] text-center text-xs font-semibold text-slate-700 dark:text-slate-200">{item.qty}</span>
+                              <button type="button" onClick={() => smartAdd(item.id)} className="px-2 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">+</button>
+                            </div>
+                          )}
                           <p className="text-sm font-black text-primary">{formatCurrency(item.precio * item.qty)}</p>
                         </div>
                       </div>
