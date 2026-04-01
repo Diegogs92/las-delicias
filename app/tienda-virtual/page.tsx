@@ -305,8 +305,8 @@ export default function TiendaVirtualClientesPage() {
         unidadDeVenta: row.unidad_de_venta ? String(row.unidad_de_venta) : null,
         imagenUrl: row.foto_url ? String(row.foto_url) : null,
         stockByBranch: {
-          fanzolato: Math.max(0, Number(row.stock_fanzolato ?? 0)),
-          don_bosco: Math.max(0, Number(row.stock_don_bosco ?? 0)),
+          fanzolato: row.stock_fanzolato == null ? STOCK_UNLIMITED : Math.max(0, Number(row.stock_fanzolato)),
+          don_bosco: row.stock_don_bosco == null ? STOCK_UNLIMITED : Math.max(0, Number(row.stock_don_bosco)),
         },
         etiqueta: hasEtiqueta && row.etiqueta ? String(row.etiqueta) : null,
       }));
