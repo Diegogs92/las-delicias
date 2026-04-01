@@ -1166,12 +1166,10 @@ export default function TiendaVirtualClientesPage() {
       {saborModal && (() => {
         const product = catalogo.find((p) => p.id === saborModal.productId);
         const { maxSabores, totalUnidades, selected, panMode } = saborModal;
-        const conCantidades = totalUnidades > maxSabores;
-        const sumCantidades = selected.reduce((acc, s) => acc + s.cantidad, 0);
-        const listo =
-          selected.length === maxSabores &&
-          selected.every((s) => s.tipoPan.length > 0) &&
-          (!conCantidades || sumCantidades === totalUnidades);
+        // cantidad fija por sabor = totalUnidades / maxSabores (siempre 8)
+        const cantidadPorSabor = Math.round(totalUnidades / maxSabores);
+        const esBundle = totalUnidades > 1;
+        const listo = selected.length === maxSabores && selected.every((s) => s.tipoPan.length > 0);
 
         const toggleSabor = (valor: string) => {
           setSaborModal((prev) => {
@@ -1181,17 +1179,7 @@ export default function TiendaVirtualClientesPage() {
               return { ...prev, selected: prev.selected.filter((_, i) => i !== idx) };
             }
             if (prev.selected.length >= prev.maxSabores) return prev;
-            return { ...prev, selected: [...prev.selected, { sabor: valor, tipoPan: [], cantidad: 1 }] };
-          });
-        };
-
-        const setCantidad = (saborIdx: number, delta: number) => {
-          setSaborModal((prev) => {
-            if (!prev) return prev;
-            const next = [...prev.selected];
-            const nueva = Math.max(1, next[saborIdx].cantidad + delta);
-            next[saborIdx] = { ...next[saborIdx], cantidad: nueva };
-            return { ...prev, selected: next };
+            return { ...prev, selected: [...prev.selected, { sabor: valor, tipoPan: [], cantidad: cantidadPorSabor }] };
           });
         };
 
@@ -1211,12 +1199,12 @@ export default function TiendaVirtualClientesPage() {
         };
 
         const confirmar = () => {
-          if (conCantidades) {
+          if (esBundle) {
             const key = `${saborModal.productId}__bdl__${Date.now()}`;
             setCarrito((prev) => ({ ...prev, [key]: 1 }));
             setCarritoBundle((prev) => ({
               ...prev,
-              [key]: selected.map((s) => ({ sabor: s.sabor, tipoPan: s.tipoPan.join(' y '), cantidad: s.cantidad })),
+              [key]: selected.map((s) => ({ sabor: s.sabor, tipoPan: s.tipoPan.join(' y '), cantidad: cantidadPorSabor })),
             }));
             setLastAddedId(saborModal.productId);
             window.setTimeout(() => setLastAddedId(null), 400);
@@ -1244,8 +1232,7 @@ export default function TiendaVirtualClientesPage() {
                       {product?.nombre ?? 'Elegí los sabores'}
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Hasta {maxSabores} sabor{maxSabores !== 1 ? 'es' : ''}
-                      {conCantidades && ` · ${totalUnidades} unidades en total`}
+                      {maxSabores} sabor{maxSabores !== 1 ? 'es' : ''} · {cantidadPorSabor} unidades por sabor
                     </p>
                   </div>
                   <button type="button" onClick={() => setSaborModal(null)} className="rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -1253,15 +1240,6 @@ export default function TiendaVirtualClientesPage() {
                   </button>
                 </div>
 
-                {/* Contador de unidades (solo cuando conCantidades) */}
-                {conCantidades && (
-                  <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-5 py-2 dark:border-slate-800 dark:bg-slate-800/50">
-                    <span className="text-xs text-slate-500 dark:text-slate-400">Unidades distribuidas</span>
-                    <span className={`text-sm font-black ${sumCantidades === totalUnidades ? 'text-emerald-500' : 'text-amber-500'}`}>
-                      {sumCantidades} / {totalUnidades}
-                    </span>
-                  </div>
-                )}
 
                 {/* Contenido scrolleable — lista completa con controles inline */}
                 <div className="flex-1 overflow-y-auto px-4 py-3">
@@ -1287,22 +1265,8 @@ export default function TiendaVirtualClientesPage() {
                             </span>
                             {yaElegido ? (
                               <div className="flex items-center gap-2">
-                                {conCantidades && (
-                                  <div className="flex items-center gap-0.5 rounded-full border border-primary/40 bg-white px-1 dark:bg-slate-900">
-                                    <button
-                                      type="button"
-                                      onClick={() => setCantidad(idx, -1)}
-                                      disabled={s!.cantidad <= 1}
-                                      className="flex h-7 w-7 items-center justify-center rounded-full text-base font-black text-primary hover:bg-primary/10 disabled:opacity-30"
-                                    >−</button>
-                                    <span className="min-w-[24px] text-center text-sm font-black text-slate-900 dark:text-white">{s!.cantidad}</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => setCantidad(idx, 1)}
-                                      disabled={sumCantidades >= totalUnidades}
-                                      className="flex h-7 w-7 items-center justify-center rounded-full text-base font-black text-primary hover:bg-primary/10 disabled:opacity-30"
-                                    >+</button>
-                                  </div>
+                                {esBundle && (
+                                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">{cantidadPorSabor} u.</span>
                                 )}
                                 <button
                                   type="button"
@@ -1365,10 +1329,8 @@ export default function TiendaVirtualClientesPage() {
                       ? 'Elegí un sabor para empezar'
                       : selected.some((s) => s.tipoPan.length === 0)
                       ? 'Elegí el tipo de pan'
-                      : conCantidades && sumCantidades < totalUnidades
-                      ? `Faltan ${totalUnidades - sumCantidades} unidad${totalUnidades - sumCantidades !== 1 ? 'es' : ''} por distribuir`
                       : selected.length < maxSabores
-                      ? 'Agregar al carrito'
+                      ? `Elegí ${maxSabores - selected.length} sabor${maxSabores - selected.length !== 1 ? 'es' : ''} más`
                       : 'Agregar al carrito'}
                   </button>
                 </div>

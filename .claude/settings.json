@@ -11,7 +11,11 @@
       "Bash(printf \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impka3hob2p3Y3Jwb3Z1Zm9udGJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA3MzI2MzcsImV4cCI6MjA3NjMwODYzN30.R_gUkqjDZ1WyxxAaTGNlQ0H8_fLwAYFV7Y619VQxjDw\")",
       "Bash(printf \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impka3hob2p3Y3Jwb3Z1Zm9udGJsIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDczMjYzNywiZXhwIjoyMDc2MzA4NjM3fQ.-YD0MsD1KipVMC0alFWGTCTlD0BWRoiZ7Sh_XTpvNW0\")",
       "Bash(vercel alias:*)",
-      "Bash(printf \"https://lasdeliciastucuman.com.ar\")"
+      "Bash(printf \"https://lasdeliciastucuman.com.ar\")",
+      "Bash(xargs grep:*)",
+      "Bash(grep -l estado /c/Users/diego/OneDrive/Documentos/las-delicias/supabase/migrations/*tienda_virtual*)",
+      "Bash(xargs cat:*)",
+      "Bash(ls -la /c/Users/diego/OneDrive/Documentos/las-delicias/supabase/migrations/*tienda_virtual*)"
     ]
   }
 }
