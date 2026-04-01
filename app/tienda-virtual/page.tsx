@@ -199,7 +199,7 @@ export default function TiendaVirtualClientesPage() {
   const [transferAlias, setTransferAlias] = useState(DEFAULT_TRANSFER_ALIAS);
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
-  const [saborModal, setSaborModal] = useState<{ productId: string; maxSabores: number; totalUnidades: number; panMode: 'single' | 'multi'; selected: { sabor: string; tipoPan: string[]; cantidad: number }[] } | null>(null);
+  const [saborModal, setSaborModal] = useState<{ productId: string; maxSabores: number; totalUnidades: number; panMode: 'single' | 'multi'; selected: { sabor: string; tipoPan: string[]; cantidad: number; panCantidades?: Record<string, number> }[] } | null>(null);
   const [fechaPedido, setFechaPedido] = useState('');
 
   const [confirmedOrder, setConfirmedOrder] = useState<VentaRegistro | null>(null);
@@ -1169,7 +1169,13 @@ export default function TiendaVirtualClientesPage() {
         // cantidad fija por sabor = totalUnidades / maxSabores (siempre 8)
         const cantidadPorSabor = Math.round(totalUnidades / maxSabores);
         const esBundle = totalUnidades > 1;
-        const listo = selected.length === maxSabores && selected.every((s) => s.tipoPan.length > 0);
+        const listo = selected.length === maxSabores && selected.every((s) => {
+          if (s.panCantidades) {
+            const suma = TIPOS_PAN.reduce((acc, t) => acc + (s.panCantidades![t] ?? 0), 0);
+            return suma === cantidadPorSabor;
+          }
+          return s.tipoPan.length > 0;
+        });
 
         const toggleSabor = (valor: string) => {
           setSaborModal((prev) => {
@@ -1179,7 +1185,27 @@ export default function TiendaVirtualClientesPage() {
               return { ...prev, selected: prev.selected.filter((_, i) => i !== idx) };
             }
             if (prev.selected.length >= prev.maxSabores) return prev;
-            return { ...prev, selected: [...prev.selected, { sabor: valor, tipoPan: [], cantidad: cantidadPorSabor }] };
+            // bundle + multi: distribuir cantidadPorSabor equitativamente entre tipos de pan
+            const panCantidades = (esBundle && prev.panMode === 'multi')
+              ? Object.fromEntries(TIPOS_PAN.map((t, i) => [t, i === 0 ? cantidadPorSabor : 0]))
+              : undefined;
+            return { ...prev, selected: [...prev.selected, { sabor: valor, tipoPan: [], cantidad: cantidadPorSabor, panCantidades }] };
+          });
+        };
+
+        const setPanCantidad = (saborIdx: number, tipo: string, delta: number) => {
+          setSaborModal((prev) => {
+            if (!prev) return prev;
+            const next = [...prev.selected];
+            const entry = next[saborIdx];
+            const current = entry.panCantidades ?? {};
+            const nueva = Math.max(0, (current[tipo] ?? 0) + delta);
+            // no exceder cantidadPorSabor en total
+            const otrasTipos = TIPOS_PAN.filter((t) => t !== tipo);
+            const sumaOtras = otrasTipos.reduce((acc, t) => acc + (current[t] ?? 0), 0);
+            const clampada = Math.min(nueva, cantidadPorSabor - sumaOtras);
+            next[saborIdx] = { ...entry, panCantidades: { ...current, [tipo]: clampada } };
+            return { ...prev, selected: next };
           });
         };
 
@@ -1202,10 +1228,18 @@ export default function TiendaVirtualClientesPage() {
           if (esBundle) {
             const key = `${saborModal.productId}__bdl__${Date.now()}`;
             setCarrito((prev) => ({ ...prev, [key]: 1 }));
-            setCarritoBundle((prev) => ({
-              ...prev,
-              [key]: selected.map((s) => ({ sabor: s.sabor, tipoPan: s.tipoPan.join(' y '), cantidad: cantidadPorSabor })),
-            }));
+            const bundleEntries: BundleSabor[] = [];
+            selected.forEach((s) => {
+              if (s.panCantidades) {
+                TIPOS_PAN.forEach((tipo) => {
+                  const cant = s.panCantidades![tipo] ?? 0;
+                  if (cant > 0) bundleEntries.push({ sabor: s.sabor, tipoPan: tipo, cantidad: cant });
+                });
+              } else {
+                bundleEntries.push({ sabor: s.sabor, tipoPan: s.tipoPan.join(' y '), cantidad: cantidadPorSabor });
+              }
+            });
+            setCarritoBundle((prev) => ({ ...prev, [key]: bundleEntries }));
             setLastAddedId(saborModal.productId);
             window.setTimeout(() => setLastAddedId(null), 400);
           } else {
@@ -1271,9 +1305,9 @@ export default function TiendaVirtualClientesPage() {
                                 <button
                                   type="button"
                                   onClick={() => toggleSabor(opcion.value)}
-                                  className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30"
+                                  className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-500 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-900/20 dark:text-rose-400"
                                 >
-                                  <X className="h-3.5 w-3.5" />
+                                  Quitar
                                 </button>
                               </div>
                             ) : (
@@ -1288,26 +1322,51 @@ export default function TiendaVirtualClientesPage() {
                           {/* Tipo de pan (solo si está elegido) */}
                           {yaElegido && s && (
                             <div className="border-t border-primary/10 px-3 py-2">
-                              <div className="flex flex-wrap gap-1.5">
-                                {TIPOS_PAN.map((tipo) => (
-                                  <button
-                                    key={tipo}
-                                    type="button"
-                                    onClick={() => setTipoPan(idx, tipo)}
-                                    className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
-                                      s.tipoPan.includes(tipo)
-                                        ? 'border-primary bg-primary text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                                    }`}
-                                  >
-                                    {tipo}
-                                  </button>
-                                ))}
-                              </div>
-                              {s.tipoPan.length === 0 && (
-                                <p className="mt-1 text-[11px] font-medium text-amber-500">
-                                  {panMode === 'multi' ? 'Podés elegir uno o ambos tipos de pan' : 'Elegí el tipo de pan'}
-                                </p>
+                              {s.panCantidades ? (
+                                // Bundle + multi: controles de cantidad por tipo de pan
+                                <div className="space-y-1.5">
+                                  {TIPOS_PAN.map((tipo) => {
+                                    const cant = s.panCantidades![tipo] ?? 0;
+                                    const suma = TIPOS_PAN.reduce((acc, t) => acc + (s.panCantidades![t] ?? 0), 0);
+                                    return (
+                                      <div key={tipo} className="flex items-center justify-between gap-2">
+                                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{tipo}</span>
+                                        <div className="flex items-center gap-0.5 rounded-full border border-primary/30 bg-white px-1 dark:bg-slate-900">
+                                          <button type="button" onClick={() => setPanCantidad(idx, tipo, -1)} disabled={cant <= 0}
+                                            className="flex h-6 w-6 items-center justify-center rounded-full text-sm font-black text-primary hover:bg-primary/10 disabled:opacity-30">−</button>
+                                          <span className="min-w-[22px] text-center text-sm font-black text-slate-900 dark:text-white">{cant}</span>
+                                          <button type="button" onClick={() => setPanCantidad(idx, tipo, 1)} disabled={suma >= cantidadPorSabor}
+                                            className="flex h-6 w-6 items-center justify-center rounded-full text-sm font-black text-primary hover:bg-primary/10 disabled:opacity-30">+</button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                  {TIPOS_PAN.reduce((acc, t) => acc + (s.panCantidades![t] ?? 0), 0) !== cantidadPorSabor && (
+                                    <p className="text-[11px] font-medium text-amber-500">
+                                      Distribuí las {cantidadPorSabor} unidades entre los tipos de pan
+                                    </p>
+                                  )}
+                                </div>
+                              ) : (
+                                // Single o no-bundle: checkboxes
+                                <>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {TIPOS_PAN.map((tipo) => (
+                                      <button key={tipo} type="button" onClick={() => setTipoPan(idx, tipo)}
+                                        className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
+                                          s.tipoPan.includes(tipo)
+                                            ? 'border-primary bg-primary text-white'
+                                            : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                        }`}
+                                      >{tipo}</button>
+                                    ))}
+                                  </div>
+                                  {s.tipoPan.length === 0 && (
+                                    <p className="mt-1 text-[11px] font-medium text-amber-500">
+                                      {panMode === 'multi' ? 'Podés elegir uno o ambos tipos de pan' : 'Elegí el tipo de pan'}
+                                    </p>
+                                  )}
+                                </>
                               )}
                             </div>
                           )}
