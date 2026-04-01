@@ -1665,34 +1665,22 @@ export default function TiendaVirtualConfigPage() {
               <div className="grid gap-3">
                 <div>
                   {/* Info del pedido */}
-                  <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/60">
-                    <div>
-                      <p className="font-bold uppercase tracking-wider text-slate-400">Sucursal</p>
-                      <p className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">{SUCURSAL_LABELS[selectedVenta.sucursal || 'fanzolato']}</p>
-                    </div>
-                    <div>
-                      <p className="font-bold uppercase tracking-wider text-slate-400">Modalidad</p>
-                      <p className={`mt-0.5 font-semibold ${selectedVenta.modalidadEntrega === 'delivery' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200'}`}>
-                        {selectedVenta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro por local'}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-bold uppercase tracking-wider text-slate-400">Medio de pago</p>
-                      <p className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">
-                        {selectedVenta.medioPago === 'efectivo' ? '💵 Efectivo' : '🏦 Transferencia'}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-bold uppercase tracking-wider text-slate-400">ID</p>
-                      <p className="mt-0.5 font-mono text-sm font-semibold text-slate-600 dark:text-slate-300 break-all">{selectedVenta.id}</p>
-                    </div>
+                  <div className="mb-3 space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/60">
+                    {[
+                      { label: 'Sucursal', value: SUCURSAL_LABELS[selectedVenta.sucursal || 'fanzolato'] },
+                      { label: 'Modalidad', value: selectedVenta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro por local' },
+                      { label: 'Medio de pago', value: selectedVenta.medioPago === 'efectivo' ? '💵 Efectivo' : '🏦 Transferencia' },
+                      { label: 'ID', value: selectedVenta.id },
+                    ].map(({ label, value }) => (
+                      <div key={label} className="flex items-baseline gap-2">
+                        <span className="shrink-0 font-bold uppercase tracking-wider text-slate-400">{label}:</span>
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">{value}</span>
+                      </div>
+                    ))}
                     {selectedVenta.modalidadEntrega === 'delivery' && selectedVenta.direccionEntrega && (
-                      <div className="col-span-2">
-                        <p className="font-bold uppercase tracking-wider text-slate-400">Dirección</p>
-                        <p className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">{selectedVenta.direccionEntrega}</p>
-                        {selectedVenta.ubicacionPin && (
-                          <p className="mt-0.5 text-slate-500">{selectedVenta.ubicacionPin}</p>
-                        )}
+                      <div className="flex items-baseline gap-2">
+                        <span className="shrink-0 font-bold uppercase tracking-wider text-slate-400">Dirección:</span>
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">{selectedVenta.direccionEntrega}</span>
                       </div>
                     )}
                   </div>
