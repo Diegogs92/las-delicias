@@ -44,6 +44,7 @@ type VentaItem = {
   precio: number;
   cantidad: number;
   subtotal: number;
+  unidadDeVenta?: string | null;
 };
 
 type VentaRegistro = {
@@ -257,7 +258,8 @@ export default function TiendaVirtualConfigPage() {
 
     const detalleItems = venta.items
       .map((item) => {
-        return `<tr><td>${escapeHtml(item.nombre)}</td><td class="qty">x${item.cantidad}</td><td class="amt">${escapeHtml(
+        const nombreCompleto = item.unidadDeVenta ? `${item.nombre} (${item.unidadDeVenta})` : item.nombre;
+        return `<tr><td>${escapeHtml(nombreCompleto)}</td><td class="qty">x${item.cantidad}</td><td class="amt">${escapeHtml(
           formatCurrency(item.subtotal)
         )}</td></tr>`;
       })
@@ -277,6 +279,8 @@ export default function TiendaVirtualConfigPage() {
           )}</p>`
         : '';
 
+    const notaHtml = venta.nota ? `<div class="sep"></div><p><strong>Nota:</strong> ${escapeHtml(venta.nota)}</p>` : '';
+
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${escapeHtml(
       venta.id
     )}</title><style>@page{size:58mm auto;margin:3mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111827;margin:0}.center{text-align:center}.muted{color:#6b7280}.sep{border-top:1px dashed #9ca3af;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}.qty{text-align:center;width:34px}.amt{text-align:right;white-space:nowrap;width:72px}.total{font-weight:700;font-size:13px}</style></head><body><div class="center"><div><strong>LAS DELICIAS</strong></div><div class="muted">Ticket de venta confirmada</div></div><div class="sep"></div><p><strong>Pedido:</strong> ${escapeHtml(
@@ -287,7 +291,7 @@ export default function TiendaVirtualConfigPage() {
       venta.totalUnidades
     }</p>${costoEnvio > 0 ? `<p><strong>Costo envio:</strong> ${escapeHtml(formatCurrency(costoEnvio))}</p>` : ''}<p class="total"><strong>Total:</strong> ${escapeHtml(
       formatCurrency(totalFinal)
-    )}</p><div class="sep"></div><p class="center">Venta confirmada</p></body></html>`;
+    )}</p>${notaHtml}<div class="sep"></div><p class="center">Venta confirmada</p></body></html>`;
 
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
@@ -331,6 +335,7 @@ export default function TiendaVirtualConfigPage() {
           precio: Number(item?.precio || 0),
           cantidad: Number(item?.cantidad || 0),
           subtotal: Number(item?.subtotal || 0),
+          unidadDeVenta: item?.unidadDeVenta || item?.unidad_de_venta || null,
         }))
       : [];
 
@@ -1738,79 +1743,17 @@ export default function TiendaVirtualConfigPage() {
                 <div>
                   {selectedVenta.estado === 'pendiente_comprobante' && (
                     <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 dark:border-amber-900/40 dark:bg-amber-900/20">
-                      {selectedVenta.medioPago === 'efectivo' ? (
-                        <>
-                          <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
-                            Confirmacion manual de venta en efectivo
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300">
-                            Este pedido se paga en caja al retirar. No requiere comprobante.
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
-                            Carga y validacion de comprobante
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300">
-                            Adjunta comprobante en PDF o imagen. El monto se toma automaticamente del total de la venta.
-                          </p>
-                          <div className="mt-2 space-y-1.5">
-                            <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Comprobante</label>
-                            <input
-                              type="file"
-                              accept="image/*,.pdf,application/pdf"
-                              onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                              className="w-full text-sm text-slate-500 file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/20"
-                            />
-                            <button
-                              type="button"
-                              disabled={uploadingProof}
-                              onClick={() => void registrarComprobante()}
-                              className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                            >
-                              {uploadingProof ? 'Cargando...' : 'Guardar comprobante'}
-                            </button>
-                          </div>
-                          <div className="mt-2 rounded-lg border border-amber-200 bg-white/80 px-3 py-2 text-xs dark:border-amber-800/40 dark:bg-slate-900/40">
-                            <p className="text-slate-700 dark:text-slate-200">
-                              Comprobante recibido: <strong>{selectedVenta.comprobanteRecibido ? 'SI' : 'NO'}</strong>
-                            </p>
-                            <p className="text-slate-700 dark:text-slate-200">
-                              Monto del comprobante:{' '}
-                              <strong>{selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'}</strong>
-                            </p>
-                            <p className="text-slate-700 dark:text-slate-200">
-                              Archivo recibido: <strong>{selectedVenta.comprobanteArchivoTipo || '-'}</strong>
-                            </p>
-                            {selectedVenta.comprobanteArchivoUrl && (
-                              <p className="text-slate-700 dark:text-slate-200">
-                                Archivo:
-                                {' '}
-                                <a
-                                  href={selectedVenta.comprobanteArchivoUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="font-semibold text-primary underline"
-                                >
-                                  Ver comprobante
-                                </a>
-                              </p>
-                            )}
-                          </div>
-                        </>
-                      )}
+                      <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
+                        Confirmacion manual
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300">
+                        {selectedVenta.medioPago === 'efectivo'
+                          ? 'Este pedido se paga en caja al retirar.'
+                          : 'Confirmá el pedido una vez verificado el pago.'}
+                      </p>
                       <button
                         type="button"
-                        disabled={
-                          confirmingVenta ||
-                          (selectedVenta.medioPago !== 'efectivo' && (
-                            !selectedVenta.comprobanteRecibido ||
-                            selectedVenta.comprobanteMonto == null ||
-                            Math.round(selectedVenta.comprobanteMonto) !==
-                              Math.round(Number(selectedVenta.total || 0) + Number(selectedVenta.costoEnvio || 0))
-                          ))
-                        }
+                        disabled={confirmingVenta}
                         onClick={() => void confirmarVentaPendiente()}
                         className="mt-2 inline-flex h-10 items-center justify-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
                       >
