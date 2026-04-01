@@ -776,7 +776,7 @@ export default function TiendaVirtualClientesPage() {
       const message = [
         `\u{1F44B} Hola Las Delicias...`,
         '',
-        `\u{1F4DD} Nuevo pedido #${pedido.id}`,
+        `\u{1F4DD} Nuevo pedido #${pedido.id.toUpperCase()}`,
         '',
         `\u{1F464} Cliente: ${clienteNombre.trim()}`,
         ...(fechaFormateada ? [`\u{1F4C5} Fecha: ${fechaFormateada} · Horario: 9 a 13 hs`] : []),
@@ -1878,7 +1878,7 @@ export default function TiendaVirtualClientesPage() {
               </div>
               <h2 className="text-3xl font-black text-slate-900 dark:text-white">¡Pedido enviado!</h2>
               <p className="mt-1 text-slate-500 dark:text-slate-400">
-                Tu pedido <span className="font-bold text-primary">#{confirmedOrder.id}</span> fue registrado correctamente.
+                Tu pedido <span className="font-bold text-primary">#{confirmedOrder.id.toUpperCase()}</span> fue registrado correctamente.
               </p>
 
               <div className="mt-6 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-left dark:border-slate-800 dark:bg-slate-900">
