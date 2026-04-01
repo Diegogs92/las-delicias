@@ -1305,9 +1305,9 @@ export default function TiendaVirtualClientesPage() {
                                 <button
                                   type="button"
                                   onClick={() => toggleSabor(opcion.value)}
-                                  className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30"
+                                  className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-500 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-900/20 dark:text-rose-400"
                                 >
-                                  <X className="h-3.5 w-3.5" />
+                                  Quitar
                                 </button>
                               </div>
                             ) : (
