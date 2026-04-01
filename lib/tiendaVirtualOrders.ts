@@ -7,6 +7,7 @@ export type TiendaOrderItem = {
   precio: number;
   cantidad: number;
   subtotal: number;
+  unidadDeVenta?: string | null;
 };
 
 export type TiendaOrderStatus = 'pendiente_comprobante' | 'confirmada' | 'rechazada';

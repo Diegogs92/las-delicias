@@ -89,6 +89,7 @@ export async function POST(request: Request) {
         precio: Math.round(Number(item.precio || 0)),
         cantidad: Math.round(Number(item.cantidad || 0)),
         subtotal: Math.round(Number(item.subtotal || 0)),
+        ...(item.unidadDeVenta ? { unidadDeVenta: String(item.unidadDeVenta) } : {}),
       })),
     };
 
