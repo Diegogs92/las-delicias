@@ -130,7 +130,6 @@ export default function TiendaVirtualConfigPage() {
   const [newSeccion, setNewSeccion] = useState('');
   const [newCategoria, setNewCategoria] = useState('');
   const [newUnidadDeVenta, setNewUnidadDeVenta] = useState('');
-  const [stockDrafts, setStockDrafts] = useState<Record<string, { db: string; fb: string }>>({});
   const [savingStockId, setSavingStockId] = useState<string | null>(null);
   const [photoOptions, setPhotoOptions] = useState<ProductPhotoOption[]>([]);
   const [loadingPhotos, setLoadingPhotos] = useState(false);
@@ -710,22 +709,28 @@ export default function TiendaVirtualConfigPage() {
     setImagenPreview(null);
   };
 
-  const saveStock = async (item: CatalogItem, db: string, fb: string) => {
-    const stockDB = db.trim() ? Math.max(0, Math.round(Number(db))) : null;
-    const stockFB = fb.trim() ? Math.max(0, Math.round(Number(fb))) : null;
-    if (stockDB === item.stockDonBosco && stockFB === item.stockFanzolato) return;
+  const toggleDisponible = async (item: CatalogItem, branch: 'db' | 'fb') => {
+    const colDB = 'stock_don_bosco';
+    const colFB = 'stock_fanzolato';
+    const currentDB = item.stockDonBosco;
+    const currentFB = item.stockFanzolato;
+    // disponible = stock > 0 o null (sin control); no disponible = 0
+    const isDisponibleDB = currentDB == null || currentDB > 0;
+    const isDisponibleFB = currentFB == null || currentFB > 0;
+    const newDB = branch === 'db' ? (isDisponibleDB ? 0 : null) : currentDB;
+    const newFB = branch === 'fb' ? (isDisponibleFB ? 0 : null) : currentFB;
     setSavingStockId(item.id);
     try {
       const { error } = await supabaseAny
         .from('tienda_virtual_productos')
-        .update({ stock_don_bosco: stockDB, stock_fanzolato: stockFB })
+        .update({ [colDB]: newDB, [colFB]: newFB })
         .eq('id', item.id);
       if (error) throw error;
       setCatalogo((prev) =>
-        prev.map((p) => p.id === item.id ? { ...p, stockDonBosco: stockDB, stockFanzolato: stockFB } : p)
+        prev.map((p) => p.id === item.id ? { ...p, stockDonBosco: newDB, stockFanzolato: newFB } : p)
       );
     } catch {
-      showToast('No se pudo guardar el stock.', 'error');
+      showToast('No se pudo actualizar la disponibilidad.', 'error');
     } finally {
       setSavingStockId(null);
     }
@@ -1148,40 +1153,26 @@ export default function TiendaVirtualConfigPage() {
                           {viewMode === 'grid' ? (
                             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                               {productosDeSeccion.filter((p) => p.categoria === categoria).map((item) => {
-                                const renderStockInputs = (['db', 'fb'] as const).map((key) => {
+                                const renderStockToggles = (['db', 'fb'] as const).map((key) => {
                                   const label = key === 'db' ? 'Don Bosco' : 'Yerba Buena';
                                   const storeKey = key === 'db' ? 'stockDonBosco' : 'stockFanzolato';
-                                  const currentVal = item[storeKey] != null ? String(item[storeKey]) : '';
-                                  const draftVal = stockDrafts[item.id]?.[key];
-                                  const displayVal = draftVal !== undefined ? draftVal : currentVal;
+                                  const disponible = item[storeKey] == null || item[storeKey]! > 0;
                                   return (
-                                    <div key={key} className="flex flex-col gap-0.5">
-                                      <span className="whitespace-nowrap text-[10px] font-medium text-slate-500 leading-tight">{label}</span>
-                                      <input
-                                        type="text"
-                                        inputMode="numeric"
-                                        placeholder="0"
-                                        title={label}
-                                        value={displayVal}
-                                        disabled={savingStockId === item.id}
-                                        onChange={(e) => {
-                                          const v = e.target.value.replace(/\D/g, '');
-                                          setStockDrafts((prev) => ({
-                                            ...prev,
-                                            [item.id]: { db: prev[item.id]?.db ?? currentVal, fb: prev[item.id]?.fb ?? currentVal, [key]: v },
-                                          }));
-                                        }}
-                                        onBlur={() => {
-                                          const draft = stockDrafts[item.id];
-                                          if (!draft) return;
-                                          const otherKey = key === 'db' ? 'fb' : 'db';
-                                          const otherStore = key === 'db' ? 'stockFanzolato' : 'stockDonBosco';
-                                          const otherVal = draft[otherKey] !== undefined ? draft[otherKey] : (item[otherStore] != null ? String(item[otherStore]) : '');
-                                          void saveStock(item, key === 'db' ? draft.db : otherVal, key === 'fb' ? draft.fb : otherVal);
-                                        }}
-                                        className="w-full rounded border border-slate-200 bg-white px-1.5 py-1 text-center text-sm font-bold text-slate-700 focus:border-primary focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                                      />
-                                    </div>
+                                    <button
+                                      key={key}
+                                      type="button"
+                                      title={label}
+                                      disabled={savingStockId === item.id}
+                                      onClick={() => void toggleDisponible(item, key)}
+                                      className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
+                                        disponible
+                                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-900/20 dark:text-emerald-400'
+                                          : 'border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500'
+                                      }`}
+                                    >
+                                      <span className={`h-2 w-2 rounded-full ${disponible ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
+                                      {label}
+                                    </button>
                                   );
                                 });
                                 return (
@@ -1214,8 +1205,8 @@ export default function TiendaVirtualConfigPage() {
                                         )}
                                       </div>
                                       <div className="mt-2 space-y-1">
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400">Stock</p>
-                                        <div className="grid grid-cols-2 gap-2">{renderStockInputs}</div>
+                                        <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400">Disponibilidad</p>
+                                        <div className="flex flex-wrap gap-1">{renderStockToggles}</div>
                                         {savingStockId === item.id && <span className="text-[10px] text-slate-400">Guardando...</span>}
                                       </div>
                                       <div className="mt-2 flex gap-1.5">
@@ -1264,42 +1255,28 @@ export default function TiendaVirtualConfigPage() {
                                       )}
                                     </div>
                                   </div>
-                                  {/* Stock */}
-                                  <div className="flex shrink-0 items-center gap-3">
+                                  {/* Disponibilidad */}
+                                  <div className="flex shrink-0 items-center gap-1.5">
                                     {(['db', 'fb'] as const).map((key) => {
                                       const label = key === 'db' ? 'DB' : 'YB';
                                       const storeKey = key === 'db' ? 'stockDonBosco' : 'stockFanzolato';
-                                      const currentVal = item[storeKey] != null ? String(item[storeKey]) : '';
-                                      const draftVal = stockDrafts[item.id]?.[key];
-                                      const displayVal = draftVal !== undefined ? draftVal : currentVal;
+                                      const disponible = item[storeKey] == null || item[storeKey]! > 0;
                                       return (
-                                        <div key={key} className="flex flex-col items-center gap-0.5">
-                                          <span className="text-[10px] font-semibold uppercase text-slate-400">{label}</span>
-                                          <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            placeholder="0"
-                                            title={key === 'db' ? 'Don Bosco' : 'Yerba Buena'}
-                                            value={displayVal}
-                                            disabled={savingStockId === item.id}
-                                            onChange={(e) => {
-                                              const v = e.target.value.replace(/\D/g, '');
-                                              setStockDrafts((prev) => ({
-                                                ...prev,
-                                                [item.id]: { db: prev[item.id]?.db ?? currentVal, fb: prev[item.id]?.fb ?? currentVal, [key]: v },
-                                              }));
-                                            }}
-                                            onBlur={() => {
-                                              const draft = stockDrafts[item.id];
-                                              if (!draft) return;
-                                              const otherKey = key === 'db' ? 'fb' : 'db';
-                                              const otherStore = key === 'db' ? 'stockFanzolato' : 'stockDonBosco';
-                                              const otherVal = draft[otherKey] !== undefined ? draft[otherKey] : (item[otherStore] != null ? String(item[otherStore]) : '');
-                                              void saveStock(item, key === 'db' ? draft.db : otherVal, key === 'fb' ? draft.fb : otherVal);
-                                            }}
-                                            className="w-14 rounded border border-slate-200 bg-slate-50 px-1 py-1 text-center text-base font-black text-slate-700 focus:border-primary focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                                          />
-                                        </div>
+                                        <button
+                                          key={key}
+                                          type="button"
+                                          title={key === 'db' ? 'Don Bosco' : 'Yerba Buena'}
+                                          disabled={savingStockId === item.id}
+                                          onClick={() => void toggleDisponible(item, key)}
+                                          className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
+                                            disponible
+                                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-900/20 dark:text-emerald-400'
+                                              : 'border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500'
+                                          }`}
+                                        >
+                                          <span className={`h-2 w-2 rounded-full ${disponible ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
+                                          {label}
+                                        </button>
                                       );
                                     })}
                                     {savingStockId === item.id && <span className="text-[10px] text-slate-400">...</span>}
