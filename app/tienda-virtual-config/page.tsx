@@ -280,14 +280,14 @@ export default function TiendaVirtualConfigPage() {
         : '';
 
     const fechaPedidoHtml = venta.fechaPedido
-      ? `<p><strong>Fecha pedido:</strong> ${escapeHtml(new Date(venta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }))} · 9 a 13 hs</p>`
+      ? `<p><strong>Retiro/Envio:</strong> ${escapeHtml(new Date(venta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }))} · 9 a 13 hs</p>`
       : '';
     const notaHtml = venta.nota ? `<div class="sep"></div><p><strong>Nota:</strong> ${escapeHtml(venta.nota)}</p>` : '';
 
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${escapeHtml(
-      venta.id
+      venta.id.toUpperCase()
     )}</title><style>@page{size:58mm auto;margin:3mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111827;margin:0}.center{text-align:center}.muted{color:#6b7280}.sep{border-top:1px dashed #9ca3af;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}.qty{text-align:center;width:34px}.amt{text-align:right;white-space:nowrap;width:72px}.total{font-weight:700;font-size:13px}</style></head><body><div class="center"><div><strong>LAS DELICIAS</strong></div><div class="muted">Ticket de venta confirmada</div></div><div class="sep"></div><p><strong>Pedido:</strong> ${escapeHtml(
-      venta.id
+      venta.id.toUpperCase()
     )}</p><p><strong>Fecha:</strong> ${escapeHtml(fecha)}</p><p><strong>Cliente:</strong> ${escapeHtml(
       venta.clienteNombre || '-'
     )}</p>${fechaPedidoHtml}<p><strong>Modalidad:</strong> ${escapeHtml(modalidadTexto)}</p><p><strong>Medio de pago:</strong> ${escapeHtml(medioPagoTexto)}</p>${deliveryExtra}<div class="sep"></div><table>${detalleItems}</table><div class="sep"></div><p><strong>Total productos:</strong> ${
@@ -1653,7 +1653,7 @@ export default function TiendaVirtualConfigPage() {
                       { label: 'Modalidad', value: selectedVenta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro por local' },
                       { label: 'Medio de pago', value: selectedVenta.medioPago === 'efectivo' ? '💵 Efectivo' : '🏦 Transferencia' },
                       ...(selectedVenta.fechaPedido ? [{ label: 'Fecha pedido', value: `${new Date(selectedVenta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })} · 9 a 13 hs` }] : []),
-                      { label: 'ID', value: selectedVenta.id },
+                      { label: 'ID', value: selectedVenta.id.toUpperCase() },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex items-baseline gap-2">
                         <span className="shrink-0 font-bold uppercase tracking-wider text-slate-400">{label}:</span>
