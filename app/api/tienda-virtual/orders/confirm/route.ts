@@ -28,24 +28,6 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    const requiereComprobante = order.medioPago !== 'efectivo';
-    if (requiereComprobante) {
-      if (!order.comprobanteRecibido) {
-        return NextResponse.json(
-          { ok: false, error: 'El comprobante todavia no fue cargado.' },
-          { status: 400 }
-        );
-      }
-
-      const proofAmount = order.comprobanteMonto == null ? null : Math.round(order.comprobanteMonto);
-      if (proofAmount == null || proofAmount !== getOrderPayableTotal(order)) {
-        return NextResponse.json(
-          { ok: false, error: 'El monto del comprobante no coincide con el total del pedido.' },
-          { status: 400 }
-        );
-      }
-    }
-
     await discountStockForOrder(order);
     const nowIso = new Date().toISOString();
     const updated = await updateOrderById(order.id, (prev) => ({

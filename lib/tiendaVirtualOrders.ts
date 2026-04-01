@@ -64,6 +64,7 @@ const normalizeOrder = (input: any): TiendaOrder => {
         precio: Number(item?.precio || 0),
         cantidad: Number(item?.cantidad || 0),
         subtotal: Number(item?.subtotal || 0),
+        ...(item?.unidadDeVenta ? { unidadDeVenta: String(item.unidadDeVenta) } : {}),
       }))
     : [];
 
