@@ -83,6 +83,7 @@ export async function POST(request: Request) {
       comprobanteArchivoUrl: null,
       confirmadoAt: null,
       nota: input.nota ? String(input.nota).trim() : null,
+      fechaPedido: input.fechaPedido ? String(input.fechaPedido) : null,
       items: input.items.map((item) => ({
         id: String(item.id || ''),
         nombre: String(item.nombre || ''),
