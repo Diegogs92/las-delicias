@@ -3,14 +3,14 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, Clock, Eye, LayoutGrid, LayoutList, Package, Pencil, Printer, Search, Settings, ShoppingBag, Store, Tag, Trash2, X, XCircle } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Clock, Eye, LayoutGrid, LayoutList, Package, Pencil, Printer, Search, Settings, ShoppingBag, Store, Tag, Trash2, X, XCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 
-type TiendaTab = 'catalogo' | 'ventas' | 'promos' | 'configuracion';
+type TiendaTab = 'catalogo' | 'ventas' | 'hoy' | 'promos' | 'configuracion';
 
 type Promo = {
   id: string;
@@ -981,10 +981,11 @@ export default function TiendaVirtualConfigPage() {
 
       {/* Tab bar — estilo stock tablet */}
       <section className="w-full rounded-2xl border-2 border-slate-300 bg-white p-2 shadow-md dark:border-slate-600 dark:bg-slate-900">
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-4 gap-1.5">
           {[
             { id: 'catalogo' as const, label: 'Catálogo', icon: Package },
             { id: 'ventas' as const, label: 'Ventas', icon: ShoppingBag, badge: ventas.filter((v) => v.estado === 'pendiente_comprobante').length },
+            { id: 'hoy' as const, label: 'Para hoy', icon: CalendarDays, badge: ventas.filter((v) => v.fechaPedido === new Date().toISOString().slice(0, 10)).length || undefined },
             { id: 'promos' as const, label: 'Promos', icon: Tag },
           ].map((t) => {
             const Icon = t.icon;
@@ -992,7 +993,7 @@ export default function TiendaVirtualConfigPage() {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => { setTab(t.id); if (t.id === 'ventas') void loadVentas(); if (t.id === 'promos') void loadPromos(); }}
+                onClick={() => { setTab(t.id); if (t.id === 'ventas' || t.id === 'hoy') void loadVentas(); if (t.id === 'promos') void loadPromos(); }}
                 className={`relative min-h-[64px] rounded-xl transition ${
                   tab === t.id
                     ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
@@ -1421,6 +1422,68 @@ export default function TiendaVirtualConfigPage() {
           </>
         )}
 
+        {tab === 'hoy' && (() => {
+          const hoyStr = new Date().toISOString().slice(0, 10);
+          const pedidosHoy = ventas.filter((v) => v.fechaPedido === hoyStr);
+          const pedidosSinFecha = ventas.filter((v) => !v.fechaPedido && v.estado !== 'rechazada');
+          return (
+            <div className="mt-4 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: 'Para hoy', value: pedidosHoy.length, color: 'text-primary' },
+                  { label: 'Confirmados', value: pedidosHoy.filter((v) => v.estado === 'confirmada').length, color: 'text-emerald-600 dark:text-emerald-400' },
+                ].map((stat) => (
+                  <div key={stat.label} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center dark:border-slate-700 dark:bg-slate-800/40">
+                    <p className={`text-3xl font-black ${stat.color}`}>{stat.value}</p>
+                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{stat.label}</p>
+                  </div>
+                ))}
+              </div>
+              {pedidosHoy.length === 0 ? (
+                <p className="py-10 text-center text-sm text-slate-500">No hay pedidos para hoy.</p>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Pedidos para hoy</p>
+                  {pedidosHoy.map((venta) => {
+                    const estadoConfig = venta.estado === 'confirmada'
+                      ? { label: 'Confirmada', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }
+                      : venta.estado === 'pendiente_comprobante'
+                      ? { label: 'Pendiente', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
+                      : { label: 'Rechazada', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
+                    return (
+                      <div key={venta.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-slate-900 dark:text-white">{venta.clienteNombre || 'Sin nombre'}</p>
+                          <p className="text-xs text-slate-500">{venta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro'} · {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}</p>
+                          {venta.nota && <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">📝 {venta.nota}</p>}
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${estadoConfig.cls}`}>{estadoConfig.label}</span>
+                          <button type="button" onClick={() => openVentaDetail(venta)} className="text-xs font-semibold text-primary hover:underline">Ver detalle</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {pedidosSinFecha.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Sin fecha asignada</p>
+                  {pedidosSinFecha.map((venta) => (
+                    <div key={venta.id} className="flex items-center gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/30">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-slate-700 dark:text-slate-300">{venta.clienteNombre || 'Sin nombre'}</p>
+                        <p className="text-xs text-slate-400">{venta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro'}</p>
+                      </div>
+                      <button type="button" onClick={() => openVentaDetail(venta)} className="text-xs font-semibold text-primary hover:underline">Ver</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {tab === 'promos' && (
           <div className="mt-4 space-y-6">
             {/* Formulario */}
@@ -1652,7 +1715,7 @@ export default function TiendaVirtualConfigPage() {
                       { label: 'Sucursal', value: SUCURSAL_LABELS[selectedVenta.sucursal || 'fanzolato'] },
                       { label: 'Modalidad', value: selectedVenta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro por local' },
                       { label: 'Medio de pago', value: selectedVenta.medioPago === 'efectivo' ? '💵 Efectivo' : '🏦 Transferencia' },
-                      ...(selectedVenta.fechaPedido ? [{ label: 'Fecha pedido', value: `${new Date(selectedVenta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })} · 9 a 13 hs` }] : []),
+                      ...(selectedVenta.fechaPedido ? [{ label: 'Fecha envio/retiro', value: `${new Date(selectedVenta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })} · 9 a 13 hs` }] : []),
                       { label: 'ID', value: selectedVenta.id.toUpperCase() },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex items-baseline gap-2">
