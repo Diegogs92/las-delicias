@@ -118,6 +118,7 @@ export default function TiendaVirtualConfigPage() {
   const [ventas, setVentas] = useState<VentaRegistro[]>([]);
   const [selectedVenta, setSelectedVenta] = useState<VentaRegistro | null>(null);
   const [ventaToDelete, setVentaToDelete] = useState<VentaRegistro | null>(null);
+  const [ventaToReject, setVentaToReject] = useState(false);
   const [confirmingVenta, setConfirmingVenta] = useState(false);
   const [deletingVentaId, setDeletingVentaId] = useState<string | null>(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
@@ -647,7 +648,6 @@ export default function TiendaVirtualConfigPage() {
 
   const rechazarVenta = async () => {
     if (!selectedVenta) return;
-    if (!window.confirm('¿Seguro que querés rechazar esta venta?')) return;
     try {
       const response = await fetch('/api/tienda-virtual/orders/reject', {
         method: 'POST',
@@ -1847,7 +1847,7 @@ export default function TiendaVirtualConfigPage() {
                   {selectedVenta.estado !== 'rechazada' && (
                     <button
                       type="button"
-                      onClick={() => void rechazarVenta()}
+                      onClick={() => setVentaToReject(true)}
                       className="mt-2 w-full rounded-lg border border-rose-200 bg-rose-50 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-400 dark:hover:bg-rose-900/30"
                     >
                       Rechazar venta
@@ -1868,6 +1868,17 @@ export default function TiendaVirtualConfigPage() {
         title="Eliminar venta"
         message={`Esta accion eliminara la venta ${ventaToDelete?.id || ''}.`}
         confirmText="Eliminar"
+        cancelText="Cancelar"
+        isDangerous
+      />
+
+      <ConfirmationModal
+        isOpen={ventaToReject}
+        onClose={() => setVentaToReject(false)}
+        onConfirm={() => { setVentaToReject(false); void rechazarVenta(); }}
+        title="Rechazar venta"
+        message={`¿Seguro que querés rechazar la venta de ${selectedVenta?.clienteNombre || 'este cliente'}?`}
+        confirmText="Rechazar"
         cancelText="Cancelar"
         isDangerous
       />
