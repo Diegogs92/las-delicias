@@ -645,6 +645,26 @@ export default function TiendaVirtualConfigPage() {
     }
   };
 
+  const rechazarVenta = async () => {
+    if (!selectedVenta) return;
+    if (!window.confirm('¿Seguro que querés rechazar esta venta?')) return;
+    try {
+      const response = await fetch('/api/tienda-virtual/orders/reject', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: selectedVenta.id }),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !json?.ok) throw new Error(String(json?.error || 'No se pudo rechazar.'));
+      const updated = normalizeVenta(json.order);
+      setVentas((prev) => prev.map((v) => (v.id === updated.id ? updated : v)));
+      setSelectedVenta(updated);
+      showToast('Venta rechazada.', 'success');
+    } catch {
+      showToast('No se pudo rechazar la venta.', 'error');
+    }
+  };
+
   const eliminarVentaConfirmada = async () => {
     if (!ventaToDelete) return;
     const venta = ventaToDelete;
@@ -1822,6 +1842,16 @@ export default function TiendaVirtualConfigPage() {
                         Imprimir ticket
                       </button>
                     </div>
+                  )}
+
+                  {selectedVenta.estado !== 'rechazada' && (
+                    <button
+                      type="button"
+                      onClick={() => void rechazarVenta()}
+                      className="mt-2 w-full rounded-lg border border-rose-200 bg-rose-50 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-400 dark:hover:bg-rose-900/30"
+                    >
+                      Rechazar venta
+                    </button>
                   )}
                 </div>
               </div>
