@@ -1943,6 +1943,16 @@ export default function TiendaVirtualClientesPage() {
                     </li>
                   ))}
                 </ul>
+                {confirmedOrder.costoEnvio > 0 && (
+                  <div className="mt-2 flex justify-between gap-2 border-t border-slate-200 pt-2 text-xs dark:border-slate-700">
+                    <span className="text-slate-500 dark:text-slate-400">Costo de envío</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(confirmedOrder.costoEnvio)}</span>
+                  </div>
+                )}
+                <div className="mt-1.5 flex justify-between gap-2 border-t border-slate-200 pt-1.5 dark:border-slate-700">
+                  <span className="text-sm font-black text-slate-800 dark:text-white">Total</span>
+                  <span className="text-sm font-black text-primary">{new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(confirmedOrder.total + confirmedOrder.costoEnvio)}</span>
+                </div>
                 {confirmedOrder.nota && (
                   <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                     <span className="font-semibold">Nota:</span> {confirmedOrder.nota}
