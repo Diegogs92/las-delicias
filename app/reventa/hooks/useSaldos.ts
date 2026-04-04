@@ -108,7 +108,8 @@ export function useSaldos() {
       const { data, error: fetchError } = await (supabase as any)
         .from('reventa_pagos_ajustes')
         .select('*')
-        .order('alertar_en_fecha', { ascending: false });
+        .order('alertar_en_fecha', { ascending: false })
+        .limit(20000);
 
       if (fetchError) throw fetchError;
       setPagosAjustes(data ?? []);
