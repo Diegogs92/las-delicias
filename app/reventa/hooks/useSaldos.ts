@@ -105,14 +105,26 @@ export function useSaldos() {
     setLoading(true);
     setError(null);
     try {
-      const { data, error: fetchError } = await (supabase as any)
-        .from('reventa_pagos_ajustes')
-        .select('*')
-        .order('alertar_en_fecha', { ascending: false })
-        .limit(20000);
+      const PAGE_SIZE = 1000;
+      let allData: ReventaPagoAjuste[] = [];
+      let from = 0;
+      let hasMore = true;
 
-      if (fetchError) throw fetchError;
-      setPagosAjustes(data ?? []);
+      while (hasMore) {
+        const { data, error: fetchError } = await (supabase as any)
+          .from('reventa_pagos_ajustes')
+          .select('*')
+          .order('alertar_en_fecha', { ascending: false })
+          .range(from, from + PAGE_SIZE - 1);
+
+        if (fetchError) throw fetchError;
+        const rows: ReventaPagoAjuste[] = data ?? [];
+        allData = allData.concat(rows);
+        hasMore = rows.length === PAGE_SIZE;
+        from += PAGE_SIZE;
+      }
+
+      setPagosAjustes(allData);
     } catch (err) {
       console.error('Error cargando ajustes de pago:', err);
       setError('No se pudo cargar los saldos');
