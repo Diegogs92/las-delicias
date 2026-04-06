@@ -281,8 +281,8 @@ export default function TiendaVirtualConfigPage() {
         : '';
 
     const fechaPedidoHtml = venta.fechaPedido
-      ? `<p><strong>Fecha retiro/envio:</strong> ${escapeHtml(new Date(venta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }))} · 9 a 13 hs</p>`
-      : `<p><strong>Fecha retiro/envio:</strong> <span style="color:#f59e0b">A confirmar</span></p>`;
+      ? `<p><strong>Fecha retiro/envio:</strong> ${escapeHtml(new Date(venta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }))}</p>`
+      : '';
     const notaHtml = venta.nota ? `<div class="sep"></div><p><strong>Nota:</strong> ${escapeHtml(venta.nota)}</p>` : '';
 
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${escapeHtml(
