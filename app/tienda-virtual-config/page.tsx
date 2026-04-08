@@ -143,7 +143,7 @@ export default function TiendaVirtualConfigPage() {
   const [whatsappPhoneInput, setWhatsappPhoneInput] = useState('');
   const [transferAliasInput, setTransferAliasInput] = useState('');
   const [savingContact, setSavingContact] = useState(false);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
   const [selectedCategoria, setSelectedCategoria] = useState<string | null>(null);
 
@@ -281,8 +281,8 @@ export default function TiendaVirtualConfigPage() {
         : '';
 
     const fechaPedidoHtml = venta.fechaPedido
-      ? `<p><strong>Fecha retiro/envio:</strong> ${escapeHtml(new Date(venta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }))} · 9 a 13 hs</p>`
-      : `<p><strong>Fecha retiro/envio:</strong> <span style="color:#f59e0b">A confirmar</span></p>`;
+      ? `<p><strong>Fecha retiro/envio:</strong> ${escapeHtml(new Date(venta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }))}</p>`
+      : '';
     const notaHtml = venta.nota ? `<div class="sep"></div><p><strong>Nota:</strong> ${escapeHtml(venta.nota)}</p>` : '';
 
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${escapeHtml(
@@ -1175,24 +1175,24 @@ export default function TiendaVirtualConfigPage() {
                             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                               {productosDeSeccion.filter((p) => p.categoria === categoria).map((item) => {
                                 const renderStockToggles = (['db', 'fb'] as const).map((key) => {
-                                  const label = key === 'db' ? 'Don Bosco' : 'Yerba Buena';
+                                  const sucursal = key === 'db' ? 'Don Bosco' : 'Yerba Buena';
                                   const storeKey = key === 'db' ? 'stockDonBosco' : 'stockFanzolato';
                                   const disponible = item[storeKey] == null || item[storeKey]! > 0;
                                   return (
                                     <button
                                       key={key}
                                       type="button"
-                                      title={label}
+                                      title={disponible ? `DISPONIBLE EN ${sucursal.toUpperCase()}` : `NO DISPONIBLE EN ${sucursal.toUpperCase()}`}
                                       disabled={savingStockId === item.id}
                                       onClick={() => void toggleDisponible(item, key)}
                                       className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
                                         disponible
                                           ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-900/20 dark:text-emerald-400'
-                                          : 'border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500'
+                                          : 'border-red-200 bg-red-50 text-red-600 dark:border-red-800/50 dark:bg-red-900/20 dark:text-red-400'
                                       }`}
                                     >
-                                      <span className={`h-2 w-2 rounded-full ${disponible ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
-                                      {label}
+                                      <span className={`h-2 w-2 rounded-full ${disponible ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                                      {disponible ? `DISPONIBLE EN ${sucursal.toUpperCase()}` : `NO DISPONIBLE EN ${sucursal.toUpperCase()}`}
                                     </button>
                                   );
                                 });
@@ -1279,24 +1279,24 @@ export default function TiendaVirtualConfigPage() {
                                   {/* Disponibilidad */}
                                   <div className="flex shrink-0 items-center gap-1.5">
                                     {(['db', 'fb'] as const).map((key) => {
-                                      const label = key === 'db' ? 'DB' : 'YB';
+                                      const sucursal = key === 'db' ? 'Don Bosco' : 'Yerba Buena';
                                       const storeKey = key === 'db' ? 'stockDonBosco' : 'stockFanzolato';
                                       const disponible = item[storeKey] == null || item[storeKey]! > 0;
                                       return (
                                         <button
                                           key={key}
                                           type="button"
-                                          title={key === 'db' ? 'Don Bosco' : 'Yerba Buena'}
+                                          title={disponible ? `DISPONIBLE EN ${sucursal.toUpperCase()}` : `NO DISPONIBLE EN ${sucursal.toUpperCase()}`}
                                           disabled={savingStockId === item.id}
                                           onClick={() => void toggleDisponible(item, key)}
                                           className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
                                             disponible
                                               ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-900/20 dark:text-emerald-400'
-                                              : 'border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500'
+                                              : 'border-red-200 bg-red-50 text-red-600 dark:border-red-800/50 dark:bg-red-900/20 dark:text-red-400'
                                           }`}
                                         >
-                                          <span className={`h-2 w-2 rounded-full ${disponible ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
-                                          {label}
+                                          <span className={`h-2 w-2 rounded-full ${disponible ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                                          {disponible ? `DISPONIBLE EN ${sucursal.toUpperCase()}` : `NO DISPONIBLE EN ${sucursal.toUpperCase()}`}
                                         </button>
                                       );
                                     })}
