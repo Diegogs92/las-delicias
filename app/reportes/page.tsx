@@ -238,70 +238,41 @@ export default function ReportesPage() {
 
   const buildComparacionData = async (mode: 'mensual' | 'anual'): Promise<CompDataPoint[]> => {
     const now = new Date();
-    let from: string, to: string;
+    const periods: Array<{ from: string; to: string; label: string }> = [];
 
     if (mode === 'mensual') {
-      const start = new Date(now.getFullYear(), now.getMonth() - 11, 1);
-      from = toIso(start);
-      to = toIso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const from = toIso(d);
+        const to = toIso(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+        const label = d.toLocaleDateString('es-AR', { month: 'short', year: '2-digit' }).toUpperCase();
+        periods.push({ from, to, label });
+      }
     } else {
-      from = `${now.getFullYear() - 2}-01-01`;
-      to = `${now.getFullYear()}-12-31`;
+      // Compara el período seleccionado contra el mismo período del año anterior
+      const shiftYear = (iso: string, delta: number) => {
+        const d = new Date(`${iso}T00:00:00`);
+        d.setFullYear(d.getFullYear() + delta);
+        return toIso(d);
+      };
+      const currentYear = new Date(`${revFrom}T00:00:00`).getFullYear();
+      periods.push({ from: shiftYear(revFrom, -1), to: shiftYear(revTo, -1), label: String(currentYear - 1) });
+      periods.push({ from: revFrom, to: revTo, label: String(currentYear) });
     }
 
-    const pedidoSelect =
-      'fecha_entrega, entregado, cadete_id, monto_pagado, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))';
+    const results = await Promise.all(
+      periods.map(async ({ from, to, label }) => {
+        const { summary } = await buildReventaResumenPeriodo(from, to);
+        return {
+          label,
+          totalVendido: summary.totalVendidoDinero,
+          mercaderiaEntregada: summary.mercaderiaEntregadaDinero,
+          egresosTotales: summary.egresosTotales,
+        };
+      })
+    );
 
-    const [pedidosRes, egresosRes] = await Promise.all([
-      (supabase as any).from('reventa_pedidos_dia').select(pedidoSelect).gte('fecha_entrega', from).lte('fecha_entrega', to),
-      (supabase as any).from('reventa_egresos').select('fecha, monto, egreso_realizado').gte('fecha', from).lte('fecha', to),
-    ]);
-    if (pedidosRes.error) throw pedidosRes.error;
-    if (egresosRes.error) throw egresosRes.error;
-
-    const getKey = (dateStr: string) => {
-      const d = new Date(dateStr + 'T00:00:00');
-      return mode === 'mensual'
-        ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-        : String(d.getFullYear());
-    };
-
-    const vendidoMap: Record<string, number> = {};
-    const mercaderiaMap: Record<string, number> = {};
-    const egresosMap: Record<string, number> = {};
-
-    (pedidosRes.data ?? []).forEach((pedido: any) => {
-      if (!pedido.entregado) return;
-      const key = getKey(pedido.fecha_entrega);
-      const dinero = Number(pedido.monto_pagado ?? calcularTotalPedido(pedido));
-      vendidoMap[key] = (vendidoMap[key] ?? 0) + dinero;
-      const nombre = String(pedido.cliente?.nombre ?? '').trim().toLowerCase();
-      if (nombre === 'fanzolato' || nombre === 'cantina') {
-        mercaderiaMap[key] = (mercaderiaMap[key] ?? 0) + dinero;
-      }
-    });
-
-    (egresosRes.data ?? []).forEach((egreso: any) => {
-      const realizado = egreso.egreso_realizado === true || egreso.egreso_realizado == null;
-      if (!realizado) return;
-      const key = getKey(egreso.fecha);
-      egresosMap[key] = (egresosMap[key] ?? 0) + Number(egreso.monto ?? 0);
-    });
-
-    const allKeys = Array.from(new Set([...Object.keys(vendidoMap), ...Object.keys(egresosMap)])).sort();
-
-    return allKeys.map((key) => {
-      const label =
-        mode === 'mensual'
-          ? new Date(key + '-01T00:00:00').toLocaleDateString('es-AR', { month: 'short', year: '2-digit' }).toUpperCase()
-          : key;
-      return {
-        label,
-        totalVendido: vendidoMap[key] ?? 0,
-        mercaderiaEntregada: mercaderiaMap[key] ?? 0,
-        egresosTotales: egresosMap[key] ?? 0,
-      };
-    });
+    return results.filter((p) => p.totalVendido > 0 || p.mercaderiaEntregada > 0 || p.egresosTotales > 0);
   };
 
   const [compModalOpen, setCompModalOpen] = useState(false);
