@@ -202,6 +202,7 @@ export default function TiendaVirtualClientesPage() {
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
   const [saborModal, setSaborModal] = useState<{ productId: string; maxSabores: number; totalUnidades: number; panMode: 'single' | 'multi'; selected: { sabor: string; tipoPan: string[]; cantidad: number; panCantidades?: Record<string, number> }[] } | null>(null);
   const [fechaPedido, setFechaPedido] = useState('');
+  const [showZonaModal, setShowZonaModal] = useState(false);
 
   const [confirmedOrder, setConfirmedOrder] = useState<VentaRegistro | null>(null);
   const [confirmedMedioPago, setConfirmedMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
@@ -873,12 +874,50 @@ export default function TiendaVirtualClientesPage() {
         <div className="fixed bottom-10 left-0 right-0 z-40 flex justify-center px-6">
           <button
             type="button"
-            onClick={() => changeBranch('don_bosco')}
+            onClick={() => setShowZonaModal(true)}
             className="w-full max-w-xs rounded-full bg-primary px-10 py-4 text-lg font-black text-white shadow-lg transition hover:bg-primary/90 active:scale-95 uppercase tracking-wide sm:w-auto"
           >
             Ingresar a la tienda
           </button>
         </div>
+
+      {/* Modal zona de envíos */}
+      {showZonaModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" onClick={() => setShowZonaModal(false)}>
+          <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl dark:bg-slate-900 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 pt-5 pb-3">
+              <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">Zona de envíos</h2>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                Realizamos envíos a domicilio dentro del área delimitada por Av. Sarmiento, Av. Mate de Luna, Av. Avellaneda y Av. Camino del Perú.
+              </p>
+            </div>
+
+            {/* Mapa con blur en zona exterior al rectángulo rojo */}
+            <div className="relative mx-5 mb-4 overflow-hidden rounded-xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/mapa-las-delicias.jpeg" alt="Zona de envíos" className="w-full object-cover" draggable={false} />
+
+            </div>
+
+            <div className="flex gap-2 px-5 pb-5">
+              <button
+                type="button"
+                onClick={() => setShowZonaModal(false)}
+                className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowZonaModal(false); changeBranch('don_bosco'); }}
+                className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white transition hover:bg-primary/90"
+              >
+                Entrar a la tienda
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       </div>
     );
   }
