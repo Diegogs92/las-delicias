@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CalendarDays, FileText, BarChart2 } from 'lucide-react';
+import { BarChart2, CalendarDays, FileText, TrendingUp, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
@@ -12,6 +12,7 @@ import {
 type CompDataPoint = {
   label: string;
   totalVendido: number;
+  ventasMenusuales: number;
   mercaderiaEntregada: number;
   egresosTotales: number;
 };
@@ -27,6 +28,29 @@ const formatCurrencyTooltip = (v: number) =>
   `$${Number(v).toLocaleString('es-AR')}`;
 
 const todayISO = new Date().toISOString().split('T')[0];
+
+const MESES_EJERCICIO = [
+  { value: 1, label: 'Enero' }, { value: 2, label: 'Febrero' }, { value: 3, label: 'Marzo' },
+  { value: 4, label: 'Abril' }, { value: 5, label: 'Mayo' }, { value: 6, label: 'Junio' },
+  { value: 7, label: 'Julio' }, { value: 8, label: 'Agosto' }, { value: 9, label: 'Septiembre' },
+  { value: 10, label: 'Octubre' }, { value: 11, label: 'Noviembre' }, { value: 12, label: 'Diciembre' },
+];
+
+const INGRESO_CONCEPTOS_SET = new Set(['cierre z', 'ingreso', 'cierre z don bosco', 'cierre z yerba buena', 'reventa']);
+const isIngresoGasto = (g: { concepto?: string; forma_pago?: string }) =>
+  INGRESO_CONCEPTOS_SET.has(String(g.concepto ?? '').trim().toLowerCase()) ||
+  String(g.forma_pago ?? '').trim() === '-';
+
+type EjercicioData = {
+  ventasReventa: number;
+  ventasMenusuales: number;
+  ventasSanguchitos: number;
+  ventasTiendaVirtual: number;
+  egresosReventa: number;
+  ingresosContabilidad: number;
+  egresosContabilidad: number;
+  resultado: number;
+};
 
 const toIso = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -59,6 +83,14 @@ export default function ReportesPage() {
   const [revFrom, setRevFrom] = useState(weekStart);
   const [revTo, setRevTo] = useState(weekEnd);
   const [compMode, setCompMode] = useState<'mensual' | 'anual' | null>(null);
+
+  const nowEj = new Date();
+  const [ejercicioModalOpen, setEjercicioModalOpen] = useState(false);
+  const [ejercicioMode, setEjercicioMode] = useState<'mensual' | 'anual'>('mensual');
+  const [ejercicioAnio, setEjercicioAnio] = useState(nowEj.getFullYear());
+  const [ejercicioMes, setEjercicioMes] = useState(nowEj.getMonth() + 1);
+  const [ejercicioData, setEjercicioData] = useState<EjercicioData | null>(null);
+  const [ejercicioLoading, setEjercicioLoading] = useState(false);
   const [compData, setCompData] = useState<CompDataPoint[]>([]);
   const [loadingComp, setLoadingComp] = useState(false);
 
@@ -115,6 +147,71 @@ export default function ReportesPage() {
     return totalItems + totalPromos;
   };
 
+  const calcularEjercicio = async () => {
+    setEjercicioLoading(true);
+    setEjercicioData(null);
+    try {
+      const from = ejercicioMode === 'mensual'
+        ? `${ejercicioAnio}-${String(ejercicioMes).padStart(2, '0')}-01`
+        : `${ejercicioAnio}-01-01`;
+      const to = ejercicioMode === 'mensual'
+        ? `${ejercicioAnio}-${String(ejercicioMes).padStart(2, '0')}-${String(new Date(ejercicioAnio, ejercicioMes, 0).getDate()).padStart(2, '0')}`
+        : `${ejercicioAnio}-12-31`;
+
+      const pedidoSelect = 'entregado, cadete_id, monto_pagado, items:reventa_pedido_items(cantidad, reventa_productos(precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))';
+
+      const [pedidosReventaRes, salonRes, sanguchitosRes, egresosReventaRes, gastosRes, tvRes] = await Promise.all([
+        (supabase as any).from('reventa_pedidos_dia').select(pedidoSelect).gte('fecha_entrega', from).lte('fecha_entrega', to),
+        (supabase as any).from('reventa_pagos_salon_historial').select('monto_pagado').gte('mes', from).lte('mes', to),
+        (supabase as any).from('pedidos').select('precio_total').gte('fecha_retiro', from).lte('fecha_retiro', to),
+        (supabase as any).from('reventa_egresos').select('monto, egreso_realizado').gte('fecha', from).lte('fecha', to),
+        (supabase as any).from('gastos').select('monto, concepto, forma_pago').gte('fecha', from).lte('fecha', to),
+        (supabase as any).from('comentarios').select('mensaje').eq('autor_usuario', 'tienda_virtual_order').gte('created_at', `${from}T00:00:00`).lte('created_at', `${to}T23:59:59`),
+      ]);
+
+      let ventasReventa = 0;
+      (pedidosReventaRes.data ?? []).forEach((p: any) => {
+        if (!p.entregado) return;
+        const calcTotal = (p.items ?? []).reduce((a: number, i: any) => a + Number(i.cantidad ?? 0) * Number(i.reventa_productos?.precio ?? 0), 0)
+          + (p.promos ?? []).reduce((a: number, pr: any) => a + Number(pr.cantidad ?? 0) * Number(pr.promocion?.precio ?? 0), 0);
+        ventasReventa += p.cadete_id ? Number(p.monto_pagado ?? 0) : Number(p.monto_pagado ?? calcTotal);
+      });
+
+      const ventasMenusuales = (salonRes.data ?? []).reduce((a: number, r: any) => a + Number(r.monto_pagado ?? 0), 0);
+      const ventasSanguchitos = (sanguchitosRes.data ?? []).reduce((a: number, r: any) => a + Number(r.precio_total ?? 0), 0);
+
+      const egresosReventa = (egresosReventaRes.data ?? []).reduce((a: number, r: any) => {
+        const realizado = r.egreso_realizado === true || r.egreso_realizado == null;
+        return realizado ? a + Number(r.monto ?? 0) : a;
+      }, 0);
+
+      let ingresosContabilidad = 0, egresosContabilidad = 0;
+      (gastosRes.data ?? []).forEach((g: any) => {
+        const monto = Number(g.monto ?? 0);
+        if (isIngresoGasto(g)) ingresosContabilidad += monto;
+        else egresosContabilidad += monto;
+      });
+
+      let ventasTiendaVirtual = 0;
+      (tvRes.data ?? []).forEach((row: any) => {
+        const msg = String(row.mensaje ?? '');
+        if (!msg.startsWith('TV_ORDER:')) return;
+        try {
+          const order = JSON.parse(msg.slice('TV_ORDER:'.length));
+          if (order?.estado === 'confirmada') ventasTiendaVirtual += Number(order.total ?? 0) + Number(order.costoEnvio ?? 0);
+        } catch { /* ignorar */ }
+      });
+
+      const resultado = ventasReventa + ventasMenusuales + ventasSanguchitos + ventasTiendaVirtual - egresosReventa + ingresosContabilidad - egresosContabilidad;
+      setEjercicioData({ ventasReventa, ventasMenusuales, ventasSanguchitos, ventasTiendaVirtual, egresosReventa, ingresosContabilidad, egresosContabilidad, resultado });
+    } catch (err) {
+      console.error('Error calculando ejercicio:', err);
+      setError(err instanceof Error ? err.message : 'Error al calcular el ejercicio.');
+    } finally {
+      setEjercicioLoading(false);
+    }
+  };
+
   const buildReventaResumenPeriodo = async (from: string, to: string) => {
     const pedidoSelect =
       'id, fecha_entrega, entregado, cadete_id, monto_pagado, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))';
@@ -151,9 +248,16 @@ export default function ReportesPage() {
     }
     if (egresosError) throw egresosError;
 
+    const { data: salonData } = await (supabase as any)
+      .from('reventa_pagos_salon_historial')
+      .select('monto_pagado')
+      .gte('mes', from)
+      .lte('mes', to);
+
     const pedidos = (pedidosData ?? []) as any[];
     const devoluciones = (devolucionesData ?? []) as any[];
     const egresos = (egresosData ?? []) as any[];
+    const ventasMenusuales = ((salonData ?? []) as any[]).reduce((a: number, r: any) => a + Number(r.monto_pagado ?? 0), 0);
 
     let totalVendidoProductos = 0;
     let totalVendidoDinero = 0;
@@ -223,6 +327,7 @@ export default function ReportesPage() {
         totalVendidoDinero,
         totalVendidoCadetesDinero,
         totalVendidoLocalDinero,
+        ventasMenusuales,
         egresosTotales,
         mercaderiaEntregadaProductos,
         mercaderiaEntregadaDinero,
@@ -266,6 +371,7 @@ export default function ReportesPage() {
         return {
           label,
           totalVendido: summary.totalVendidoDinero,
+          ventasMenusuales: summary.ventasMenusuales,
           mercaderiaEntregada: summary.mercaderiaEntregadaDinero,
           egresosTotales: summary.egresosTotales,
         };
@@ -370,14 +476,24 @@ export default function ReportesPage() {
 
   return (
     <div className="app-module max-w-7xl mx-auto space-y-4">
-      <header className="module-hero space-y-1">
-        <div className="flex items-center gap-2">
-          <FileText className="w-5 h-5 text-primary dark:text-dark-accent" />
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Reportes</h1>
+      <header className="module-hero flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <FileText className="w-5 h-5 text-primary dark:text-dark-accent" />
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Reportes</h1>
+          </div>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Centraliza reportes diarios y de reventa en una sola sección.
+          </p>
         </div>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Centraliza reportes diarios y de reventa en una sola sección.
-        </p>
+        <button
+          type="button"
+          onClick={() => setEjercicioModalOpen(true)}
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <TrendingUp className="h-4 w-4 text-primary dark:text-dark-accent" />
+          Resultados de ejercicios
+        </button>
       </header>
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -560,11 +676,108 @@ export default function ReportesPage() {
                         />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
                         <Bar dataKey="totalVendido" name="Total vendido" fill="#16a34a" radius={[3, 3, 0, 0]} />
+                        <Bar dataKey="ventasMenusuales" name="Clientes mensuales" fill="#2563eb" radius={[3, 3, 0, 0]} />
                         <Bar dataKey="mercaderiaEntregada" name="Mercadería entregada" fill="#4ade80" radius={[3, 3, 0, 0]} />
                         <Bar dataKey="egresosTotales" name="Egresos totales" fill="#dc2626" radius={[3, 3, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Resultados de ejercicios */}
+      {ejercicioModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" onClick={() => setEjercicioModalOpen(false)}>
+          <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 pt-5 pb-4 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-primary dark:text-dark-accent" />
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">Resultados de ejercicios</h2>
+              </div>
+              <button type="button" onClick={() => setEjercicioModalOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-5 py-4">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="flex overflow-hidden rounded-lg border border-slate-200 text-sm font-medium dark:border-slate-700">
+                  {(['mensual', 'anual'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => { setEjercicioMode(m); setEjercicioData(null); }}
+                      className={`px-4 py-2 transition ${ejercicioMode === m ? 'bg-primary text-white' : 'bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'}`}
+                    >
+                      {m === 'mensual' ? 'Mensual' : 'Anual'}
+                    </button>
+                  ))}
+                </div>
+
+                {ejercicioMode === 'mensual' && (
+                  <select
+                    value={ejercicioMes}
+                    onChange={(e) => { setEjercicioMes(Number(e.target.value)); setEjercicioData(null); }}
+                    className="input-field w-36"
+                  >
+                    {MESES_EJERCICIO.map((m) => (
+                      <option key={m.value} value={m.value}>{m.label}</option>
+                    ))}
+                  </select>
+                )}
+
+                <select
+                  value={ejercicioAnio}
+                  onChange={(e) => { setEjercicioAnio(Number(e.target.value)); setEjercicioData(null); }}
+                  className="input-field w-24"
+                >
+                  {Array.from({ length: 5 }, (_, i) => nowEj.getFullYear() - 2 + i).map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => void calcularEjercicio()}
+                  disabled={ejercicioLoading}
+                  className="btn-primary"
+                >
+                  {ejercicioLoading ? 'Calculando...' : 'Calcular'}
+                </button>
+              </div>
+
+              {ejercicioData && (
+                <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+                  <table className="min-w-full text-sm">
+                    <tbody>
+                      {[
+                        { label: 'Ventas Reventa', valor: ejercicioData.ventasReventa, signo: '+' },
+                        { label: 'Ventas Clientes mensuales', valor: ejercicioData.ventasMenusuales, signo: '+' },
+                        { label: 'Ventas Sanguchitos', valor: ejercicioData.ventasSanguchitos, signo: '+' },
+                        { label: 'Ventas Tienda virtual', valor: ejercicioData.ventasTiendaVirtual, signo: '+' },
+                        { label: 'Egresos Reventa', valor: ejercicioData.egresosReventa, signo: '−' },
+                        { label: 'Ingresos Contabilidad', valor: ejercicioData.ingresosContabilidad, signo: '+' },
+                        { label: 'Egresos Contabilidad', valor: ejercicioData.egresosContabilidad, signo: '−' },
+                      ].map(({ label, valor, signo }) => (
+                        <tr key={label} className="border-b border-slate-100 dark:border-slate-800">
+                          <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">{label}</td>
+                          <td className={`px-4 py-2.5 text-right font-medium ${signo === '+' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
+                            {signo} {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(valor)}
+                          </td>
+                        </tr>
+                      ))}
+                      <tr className="bg-slate-50 dark:bg-slate-800/50">
+                        <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">Resultado del ejercicio</td>
+                        <td className={`px-4 py-3 text-right text-base font-bold ${ejercicioData.resultado >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
+                          {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(ejercicioData.resultado)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>

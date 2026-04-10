@@ -15,6 +15,7 @@ const sanitizeSummary = (summary: any): ReventaReportSummary => ({
   totalVendidoDinero: isFiniteNumber(summary?.totalVendidoDinero) ? summary.totalVendidoDinero : 0,
   totalVendidoCadetesDinero: isFiniteNumber(summary?.totalVendidoCadetesDinero) ? summary.totalVendidoCadetesDinero : 0,
   totalVendidoLocalDinero: isFiniteNumber(summary?.totalVendidoLocalDinero) ? summary.totalVendidoLocalDinero : 0,
+  ventasMenusuales: isFiniteNumber(summary?.ventasMenusuales) ? summary.ventasMenusuales : 0,
   egresosTotales: isFiniteNumber(summary?.egresosTotales) ? summary.egresosTotales : 0,
   mercaderiaEntregadaProductos: isFiniteNumber(summary?.mercaderiaEntregadaProductos) ? summary.mercaderiaEntregadaProductos : 0,
   mercaderiaEntregadaDinero: isFiniteNumber(summary?.mercaderiaEntregadaDinero) ? summary.mercaderiaEntregadaDinero : 0,

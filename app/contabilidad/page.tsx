@@ -150,6 +150,7 @@ export default function GastosPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
+  const [tipoFiltro, setTipoFiltro] = useState<'todos' | 'ingreso' | 'egreso'>('todos');
   const [form, setForm] = useState<GastoForm>(createInitialForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isTipoModalOpen, setIsTipoModalOpen] = useState(false);
@@ -164,6 +165,7 @@ export default function GastosPage() {
   const [paramSaving, setParamSaving] = useState(false);
   const [nuevoConcepto, setNuevoConcepto] = useState('');
   const [nuevaFormaPago, setNuevaFormaPago] = useState('');
+
 
   const fetchGastos = useCallback(async () => {
     try {
@@ -246,20 +248,15 @@ export default function GastosPage() {
 
   const filteredItems = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return items;
-    return items.filter((item) =>
-      [
-        item.fecha,
-        formatDateDisplay(item.fecha),
-        item.concepto,
-        item.detalle,
-        item.forma_pago,
-        item.observaciones,
-      ]
-        .map((value) => String(value ?? '').toLowerCase())
-        .some((value) => value.includes(term))
-    );
-  }, [items, query]);
+    return items.filter((item) => {
+      if (tipoFiltro === 'ingreso' && !isIngresoMovimiento(item)) return false;
+      if (tipoFiltro === 'egreso' && isIngresoMovimiento(item)) return false;
+      if (!term) return true;
+      return [item.fecha, formatDateDisplay(item.fecha), item.concepto, item.detalle, item.forma_pago, item.observaciones]
+        .map((v) => String(v ?? '').toLowerCase())
+        .some((v) => v.includes(term));
+    });
+  }, [items, query, tipoFiltro]);
 
   const totalesFiltrados = useMemo(() => {
     return filteredItems.reduce(
@@ -556,14 +553,32 @@ export default function GastosPage() {
       </header>
 
       <section className="card space-y-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="input-field pl-10"
-            placeholder="Buscar por fecha, concepto, forma de pago o detalle..."
-          />
+        <div className="flex flex-wrap gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="input-field pl-10 w-full"
+              placeholder="Buscar por fecha, concepto, forma de pago o detalle..."
+            />
+          </div>
+          <div className="flex overflow-hidden rounded-lg border border-slate-200 text-sm font-medium dark:border-slate-700">
+            {([
+              { key: 'todos', label: 'Todos' },
+              { key: 'ingreso', label: 'Ingresos' },
+              { key: 'egreso', label: 'Egresos' },
+            ] as const).map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTipoFiltro(key)}
+                className={`px-3 py-2 transition ${tipoFiltro === key ? 'bg-primary text-white' : 'bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-900/40 dark:bg-emerald-900/20">
@@ -990,6 +1005,7 @@ export default function GastosPage() {
           </div>
         </ModalPortal>
       )}
+
 
       <ConfirmationModal
         isOpen={Boolean(deleteTarget)}
