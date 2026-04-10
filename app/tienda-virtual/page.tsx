@@ -116,6 +116,7 @@ const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
 const DEFAULT_WHATSAPP_PHONE = '+543812011518';
 const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
 
+
 function parseUnidad(unidad: string | null): { factor: number; base: string } | null {
   if (!unidad) return null;
   const u = unidad.trim().toLowerCase();
@@ -1710,6 +1711,13 @@ export default function TiendaVirtualClientesPage() {
                         placeholder="Calle, numero, referencia"
                         className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                       />
+                      <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                        Solo realizamos envíos dentro del área delimitada por{' '}
+                        <span className="font-medium text-slate-600 dark:text-slate-300">Av. Sarmiento</span>,{' '}
+                        <span className="font-medium text-slate-600 dark:text-slate-300">Av. Mate de Luna</span>,{' '}
+                        <span className="font-medium text-slate-600 dark:text-slate-300">Av. Avellaneda</span> y{' '}
+                        <span className="font-medium text-slate-600 dark:text-slate-300">Av. Camino del Perú</span>.
+                      </p>
                       {showAddressSuggestions && (addressLoading || addressSuggestions.length > 0) && (
                         <div className="mt-1 max-h-44 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
                           {addressLoading ? (
