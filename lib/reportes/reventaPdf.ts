@@ -7,6 +7,7 @@ export interface ReventaReportSummary {
   totalVendidoDinero: number;
   totalVendidoCadetesDinero: number;
   totalVendidoLocalDinero: number;
+  ventasMenusuales: number;
   egresosTotales: number;
   mercaderiaEntregadaProductos: number;
   mercaderiaEntregadaDinero: number;
@@ -95,7 +96,8 @@ export const generateReventaPdf = (params: {
     const rows = [
       ['  - Entregado por cadetes', formatCurrency(summary.totalVendidoCadetesDinero)],
       ['  - Entregado en local', formatCurrency(summary.totalVendidoLocalDinero)],
-      ['Total vendido', formatCurrency(summary.totalVendidoDinero)],
+      ['  - Clientes mensuales', formatCurrency(summary.ventasMenusuales ?? 0)],
+      ['Total vendido', formatCurrency(summary.totalVendidoDinero + (summary.ventasMenusuales ?? 0))],
       ['  - Mercaderia entregada a Fanzolato', formatCurrency(summary.mercaderiaEntregadaFanzolatoDinero)],
       ['  - Mercaderia entregada a Cantina', formatCurrency(summary.mercaderiaEntregadaCantinaDinero)],
       ['Total mercaderia entregada', formatCurrency(summary.mercaderiaEntregadaDinero)],
