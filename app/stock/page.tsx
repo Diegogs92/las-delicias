@@ -153,6 +153,7 @@ export default function StockPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState<StockViewFilter>('ALL');
+  const [catalogFilter, setCatalogFilter] = useState<'ALL' | 'SIN_FOTO' | 'SIN_CODIGO'>('ALL');
   const [activeMainTab, setActiveMainTab] = useState<StockMainTab>('RESUMEN');
 
   const [movementType, setMovementType] = useState<QuickMovementType | null>(null);
@@ -635,6 +636,12 @@ export default function StockPage() {
     return { total, withStock, withoutStock };
   }, [movementCatalogMaterials]);
 
+  const catalogSummary = useMemo(() => {
+    const sinFoto = catalog.filter((entry) => !entry.foto_url).length;
+    const sinCodigo = catalog.filter((entry) => !entry.codigo_barras).length;
+    return { sinFoto, sinCodigo };
+  }, [catalog]);
+
   const destinationById = useMemo(() => {
     const map = new Map<string, StockDestinationRow>();
     destinations.forEach((destination) => {
@@ -798,6 +805,18 @@ export default function StockPage() {
       base = base.filter((material) => Number(material.quantity || 0) <= 0);
     }
 
+    if (catalogFilter === 'SIN_FOTO') {
+      base = base.filter((material) => {
+        const entry = catalog.find((e) => e.id === material.catalog_id);
+        return !entry?.foto_url;
+      });
+    } else if (catalogFilter === 'SIN_CODIGO') {
+      base = base.filter((material) => {
+        const entry = catalog.find((e) => e.id === material.catalog_id);
+        return !entry?.codigo_barras;
+      });
+    }
+
     if (!term) return base;
 
     return base.filter((material) => {
@@ -813,7 +832,7 @@ export default function StockPage() {
         presentation.toLowerCase().includes(term)
       );
     });
-  }, [movementCatalogMaterials, search, stockFilter, formatStockPresentation]);
+  }, [movementCatalogMaterials, search, stockFilter, catalogFilter, catalog, formatStockPresentation]);
 
   const movementSelectableMaterials = useMemo(
     () =>
@@ -2026,6 +2045,33 @@ export default function StockPage() {
                 placeholder="Buscar materia prima..."
                 className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-slate-50 py-2 pl-12 pr-4 text-base text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setCatalogFilter((f) => f === 'SIN_FOTO' ? 'ALL' : 'SIN_FOTO')}
+                className={`flex items-center gap-2 rounded-xl border px-3 py-2 transition ${
+                  catalogFilter === 'SIN_FOTO'
+                    ? 'border-amber-400 bg-amber-100 dark:border-amber-500 dark:bg-amber-800/40'
+                    : 'border-amber-200 bg-amber-50 hover:bg-amber-100 dark:border-amber-700/50 dark:bg-amber-900/20 dark:hover:bg-amber-900/40'
+                }`}
+              >
+                <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">Sin foto</span>
+                <span className="rounded-md bg-amber-200 px-2 py-0.5 text-xs font-black text-amber-800 dark:bg-amber-800 dark:text-amber-100">{catalogSummary.sinFoto}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCatalogFilter((f) => f === 'SIN_CODIGO' ? 'ALL' : 'SIN_CODIGO')}
+                className={`flex items-center gap-2 rounded-xl border px-3 py-2 transition ${
+                  catalogFilter === 'SIN_CODIGO'
+                    ? 'border-slate-400 bg-slate-100 dark:border-slate-500 dark:bg-slate-700'
+                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700'
+                }`}
+              >
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Sin código de barra</span>
+                <span className="rounded-md bg-slate-200 px-2 py-0.5 text-xs font-black text-slate-700 dark:bg-slate-700 dark:text-slate-100">{catalogSummary.sinCodigo}</span>
+              </button>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
