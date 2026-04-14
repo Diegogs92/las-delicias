@@ -105,7 +105,7 @@ const wizardVacio = (tipo: FanzolotoTipo): WizardState => ({
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function FanzolotoPage() {
-  const { isAdmin, isDeveloper, isReader } = useAuth();
+  const { isAdmin, isDeveloper, isReader, userName } = useAuth();
   const canWrite  = isAdmin || isDeveloper;
   const canAccess = canWrite || isReader;
   const { showToast, ToastContainer } = useToast();
@@ -161,7 +161,11 @@ export default function FanzolotoPage() {
   // ── Wizard helpers ─────────────────────────────────────────────────────────
 
   const openWizard = (tipo: FanzolotoTipo) => {
-    setWiz(wizardVacio(tipo));
+    const initial = wizardVacio(tipo);
+    if (userName && USUARIOS.includes(userName as FanzolotoUsuario)) {
+      initial.usuario = userName as FanzolotoUsuario;
+    }
+    setWiz(initial);
     setProductoSearch('');
     setStep(1);
     setWizardOpen(true);
@@ -187,8 +191,8 @@ export default function FanzolotoPage() {
   // Step 1: subtipo
   const subtipos = wiz.tipo === 'ingreso' ? SUBTIPOS_INGRESO : SUBTIPOS_EGRESO;
 
-  // Step 2: turno + usuario — ambos requeridos
-  const step2Valid = !!(wiz.turno && wiz.usuario);
+  // Step 2: turno requerido (usuario ya está pre-llenado)
+  const step2Valid = !!wiz.turno;
 
   // Step 3: producto + cantidad + importe
   const productoSeleccionado = productos.find((p) => p.id === wiz.producto_id) ?? null;
@@ -537,24 +541,15 @@ export default function FanzolotoPage() {
                       </div>
                     </div>
                     <div>
-                      <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">Usuario</p>
-                      <div className="grid grid-cols-3 gap-3">
-                        {USUARIOS.map((u) => (
-                          <button
-                            key={u}
-                            type="button"
-                            onClick={() => setWizField('usuario', u)}
-                            className={`rounded-2xl border-2 py-4 text-base font-bold transition active:scale-[0.98] ${
-                              wiz.usuario === u
-                                ? wiz.tipo === 'ingreso'
-                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-200'
-                                  : 'border-rose-500 bg-rose-50 text-rose-800 dark:border-rose-500 dark:bg-rose-900/30 dark:text-rose-200'
-                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
-                            }`}
-                          >
-                            {u}
-                          </button>
-                        ))}
+                      <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">Empleado</p>
+                      <div className={`rounded-2xl border-2 px-5 py-4 text-base font-bold ${
+                        wiz.usuario
+                          ? wiz.tipo === 'ingreso'
+                            ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-200'
+                            : 'border-rose-500 bg-rose-50 text-rose-800 dark:border-rose-500 dark:bg-rose-900/30 dark:text-rose-200'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
+                      }`}>
+                        {wiz.usuario || 'No asignado'}
                       </div>
                     </div>
                   </div>
