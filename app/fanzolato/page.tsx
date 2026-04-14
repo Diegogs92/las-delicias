@@ -19,7 +19,6 @@ import type {
   FanzolotoOperacion,
   FanzolotoTipo,
   FanzolotoSubtipo,
-  FanzolotoUsuario,
   FanzolotoTurno,
 } from '@/types/database';
 import type { SalonPrecio } from '@/app/precios/hooks/usePreciosCatalogo';
@@ -50,8 +49,7 @@ const MEDIOS_INGRESO = [
 
 const MEDIOS_EGRESO = ['Efectivo', 'Transferencia', 'Débito', 'Crédito'];
 
-const USUARIOS: FanzolotoUsuario[] = ['Eliana', 'Nayla', 'Silvana'];
-const TURNOS: FanzolotoTurno[]     = ['Mañana', 'Tarde'];
+const TURNOS: FanzolotoTurno[] = ['Mañana', 'Tarde'];
 
 const LABEL_SUBTIPO: Record<string, string> = {
   venta:           'Venta',
@@ -82,7 +80,7 @@ type WizardState = {
   tipo:        FanzolotoTipo;
   subtipo:     string;
   turno:       FanzolotoTurno | '';
-  usuario:     FanzolotoUsuario | '';
+  usuario:     string;
   producto_id: string;
   cantidad:    string;
   importe:     string;
@@ -163,11 +161,7 @@ export default function FanzolotoPage() {
   const openWizard = (tipo: FanzolotoTipo) => {
     const initial = wizardVacio(tipo);
     if (userName) {
-      // Extraer primer nombre (ej: "Eliana García" → "Eliana")
-      const firstName = userName.split(' ')[0];
-      if (USUARIOS.includes(firstName as FanzolotoUsuario)) {
-        initial.usuario = firstName as FanzolotoUsuario;
-      }
+      initial.usuario = userName;
     }
     setWiz(initial);
     setProductoSearch('');
@@ -195,8 +189,8 @@ export default function FanzolotoPage() {
   // Step 1: subtipo
   const subtipos = wiz.tipo === 'ingreso' ? SUBTIPOS_INGRESO : SUBTIPOS_EGRESO;
 
-  // Step 2: turno y usuario requeridos
-  const step2Valid = !!wiz.turno && !!wiz.usuario;
+  // Step 2: solo turno requerido (usuario siempre viene del usuario logueado)
+  const step2Valid = !!wiz.turno;
 
   // Step 3: producto + cantidad + importe
   const productoSeleccionado = productos.find((p) => p.id === wiz.producto_id) ?? null;
@@ -546,41 +540,13 @@ export default function FanzolotoPage() {
                     </div>
                     <div>
                       <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">Empleado</p>
-                      {/* Si el usuario logueado es uno de los empleados, mostrar badge; si no, mostrar botones de selección */}
-                      {(() => {
-                        const autoAsignado = userName ? USUARIOS.includes(userName.split(' ')[0] as FanzolotoUsuario) : false;
-                        if (autoAsignado && wiz.usuario) {
-                          return (
-                            <div className={`rounded-2xl border-2 px-5 py-4 text-base font-bold ${
-                              wiz.tipo === 'ingreso'
-                                ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-200'
-                                : 'border-rose-500 bg-rose-50 text-rose-800 dark:border-rose-500 dark:bg-rose-900/30 dark:text-rose-200'
-                            }`}>
-                              {wiz.usuario}
-                            </div>
-                          );
-                        }
-                        return (
-                          <div className="grid grid-cols-3 gap-3">
-                            {USUARIOS.map((u) => (
-                              <button
-                                key={u}
-                                type="button"
-                                onClick={() => setWizField('usuario', u)}
-                                className={`rounded-2xl border-2 py-4 text-base font-bold transition active:scale-[0.98] ${
-                                  wiz.usuario === u
-                                    ? wiz.tipo === 'ingreso'
-                                      ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-200'
-                                      : 'border-rose-500 bg-rose-50 text-rose-800 dark:border-rose-500 dark:bg-rose-900/30 dark:text-rose-200'
-                                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
-                                }`}
-                              >
-                                {u}
-                              </button>
-                            ))}
-                          </div>
-                        );
-                      })()}
+                      <div className={`rounded-2xl border-2 px-5 py-4 text-base font-bold ${
+                        wiz.tipo === 'ingreso'
+                          ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-200'
+                          : 'border-rose-500 bg-rose-50 text-rose-800 dark:border-rose-500 dark:bg-rose-900/30 dark:text-rose-200'
+                      }`}>
+                        {wiz.usuario || '—'}
+                      </div>
                     </div>
                   </div>
                 )}

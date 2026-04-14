@@ -352,7 +352,6 @@ export type FanzolotoMedioEgreso =
   | 'Débito'
   | 'Crédito';
 
-export type FanzolotoUsuario = 'Eliana' | 'Nayla' | 'Silvana';
 export type FanzolotoTurno  = 'Mañana' | 'Tarde';
 
 export interface FanzolotoOperacion {
@@ -362,7 +361,7 @@ export interface FanzolotoOperacion {
   subtipo:         FanzolotoSubtipo;
   medio:           string;
   turno:           FanzolotoTurno;
-  usuario:         FanzolotoUsuario;
+  usuario:         string;
   producto_id:     string | null;
   producto_nombre: string | null;
   cantidad:        number;
