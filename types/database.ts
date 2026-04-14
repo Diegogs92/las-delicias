@@ -328,6 +328,52 @@ export interface StockParametroCatalogo {
 
 export type MovementType = 'IN' | 'OUT' | 'ADJUSTMENT';
 
+// ── Fanzolato ────────────────────────────────────────────────────────────────
+
+export type FanzolotoTipo = 'ingreso' | 'egreso';
+
+export type FanzolotoSubtipoIngreso = 'venta' | 'sobrante_caja';
+export type FanzolotoSubtipoEgreso  = 'compra_insumos' | 'pago_proveedor' | 'devolucion';
+export type FanzolotoSubtipo        = FanzolotoSubtipoIngreso | FanzolotoSubtipoEgreso;
+
+export type FanzolotoMedioIngreso =
+  | 'Efectivo'
+  | 'Transferencia'
+  | 'Débito'
+  | 'Crédito'
+  | 'Pedidos Ya - Efectivo'
+  | 'Pedidos Ya - Tarjeta'
+  | 'QR'
+  | 'Factura A - Casa Central';
+
+export type FanzolotoMedioEgreso =
+  | 'Efectivo'
+  | 'Transferencia'
+  | 'Débito'
+  | 'Crédito';
+
+export type FanzolotoUsuario = 'Eliana' | 'Nayla' | 'Silvana';
+export type FanzolotoTurno  = 'Mañana' | 'Tarde';
+
+export interface FanzolotoOperacion {
+  id:              string;
+  created_at:      string;
+  tipo:            FanzolotoTipo;
+  subtipo:         FanzolotoSubtipo;
+  medio:           string;
+  turno:           FanzolotoTurno;
+  usuario:         FanzolotoUsuario;
+  producto_id:     string | null;
+  producto_nombre: string | null;
+  cantidad:        number;
+  importe:         number;
+  notas:           string | null;
+}
+
+export type FanzolotoOperacionInsert = Omit<FanzolotoOperacion, 'id' | 'created_at'>;
+
+// ── Stock ─────────────────────────────────────────────────────────────────────
+
 export interface StockMovement {
   id: string;
   material_id: string;
