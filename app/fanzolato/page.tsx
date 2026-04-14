@@ -162,8 +162,12 @@ export default function FanzolotoPage() {
 
   const openWizard = (tipo: FanzolotoTipo) => {
     const initial = wizardVacio(tipo);
-    if (userName && USUARIOS.includes(userName as FanzolotoUsuario)) {
-      initial.usuario = userName as FanzolotoUsuario;
+    if (userName) {
+      // Extraer primer nombre (ej: "Eliana García" → "Eliana")
+      const firstName = userName.split(' ')[0];
+      if (USUARIOS.includes(firstName as FanzolotoUsuario)) {
+        initial.usuario = firstName as FanzolotoUsuario;
+      }
     }
     setWiz(initial);
     setProductoSearch('');
