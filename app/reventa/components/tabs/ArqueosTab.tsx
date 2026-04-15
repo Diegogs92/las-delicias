@@ -310,6 +310,25 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
     void cargarHistorial();
   }, [cargarHistorial, arqueoGuardado]);
 
+  useEffect(() => {
+    const channel = supabase
+      .channel('arqueos-historial-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reventa_pedidos_dia' }, () => {
+        void cargarHistorial();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reventa_egresos' }, () => {
+        void cargarHistorial();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reventa_arqueos' }, () => {
+        void cargarHistorial();
+      })
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [cargarHistorial]);
+
   const handleChangeFecha = (value: string) => {
     setFecha(value);
     if (searchParams.get('fecha')) {
