@@ -228,31 +228,58 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
       const fechas = arqueos.map((row) => row.fecha).filter(Boolean);
 
-      const { data: pedidosData, error: pedidosError } = await (supabase as any)
-        .from('reventa_pedidos_dia')
-        .select('fecha_entrega, monto_pagado')
-        .in('fecha_entrega', fechas);
-
-      if (pedidosError) throw pedidosError;
-
-      let { data: egresosData, error: egresosError } = await (supabase as any)
-        .from('reventa_egresos')
-        .select('fecha, monto, monto_entregado, cadete_id')
-        .in('fecha', fechas);
-
-      if (egresosError) {
-        const message = (egresosError as any)?.message ?? '';
-        if (message.toLowerCase().includes('monto_entregado')) {
-          const retry = await (supabase as any)
-            .from('reventa_egresos')
-            .select('fecha, monto, cadete_id')
-            .in('fecha', fechas);
-          egresosError = retry.error;
-          egresosData = retry.data;
+      // Paginar pedidos para superar el límite de 1000 filas de PostgREST
+      const PAGE_SIZE = 1000;
+      let pedidosData: any[] = [];
+      let pedidosOffset = 0;
+      let pedidosKeepGoing = true;
+      while (pedidosKeepGoing) {
+        const { data, error } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('fecha_entrega, monto_pagado')
+          .in('fecha_entrega', fechas)
+          .order('fecha_entrega', { ascending: false })
+          .range(pedidosOffset, pedidosOffset + PAGE_SIZE - 1);
+        if (error) throw error;
+        const batch = data ?? [];
+        pedidosData = pedidosData.concat(batch);
+        if (batch.length < PAGE_SIZE) {
+          pedidosKeepGoing = false;
+        } else {
+          pedidosOffset += PAGE_SIZE;
         }
       }
 
-      if (egresosError) throw egresosError;
+      // Paginar egresos con fallback si falta monto_entregado
+      let egresosSelect = 'fecha, monto, monto_entregado, cadete_id';
+      let egresosData: any[] = [];
+      let egresosOffset = 0;
+      let egresosKeepGoing = true;
+      while (egresosKeepGoing) {
+        const { data, error } = await (supabase as any)
+          .from('reventa_egresos')
+          .select(egresosSelect)
+          .in('fecha', fechas)
+          .order('fecha', { ascending: false })
+          .range(egresosOffset, egresosOffset + PAGE_SIZE - 1);
+        if (error) {
+          const message = (error as any)?.message ?? '';
+          if (egresosSelect !== 'fecha, monto, cadete_id' && message.toLowerCase().includes('monto_entregado')) {
+            egresosSelect = 'fecha, monto, cadete_id';
+            egresosData = [];
+            egresosOffset = 0;
+            continue;
+          }
+          throw error;
+        }
+        const batch = data ?? [];
+        egresosData = egresosData.concat(batch);
+        if (batch.length < PAGE_SIZE) {
+          egresosKeepGoing = false;
+        } else {
+          egresosOffset += PAGE_SIZE;
+        }
+      }
 
       const totalRendirMap = new Map<string, number>();
       (pedidosData ?? []).forEach((row: any) => {
