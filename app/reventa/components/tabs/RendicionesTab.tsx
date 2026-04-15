@@ -52,6 +52,7 @@ interface RendicionesTabProps {
 
 interface PedidoEntregado {
   id: string;
+  pedido_reventa?: number | null;
   fecha_entrega?: string | null;
   entregado?: boolean | null;
   cliente_id: string;
@@ -62,6 +63,10 @@ interface PedidoEntregado {
   items: Array<{
     cantidad: number;
     reventa_productos: { precio: number };
+  }>;
+  promos: Array<{
+    cantidad: number;
+    promocion: { precio: number } | null;
   }>;
 }
 
@@ -91,6 +96,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const [fechaFiltro, setFechaFiltro] = useState('');
+  const [pedidoFiltro, setPedidoFiltro] = useState('');
   const [rendicionesTab, setRendicionesTab] = useState<'diarias' | 'mensuales'>('diarias');
   const [totalCobrado, setTotalCobrado] = useState(0);
   const [totalEgresos, setTotalEgresos] = useState(0);
@@ -118,7 +124,11 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           (sum, item) => sum + item.cantidad * Number(item.reventa_productos?.precio ?? 0),
           0
         );
-        return { ...pedido, totalPedido: itemsTotal };
+        const promosTotal = (pedido.promos ?? []).reduce(
+          (sum, promo) => sum + promo.cantidad * Number(promo.promocion?.precio ?? 0),
+          0
+        );
+        return { ...pedido, totalPedido: itemsTotal + promosTotal };
       }),
     [pedidosAll]
   );
@@ -293,40 +303,58 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
   const cargarLista = useCallback(async () => {
     setLoadingLista(true);
     try {
+      const withPagosAndPromosSelect =
+        'id, pedido_reventa, fecha_entrega, entregado, cliente_id, cadete_id, cliente:reventa_clientes(nombre), monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))';
       const withPagosSelect =
-        'id, fecha_entrega, entregado, cliente_id, cadete_id, cliente:reventa_clientes(nombre), monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
-      const baseSelect =
-        'id, fecha_entrega, entregado, cliente_id, cadete_id, cliente:reventa_clientes(nombre), items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, pedido_reventa, fecha_entrega, entregado, cliente_id, cadete_id, cliente:reventa_clientes(nombre), monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
       const fallbackSelect =
-        'id, fecha_entrega, entregado, cliente_id, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
+        'id, pedido_reventa, fecha_entrega, entregado, cliente_id, cadete_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(precio))';
 
-      let { data: pedidosData, error: pedidosError } = await (supabase as any)
-        .from('reventa_pedidos_dia')
-        .select(withPagosSelect)
-        .eq('entregado', true);
+      const PAGE_SIZE = 1000;
+      let selectToUse = withPagosAndPromosSelect;
+      let pedidosData: any[] = [];
+      let offset = 0;
+      let keepGoing = true;
 
-      if (pedidosError) {
-        const message = (pedidosError as any)?.message ?? '';
-        if (
-          message.toLowerCase().includes('monto_pagado') ||
-          message.toLowerCase().includes('saldo_previo') ||
-          message.toLowerCase().includes('reventa_clientes') ||
-          message.toLowerCase().includes('relationship')
-        ) {
-          const fallback = await (supabase as any)
-            .from('reventa_pedidos_dia')
-            .select(
-              message.toLowerCase().includes('reventa_clientes') || message.toLowerCase().includes('relationship')
-                ? fallbackSelect
-                : baseSelect
-            )
-            .eq('entregado', true);
-          pedidosError = fallback.error;
-          pedidosData = fallback.data;
+      while (keepGoing) {
+        let { data, error } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select(selectToUse)
+          .eq('entregado', true)
+          .order('fecha_entrega', { ascending: false, nullsFirst: false })
+          .order('pedido_reventa', { ascending: false })
+          .range(offset, offset + PAGE_SIZE - 1);
+
+        if (error) {
+          const message = (error as any)?.message ?? '';
+          if (
+            selectToUse === withPagosAndPromosSelect &&
+            (message.toLowerCase().includes('promociones') || message.toLowerCase().includes('promos'))
+          ) {
+            selectToUse = withPagosSelect;
+            continue;
+          }
+          if (
+            selectToUse !== fallbackSelect &&
+            (message.toLowerCase().includes('monto_pagado') ||
+              message.toLowerCase().includes('saldo_previo') ||
+              message.toLowerCase().includes('reventa_clientes') ||
+              message.toLowerCase().includes('relationship'))
+          ) {
+            selectToUse = fallbackSelect;
+            continue;
+          }
+          throw error;
+        }
+
+        const batch = data ?? [];
+        pedidosData = pedidosData.concat(batch);
+        if (batch.length < PAGE_SIZE) {
+          keepGoing = false;
+        } else {
+          offset += PAGE_SIZE;
         }
       }
-
-      if (pedidosError) throw pedidosError;
 
       const pedidosFiltrados = (pedidosData ?? []).filter((pedido: any) => pedido.entregado === true);
 
@@ -351,6 +379,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
 
       const pedidosParsed = pedidosFiltrados.map((pedido: any) => ({
         id: pedido.id,
+        pedido_reventa: pedido.pedido_reventa ?? null,
         fecha_entrega: pedido.fecha_entrega ?? null,
         cliente_id: pedido.cliente_id,
         cadete_id: pedido.cadete_id,
@@ -358,32 +387,46 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         monto_pagado: pedido.monto_pagado ?? null,
         saldo_previo: pedido.saldo_previo ?? null,
         items: pedido.items ?? [],
+        promos: pedido.promos ?? [],
       }));
 
-      let { data: egresosData, error: egresosError } = await (supabase as any)
-        .from('reventa_egresos')
-        .select('id, fecha, concepto, cadete_id, monto, monto_entregado, observaciones');
+      const egresosFullSelect = 'id, fecha, concepto, cadete_id, monto, monto_entregado, observaciones';
+      const egresosNoObsSelect = 'id, fecha, concepto, cadete_id, monto, monto_entregado';
+      const egresosMinimalSelect = 'id, fecha, concepto, cadete_id, monto';
 
-      if (egresosError) {
-        const message = (egresosError as any)?.message ?? '';
-        if (message.toLowerCase().includes('observaciones')) {
-          const retry = await (supabase as any)
-            .from('reventa_egresos')
-            .select('id, fecha, concepto, cadete_id, monto, monto_entregado');
-          egresosError = retry.error;
-          egresosData = retry.data;
+      let egresosSelect = egresosFullSelect;
+      let egresosData: any[] = [];
+      let egresosOffset = 0;
+      let egresosKeepGoing = true;
+
+      while (egresosKeepGoing) {
+        const { data, error } = await (supabase as any)
+          .from('reventa_egresos')
+          .select(egresosSelect)
+          .order('fecha', { ascending: false, nullsFirst: false })
+          .range(egresosOffset, egresosOffset + 999);
+
+        if (error) {
+          const message = (error as any)?.message ?? '';
+          if (egresosSelect === egresosFullSelect && message.toLowerCase().includes('observaciones')) {
+            egresosSelect = egresosNoObsSelect;
+            continue;
+          }
+          if (egresosSelect !== egresosMinimalSelect && message.toLowerCase().includes('monto_entregado')) {
+            egresosSelect = egresosMinimalSelect;
+            continue;
+          }
+          throw error;
         }
 
-        if (egresosError && message.toLowerCase().includes('monto_entregado')) {
-          const fallback = await (supabase as any)
-            .from('reventa_egresos')
-            .select('id, fecha, concepto, cadete_id, monto');
-          egresosError = fallback.error;
-          egresosData = fallback.data;
+        const batch = data ?? [];
+        egresosData = egresosData.concat(batch);
+        if (batch.length < 1000) {
+          egresosKeepGoing = false;
+        } else {
+          egresosOffset += 1000;
         }
       }
-
-      if (egresosError) throw egresosError;
 
       setPedidosAll(pedidosParsed);
       setEgresosAll(egresosData ?? []);
@@ -484,8 +527,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
   const pedidosPorFecha = useMemo(() => {
     const map = new Map<string, Array<PedidoEntregado & { totalPedido: number }>>();
     pedidosConTotalesAll.forEach((pedido) => {
-      const fechaEntrega = pedido.fecha_entrega;
-      if (!fechaEntrega) return;
+      const fechaEntrega = pedido.fecha_entrega ?? 'sin-fecha';
       const bucket = map.get(fechaEntrega) ?? [];
       bucket.push(pedido);
       map.set(fechaEntrega, bucket);
@@ -505,15 +547,30 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     return map;
   }, [egresosAll]);
 
+  const pedidoFiltroNorm = pedidoFiltro.trim().toLowerCase().replace(/^r/i, '');
+
   const fechasListado = useMemo(() => {
     const fechasSet = new Set<string>();
     pedidosPorFecha.forEach((_, fechaKey) => fechasSet.add(fechaKey));
     egresosPorFecha.forEach((_, fechaKey) => fechasSet.add(fechaKey));
-    const all = Array.from(fechasSet).sort((a, b) => b.localeCompare(a));
-    if (!fechaFiltro) return all;
-    if (!isValidDateString(fechaFiltro)) return all;
-    return all.filter((fechaKey) => fechaKey === fechaFiltro);
-  }, [pedidosPorFecha, egresosPorFecha, fechaFiltro, isValidDateString]);
+    // 'sin-fecha' va al final, el resto ordenado descendente
+    let all = Array.from(fechasSet)
+      .filter((k) => k !== 'sin-fecha')
+      .sort((a, b) => b.localeCompare(a));
+    if (pedidosPorFecha.has('sin-fecha')) all.push('sin-fecha');
+    if (fechaFiltro && isValidDateString(fechaFiltro)) {
+      all = all.filter((fechaKey) => fechaKey === fechaFiltro);
+    }
+    if (pedidoFiltroNorm) {
+      all = all.filter((fechaKey) => {
+        const pedidos = pedidosPorFecha.get(fechaKey) ?? [];
+        return pedidos.some((p) =>
+          String(p.pedido_reventa ?? '').includes(pedidoFiltroNorm)
+        );
+      });
+    }
+    return all;
+  }, [pedidosPorFecha, egresosPorFecha, fechaFiltro, pedidoFiltroNorm, isValidDateString]);
   const cadetesMap = useMemo(() => {
     return cadetes.reduce((acc: Record<string, string>, cadete) => {
       acc[cadete.id] = cadete.nombre;
@@ -758,22 +815,34 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                   : 'Todas las rendiciones'}
               </h3>
             </div>
-            <div className="ml-auto flex flex-wrap items-start gap-6">
+            <div className="ml-auto flex flex-wrap items-start gap-4">
               <div className="space-y-1">
-                <label className="text-sm font-medium text-slate-900 dark:text-white">Fecha</label>
+                <label className="text-sm font-medium text-slate-900 dark:text-white">N° de pedido</label>
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="R2555..."
+                  value={pedidoFiltro}
+                  onChange={(e) => setPedidoFiltro(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-slate-900 dark:text-white">Filtrar por día</label>
                 <input
                   type="date"
                   className="input-field"
                   value={fechaFiltro}
                   onChange={(e) => setFechaFiltro(e.target.value)}
                 />
-                <button
-                  type="button"
-                  className="mt-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
-                  onClick={() => setFechaFiltro('')}
-                >
-                  Ver todas
-                </button>
+                {fechaFiltro && (
+                  <button
+                    type="button"
+                    className="mt-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    onClick={() => setFechaFiltro('')}
+                  >
+                    Ver todas
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -815,7 +884,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="text-lg font-semibold text-slate-900 dark:text-white">
-                      {formatDateDisplay(fechaKey)}
+                      {fechaKey === 'sin-fecha' ? 'Sin fecha de entrega' : formatDateDisplay(fechaKey)}
                     </h4>
                     <div className="text-sm text-slate-600 dark:text-white/70">
                       {formatNumber(pedidosFecha.length)} pedidos - {formatNumber(egresosFecha.length)} egresos
@@ -864,9 +933,16 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                                       className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-bg"
                                     >
                                       <div className="flex flex-col">
-                                        <span className="font-semibold text-slate-900 dark:text-white">
-                                          {pedido.cliente_nombre}
-                                        </span>
+                                        <div className="flex items-center gap-2">
+                                          <span className="font-semibold text-slate-900 dark:text-white">
+                                            {pedido.cliente_nombre}
+                                          </span>
+                                          {pedido.pedido_reventa && (
+                                            <span className="text-xs text-slate-400 dark:text-white/40">
+                                              R{pedido.pedido_reventa}
+                                            </span>
+                                          )}
+                                        </div>
                                         <span className="text-slate-500 dark:text-white/60">
                                           Total: {formatCurrency(pedido.totalPedido)}
                                         </span>

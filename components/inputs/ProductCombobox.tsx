@@ -219,7 +219,6 @@ export function ProductCombobox({
         ref={inputRef}
         value={query}
         onChange={(event) => handleChange(event.target.value)}
-        onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
         placeholder={placeholder}
@@ -229,7 +228,7 @@ export function ProductCombobox({
         aria-expanded={open}
         aria-haspopup="listbox"
       />
-      {open && filteredOptions.length > 0 && !disabled && portalReady && dropdownStyle
+      {open && query.trim() && filteredOptions.length > 0 && !disabled && portalReady && dropdownStyle
         ? createPortal(
             <div
               style={{
