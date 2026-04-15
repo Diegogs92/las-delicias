@@ -405,7 +405,8 @@ export default function TiendaVirtualOrdersFloating() {
                             <button
                               type="button" disabled={procesando}
                               onClick={() => void handleConfirmar(pedido)}
-                              className="flex items-center justify-center gap-1.5 rounded-xl bg-[#16a34a] py-2 text-sm font-bold text-white transition hover:bg-[#15803d] active:scale-[0.98] disabled:opacity-50"
+                              className="flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
+                              style={{ backgroundColor: '#16a34a' }}
                             >
                               <CheckCircle size={14} /> Confirmar
                             </button>
