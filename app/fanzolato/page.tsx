@@ -196,7 +196,7 @@ export default function FanzolotoPage() {
   const productoSeleccionado = productos.find((p) => p.id === wiz.producto_id) ?? null;
   const filteredProductos = useMemo(() => {
     const q = productoSearch.trim().toLowerCase();
-    if (!q) return productos;
+    if (!q) return [];
     return productos.filter((p) => p.nombre.toLowerCase().includes(q));
   }, [productos, productoSearch]);
 
