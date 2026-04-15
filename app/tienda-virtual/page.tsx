@@ -120,13 +120,12 @@ const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
 // Si la hora actual (GMT-3) es >= 13:00, no se puede pedir para hoy → mínimo mañana.
 function getFechaMinPedido(): string {
   const now = new Date();
-  // GMT-3: restar 3 horas al UTC
-  const horaGMT3 = now.getUTCHours() - 3;
-  const base = new Date(now);
-  if (horaGMT3 >= 13) {
-    base.setUTCDate(base.getUTCDate() + 1);
+  // Desplazar el timestamp a GMT-3 para obtener la fecha/hora local correcta
+  const gmt3 = new Date(now.getTime() - 3 * 60 * 60 * 1000);
+  if (gmt3.getUTCHours() >= 13) {
+    gmt3.setUTCDate(gmt3.getUTCDate() + 1);
   }
-  return base.toISOString().slice(0, 10);
+  return gmt3.toISOString().slice(0, 10);
 }
 
 
@@ -1644,8 +1643,8 @@ export default function TiendaVirtualClientesPage() {
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   />
                   {(() => {
-                    const horaGMT3 = new Date().getUTCHours() - 3;
-                    return horaGMT3 >= 13 ? (
+                    const gmt3 = new Date(Date.now() - 3 * 60 * 60 * 1000);
+                    return gmt3.getUTCHours() >= 13 ? (
                       <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
                         Los pedidos recibidos después de las 13 hs se programan para el día siguiente.
                       </p>

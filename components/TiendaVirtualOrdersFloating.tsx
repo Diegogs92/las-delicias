@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { ShoppingBag, X, Truck, Store, CheckCircle, XCircle, MapPin } from 'lucide-react';
+import { ShoppingBag, X, Bike, Store, CheckCircle, XCircle, MapPin } from 'lucide-react';
+
+// Paths SVG para el efecto de borde ondulado de ticket de papel
+const SCALLOP_TOP    = 'M0,8 Q7.5,0 15,8 Q22.5,0 30,8 Q37.5,0 45,8 Q52.5,0 60,8 Q67.5,0 75,8 Q82.5,0 90,8 Q97.5,0 105,8 Q112.5,0 120,8 Q127.5,0 135,8 Q142.5,0 150,8 Q157.5,0 165,8 Q172.5,0 180,8 Q187.5,0 195,8 Q202.5,0 210,8 Q217.5,0 225,8 Q232.5,0 240,8 Q247.5,0 255,8 Q262.5,0 270,8 Q277.5,0 285,8 Q292.5,0 300,8 Z';
+const SCALLOP_BOTTOM = 'M0,0 Q7.5,8 15,0 Q22.5,8 30,0 Q37.5,8 45,0 Q52.5,8 60,0 Q67.5,8 75,0 Q82.5,8 90,0 Q97.5,8 105,0 Q112.5,8 120,0 Q127.5,8 135,0 Q142.5,8 150,0 Q157.5,8 165,0 Q172.5,8 180,0 Q187.5,8 195,0 Q202.5,8 210,0 Q217.5,8 225,0 Q232.5,8 240,0 Q247.5,8 255,0 Q262.5,8 270,0 Q277.5,8 285,0 Q292.5,8 300,0 Z';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatCurrency } from '@/lib/format';
@@ -21,6 +25,7 @@ type PedidoPendiente = {
   costoEnvio: number;
   items: { nombre: string; cantidad: number; subtotal: number; unidadDeVenta: string | null }[];
   nota: string | null;
+  fechaPedido: string | null;
 };
 
 function decodeOrder(rowId: string, mensaje: string): PedidoPendiente | null {
@@ -45,6 +50,7 @@ function decodeOrder(rowId: string, mensaje: string): PedidoPendiente | null {
           }))
         : [],
       nota: p?.nota ? String(p.nota).trim() : null,
+      fechaPedido: p?.fechaPedido ? String(p.fechaPedido) : null,
     };
   } catch {
     return null;
@@ -256,18 +262,18 @@ export default function TiendaVirtualOrdersFloating() {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="flex max-h-[90dvh] min-h-0 w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+            className="flex max-h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header — estilo fanzolato */}
-            <div className="flex shrink-0 items-center justify-between bg-primary/10 px-6 py-5 dark:bg-primary/20">
-              <div className="flex items-center gap-3">
-                <ShoppingBag className="h-8 w-8 text-primary dark:text-primary-light" />
+            {/* Header */}
+            <div className="flex shrink-0 items-center justify-between bg-primary/10 px-5 py-4 dark:bg-primary/20">
+              <div className="flex items-center gap-2.5">
+                <ShoppingBag className="h-6 w-6 text-primary dark:text-primary-light" />
                 <div>
-                  <h2 className="text-2xl font-black text-primary dark:text-primary-light">
+                  <h2 className="text-lg font-black text-primary dark:text-primary-light">
                     PEDIDOS
                   </h2>
-                  <p className="text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
                     {pendingCount} pendiente{pendingCount !== 1 ? 's' : ''} de revisión
                   </p>
                 </div>
@@ -275,14 +281,14 @@ export default function TiendaVirtualOrdersFloating() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-full p-3 text-slate-500 transition hover:bg-black/10 dark:text-slate-400"
+                className="rounded-full p-2 text-slate-500 transition hover:bg-black/10 dark:text-slate-400"
               >
-                <X className="h-6 w-6" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             {/* Body */}
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-slate-100 px-4 py-5 dark:bg-slate-950">
               {loadingModal ? (
                 <p className="py-10 text-center text-sm font-semibold text-slate-400 dark:text-slate-500">
                   Cargando pedidos...
@@ -291,91 +297,71 @@ export default function TiendaVirtualOrdersFloating() {
                 <p className="py-10 text-center text-sm font-semibold text-slate-400 dark:text-slate-500">
                   No hay pedidos pendientes.
                 </p>
-              ) : (
-                <div className="space-y-4">
-                  {pedidos.map((pedido) => {
-                    const totalFinal = pedido.total + pedido.costoEnvio;
-                    const esDelivery = pedido.modalidadEntrega === 'delivery';
-                    const procesando = processingId === pedido.id;
+              ) : (() => {
+                const takeaway = pedidos.filter(p => p.modalidadEntrega === 'takeaway');
+                const delivery  = pedidos.filter(p => p.modalidadEntrega === 'delivery');
 
-                    return (
-                      <div
-                        key={pedido.id}
-                        className="overflow-hidden rounded-2xl border-2 border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800"
-                      >
-                        {/* Franja modalidad */}
-                        <div className={`flex items-center justify-between gap-2 px-4 py-3 ${
-                          esDelivery
-                            ? 'bg-blue-50 dark:bg-blue-900/20'
-                            : 'bg-slate-100 dark:bg-slate-700/50'
-                        }`}>
-                          <div className="flex items-center gap-2">
-                            {esDelivery
-                              ? <Truck className={`h-5 w-5 text-blue-600 dark:text-blue-400`} />
-                              : <Store className="h-5 w-5 text-slate-600 dark:text-slate-300" />
-                            }
-                            <span className={`text-sm font-black uppercase tracking-widest ${
-                              esDelivery ? 'text-blue-700 dark:text-blue-300' : 'text-slate-600 dark:text-slate-300'
-                            }`}>
-                              {esDelivery ? 'Envío a domicilio' : 'Retiro en local'}
-                            </span>
-                          </div>
-                          <span className="font-mono text-xs font-bold text-slate-400 dark:text-slate-500">
+                const renderTicket = (pedido: PedidoPendiente) => {
+                  const totalFinal = pedido.total + pedido.costoEnvio;
+                  const esDelivery = pedido.modalidadEntrega === 'delivery';
+                  const procesando = processingId === pedido.id;
+                  return (
+                    <div key={pedido.id} className="relative" style={{ marginTop: 18, marginBottom: 18, filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.22))' }}>
+                      {/* Borde ondulado superior */}
+                      <svg className="absolute left-0 z-10 w-full" style={{ top: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
+                        <path d={SCALLOP_TOP} className="fill-white dark:fill-slate-800" />
+                      </svg>
+
+                      {/* Cuerpo del ticket */}
+                      <div className="bg-white dark:bg-slate-800">
+                        {/* ID + cabecera */}
+                        <div className="flex items-center justify-between px-3 pt-2">
+                          <span className="font-mono text-[10px] font-bold text-slate-400 dark:text-slate-500">
                             #{pedido.id.toUpperCase()}
                           </span>
+                          {pedido.fechaPedido && (
+                            <div className="text-right">
+                              <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                {new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                              </p>
+                              <p className="text-[10px] text-slate-400 dark:text-slate-500">9 a 13 hs</p>
+                            </div>
+                          )}
                         </div>
 
-                        <div className="space-y-4 px-4 py-4">
+                        <div className="space-y-2 px-3 pb-2 pt-1">
                           {/* Cliente */}
                           <div>
-                            <p className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
-                              Cliente
-                            </p>
-                            <p className="mt-0.5 text-xl font-black text-slate-900 dark:text-slate-100">
-                              {pedido.clienteNombre}
-                            </p>
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Cliente</p>
+                            <p className="text-base font-black text-slate-900 dark:text-slate-100">{pedido.clienteNombre}</p>
                           </div>
 
                           {/* Dirección (solo delivery) */}
                           {esDelivery && pedido.direccionEntrega && (
-                            <div className="flex items-start gap-2 rounded-2xl border-2 border-blue-100 bg-blue-50 px-4 py-3 dark:border-blue-800/40 dark:bg-blue-900/20">
-                              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-blue-500 dark:text-blue-400" />
-                              <p className="text-base font-bold text-blue-800 dark:text-blue-300">
-                                {pedido.direccionEntrega}
-                              </p>
+                            <div className="flex items-start gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 dark:border-blue-800/40 dark:bg-blue-900/20">
+                              <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-blue-500 dark:text-blue-400" />
+                              <p className="text-xs font-bold text-blue-800 dark:text-blue-300">{pedido.direccionEntrega}</p>
                             </div>
                           )}
 
                           {/* Productos */}
                           {pedido.items.length > 0 && (
                             <div>
-                              <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
-                                Productos
-                              </p>
-                              <div className="overflow-hidden rounded-2xl border-2 border-slate-200 dark:border-slate-700">
+                              <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Productos</p>
+                              <div className="space-y-0.5">
                                 {pedido.items.map((item, i) => (
-                                  <div
-                                    key={i}
-                                    className={`flex items-center gap-3 px-4 py-3 ${
-                                      i > 0 ? 'border-t border-slate-100 dark:border-slate-700' : ''
-                                    }`}
-                                  >
-                                    {/* Cantidad */}
-                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-slate-200 bg-slate-50 text-base font-black text-slate-700 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">
+                                  <div key={i} className="flex items-center gap-2">
+                                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-slate-100 text-[9px] font-black text-slate-600 dark:bg-slate-700 dark:text-slate-300">
                                       {item.cantidad}
                                     </span>
-                                    {/* Nombre + unidad */}
-                                    <span className="min-w-0 flex-1 text-base font-semibold text-slate-800 dark:text-slate-200">
+                                    <span className="min-w-0 flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200">
                                       {item.nombre}
                                       {item.unidadDeVenta && (
-                                        <span className="ml-1 text-sm font-normal text-slate-400 dark:text-slate-500">
-                                          ({item.unidadDeVenta})
-                                        </span>
+                                        <span className="ml-1 font-normal text-slate-400 dark:text-slate-500">({item.unidadDeVenta})</span>
                                       )}
                                     </span>
-                                    {/* Subtotal */}
                                     {item.subtotal > 0 && (
-                                      <span className="shrink-0 text-base font-black text-slate-900 dark:text-slate-100">
+                                      <span className="shrink-0 text-xs font-black text-slate-700 dark:text-slate-300">
                                         {formatCurrency(item.subtotal)}
                                       </span>
                                     )}
@@ -387,58 +373,86 @@ export default function TiendaVirtualOrdersFloating() {
 
                           {/* Nota */}
                           {pedido.nota && (
-                            <div className="rounded-2xl border-2 border-amber-100 bg-amber-50 px-4 py-3 dark:border-amber-800/40 dark:bg-amber-900/20">
-                              <p className="text-xs font-bold uppercase tracking-widest text-amber-500 dark:text-amber-400">
-                                Nota
-                              </p>
-                              <p className="mt-0.5 text-base font-semibold text-amber-800 dark:text-amber-300">
-                                {pedido.nota}
-                              </p>
+                            <div className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 dark:border-amber-800/40 dark:bg-amber-900/20">
+                              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-500 dark:text-amber-400">Nota</p>
+                              <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">{pedido.nota}</p>
                             </div>
                           )}
+                        </div>
 
-                          {/* Total + botones */}
-                          <div className="border-t-2 border-slate-100 pt-4 dark:border-slate-700">
-                            <div className="mb-3">
-                              <p className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
-                                Total
+                        {/* Separador perforado */}
+                        <div className="mx-3 border-t-2 border-dashed border-slate-200 dark:border-slate-600" />
+
+                        {/* Talón: total + botones */}
+                        <div className="px-3 py-2.5">
+                          <div className="mb-2">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Total</p>
+                            <p className="text-xl font-black text-slate-900 dark:text-slate-100">{formatCurrency(totalFinal)}</p>
+                            {pedido.costoEnvio > 0 && (
+                              <p className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+                                incl. envío {formatCurrency(pedido.costoEnvio)}
                               </p>
-                              <p className="text-3xl font-black text-slate-900 dark:text-slate-100">
-                                {formatCurrency(totalFinal)}
-                              </p>
-                              {pedido.costoEnvio > 0 && (
-                                <p className="text-xs font-semibold text-slate-400 dark:text-slate-500">
-                                  incl. envío {formatCurrency(pedido.costoEnvio)}
-                                </p>
-                              )}
-                            </div>
-                            <div className="grid grid-cols-2 gap-2">
-                              <button
-                                type="button"
-                                disabled={procesando}
-                                onClick={() => void handleRechazar(pedido)}
-                                className="flex items-center justify-center gap-1.5 rounded-xl border-2 border-rose-200 bg-white py-3 text-sm font-bold text-rose-600 transition hover:border-rose-400 hover:bg-rose-50 active:scale-[0.98] disabled:opacity-50 dark:border-rose-700/50 dark:bg-slate-800 dark:text-rose-400 dark:hover:bg-rose-900/20"
-                              >
-                                <XCircle size={15} />
-                                Rechazar
-                              </button>
-                              <button
-                                type="button"
-                                disabled={procesando}
-                                onClick={() => void handleConfirmar(pedido)}
-                                className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50"
-                              >
-                                <CheckCircle size={15} />
-                                Confirmar
-                              </button>
-                            </div>
+                            )}
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button" disabled={procesando}
+                              onClick={() => void handleRechazar(pedido)}
+                              className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white transition hover:bg-rose-700 active:scale-[0.98] disabled:opacity-50"
+                            >
+                              <XCircle size={14} /> Rechazar
+                            </button>
+                            <button
+                              type="button" disabled={procesando}
+                              onClick={() => void handleConfirmar(pedido)}
+                              className="flex items-center justify-center gap-1.5 rounded-xl bg-[#16a34a] py-2 text-sm font-bold text-white transition hover:bg-[#15803d] active:scale-[0.98] disabled:opacity-50"
+                            >
+                              <CheckCircle size={14} /> Confirmar
+                            </button>
                           </div>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
+
+                      {/* Borde ondulado inferior */}
+                      <svg className="absolute left-0 z-10 w-full" style={{ bottom: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
+                        <path d={SCALLOP_BOTTOM} className="fill-white dark:fill-slate-800" />
+                      </svg>
+                    </div>
+                  );
+                };
+
+                const hasBoth = delivery.length > 0 && takeaway.length > 0;
+
+                return (
+                  <div className={hasBoth ? 'grid grid-cols-2 gap-x-4' : ''}>
+                    {/* Columna izquierda — Delivery */}
+                    {delivery.length > 0 && (
+                      <div>
+                        <div className="mb-4 flex items-center gap-1.5">
+                          <Bike className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                          <h3 className="text-xs font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">
+                            Para delivery
+                          </h3>
+                        </div>
+                        {delivery.map(renderTicket)}
+                      </div>
+                    )}
+
+                    {/* Columna derecha — Retiro en local */}
+                    {takeaway.length > 0 && (
+                      <div>
+                        <div className="mb-4 flex items-center gap-1.5">
+                          <Store className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                          <h3 className="text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300">
+                            Para retirar
+                          </h3>
+                        </div>
+                        {takeaway.map(renderTicket)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
