@@ -51,7 +51,11 @@ interface Arqueo {
 interface ArqueoResumen {
   id: string;
   fecha: string;
+  totalCobrado: number;
+  totalDevoluciones: number;
+  totalEgresos: number;
   totalRendir: number;
+  conteos: ArqueoCounts;
   totalCaja: number;
   diferencia: number;
 }
@@ -82,6 +86,12 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const [historial, setHistorial] = useState<ArqueoResumen[]>([]);
   const [loadingHistorial, setLoadingHistorial] = useState(false);
+  const [detalleArqueo, setDetalleArqueo] = useState<ArqueoResumen | null>(null);
+  const [seccionAbierta, setSeccionAbierta] = useState<'ingresos' | 'egresos' | null>(null);
+  const [detallePedidos, setDetallePedidos] = useState<{ pedido_reventa: number | null; monto_pagado: number; cliente: { nombre: string } | null }[] | null>(null);
+  const [detalleEgresos, setDetalleEgresos] = useState<{ concepto: string; monto: number; monto_entregado: number | null; cadete_id: string | null; cadete: { nombre: string } | null }[] | null>(null);
+  const [loadingPedidos, setLoadingPedidos] = useState(false);
+  const [loadingEgresos, setLoadingEgresos] = useState(false);
 
   // Cargar arqueo del día
   const cargarArqueo = useCallback(async (fechaTarget?: string) => {
@@ -309,15 +319,20 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       });
 
       const resumen = arqueos.map((arqueo) => {
-        const totalCobrado =
-          (totalRendirMap.get(arqueo.fecha) ?? 0) + (devolucionesMap.get(arqueo.fecha) ?? 0);
+        const cobrosPedidos = totalRendirMap.get(arqueo.fecha) ?? 0;
+        const totalDevoluciones = devolucionesMap.get(arqueo.fecha) ?? 0;
+        const totalCobrado = cobrosPedidos + totalDevoluciones;
         const totalEgresos = egresosMap.get(arqueo.fecha) ?? 0;
         const totalRendir = totalCobrado - totalEgresos;
         const totalCaja = calcularTotalConteos(arqueo.conteos ?? {});
         return {
           id: arqueo.id,
           fecha: arqueo.fecha,
+          totalCobrado: cobrosPedidos,
+          totalDevoluciones,
+          totalEgresos,
           totalRendir,
+          conteos: arqueo.conteos ?? {},
           totalCaja,
           diferencia: totalCaja - totalRendir,
         };
@@ -355,6 +370,64 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       void supabase.removeChannel(channel);
     };
   }, [cargarHistorial]);
+
+  // Resetear detalle al cambiar de arqueo
+  useEffect(() => {
+    setSeccionAbierta(null);
+    setDetallePedidos(null);
+    setDetalleEgresos(null);
+  }, [detalleArqueo?.id]);
+
+  const abrirSeccion = useCallback(async (seccion: 'ingresos' | 'egresos', fecha: string) => {
+    setSeccionAbierta((prev) => (prev === seccion ? null : seccion));
+
+    if (seccion === 'ingresos' && detallePedidos === null) {
+      setLoadingPedidos(true);
+      try {
+        const { data, error } = await (supabase as any)
+          .from('reventa_pedidos_dia')
+          .select('pedido_reventa, monto_pagado, cliente:reventa_clientes(nombre)')
+          .eq('fecha_entrega', fecha)
+          .gt('monto_pagado', 0)
+          .order('monto_pagado', { ascending: false });
+        if (error) throw error;
+        setDetallePedidos(data ?? []);
+      } catch {
+        setDetallePedidos([]);
+      } finally {
+        setLoadingPedidos(false);
+      }
+    }
+
+    if (seccion === 'egresos' && detalleEgresos === null) {
+      setLoadingEgresos(true);
+      try {
+        let { data, error } = await (supabase as any)
+          .from('reventa_egresos')
+          .select('concepto, monto, monto_entregado, cadete_id, cadete:reventa_cadetes(nombre)')
+          .eq('fecha', fecha)
+          .order('monto', { ascending: false });
+        if (error) {
+          const msg = (error as any)?.message ?? '';
+          if (msg.toLowerCase().includes('monto_entregado') || msg.toLowerCase().includes('reventa_cadetes')) {
+            const retry = await (supabase as any)
+              .from('reventa_egresos')
+              .select('concepto, monto, cadete_id')
+              .eq('fecha', fecha)
+              .order('monto', { ascending: false });
+            error = retry.error;
+            data = retry.data;
+          }
+        }
+        if (error) throw error;
+        setDetalleEgresos(data ?? []);
+      } catch {
+        setDetalleEgresos([]);
+      } finally {
+        setLoadingEgresos(false);
+      }
+    }
+  }, [detallePedidos, detalleEgresos]);
 
   const handleChangeFecha = (value: string) => {
     setFecha(value);
@@ -815,9 +888,11 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         ) : (
           <div className="space-y-2">
             {historial.map((row) => (
-              <div
+              <button
                 key={row.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
+                type="button"
+                className="w-full flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary/15 bg-white p-3 text-sm text-left transition hover:border-primary/40 hover:bg-primary/5 dark:border-dark-border dark:bg-dark-card dark:hover:border-primary/40 dark:hover:bg-dark-hover"
+                onClick={() => setDetalleArqueo(row)}
               >
                 <div className="font-semibold text-slate-900 dark:text-white">
                   {formatDateDisplay(row.fecha)}
@@ -839,11 +914,171 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                     Diferencia: {formatCurrency(row.diferencia)}
                   </span>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
+
         )}
       </div>
+
+      {detalleArqueo && (
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-xl bg-white shadow-2xl dark:bg-dark-card">
+            <div className="flex items-start justify-between border-b border-primary/10 px-6 py-4 dark:border-dark-border">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                  Arqueo de caja
+                </p>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                  {formatDateDisplay(detalleArqueo.fecha)}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetalleArqueo(null)}
+                className="rounded-md p-1 text-slate-500 hover:bg-primary/10 hover:text-slate-900 dark:text-dark-text-secondary dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-4 overflow-y-auto px-6 py-5" style={{ maxHeight: 'calc(90vh - 80px)' }}>
+              {/* Ingresos — clickeable */}
+              <div className="rounded-lg border border-primary/10 bg-slate-50 dark:border-dark-border dark:bg-dark-bg">
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between px-3 py-2 text-left transition hover:bg-primary/5 dark:hover:bg-white/5"
+                  onClick={() => void abrirSeccion('ingresos', detalleArqueo.fecha)}
+                >
+                  <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">Ingresos</span>
+                  <span className="text-xs text-slate-400">{seccionAbierta === 'ingresos' ? '▲' : '▼'}</span>
+                </button>
+                <div className="space-y-1 border-t border-primary/10 px-3 pb-3 pt-2 dark:border-dark-border">
+                  <div className="flex justify-between text-sm text-slate-700 dark:text-dark-text">
+                    <span>Cobros de pedidos</span>
+                    <span className="font-medium text-slate-900 dark:text-white">{formatCurrency(detalleArqueo.totalCobrado)}</span>
+                  </div>
+                  {detalleArqueo.totalDevoluciones > 0 && (
+                    <div className="flex justify-between text-sm text-slate-700 dark:text-dark-text">
+                      <span>Devoluciones de cadetes</span>
+                      <span className="font-medium text-slate-900 dark:text-white">{formatCurrency(detalleArqueo.totalDevoluciones)}</span>
+                    </div>
+                  )}
+                </div>
+                {seccionAbierta === 'ingresos' && (
+                  <div className="border-t border-primary/10 px-3 pb-3 dark:border-dark-border">
+                    {loadingPedidos ? (
+                      <p className="py-2 text-xs text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
+                    ) : detallePedidos && detallePedidos.length > 0 ? (
+                      <div className="mt-2 space-y-1">
+                        {detallePedidos.map((p, i) => (
+                          <div key={i} className="flex justify-between text-xs text-slate-600 dark:text-dark-text-secondary">
+                            <span className="truncate pr-2">
+                              {p.cliente?.nombre ?? 'Sin cliente'}
+                              {p.pedido_reventa ? <span className="ml-1 text-slate-400">R{p.pedido_reventa}</span> : null}
+                            </span>
+                            <span className="shrink-0 font-medium text-slate-900 dark:text-white">{formatCurrency(p.monto_pagado)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="py-2 text-xs text-slate-500 dark:text-dark-text-secondary">Sin detalle.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Egresos — clickeable */}
+              {detalleArqueo.totalEgresos > 0 && (
+                <div className="rounded-lg border border-primary/10 bg-slate-50 dark:border-dark-border dark:bg-dark-bg">
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between px-3 py-2 text-left transition hover:bg-primary/5 dark:hover:bg-white/5"
+                    onClick={() => void abrirSeccion('egresos', detalleArqueo.fecha)}
+                  >
+                    <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">Egresos</span>
+                    <span className="text-xs text-slate-400">{seccionAbierta === 'egresos' ? '▲' : '▼'}</span>
+                  </button>
+                  <div className="border-t border-primary/10 px-3 pb-3 pt-2 dark:border-dark-border">
+                    <div className="flex justify-between text-sm text-slate-700 dark:text-dark-text">
+                      <span>Total egresos</span>
+                      <span className="font-medium text-red-600 dark:text-red-400">− {formatCurrency(detalleArqueo.totalEgresos)}</span>
+                    </div>
+                  </div>
+                  {seccionAbierta === 'egresos' && (
+                    <div className="border-t border-primary/10 px-3 pb-3 dark:border-dark-border">
+                      {loadingEgresos ? (
+                        <p className="py-2 text-xs text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
+                      ) : detalleEgresos && detalleEgresos.length > 0 ? (
+                        <div className="mt-2 space-y-1">
+                          {detalleEgresos.map((e, i) => (
+                            <div key={i} className="flex justify-between text-xs text-slate-600 dark:text-dark-text-secondary">
+                              <span className="truncate pr-2">
+                                {e.concepto || 'Sin concepto'}
+                                {e.cadete?.nombre ? <span className="ml-1 text-slate-400">({e.cadete.nombre})</span> : null}
+                              </span>
+                              <span className="shrink-0 font-medium text-red-600 dark:text-red-400">− {formatCurrency(e.monto)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="py-2 text-xs text-slate-500 dark:text-dark-text-secondary">Sin detalle.</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Total a rendir */}
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-bg">
+                <div className="flex justify-between text-sm font-semibold">
+                  <span className="text-slate-900 dark:text-white">Total a rendir</span>
+                  <span className="text-primary dark:text-primary-light">{formatCurrency(detalleArqueo.totalRendir)}</span>
+                </div>
+                <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+                  = Cobros{detalleArqueo.totalDevoluciones > 0 ? ' + Devoluciones' : ''}{detalleArqueo.totalEgresos > 0 ? ' − Egresos' : ''}
+                </p>
+              </div>
+
+              {/* Caja */}
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                  Conteo de caja
+                </p>
+                <div className="rounded-lg border border-primary/10 bg-slate-50 p-3 dark:border-dark-border dark:bg-dark-bg">
+                  <div className="space-y-1">
+                    {DENOMINACIONES.filter((d) => (detalleArqueo.conteos[d] ?? 0) > 0).map((denom) => {
+                      const cantidad = detalleArqueo.conteos[denom] ?? 0;
+                      return (
+                        <div key={denom} className="flex justify-between text-sm text-slate-700 dark:text-dark-text">
+                          <span>{formatCurrency(denom)} × {cantidad}</span>
+                          <span className="font-medium text-slate-900 dark:text-white">{formatCurrency(denom * cantidad)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-2 border-t border-primary/10 pt-2 dark:border-dark-border">
+                    <div className="flex justify-between text-sm font-semibold">
+                      <span className="text-slate-900 dark:text-white">Total en caja</span>
+                      <span className="text-slate-900 dark:text-white">{formatCurrency(detalleArqueo.totalCaja)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Diferencia */}
+              <div className={`rounded-lg border p-3 ${detalleArqueo.diferencia >= 0 ? 'border-green-200 bg-green-50 dark:border-green-800/50 dark:bg-green-900/20' : 'border-red-200 bg-red-50 dark:border-red-800/50 dark:bg-red-900/20'}`}>
+                <div className="flex justify-between text-sm font-semibold">
+                  <span className="text-slate-900 dark:text-white">Diferencia (caja − rendición)</span>
+                  <span className={detalleArqueo.diferencia >= 0 ? 'text-green-600 dark:text-green-300' : 'text-red-600 dark:text-red-300'}>
+                    {formatCurrency(detalleArqueo.diferencia)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
