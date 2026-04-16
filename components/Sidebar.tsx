@@ -55,14 +55,15 @@ export default function Sidebar() {
   }, [collapsed]);
 
   useEffect(() => {
-    const shouldHideSidebar = !isAuthenticated || isPublicStoreRoute;
+    const shouldHideSidebar = !isAuthenticated || isPublicStoreRoute || isSalonUser;
     document.documentElement.setAttribute('data-sidebar-hidden', shouldHideSidebar ? 'true' : 'false');
-  }, [isAuthenticated, isPublicStoreRoute]);
+  }, [isAuthenticated, isPublicStoreRoute, isSalonUser]);
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
   if (isPublicStoreRoute) return null;
   if (!isAuthenticated) return null;
+  if (isSalonUser) return null;
 
   const navGroups: NavGroup[] = [
     {

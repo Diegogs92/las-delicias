@@ -60,14 +60,18 @@ export default function Navigation() {
   const canViewBackoffice = isAdmin || isReader;
   const displayName = userName || roleLabel || 'Operador';
 
-  const navItems: NavItem[] = [
-    { href: '/pedidos', label: 'Pedidos', icon: Package, enabled: true },
-    { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
-    { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
-    { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper || isSalonUser },
-    { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice },
-    { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: canViewBackoffice },
-  ];
+  const navItems: NavItem[] = isSalonUser
+    ? [
+        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: true },
+      ]
+    : [
+        { href: '/pedidos', label: 'Pedidos', icon: Package, enabled: true },
+        { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
+        { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
+        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper || isSalonUser },
+        { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice },
+        { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: canViewBackoffice },
+      ];
 
   const hasConfigAccess = isAdmin;
 
@@ -136,7 +140,7 @@ export default function Navigation() {
               </Link>
             )}
 
-            {isDeveloper && (
+            {isDeveloper && !isSalonUser && (
               <div className="relative hidden sm:block">
                 <button
                   type="button"
