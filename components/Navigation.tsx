@@ -37,7 +37,7 @@ export default function Navigation() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isDark, toggleTheme } = useTheme();
-  const { isAdmin, isDeveloper, isReader, role, logout, userName, onlineUsers, onlineCount } = useAuth();
+  const { isAdmin, isDeveloper, isReader, isSalonUser, role, logout, userName, onlineUsers, onlineCount } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSessionOpen, setIsSessionOpen] = useState(false);
   const [isOnlineOpen, setIsOnlineOpen] = useState(false);
@@ -50,6 +50,8 @@ export default function Navigation() {
       ? 'Administrador'
       : role === 'developer'
       ? 'Desarrollador'
+      : role === 'salon'
+      ? 'Salón'
       : role === 'lector'
       ? 'Lector'
       : role === 'user'
@@ -62,7 +64,7 @@ export default function Navigation() {
     { href: '/pedidos', label: 'Pedidos', icon: Package, enabled: true },
     { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
     { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
-    { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper },
+    { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper || isSalonUser },
     { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice },
     { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: canViewBackoffice },
   ];

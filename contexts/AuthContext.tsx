@@ -13,7 +13,7 @@ import { supabase } from '@/lib/supabase';
 import type { Empleado } from '@/types/database';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-type UserRole = 'admin' | 'user' | 'developer' | 'lector';
+type UserRole = 'admin' | 'user' | 'developer' | 'lector' | 'salon';
 
 interface AuthSession {
   role: UserRole;
@@ -38,6 +38,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isDeveloper: boolean;
   isReader: boolean;
+  isSalonUser: boolean;
   userName: string | null;
   username: string | null;
   employeeId: string | null;
@@ -67,7 +68,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           stored?.role === 'admin' ||
           stored?.role === 'user' ||
           stored?.role === 'developer' ||
-          stored?.role === 'lector'
+          stored?.role === 'lector' ||
+          stored?.role === 'salon'
         ) {
           if (stored.username === 'dgarcias') {
             stored.role = 'developer';
@@ -133,6 +135,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             ? 'developer'
             : empleado.rol === 'lector'
             ? 'lector'
+            : empleado.rol === 'salon'
+            ? 'salon'
             : 'user';
 
         // For now, force the special user "dgarcias" to have developer privileges
@@ -191,7 +195,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             latest.role === 'admin' ||
             latest.role === 'developer' ||
             latest.role === 'user' ||
-            latest.role === 'lector'
+            latest.role === 'lector' ||
+            latest.role === 'salon'
               ? latest.role
               : 'user',
           onlineAt: latest.online_at || '',
@@ -222,6 +227,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [session]);
 
+  // Add helper for salon role check
+  const isSalonUser = useMemo(() => session?.role === 'salon', [session?.role]);
+
   const contextValue = useMemo<AuthContextType>(() => {
     const rawRole = session?.role ?? null;
     const role = session?.username === 'dgarcias' ? 'developer' : rawRole;
@@ -239,6 +247,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       onlineCount: onlineUsers.length,
       login,
       logout,
+      isSalonUser,
     };
   }, [session, isLoading, onlineUsers, login, logout]);
 
