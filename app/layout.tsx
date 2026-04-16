@@ -13,6 +13,7 @@ import ActionButtonNormalizer from "@/components/ActionButtonNormalizer";
 import ModalStyleNormalizer from "@/components/ModalStyleNormalizer";
 import TopRightUserActions from "@/components/TopRightUserActions";
 import TiendaVirtualOrdersFloating from "@/components/TiendaVirtualOrdersFloating";
+import SalonUserGuard from "@/components/SalonUserGuard";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -67,7 +68,8 @@ export default function RootLayout({
         <AuthProvider>
           <EmployeePanelProvider>
             <AuthGuard>
-              <div className="safe-top min-h-screen">
+              <SalonUserGuard>
+                <div className="safe-top min-h-screen">
                 <Sidebar />
                 {/* Main content area offset by sidebar */}
                 <div className="sidebar-offset flex min-h-screen flex-col transition-all duration-200">
@@ -86,7 +88,8 @@ export default function RootLayout({
                 <ActionButtonNormalizer />
                 <ModalStyleNormalizer />
                 <SpeedInsights />
-              </div>
+                </div>
+              </SalonUserGuard>
             </AuthGuard>
           </EmployeePanelProvider>
         </AuthProvider>
