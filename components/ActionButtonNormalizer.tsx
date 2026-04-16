@@ -7,6 +7,8 @@ const ACTION_CLASSES = ['action-btn-edit', 'action-btn-delete', 'action-btn-conf
 const classifyElement = (element: Element) => {
   if (!(element instanceof HTMLButtonElement || element instanceof HTMLAnchorElement)) return;
 
+  if (element.dataset.skipNormalize === 'true') return;
+
   element.classList.remove(...ACTION_CLASSES);
   const label = (element.textContent ?? '').trim().toLowerCase();
   if (!label) return;

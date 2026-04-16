@@ -316,14 +316,9 @@ export default function TiendaVirtualOrdersFloating() {
               </button>
               <button
                 type="button" disabled={procesando}
+                data-skip-normalize="true"
                 onClick={() => void handleConfirmar(pedido)}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  gap: '6px', borderRadius: '12px', padding: '8px 0', width: '100%',
-                  fontSize: '14px', fontWeight: 700, color: '#ffffff',
-                  backgroundColor: '#22c55e', border: 'none', cursor: 'pointer',
-                  opacity: procesando ? 0.5 : 1, transition: 'none',
-                }}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-green-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
               >
                 <CheckCircle size={14} /> Confirmar
               </button>
@@ -365,7 +360,7 @@ export default function TiendaVirtualOrdersFloating() {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="flex max-h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-slate-900"
+            className="flex max-h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-slate-100 shadow-2xl dark:bg-slate-950"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
