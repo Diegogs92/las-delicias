@@ -360,11 +360,11 @@ export default function TiendaVirtualOrdersFloating() {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="flex max-h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-slate-100 shadow-2xl dark:bg-slate-950"
+            className="flex max-h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-3xl shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex shrink-0 items-center justify-between bg-primary/10 px-5 py-4 dark:bg-primary/20">
+            <div className="flex shrink-0 items-center justify-between bg-orange-50 px-5 py-4 dark:bg-slate-900">
               <div className="flex items-center gap-2.5">
                 <ShoppingBag className="h-6 w-6 text-primary dark:text-primary-light" />
                 <div>
