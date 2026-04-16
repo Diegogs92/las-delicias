@@ -309,18 +309,18 @@ export default function TiendaVirtualOrdersFloating() {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button" disabled={procesando}
+                data-skip-normalize="true"
+                onClick={() => void handleConfirmar(pedido)}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
+              >
+                <CheckCircle size={14} /> Confirmar
+              </button>
+              <button
+                type="button" disabled={procesando}
                 onClick={() => void handleRechazar(pedido)}
                 className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
               >
                 <XCircle size={14} /> Rechazar
-              </button>
-              <button
-                type="button" disabled={procesando}
-                data-skip-normalize="true"
-                onClick={() => void handleConfirmar(pedido)}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-green-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
-              >
-                <CheckCircle size={14} /> Confirmar
               </button>
             </div>
           </div>
