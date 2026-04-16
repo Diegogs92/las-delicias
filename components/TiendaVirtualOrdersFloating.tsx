@@ -234,6 +234,109 @@ export default function TiendaVirtualOrdersFloating() {
     } catch { showToast('No se pudo rechazar el pedido.', 'error'); } finally { setProcessingId(null); }
   }, [fetchPendingCount, showToast]);
 
+  const takeaway = pedidos.filter(p => p.modalidadEntrega === 'takeaway');
+  const delivery  = pedidos.filter(p => p.modalidadEntrega === 'delivery');
+
+  const renderTicket = useCallback((pedido: PedidoPendiente) => {
+    const totalFinal = pedido.total + pedido.costoEnvio;
+    const esDelivery = pedido.modalidadEntrega === 'delivery';
+    const procesando = processingId === pedido.id;
+    return (
+      <div key={pedido.id} className="relative" style={{ marginTop: 18, marginBottom: 18, filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.22))' }}>
+        <svg className="absolute left-0 z-10 w-full" style={{ top: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
+          <path d={SCALLOP_TOP} className="fill-white dark:fill-slate-800" />
+        </svg>
+        <div className="bg-white dark:bg-slate-800">
+          <div className="flex items-center justify-between px-3 pt-2">
+            <span className="font-mono text-[10px] font-bold text-slate-400 dark:text-slate-500">#{pedido.id.toUpperCase()}</span>
+            {pedido.fechaPedido && (
+              <div className="text-right">
+                <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                </p>
+                <p className="text-[10px] text-slate-400 dark:text-slate-500">9 a 13 hs</p>
+              </div>
+            )}
+          </div>
+          <div className="space-y-2 px-3 pb-2 pt-1">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Cliente</p>
+              <p className="text-base font-black text-slate-900 dark:text-slate-100">{pedido.clienteNombre}</p>
+            </div>
+            {esDelivery && pedido.direccionEntrega && (
+              <div className="flex items-start gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 dark:border-blue-800/40 dark:bg-blue-900/20">
+                <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-blue-500 dark:text-blue-400" />
+                <p className="text-xs font-bold text-blue-800 dark:text-blue-300">{pedido.direccionEntrega}</p>
+              </div>
+            )}
+            {pedido.items.length > 0 && (
+              <div>
+                <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Productos</p>
+                <div className="space-y-0.5">
+                  {pedido.items.map((item, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-slate-100 text-[9px] font-black text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                        {item.cantidad}
+                      </span>
+                      <span className="min-w-0 flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        {item.nombre}
+                        {item.unidadDeVenta && <span className="ml-1 font-normal text-slate-400 dark:text-slate-500">({item.unidadDeVenta})</span>}
+                      </span>
+                      {item.subtotal > 0 && (
+                        <span className="shrink-0 text-xs font-black text-slate-700 dark:text-slate-300">{formatCurrency(item.subtotal)}</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {pedido.nota && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 dark:border-amber-800/40 dark:bg-amber-900/20">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-amber-500 dark:text-amber-400">Nota</p>
+                <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">{pedido.nota}</p>
+              </div>
+            )}
+          </div>
+          <div className="mx-3 border-t-2 border-dashed border-slate-200 dark:border-slate-600" />
+          <div className="px-3 py-2.5">
+            <div className="mb-2">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Total</p>
+              <p className="text-xl font-black text-slate-900 dark:text-slate-100">{formatCurrency(totalFinal)}</p>
+              {pedido.costoEnvio > 0 && (
+                <p className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">incl. envío {formatCurrency(pedido.costoEnvio)}</p>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button" disabled={procesando}
+                onClick={() => void handleRechazar(pedido)}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
+              >
+                <XCircle size={14} /> Rechazar
+              </button>
+              <button
+                type="button" disabled={procesando}
+                onClick={() => void handleConfirmar(pedido)}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  gap: '6px', borderRadius: '12px', padding: '8px 0', width: '100%',
+                  fontSize: '14px', fontWeight: 700, color: '#ffffff',
+                  backgroundColor: '#22c55e', border: 'none', cursor: 'pointer',
+                  opacity: procesando ? 0.5 : 1, transition: 'none',
+                }}
+              >
+                <CheckCircle size={14} /> Confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+        <svg className="absolute left-0 z-10 w-full" style={{ bottom: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
+          <path d={SCALLOP_BOTTOM} className="fill-white dark:fill-slate-800" />
+        </svg>
+      </div>
+    );
+  }, [processingId, handleConfirmar, handleRechazar]);
+
   const isPublicRoute = pathname === '/tienda-virtual' || pathname === '/tienda';
   if (isPublicRoute || !isAuthenticated || pendingCount === 0) return null;
 
@@ -262,7 +365,7 @@ export default function TiendaVirtualOrdersFloating() {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="flex max-h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+            className="flex max-h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -297,163 +400,28 @@ export default function TiendaVirtualOrdersFloating() {
                 <p className="py-10 text-center text-sm font-semibold text-slate-400 dark:text-slate-500">
                   No hay pedidos pendientes.
                 </p>
-              ) : (() => {
-                const takeaway = pedidos.filter(p => p.modalidadEntrega === 'takeaway');
-                const delivery  = pedidos.filter(p => p.modalidadEntrega === 'delivery');
-
-                const renderTicket = (pedido: PedidoPendiente) => {
-                  const totalFinal = pedido.total + pedido.costoEnvio;
-                  const esDelivery = pedido.modalidadEntrega === 'delivery';
-                  const procesando = processingId === pedido.id;
-                  return (
-                    <div key={pedido.id} className="relative" style={{ marginTop: 18, marginBottom: 18, filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.22))' }}>
-                      {/* Borde ondulado superior */}
-                      <svg className="absolute left-0 z-10 w-full" style={{ top: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
-                        <path d={SCALLOP_TOP} className="fill-white dark:fill-slate-800" />
-                      </svg>
-
-                      {/* Cuerpo del ticket */}
-                      <div className="bg-white dark:bg-slate-800">
-                        {/* ID + cabecera */}
-                        <div className="flex items-center justify-between px-3 pt-2">
-                          <span className="font-mono text-[10px] font-bold text-slate-400 dark:text-slate-500">
-                            #{pedido.id.toUpperCase()}
-                          </span>
-                          {pedido.fechaPedido && (
-                            <div className="text-right">
-                              <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                {new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                              </p>
-                              <p className="text-[10px] text-slate-400 dark:text-slate-500">9 a 13 hs</p>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="space-y-2 px-3 pb-2 pt-1">
-                          {/* Cliente */}
-                          <div>
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Cliente</p>
-                            <p className="text-base font-black text-slate-900 dark:text-slate-100">{pedido.clienteNombre}</p>
-                          </div>
-
-                          {/* Dirección (solo delivery) */}
-                          {esDelivery && pedido.direccionEntrega && (
-                            <div className="flex items-start gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 dark:border-blue-800/40 dark:bg-blue-900/20">
-                              <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-blue-500 dark:text-blue-400" />
-                              <p className="text-xs font-bold text-blue-800 dark:text-blue-300">{pedido.direccionEntrega}</p>
-                            </div>
-                          )}
-
-                          {/* Productos */}
-                          {pedido.items.length > 0 && (
-                            <div>
-                              <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Productos</p>
-                              <div className="space-y-0.5">
-                                {pedido.items.map((item, i) => (
-                                  <div key={i} className="flex items-center gap-2">
-                                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-slate-100 text-[9px] font-black text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-                                      {item.cantidad}
-                                    </span>
-                                    <span className="min-w-0 flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200">
-                                      {item.nombre}
-                                      {item.unidadDeVenta && (
-                                        <span className="ml-1 font-normal text-slate-400 dark:text-slate-500">({item.unidadDeVenta})</span>
-                                      )}
-                                    </span>
-                                    {item.subtotal > 0 && (
-                                      <span className="shrink-0 text-xs font-black text-slate-700 dark:text-slate-300">
-                                        {formatCurrency(item.subtotal)}
-                                      </span>
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Nota */}
-                          {pedido.nota && (
-                            <div className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 dark:border-amber-800/40 dark:bg-amber-900/20">
-                              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-500 dark:text-amber-400">Nota</p>
-                              <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">{pedido.nota}</p>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Separador perforado */}
-                        <div className="mx-3 border-t-2 border-dashed border-slate-200 dark:border-slate-600" />
-
-                        {/* Talón: total + botones */}
-                        <div className="px-3 py-2.5">
-                          <div className="mb-2">
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Total</p>
-                            <p className="text-xl font-black text-slate-900 dark:text-slate-100">{formatCurrency(totalFinal)}</p>
-                            {pedido.costoEnvio > 0 && (
-                              <p className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
-                                incl. envío {formatCurrency(pedido.costoEnvio)}
-                              </p>
-                            )}
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <button
-                              type="button" disabled={procesando}
-                              onClick={() => void handleRechazar(pedido)}
-                              className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white transition hover:bg-rose-700 active:scale-[0.98] disabled:opacity-50"
-                            >
-                              <XCircle size={14} /> Rechazar
-                            </button>
-                            <button
-                              type="button" disabled={procesando}
-                              onClick={() => void handleConfirmar(pedido)}
-                              className="flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
-                              style={{ backgroundColor: '#16a34a' }}
-                            >
-                              <CheckCircle size={14} /> Confirmar
-                            </button>
-                          </div>
-                        </div>
+              ) : (
+                <div className={delivery.length > 0 && takeaway.length > 0 ? 'grid grid-cols-2 gap-x-4' : ''}>
+                  {delivery.length > 0 && (
+                    <div>
+                      <div className="mb-4 flex items-center gap-1.5">
+                        <Bike className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                        <h3 className="text-xs font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">Para delivery</h3>
                       </div>
-
-                      {/* Borde ondulado inferior */}
-                      <svg className="absolute left-0 z-10 w-full" style={{ bottom: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
-                        <path d={SCALLOP_BOTTOM} className="fill-white dark:fill-slate-800" />
-                      </svg>
+                      {delivery.map(renderTicket)}
                     </div>
-                  );
-                };
-
-                const hasBoth = delivery.length > 0 && takeaway.length > 0;
-
-                return (
-                  <div className={hasBoth ? 'grid grid-cols-2 gap-x-4' : ''}>
-                    {/* Columna izquierda — Delivery */}
-                    {delivery.length > 0 && (
-                      <div>
-                        <div className="mb-4 flex items-center gap-1.5">
-                          <Bike className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                          <h3 className="text-xs font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">
-                            Para delivery
-                          </h3>
-                        </div>
-                        {delivery.map(renderTicket)}
+                  )}
+                  {takeaway.length > 0 && (
+                    <div>
+                      <div className="mb-4 flex items-center gap-1.5">
+                        <Store className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                        <h3 className="text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300">Para retirar</h3>
                       </div>
-                    )}
-
-                    {/* Columna derecha — Retiro en local */}
-                    {takeaway.length > 0 && (
-                      <div>
-                        <div className="mb-4 flex items-center gap-1.5">
-                          <Store className="h-4 w-4 text-slate-600 dark:text-slate-300" />
-                          <h3 className="text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300">
-                            Para retirar
-                          </h3>
-                        </div>
-                        {takeaway.map(renderTicket)}
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
+                      {takeaway.map(renderTicket)}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
