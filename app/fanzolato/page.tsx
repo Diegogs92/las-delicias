@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
+import { ArqueoSection } from './ArqueoSection';
 import type {
   FanzolotoOperacion,
   FanzolotoTipo,
@@ -129,6 +130,27 @@ export default function FanzolotoPage() {
   // Filtro
   const [filtroTipo, setFiltroTipo]     = useState<'todos' | FanzolotoTipo>('todos');
 
+  // Tab activa
+  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo'>('operaciones');
+
+  // Turno de sesión (persiste en sessionStorage durante la sesión del navegador)
+  const [turnoSesion, setTurnoSesion]   = useState<FanzolotoTurno | null>(null);
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem('fanzolato_turno') as FanzolotoTurno | null;
+    if (saved && (TURNOS as string[]).includes(saved)) setTurnoSesion(saved);
+  }, []);
+
+  const seleccionarTurno = (turno: FanzolotoTurno) => {
+    sessionStorage.setItem('fanzolato_turno', turno);
+    setTurnoSesion(turno);
+  };
+
+  const limpiarTurno = () => {
+    sessionStorage.removeItem('fanzolato_turno');
+    setTurnoSesion(null);
+  };
+
   // ── Datos ──────────────────────────────────────────────────────────────────
 
   const fetchProductos = useCallback(async () => {
@@ -163,9 +185,8 @@ export default function FanzolotoPage() {
 
   const openWizard = (tipo: FanzolotoTipo) => {
     const initial = wizardVacio(tipo);
-    if (userName) {
-      initial.usuario = userName;
-    }
+    if (userName) initial.usuario = userName;
+    if (turnoSesion) initial.turno = turnoSesion;
     setWiz(initial);
     setProductoSearch('');
     setStep(1);
@@ -211,12 +232,23 @@ export default function FanzolotoPage() {
   const medios     = wiz.tipo === 'ingreso' ? MEDIOS_INGRESO : MEDIOS_EGRESO;
   const step4Valid = !!wiz.medio;
 
-  const stepLabels = ['Tipo', 'Turno y usuario', 'Producto', 'Medio de pago'];
-  const totalSteps = 4;
+  // Con turnoSesion el wizard omite el paso de turno (4→3 pasos)
+  const totalSteps  = turnoSesion ? 3 : 4;
+  const stepLabels  = turnoSesion
+    ? ['Tipo', 'Producto', 'Medio de pago']
+    : ['Tipo', 'Turno y usuario', 'Producto', 'Medio de pago'];
+  // Mapa del número de step visible al contenido real del wizard
+  const realStep = turnoSesion
+    ? (step === 2 ? 3 : step === 3 ? 4 : step)
+    : step;
   const accentColor = wiz.tipo === 'ingreso' ? 'emerald' : 'rose';
 
   const canNext = (): boolean => {
     if (step === 1) return !!wiz.subtipo;
+    if (turnoSesion) {
+      if (step === 2) return step3Valid;
+      return step4Valid;
+    }
     if (step === 2) return step2Valid;
     if (step === 3) return step3Valid;
     return step4Valid;
@@ -315,11 +347,78 @@ export default function FanzolotoPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
       <ToastContainer />
 
+      {/* ── Selector de turno al inicio de sesión ───────────────────────────── */}
+      {turnoSesion === null && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-6 backdrop-blur-sm">
+            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-8 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+              <h2 className="text-2xl font-black text-slate-900 dark:text-white">¿De qué turno sos?</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Seleccioná tu turno para empezar a operar en Fanzolato
+              </p>
+              <div className="mt-6 grid grid-cols-2 gap-4">
+                {TURNOS.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => seleccionarTurno(t)}
+                    className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-slate-200 bg-slate-50 py-8 text-xl font-black text-slate-700 transition hover:border-primary hover:bg-orange-50 hover:text-primary active:scale-[0.97] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
       {/* ── Encabezado ──────────────────────────────────────────────────────── */}
       <div className="border-b border-slate-200 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-900">
-        <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Fanzolato</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Yerba Buena — registro de operaciones</p>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Fanzolato</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Yerba Buena — registro de operaciones</p>
+          </div>
+          {turnoSesion && (
+            <button
+              type="button"
+              onClick={limpiarTurno}
+              className="flex items-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Turno</span>
+              <span>{turnoSesion}</span>
+              <span className="text-xs text-slate-400">cambiar</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* ── Tabs ────────────────────────────────────────────────────────────── */}
+      <div className="flex gap-2 border-b border-slate-200 px-6 dark:border-slate-700">
+        {(['operaciones', 'arqueo'] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => setTabActiva(tab)}
+            className={`pb-3 pt-2 text-sm font-bold capitalize transition border-b-2 ${
+              tabActiva === tab
+                ? 'border-primary text-primary'
+                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}
+          >
+            {tab === 'operaciones' ? 'Operaciones' : 'Arqueo de caja'}
+          </button>
+        ))}
+      </div>
+
+      {/* ── Contenido tab Arqueo ─────────────────────────────────────────────── */}
+      {tabActiva === 'arqueo' && (
+        <ArqueoSection showToast={showToast} />
+      )}
+
+      {/* ── Contenido tab Operaciones ────────────────────────────────────────── */}
+      {tabActiva === 'operaciones' && <>
 
       {/* ── Acciones principales ─────────────────────────────────────────────── */}
       {canWrite && (
@@ -437,6 +536,9 @@ export default function FanzolotoPage() {
         )}
       </div>
 
+      {/* Cierre tab operaciones */}
+      </>}
+
       {/* ══════════════════════════════════════════════════════════════════════
           WIZARD MODAL
       ══════════════════════════════════════════════════════════════════════ */}
@@ -518,7 +620,7 @@ export default function FanzolotoPage() {
                 )}
 
                 {/* ── PASO 2: Turno + Usuario ──────────────────────────────── */}
-                {step === 2 && (
+                {realStep === 2 && (
                   <div className="space-y-5">
                     <div>
                       <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">Turno</p>
@@ -555,7 +657,7 @@ export default function FanzolotoPage() {
                 )}
 
                 {/* ── PASO 3: Producto + Cantidad + Importe ─────────────────── */}
-                {step === 3 && (
+                {realStep === 3 && (
                   <div className="space-y-4">
                     {/* Producto seleccionado */}
                     {productoSeleccionado ? (
@@ -690,7 +792,7 @@ export default function FanzolotoPage() {
                 )}
 
                 {/* ── PASO 4: Medio de pago ─────────────────────────────────── */}
-                {step === 4 && (
+                {realStep === 4 && (
                   <div className="space-y-3">
                     <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
                       {wiz.tipo === 'ingreso' ? '¿Cómo se cobró?' : '¿Cómo se pagó?'}
