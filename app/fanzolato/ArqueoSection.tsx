@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { Check, ChevronDown, ChevronRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { formatCurrency, formatNumberInput, parseNumberInput } from '@/lib/format';
 import type { FanzolotoTurno } from '@/types/database';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
@@ -32,11 +33,6 @@ const BILLETE_IMAGENES: Record<number, string> = {
 const TURNOS: FanzolotoTurno[] = ['Mañana', 'Tarde'];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-const formatMoneda = (n: number) =>
-  new Intl.NumberFormat('es-AR', {
-    style: 'currency', currency: 'ARS', maximumFractionDigits: 0,
-  }).format(n);
 
 const formatFechaDisplay = (iso: string) =>
   new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -337,13 +333,13 @@ export function ArqueoSection({ showToast }: Props) {
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-800">
                       <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Ingresos</p>
                       <p className="mt-1 text-sm font-black text-emerald-600 dark:text-emerald-400">
-                        {formatMoneda(td.totalIngresos)}
+                        {formatCurrency(td.totalIngresos)}
                       </p>
                     </div>
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-800">
                       <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Egresos</p>
                       <p className="mt-1 text-sm font-black text-rose-600 dark:text-rose-400">
-                        {formatMoneda(td.totalEgresos)}
+                        {formatCurrency(td.totalEgresos)}
                       </p>
                     </div>
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-800">
@@ -351,89 +347,85 @@ export function ArqueoSection({ showToast }: Props) {
                       <p className={`mt-1 text-sm font-black ${
                         td.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'
                       }`}>
-                        {formatMoneda(td.balance)}
+                        {formatCurrency(td.balance)}
                       </p>
                     </div>
                   </div>
 
-                  {/* Conteo de billetes */}
-                  <div>
-                    <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">
-                      Conteo de billetes
-                    </p>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {/* Conteo de billetes — mismo layout que reventa */}
+                  <div className="rounded-lg border border-primary/20 bg-white p-4 dark:border-slate-700 dark:bg-slate-800/50">
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.4em] text-slate-500 dark:text-slate-400">
+                      Billetes
+                    </h3>
+                    <div className="grid gap-4 md:grid-cols-2">
                       {DENOMINACIONES_COLUMNAS.map((col, ci) => (
                         <div key={ci} className="space-y-2">
-                          {col.map((denom) => (
-                            <div key={denom} className="flex items-center gap-3">
-                              <div className="h-8 w-14 shrink-0 overflow-hidden rounded-md">
-                                <Image
-                                  src={BILLETE_IMAGENES[denom]}
-                                  alt={`$${denom}`}
-                                  width={56}
-                                  height={32}
-                                  className="h-full w-full object-cover"
-                                  unoptimized
+                          <div className="grid grid-cols-[74px_110px_80px_100px] items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">
+                            <span />
+                            <span className="text-left">Billete</span>
+                            <span className="text-left">Cantidad</span>
+                            <span className="text-left">Subtotal</span>
+                          </div>
+                          {col.map((denom) => {
+                            const cantidad = cts[denom] ?? 0;
+                            const subtotal = denom * cantidad;
+                            return (
+                              <div key={denom} className="grid grid-cols-[74px_110px_80px_100px] items-center gap-2">
+                                <div className="group flex items-center justify-center">
+                                  <Image
+                                    src={BILLETE_IMAGENES[denom]}
+                                    alt={`Billete ${formatCurrency(denom)}`}
+                                    width={72}
+                                    height={30}
+                                    className="h-[30px] w-[72px] rounded-md bg-white object-contain shadow-sm transition duration-200 ease-out group-hover:scale-125 group-hover:shadow-lg dark:bg-slate-900"
+                                  />
+                                </div>
+                                <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                                  {formatCurrency(denom)}
+                                </div>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  className="input-field"
+                                  value={cantidad === 0 ? '' : formatNumberInput(cantidad)}
+                                  onChange={(e) => {
+                                    const cleaned = parseNumberInput(e.target.value);
+                                    const v = e.target.value === '' ? 0 : (cleaned < 0 ? 0 : Math.floor(cleaned));
+                                    setCounts((prev) => ({ ...prev, [turno]: { ...prev[turno], [denom]: v } }));
+                                  }}
                                 />
+                                <div className="text-sm font-medium text-slate-900 dark:text-white">
+                                  {formatCurrency(subtotal)}
+                                </div>
                               </div>
-                              <span className="w-16 shrink-0 text-right text-xs font-bold text-slate-600 dark:text-slate-300">
-                                {formatMoneda(denom)}
-                              </span>
-                              <span className="text-xs text-slate-400">×</span>
-                              <input
-                                type="number"
-                                min="0"
-                                step="1"
-                                value={cts[denom] ?? 0}
-                                onChange={(e) => {
-                                  const v = Math.max(0, parseInt(e.target.value, 10) || 0);
-                                  setCounts((prev) => ({
-                                    ...prev,
-                                    [turno]: { ...prev[turno], [denom]: v },
-                                  }));
-                                }}
-                                className="h-9 w-20 rounded-xl border border-slate-200 bg-white text-center text-sm font-bold text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                              />
-                              <span className="min-w-[80px] text-right text-xs font-semibold text-slate-500 dark:text-slate-400">
-                                = {formatMoneda(denom * (cts[denom] ?? 0))}
-                              </span>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       ))}
                     </div>
-                  </div>
 
-                  {/* Resumen de diferencia */}
-                  <div className={`rounded-2xl border-2 p-4 ${
-                    Math.abs(diferencia) < 0.01
-                      ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-700/50 dark:bg-emerald-900/20'
-                      : Math.abs(diferencia) <= 500
-                        ? 'border-amber-300 bg-amber-50 dark:border-amber-700/50 dark:bg-amber-900/20'
-                        : 'border-rose-300 bg-rose-50 dark:border-rose-700/50 dark:bg-rose-900/20'
-                  }`}>
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-6 text-sm">
-                          <span className="text-slate-500 dark:text-slate-400">Total en caja</span>
-                          <span className="font-bold text-slate-800 dark:text-slate-200">{formatMoneda(totalCaja)}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-6 text-sm">
-                          <span className="text-slate-500 dark:text-slate-400">Balance esperado</span>
-                          <span className="font-bold text-slate-800 dark:text-slate-200">{formatMoneda(td.balance)}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-6 border-t border-current/10 pt-2 text-sm">
-                          <span className="font-bold text-slate-700 dark:text-slate-200">Diferencia</span>
-                          <span className={`text-lg font-black ${
-                            Math.abs(diferencia) < 0.01
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : diferencia > 0
-                                ? 'text-blue-700 dark:text-blue-400'
-                                : 'text-rose-700 dark:text-rose-400'
-                          }`}>
-                            {diferencia >= 0 ? '+' : ''}{formatMoneda(diferencia)}
-                          </span>
-                        </div>
+                    {/* Total + diferencia dentro del mismo card */}
+                    <div className="mt-3 border-t border-primary/20 pt-3 dark:border-slate-700">
+                      <div className="flex items-center justify-between">
+                        <span className="text-base font-bold text-slate-900 dark:text-white">Total en caja:</span>
+                        <span className="text-xl font-bold text-primary dark:text-primary-light">{formatCurrency(totalCaja)}</span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+                        <span>Balance esperado</span>
+                        <span>{formatCurrency(td.balance)}</span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between text-xs">
+                        <span className="text-slate-600 dark:text-slate-400">Diferencia vs. Balance</span>
+                        <span className={`font-semibold ${
+                          Math.abs(diferencia) < 0.01
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : diferencia > 0
+                              ? 'text-blue-600 dark:text-blue-400'
+                              : 'text-red-600 dark:text-red-400'
+                        }`}>
+                          {diferencia >= 0 ? '+' : ''}{formatCurrency(diferencia)}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -526,7 +518,7 @@ export function ArqueoSection({ showToast }: Props) {
                       {formatFechaDisplay(row.fecha)}
                     </span>
                     <span className="ml-auto text-sm font-semibold text-slate-500">
-                      Caja: {formatMoneda(row.totalCaja)}
+                      Caja: {formatCurrency(row.totalCaja)}
                     </span>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
                       Math.abs(diff) < 0.01
@@ -535,7 +527,7 @@ export function ArqueoSection({ showToast }: Props) {
                           ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
                           : 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400'
                     }`}>
-                      {diff >= 0 ? '+' : ''}{formatMoneda(diff)}
+                      {diff >= 0 ? '+' : ''}{formatCurrency(diff)}
                     </span>
                     {isOpen ? <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />}
                   </button>
@@ -545,24 +537,24 @@ export function ArqueoSection({ showToast }: Props) {
                       <div className="grid grid-cols-3 gap-3 mb-3">
                         <div className="text-center">
                           <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Ingresos</p>
-                          <p className="text-sm font-black text-emerald-600">{formatMoneda(row.totalIngresos)}</p>
+                          <p className="text-sm font-black text-emerald-600">{formatCurrency(row.totalIngresos)}</p>
                         </div>
                         <div className="text-center">
                           <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Egresos</p>
-                          <p className="text-sm font-black text-rose-600">{formatMoneda(row.totalEgresos)}</p>
+                          <p className="text-sm font-black text-rose-600">{formatCurrency(row.totalEgresos)}</p>
                         </div>
                         <div className="text-center">
                           <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Balance</p>
                           <p className={`text-sm font-black ${row.balance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
-                            {formatMoneda(row.balance)}
+                            {formatCurrency(row.balance)}
                           </p>
                         </div>
                       </div>
                       <div className="space-y-1">
                         {DENOMINACIONES.filter((d) => (row.conteos[d] ?? 0) > 0).map((d) => (
                           <div key={d} className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-                            <span>{formatMoneda(d)} × {row.conteos[d]}</span>
-                            <span className="font-semibold">{formatMoneda(d * (row.conteos[d] ?? 0))}</span>
+                            <span>{formatCurrency(d)} × {row.conteos[d]}</span>
+                            <span className="font-semibold">{formatCurrency(d * (row.conteos[d] ?? 0))}</span>
                           </div>
                         ))}
                         {DENOMINACIONES.every((d) => !(row.conteos[d] ?? 0)) && (
