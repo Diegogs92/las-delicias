@@ -395,16 +395,16 @@ export default function FanzolotoPage() {
       </div>
 
       {/* ── Tabs ────────────────────────────────────────────────────────────── */}
-      <div className="flex gap-2 border-b border-slate-200 px-6 dark:border-slate-700">
+      <div className="flex gap-2 border-b-2 border-slate-200 bg-slate-50 px-6 dark:border-slate-700 dark:bg-slate-800/40">
         {(['operaciones', 'arqueo'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setTabActiva(tab)}
-            className={`pb-3 pt-2 text-sm font-bold capitalize transition border-b-2 ${
+            className={`relative -mb-0.5 px-5 py-3.5 text-base font-bold transition border-b-2 ${
               tabActiva === tab
                 ? 'border-primary text-primary'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                : 'border-transparent text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
             }`}
           >
             {tab === 'operaciones' ? 'Operaciones' : 'Arqueo de caja'}
@@ -461,17 +461,23 @@ export default function FanzolotoPage() {
       </div>
 
       {/* ── Filtros ──────────────────────────────────────────────────────────── */}
-      <div className="flex gap-2 px-6 pb-4">
+      <div className="px-6 pb-4">
+        <div className="inline-flex gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
         {(['todos', 'ingreso', 'egreso'] as const).map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setFiltroTipo(t)}
-            className={`module-tab ${filtroTipo === t ? 'module-tab-active' : ''}`}
+            className={`rounded-lg px-4 py-1.5 text-sm font-bold transition ${
+              filtroTipo === t
+                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
+            }`}
           >
             {t === 'todos' ? 'Todos' : t === 'ingreso' ? 'Ingresos' : 'Egresos'}
           </button>
         ))}
+        </div>
       </div>
 
       {/* ── Tabla ────────────────────────────────────────────────────────────── */}

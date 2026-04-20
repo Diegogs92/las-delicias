@@ -271,8 +271,8 @@ export function ArqueoSection({ showToast }: Props) {
       </div>
 
       {/* Cards de turnos */}
-      <div className="space-y-4">
-        {TURNOS.map((turno) => {
+      <div className="space-y-8">
+        {TURNOS.map((turno, idx) => {
           const td       = turnos[turno];
           const cts      = counts[turno];
           const totalCaja = calcularTotalCaja(cts);
@@ -282,8 +282,17 @@ export function ArqueoSection({ showToast }: Props) {
           const accent    = turno === 'Mañana' ? 'sky' : 'violet';
 
           return (
+            <div key={turno}>
+              {idx > 0 && (
+                <div className="mb-8 flex items-center gap-4">
+                  <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                  <span className="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-bold uppercase tracking-widest text-slate-400 dark:border-slate-700 dark:bg-slate-800">
+                    Turno Tarde
+                  </span>
+                  <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                </div>
+              )}
             <div
-              key={turno}
               className={`overflow-hidden rounded-3xl border-2 bg-white dark:bg-slate-900 ${
                 isDone
                   ? turno === 'Mañana'
@@ -473,6 +482,7 @@ export function ArqueoSection({ showToast }: Props) {
                   )}
                 </div>
               )}
+            </div>
             </div>
           );
         })}
