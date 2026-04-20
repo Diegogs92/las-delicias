@@ -28,6 +28,9 @@ const DESTINO_LABELS: Record<DestinoPromo, { label: string; color: string }> = {
   },
 };
 
+const normalizeStr = (str: string) =>
+  str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
   const { promociones, loading, saving, crear, eliminar } = usePromociones();
   const { precios: preciosFiestas } = usePreciosFiestas();
@@ -55,8 +58,8 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
 
   const promocionesFiltradas = useMemo(() => {
     if (!busqueda.trim()) return promociones;
-    const term = busqueda.toLowerCase();
-    return promociones.filter((p) => p.producto.toLowerCase().includes(term));
+    const term = normalizeStr(busqueda);
+    return promociones.filter((p) => normalizeStr(p.producto).includes(term));
   }, [promociones, busqueda]);
 
   const handleCrear = async () => {

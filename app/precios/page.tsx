@@ -145,6 +145,9 @@ const formatDateTime = (value?: string | null) => {
   return date.toLocaleString('es-AR');
 };
 
+const normalizeStr = (str: string) =>
+  str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 export default function PreciosPage() {
   const { isAdmin } = useAuth();
   const { showToast, ToastContainer } = useToast();
@@ -624,9 +627,9 @@ export default function PreciosPage() {
   }, [preciosReventa, preciosSalon, preciosEmpleados]);
 
   const promocionesFiltradas = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = normalizeStr(search);
     if (!term) return promociones;
-    return promociones.filter((promo) => promo.producto.toLowerCase().includes(term));
+    return promociones.filter((promo) => normalizeStr(promo.producto).includes(term));
   }, [promociones, search]);
 
   const opcionesProductoPromo = useMemo(() => {
@@ -667,9 +670,9 @@ export default function PreciosPage() {
     (VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
 
   const filtradosVariedad = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = normalizeStr(search);
     if (!term) return preciosVariedad;
-    return preciosVariedad.filter((p) => p.variedad.toLowerCase().includes(term));
+    return preciosVariedad.filter((p) => normalizeStr(p.variedad).includes(term));
   }, [preciosVariedad, search]);
 
   const seccionesVariedad = useMemo(() => {
@@ -722,9 +725,9 @@ export default function PreciosPage() {
   }, [preciosReventa, preciosSalon, preciosEmpleados]);
 
   const filtradosUnificados = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = normalizeStr(search);
     if (!term) return preciosUnificados;
-    return preciosUnificados.filter((item) => item.nombre.toLowerCase().includes(term));
+    return preciosUnificados.filter((item) => normalizeStr(item.nombre).includes(term));
   }, [preciosUnificados, search]);
 
   const seccionesUnificadas = useMemo(() => {

@@ -5,6 +5,9 @@ import { Clock } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import type { CambioUnificado } from '../hooks/useHistorialUnificado';
 
+const normalizeStr = (str: string) =>
+  str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 interface TabHistorialProps {
   historial: CambioUnificado[];
   busqueda: string;
@@ -52,8 +55,8 @@ export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
     }
 
     if (busqueda.trim()) {
-      const term = busqueda.toLowerCase();
-      resultado = resultado.filter((h) => h.producto.toLowerCase().includes(term));
+      const term = normalizeStr(busqueda);
+      resultado = resultado.filter((h) => normalizeStr(h.producto).includes(term));
     }
 
     return resultado;

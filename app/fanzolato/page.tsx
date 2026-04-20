@@ -61,6 +61,9 @@ const LABEL_SUBTIPO: Record<string, string> = {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+const normalizeStr = (str: string) =>
+  str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 const formatFecha = (iso: string) =>
   new Intl.DateTimeFormat('es-AR', {
     day: '2-digit', month: '2-digit', year: 'numeric',
@@ -197,7 +200,7 @@ export default function FanzolotoPage() {
   const filteredProductos = useMemo(() => {
     const q = productoSearch.trim().toLowerCase();
     if (!q) return [];
-    return productos.filter((p) => p.nombre.toLowerCase().includes(q));
+    return productos.filter((p) => normalizeStr(p.nombre).includes(normalizeStr(q)));
   }, [productos, productoSearch]);
 
   const importeNum    = parseFloat(wiz.importe);
@@ -487,7 +490,7 @@ export default function FanzolotoPage() {
               </div>
 
               {/* Body */}
-              <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+              <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-6 py-4">
 
                 {/* ── PASO 1: Subtipo ──────────────────────────────────────── */}
                 {step === 1 && (
@@ -609,14 +612,14 @@ export default function FanzolotoPage() {
                     {/* Cantidad */}
                     <div>
                       <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">Cantidad</p>
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => {
                             const n = Math.max(1, (parseInt(wiz.cantidad, 10) || 1) - 1);
                             setWizField('cantidad', String(n));
                           }}
-                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-slate-200 bg-slate-50 text-2xl font-black text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-slate-200 bg-slate-50 text-xl font-black text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                         >
                           −
                         </button>
@@ -626,7 +629,7 @@ export default function FanzolotoPage() {
                           step="1"
                           value={wiz.cantidad}
                           onChange={(e) => setWizField('cantidad', e.target.value)}
-                          className="h-14 flex-1 rounded-2xl border-2 border-slate-200 bg-white text-center text-2xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                          className="h-12 flex-1 rounded-2xl border-2 border-slate-200 bg-white text-center text-xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                         />
                         <button
                           type="button"
@@ -634,7 +637,7 @@ export default function FanzolotoPage() {
                             const n = (parseInt(wiz.cantidad, 10) || 0) + 1;
                             setWizField('cantidad', String(n));
                           }}
-                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-slate-200 bg-slate-50 text-2xl font-black text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-slate-200 bg-slate-50 text-xl font-black text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                         >
                           +
                         </button>

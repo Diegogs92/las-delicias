@@ -9,6 +9,9 @@ import { EditablePriceCell } from './EditablePriceCell';
 import { IndicadorCambio } from './IndicadorCambio';
 import ModalPortal from '@/components/ModalPortal';
 
+const normalizeStr = (str: string) =>
+  str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 interface TabFiestasProps {
   busqueda: string;
   onShowToast: (mensaje: string, tipo: 'success' | 'error') => void;
@@ -32,11 +35,11 @@ export function TabFiestas({ busqueda, onShowToast }: TabFiestasProps) {
     let resultado = secciones;
 
     if (busqueda.trim()) {
-      const term = busqueda.toLowerCase();
+      const term = normalizeStr(busqueda);
       resultado = resultado
         .map((seccion) => ({
           ...seccion,
-          rows: seccion.rows.filter((r) => r.variedad.toLowerCase().includes(term)),
+          rows: seccion.rows.filter((r) => normalizeStr(r.variedad).includes(term)),
         }))
         .filter((seccion) => seccion.rows.length > 0);
     }

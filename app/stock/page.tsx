@@ -796,7 +796,7 @@ export default function StockPage() {
   }, [catalog]);
 
   const filteredMaterials = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = normalizeText(search);
     let base = movementCatalogMaterials;
 
     if (stockFilter === 'WITH_STOCK') {
@@ -828,11 +828,11 @@ export default function StockPage() {
           unidad: material.unidad_presentacion,
         }) || '';
       return (
-        material.name.toLowerCase().includes(term) ||
-        presentation.toLowerCase().includes(term)
+        normalizeText(material.name).includes(term) ||
+        normalizeText(presentation).includes(term)
       );
     });
-  }, [movementCatalogMaterials, search, stockFilter, catalogFilter, catalog, formatStockPresentation]);
+  }, [movementCatalogMaterials, search, stockFilter, catalogFilter, catalog, formatStockPresentation, normalizeText]);
 
   const movementSelectableMaterials = useMemo(
     () =>
@@ -882,11 +882,11 @@ export default function StockPage() {
   );
 
   const filteredMovementEmployees = useMemo(() => {
-    const term = movementEmployeeSearch.trim().toLowerCase();
+    const term = normalizeText(movementEmployeeSearch);
     if (!term) return [];
-    const base = employees.filter((employee) => formatEmployeeName(employee).toLowerCase().includes(term));
+    const base = employees.filter((employee) => normalizeText(formatEmployeeName(employee)).includes(term));
     return base.slice(0, 5);
-  }, [employees, movementEmployeeSearch, formatEmployeeName]);
+  }, [employees, movementEmployeeSearch, formatEmployeeName, normalizeText]);
 
   const defaultIngresoEmployee = useMemo(() => {
     return (
@@ -2849,10 +2849,10 @@ export default function StockPage() {
                         placeholder="Ej: Botella, Bolsa, Tacho"
                         className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
-                      {showEnvaseDropdown && envaseOptions.filter((o) => !catalogDraftEnvase || o.toLowerCase().includes(catalogDraftEnvase.toLowerCase())).length > 0 && (
+                      {showEnvaseDropdown && envaseOptions.filter((o) => !catalogDraftEnvase || normalizeText(o).includes(normalizeText(catalogDraftEnvase))).length > 0 && (
                         <ul className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
                           {envaseOptions
-                            .filter((o) => !catalogDraftEnvase || o.toLowerCase().includes(catalogDraftEnvase.toLowerCase()))
+                            .filter((o) => !catalogDraftEnvase || normalizeText(o).includes(normalizeText(catalogDraftEnvase)))
                             .map((envase) => (
                               <li key={envase}>
                                 <button

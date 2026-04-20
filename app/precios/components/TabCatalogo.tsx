@@ -9,6 +9,9 @@ import { EditablePriceCell } from './EditablePriceCell';
 import { IndicadorCambio } from './IndicadorCambio';
 import ModalPortal from '@/components/ModalPortal';
 
+const normalizeStr = (str: string) =>
+  str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 interface TabCatalogoProps {
   busqueda: string;
   onShowToast: (mensaje: string, tipo: 'success' | 'error') => void;
@@ -37,11 +40,11 @@ export function TabCatalogo({ busqueda, onShowToast }: TabCatalogoProps) {
     let resultado = secciones;
 
     if (busqueda.trim()) {
-      const term = busqueda.toLowerCase();
+      const term = normalizeStr(busqueda);
       resultado = resultado
         .map((seccion) => ({
           ...seccion,
-          rows: seccion.rows.filter((r) => r.nombre.toLowerCase().includes(term)),
+          rows: seccion.rows.filter((r) => normalizeStr(r.nombre).includes(term)),
         }))
         .filter((seccion) => seccion.rows.length > 0);
     }

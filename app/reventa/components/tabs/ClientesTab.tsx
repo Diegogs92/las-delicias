@@ -18,6 +18,8 @@ import { createPortal } from 'react-dom';
 const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
 const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
 const SPECIAL_CLIENTE_SET = new Set(SPECIAL_CLIENTE_NAMES.map(normalizeClienteNombre));
+const normalizeStr = (str: string) =>
+  str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const isSpecialCliente = (nombre: string) => SPECIAL_CLIENTE_SET.has(normalizeClienteNombre(nombre));
 const isLegacySalonSchemaError = (error: any) => {
   const message = typeof error?.message === 'string' ? error.message : '';
@@ -589,13 +591,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const clientesEspeciales = useMemo(() => {
     return clientesVisibles
       .filter((cliente) => isSpecialCliente(cliente.nombre))
-      .filter((cliente) => !searchTerm || cliente.nombre.toLowerCase().includes(searchTerm))
+      .filter((cliente) => !searchTerm || normalizeStr(cliente.nombre).includes(normalizeStr(searchTerm)))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }, [clientesVisibles, searchTerm]);
   const clientesRegulares = useMemo(() => {
     return clientesVisibles
       .filter((cliente) => !isSpecialCliente(cliente.nombre))
-      .filter((cliente) => !searchTerm || cliente.nombre.toLowerCase().includes(searchTerm))
+      .filter((cliente) => !searchTerm || normalizeStr(cliente.nombre).includes(normalizeStr(searchTerm)))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }, [clientesVisibles, searchTerm]);
   const saldoPendienteTotal = useMemo(() => {
