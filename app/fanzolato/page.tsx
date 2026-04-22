@@ -533,6 +533,11 @@ export default function FanzolotoPage() {
                     <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{op.producto_nombre ?? <span className="text-slate-400">—</span>}</td>
                     <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
                       {Number(op.cantidad) % 1 === 0 ? Number(op.cantidad) : Number(op.cantidad).toLocaleString('es-AR')}
+                      {op.producto_id && (
+                        <span className="ml-1 text-xs text-slate-400">
+                          {getProductoUnidad(productos.find((p) => p.id === op.producto_id) ?? null).label}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right font-mono font-bold text-slate-900 dark:text-slate-100">{formatMoneda(op.importe)}</td>
                     {canWrite && (
