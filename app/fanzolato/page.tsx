@@ -414,7 +414,7 @@ export default function FanzolotoPage() {
 
       {/* ── Contenido tab Arqueo ─────────────────────────────────────────────── */}
       {tabActiva === 'arqueo' && (
-        <ArqueoSection showToast={showToast} />
+        <ArqueoSection showToast={showToast} turnoSesion={turnoSesion} />
       )}
 
       {/* ── Contenido tab Operaciones ────────────────────────────────────────── */}

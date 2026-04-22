@@ -247,6 +247,24 @@ export default function TiendaVirtualOrdersFloating() {
           <path d={SCALLOP_TOP} className="fill-white dark:fill-slate-800" />
         </svg>
         <div className="bg-white dark:bg-slate-800">
+          <div className="grid grid-cols-2 gap-2 px-3 pt-3">
+            <button
+              type="button" disabled={procesando}
+              data-skip-normalize="true"
+              onClick={() => void handleConfirmar(pedido)}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
+            >
+              <CheckCircle size={14} /> Confirmar
+            </button>
+            <button
+              type="button" disabled={procesando}
+              onClick={() => void handleRechazar(pedido)}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
+            >
+              <XCircle size={14} /> Rechazar
+            </button>
+          </div>
+          <div className="mx-3 mt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-600" />
           <div className="flex items-center justify-between px-3 pt-2">
             <span className="font-mono text-[10px] font-bold text-slate-400 dark:text-slate-500">#{pedido.id.toUpperCase()}</span>
             {pedido.fechaPedido && (
@@ -299,30 +317,11 @@ export default function TiendaVirtualOrdersFloating() {
           </div>
           <div className="mx-3 border-t-2 border-dashed border-slate-200 dark:border-slate-600" />
           <div className="px-3 py-2.5">
-            <div className="mb-2">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Total</p>
-              <p className="text-xl font-black text-slate-900 dark:text-slate-100">{formatCurrency(totalFinal)}</p>
-              {pedido.costoEnvio > 0 && (
-                <p className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">incl. envío {formatCurrency(pedido.costoEnvio)}</p>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button" disabled={procesando}
-                data-skip-normalize="true"
-                onClick={() => void handleConfirmar(pedido)}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
-              >
-                <CheckCircle size={14} /> Confirmar
-              </button>
-              <button
-                type="button" disabled={procesando}
-                onClick={() => void handleRechazar(pedido)}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
-              >
-                <XCircle size={14} /> Rechazar
-              </button>
-            </div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Total</p>
+            <p className="text-xl font-black text-slate-900 dark:text-slate-100">{formatCurrency(totalFinal)}</p>
+            {pedido.costoEnvio > 0 && (
+              <p className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">incl. envío {formatCurrency(pedido.costoEnvio)}</p>
+            )}
           </div>
         </div>
         <svg className="absolute left-0 z-10 w-full" style={{ bottom: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">

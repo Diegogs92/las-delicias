@@ -72,6 +72,7 @@ interface HistorialRow {
 
 interface Props {
   showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
+  turnoSesion: FanzolotoTurno | null;
 }
 
 // ── Helpers de estado ─────────────────────────────────────────────────────────
@@ -88,7 +89,7 @@ const calcularTotalCaja = (c: ArqueoCounts) =>
 
 // ── Componente ────────────────────────────────────────────────────────────────
 
-export function ArqueoSection({ showToast }: Props) {
+export function ArqueoSection({ showToast, turnoSesion }: Props) {
   const [fecha, setFecha] = useState(todayLocal);
   const [turnos, setTurnos] = useState<Record<FanzolotoTurno, TurnoResumen>>({
     Mañana: emptyTurno(),
@@ -268,7 +269,7 @@ export function ArqueoSection({ showToast }: Props) {
 
       {/* Cards de turnos */}
       <div className="space-y-8">
-        {TURNOS.map((turno, idx) => {
+        {(turnoSesion ? [turnoSesion] : TURNOS).map((turno, idx) => {
           const td       = turnos[turno];
           const cts      = counts[turno];
           const totalCaja = calcularTotalCaja(cts);
