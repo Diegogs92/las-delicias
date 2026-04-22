@@ -76,6 +76,14 @@ const formatMoneda = (n: number) =>
     style: 'currency', currency: 'ARS', maximumFractionDigits: 0,
   }).format(n);
 
+const getProductoUnidad = (prod: SalonPrecio | null) => {
+  if (!prod) return { label: 'u', step: 1, esDecimal: false };
+  if (prod.permite_kg)  return { label: 'kg',  step: 0.5, esDecimal: true };
+  if (prod.permite_gr)  return { label: 'gr',  step: 100, esDecimal: false };
+  if (prod.permite_paq) return { label: 'paq', step: 1,   esDecimal: false };
+  return { label: 'u', step: 1, esDecimal: false };
+};
+
 // ── Tipos internos ────────────────────────────────────────────────────────────
 
 type WizardStep = 1 | 2 | 3 | 4;
@@ -156,7 +164,7 @@ export default function FanzolotoPage() {
   const fetchProductos = useCallback(async () => {
     const { data, error } = await (supabase as any)
       .from('reventa_productos_salon')
-      .select('id, nombre, precio, activo')
+      .select('id, nombre, precio, activo, permite_kg, permite_gr, permite_un, permite_paq')
       .eq('activo', true)
       .order('nombre');
     if (!error) setProductos((data ?? []) as SalonPrecio[]);
@@ -203,8 +211,9 @@ export default function FanzolotoPage() {
         const pid  = k === 'producto_id' ? (v as string) : prev.producto_id;
         const cant = k === 'cantidad'    ? (v as string) : prev.cantidad;
         const prod = productos.find((p) => p.id === pid);
-        const n    = parseInt(cant, 10);
-        next.importe = prod && Number.isInteger(n) && n > 0 ? String(prod.precio * n) : prev.importe;
+        const { esDecimal } = getProductoUnidad(prod ?? null);
+        const n = esDecimal ? parseFloat(cant) : parseInt(cant, 10);
+        next.importe = prod && n > 0 && !Number.isNaN(n) ? String(Math.round(prod.precio * n)) : prev.importe;
       }
       return next;
     });
@@ -224,9 +233,10 @@ export default function FanzolotoPage() {
     return productos.filter((p) => normalizeStr(p.nombre).includes(normalizeStr(q)));
   }, [productos, productoSearch]);
 
-  const importeNum    = parseFloat(wiz.importe);
-  const cantNum       = parseInt(wiz.cantidad, 10);
-  const step3Valid    = !!(wiz.producto_id && Number.isInteger(cantNum) && cantNum > 0 && !Number.isNaN(importeNum) && importeNum > 0);
+  const importeNum = parseFloat(wiz.importe);
+  const { label: unidadLabel, step: unidadStep, esDecimal: unidadDecimal } = getProductoUnidad(productoSeleccionado);
+  const cantNum    = unidadDecimal ? parseFloat(wiz.cantidad) : parseInt(wiz.cantidad, 10);
+  const step3Valid = !!(wiz.producto_id && cantNum > 0 && !Number.isNaN(cantNum) && !Number.isNaN(importeNum) && importeNum > 0);
 
   // Step 4: medio
   const medios     = wiz.tipo === 'ingreso' ? MEDIOS_INGRESO : MEDIOS_EGRESO;
@@ -521,7 +531,9 @@ export default function FanzolotoPage() {
                     <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{op.turno}</td>
                     <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{op.usuario}</td>
                     <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{op.producto_nombre ?? <span className="text-slate-400">—</span>}</td>
-                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{op.cantidad}</td>
+                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
+                      {Number(op.cantidad) % 1 === 0 ? Number(op.cantidad) : Number(op.cantidad).toLocaleString('es-AR')}
+                    </td>
                     <td className="px-4 py-3 text-right font-mono font-bold text-slate-900 dark:text-slate-100">{formatMoneda(op.importe)}</td>
                     {canWrite && (
                       <td className="px-4 py-3 text-right">
@@ -674,7 +686,7 @@ export default function FanzolotoPage() {
                       }`}>
                         <div className="min-w-0">
                           <p className="truncate text-lg font-black text-slate-900 dark:text-white">{productoSeleccionado.nombre}</p>
-                          <p className="text-sm font-semibold text-slate-500">{formatMoneda(productoSeleccionado.precio)} c/u</p>
+                          <p className="text-sm font-semibold text-slate-500">{formatMoneda(productoSeleccionado.precio)} / {unidadLabel}</p>
                         </div>
                         <button
                           type="button"
@@ -719,13 +731,19 @@ export default function FanzolotoPage() {
 
                     {/* Cantidad */}
                     <div>
-                      <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">Cantidad</p>
+                      <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">
+                        Cantidad
+                        {productoSeleccionado && (
+                          <span className="ml-2 normal-case font-semibold text-slate-500">({unidadLabel})</span>
+                        )}
+                      </p>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => {
-                            const n = Math.max(1, (parseInt(wiz.cantidad, 10) || 1) - 1);
-                            setWizField('cantidad', String(n));
+                            const cur = unidadDecimal ? parseFloat(wiz.cantidad) : parseInt(wiz.cantidad, 10);
+                            const next = Math.max(unidadStep, parseFloat(((cur || unidadStep) - unidadStep).toFixed(3)));
+                            setWizField('cantidad', String(next));
                           }}
                           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-slate-200 bg-slate-50 text-xl font-black text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                         >
@@ -733,8 +751,8 @@ export default function FanzolotoPage() {
                         </button>
                         <input
                           type="number"
-                          min="1"
-                          step="1"
+                          min={unidadStep}
+                          step={unidadStep}
                           value={wiz.cantidad}
                           onChange={(e) => setWizField('cantidad', e.target.value)}
                           className="h-12 flex-1 rounded-2xl border-2 border-slate-200 bg-white text-center text-xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -742,8 +760,9 @@ export default function FanzolotoPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            const n = (parseInt(wiz.cantidad, 10) || 0) + 1;
-                            setWizField('cantidad', String(n));
+                            const cur = unidadDecimal ? parseFloat(wiz.cantidad) : parseInt(wiz.cantidad, 10);
+                            const next = parseFloat(((cur || 0) + unidadStep).toFixed(3));
+                            setWizField('cantidad', String(next));
                           }}
                           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-slate-200 bg-slate-50 text-xl font-black text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                         >

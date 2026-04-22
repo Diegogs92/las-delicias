@@ -50,8 +50,8 @@ export async function POST(request: Request) {
   if (!tipo || !subtipo || !medio || !turno || !usuario) {
     return NextResponse.json({ error: 'Faltan campos obligatorios.' }, { status: 400 });
   }
-  if (!Number.isInteger(Number(cantidad)) || Number(cantidad) <= 0) {
-    return NextResponse.json({ error: 'Cantidad debe ser un entero positivo.' }, { status: 400 });
+  if (Number(cantidad) <= 0 || Number.isNaN(Number(cantidad))) {
+    return NextResponse.json({ error: 'Cantidad debe ser un número positivo.' }, { status: 400 });
   }
   if (Number(importe) <= 0) {
     return NextResponse.json({ error: 'Importe debe ser mayor a 0.' }, { status: 400 });
