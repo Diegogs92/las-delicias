@@ -35,6 +35,7 @@ const SUBTIPOS_EGRESO: { value: FanzolotoSubtipo; label: string }[] = [
   { value: 'compra_insumos',  label: 'Compra de insumos' },
   { value: 'pago_proveedor',  label: 'Pago a proveedor' },
   { value: 'devolucion',      label: 'Devolución' },
+  { value: 'gastos_varios',   label: 'Gastos varios' },
 ];
 
 const MEDIOS_INGRESO = [
@@ -58,6 +59,7 @@ const LABEL_SUBTIPO: Record<string, string> = {
   compra_insumos:  'Compra de insumos',
   pago_proveedor:  'Pago a proveedor',
   devolucion:      'Devolución',
+  gastos_varios:   'Gastos varios',
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
