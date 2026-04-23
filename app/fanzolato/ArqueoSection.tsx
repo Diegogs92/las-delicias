@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
-import { Check, ChevronDown, ChevronRight } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, LogOut } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumberInput, parseNumberInput } from '@/lib/format';
+import ModalPortal from '@/components/ModalPortal';
 import type { FanzolotoTurno } from '@/types/database';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
@@ -73,6 +74,8 @@ interface HistorialRow {
 interface Props {
   showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
   turnoSesion: FanzolotoTurno | null;
+  isFanzolato?: boolean;
+  onCierreTurno?: (turno: FanzolotoTurno) => void;
 }
 
 // ── Helpers de estado ─────────────────────────────────────────────────────────
@@ -89,7 +92,7 @@ const calcularTotalCaja = (c: ArqueoCounts) =>
 
 // ── Componente ────────────────────────────────────────────────────────────────
 
-export function ArqueoSection({ showToast, turnoSesion }: Props) {
+export function ArqueoSection({ showToast, turnoSesion, isFanzolato, onCierreTurno }: Props) {
   const [fecha, setFecha] = useState(todayLocal);
   const [turnos, setTurnos] = useState<Record<FanzolotoTurno, TurnoResumen>>({
     Mañana: emptyTurno(),
@@ -99,8 +102,9 @@ export function ArqueoSection({ showToast, turnoSesion }: Props) {
     Mañana: emptyCounts(),
     Tarde:  emptyCounts(),
   });
-  const [saving, setSaving]       = useState<FanzolotoTurno | null>(null);
+  const [saving, setSaving]         = useState<FanzolotoTurno | null>(null);
   const [confirming, setConfirming] = useState<FanzolotoTurno | null>(null);
+  const [cierreModal, setCierreModal] = useState<FanzolotoTurno | null>(null);
   const [historial, setHistorial] = useState<HistorialRow[]>([]);
   const [loadingHist, setLoadingHist] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -221,7 +225,7 @@ export function ArqueoSection({ showToast, turnoSesion }: Props) {
 
   // ── Guardar ────────────────────────────────────────────────────────────────
 
-  const guardarArqueo = async (turno: FanzolotoTurno) => {
+  const guardarArqueo = async (turno: FanzolotoTurno): Promise<boolean> => {
     setSaving(turno);
     setConfirming(null);
     try {
@@ -243,11 +247,21 @@ export function ArqueoSection({ showToast, turnoSesion }: Props) {
 
       showToast('Arqueo guardado', 'success');
       await Promise.all([cargarDia(fecha), cargarHistorial()]);
+      return true;
     } catch {
       showToast('Error al guardar arqueo', 'error');
+      return false;
     } finally {
       setSaving(null);
     }
+  };
+
+  const handleConfirmarCierre = async () => {
+    if (!cierreModal) return;
+    const turno = cierreModal;
+    setCierreModal(null);
+    const ok = await guardarArqueo(turno);
+    if (ok) onCierreTurno?.(turno);
   };
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -432,7 +446,21 @@ export function ArqueoSection({ showToast, turnoSesion }: Props) {
                   </div>
 
                   {/* Botón guardar */}
-                  {confirming === turno ? (
+                  {isFanzolato ? (
+                    <button
+                      type="button"
+                      onClick={() => setCierreModal(turno)}
+                      disabled={isSaving || (td.totalIngresos === 0 && td.totalEgresos === 0 && !isDone)}
+                      className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                        turno === 'Mañana'
+                          ? 'bg-sky-600 hover:bg-sky-700 active:scale-[0.98]'
+                          : 'bg-violet-600 hover:bg-violet-700 active:scale-[0.98]'
+                      }`}
+                    >
+                      <LogOut className="h-4 w-4" />
+                      {isSaving ? 'Guardando...' : isDone ? 'Actualizar y cerrar turno' : 'Guardar y cerrar turno'}
+                    </button>
+                  ) : confirming === turno ? (
                     <div className="flex gap-3">
                       <button
                         type="button"
@@ -480,6 +508,48 @@ export function ArqueoSection({ showToast, turnoSesion }: Props) {
           );
         })}
       </div>
+
+      {/* Modal confirmación cierre de turno (solo fanzolato) */}
+      {cierreModal && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
+            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-8 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+              <div className="mb-5 flex items-center justify-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
+                  <LogOut className="h-8 w-8 text-amber-600 dark:text-amber-400" />
+                </div>
+              </div>
+              <h2 className="text-center text-xl font-black text-slate-900 dark:text-white">
+                Cerrar turno {cierreModal}
+              </h2>
+              <p className="mt-2 text-center text-sm text-slate-500 dark:text-slate-400">
+                ¿Seguro que deseas guardar el arqueo de caja y cerrar el turno?
+              </p>
+              <p className="mt-1 text-center text-xs text-slate-400 dark:text-slate-500">
+                Tu sesión se cerrará y no podrás volver a ingresar hasta mañana.
+              </p>
+              <div className="mt-6 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setCierreModal(null)}
+                  disabled={saving === cierreModal}
+                  className="flex-1 rounded-2xl border-2 border-slate-200 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmarCierre}
+                  disabled={saving === cierreModal}
+                  className="flex-1 rounded-2xl bg-amber-500 py-3 text-sm font-bold text-white transition hover:bg-amber-600 active:scale-[0.98] disabled:opacity-60"
+                >
+                  {saving === cierreModal ? 'Guardando...' : 'Sí, cerrar turno'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {/* Historial */}
       <div>

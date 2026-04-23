@@ -142,7 +142,7 @@ const wizardVacio = (tipo: FanzolotoTipo): WizardState => ({
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function FanzolotoPage() {
-  const { isAdmin, isDeveloper, isReader, isFanzolato, userName, role } = useAuth();
+  const { isAdmin, isDeveloper, isReader, isFanzolato, userName, username, role, logout } = useAuth();
   const isUser    = role === 'user';
   const canWrite  = isAdmin || isDeveloper || isUser || isFanzolato;
   const canAccess = canWrite || isReader;
@@ -582,7 +582,18 @@ export default function FanzolotoPage() {
 
       {/* ── Contenido tab Arqueo ─────────────────────────────────────────────── */}
       {tabActiva === 'arqueo' && (
-        <ArqueoSection showToast={showToast} turnoSesion={turnoSesion} />
+        <ArqueoSection
+          showToast={showToast}
+          turnoSesion={turnoSesion}
+          isFanzolato={isFanzolato}
+          onCierreTurno={(turno) => {
+            const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+            try {
+              localStorage.setItem('fanzolato_cierre', JSON.stringify({ username, fecha: today, turno }));
+            } catch { /* ignore */ }
+            logout();
+          }}
+        />
       )}
 
       {/* ── Contenido tab Novedades ──────────────────────────────────────────── */}

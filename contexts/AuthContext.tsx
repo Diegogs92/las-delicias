@@ -45,7 +45,7 @@ interface AuthContextType {
   employeeId: string | null;
   onlineUsers: OnlineUserPresence[];
   onlineCount: number;
-  login: (username: string, password: string) => Promise<UserRole | null>;
+  login: (username: string, password: string) => Promise<UserRole | 'turno_cerrado' | null>;
   logout: () => void;
 }
 
@@ -95,7 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (username: string, password: string): Promise<UserRole | null> => {
+    async (username: string, password: string): Promise<UserRole | 'turno_cerrado' | null> => {
       const trimmedUsername = username.trim().toLowerCase();
       const trimmedPassword = password.trim();
 
@@ -130,6 +130,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           : 'user';
 
         if (empleado.usuario === 'dgarcias') derivedRole = 'developer';
+
+        if (derivedRole === 'fanzolato') {
+          try {
+            const cierreRaw = localStorage.getItem('fanzolato_cierre');
+            if (cierreRaw) {
+              const cierre = JSON.parse(cierreRaw) as { username: string; fecha: string };
+              const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+              if (cierre.username === trimmedUsername && cierre.fecha === hoy) {
+                return 'turno_cerrado';
+              }
+            }
+          } catch { /* ignore */ }
+        }
 
         const employeeSession: AuthSession = {
           role: derivedRole,

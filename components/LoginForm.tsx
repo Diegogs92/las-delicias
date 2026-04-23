@@ -33,6 +33,12 @@ export default function LoginForm() {
       setPassword('');
       setTimeout(() => setIsShaking(false), 500);
       setTimeout(() => setError(''), 3000);
+    } else if (rol === 'turno_cerrado') {
+      setError('Ya cerraste tu turno. Podés volver a ingresar mañana.');
+      setIsShaking(true);
+      setPassword('');
+      setTimeout(() => setIsShaking(false), 500);
+      setTimeout(() => setError(''), 6000);
     } else {
       router.replace(rol === 'fanzolato' ? '/fanzolato' : '/admin');
     }
