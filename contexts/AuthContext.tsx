@@ -13,7 +13,7 @@ import { supabase } from '@/lib/supabase';
 import type { Empleado } from '@/types/database';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-type UserRole = 'admin' | 'user' | 'developer' | 'lector' | 'salon';
+type UserRole = 'admin' | 'user' | 'developer' | 'lector' | 'salon' | 'fanzolato';
 
 interface AuthSession {
   role: UserRole;
@@ -39,6 +39,7 @@ interface AuthContextType {
   isDeveloper: boolean;
   isReader: boolean;
   isSalonUser: boolean;
+  isFanzolato: boolean;
   userName: string | null;
   username: string | null;
   employeeId: string | null;
@@ -69,7 +70,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           stored?.role === 'user' ||
           stored?.role === 'developer' ||
           stored?.role === 'lector' ||
-          stored?.role === 'salon'
+          stored?.role === 'salon' ||
+          stored?.role === 'fanzolato'
         ) {
           if (stored.username === 'dgarcias') {
             stored.role = 'developer';
@@ -128,16 +130,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return false;
         }
 
+        const rolRaw = empleado.rol as string;
         let derivedRole: UserRole =
-          empleado.rol === 'admin'
-            ? 'admin'
-            : empleado.rol === 'developer'
-            ? 'developer'
-            : empleado.rol === 'lector'
-            ? 'lector'
-            : empleado.rol === 'salon'
-            ? 'salon'
-            : 'user';
+          rolRaw === 'admin'     ? 'admin'
+          : rolRaw === 'developer' ? 'developer'
+          : rolRaw === 'lector'    ? 'lector'
+          : rolRaw === 'salon'     ? 'salon'
+          : rolRaw === 'fanzolato' ? 'fanzolato'
+          : 'user';
 
         // For now, force the special user "dgarcias" to have developer privileges
         if (empleado.usuario === 'dgarcias') {
@@ -196,7 +196,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             latest.role === 'developer' ||
             latest.role === 'user' ||
             latest.role === 'lector' ||
-            latest.role === 'salon'
+            latest.role === 'salon' ||
+            latest.role === 'fanzolato'
               ? latest.role
               : 'user',
           onlineAt: latest.online_at || '',
@@ -227,8 +228,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [session]);
 
-  // Add helper for salon role check
-  const isSalonUser = useMemo(() => session?.role === 'salon', [session?.role]);
+  const isSalonUser  = useMemo(() => session?.role === 'salon',    [session?.role]);
+  const isFanzolato  = useMemo(() => session?.role === 'fanzolato', [session?.role]);
 
   const contextValue = useMemo<AuthContextType>(() => {
     const rawRole = session?.role ?? null;
@@ -248,8 +249,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login,
       logout,
       isSalonUser,
+      isFanzolato,
     };
-  }, [session, isLoading, onlineUsers, login, logout]);
+  }, [session, isLoading, onlineUsers, login, logout, isFanzolato]);
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 }

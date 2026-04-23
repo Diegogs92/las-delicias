@@ -44,7 +44,7 @@ type NavGroup = {
 export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isAuthenticated, isAdmin, isDeveloper, isReader, isSalonUser, role } = useAuth();
+  const { isAuthenticated, isAdmin, isDeveloper, isReader, isSalonUser, isFanzolato, role } = useAuth();
   const canViewBackoffice = isAdmin || isReader;
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -68,15 +68,17 @@ export default function Sidebar() {
   const navGroups: NavGroup[] = [
     {
       items: [
-        { href: '/admin', label: 'Inicio', icon: Home, enabled: true },
-        { href: '/pedidos', label: 'Sanguchitos', icon: Sandwich, enabled: true },
-        { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
-        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper || isAdmin || isSalonUser },
-        { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
-        { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice },
-        { href: '/fanzolato', label: 'Fanzolato', icon: MapPin, enabled: isAdmin || isDeveloper || role === 'user' },
-        { href: '/contabilidad', label: 'Contabilidad', icon: DollarSign, enabled: isAdmin || isDeveloper || isReader },
-        { href: '/reportes', label: 'Reportes', icon: FileText, enabled: canViewBackoffice },
+        { href: '/admin', label: 'Inicio', icon: Home, enabled: !isFanzolato },
+        { href: '/pedidos', label: 'Sanguchitos', icon: Sandwich, enabled: isFanzolato },
+        { href: '/fanzolato', label: 'Fanzolato', icon: MapPin, enabled: isFanzolato },
+        { href: '/pedidos', label: 'Sanguchitos', icon: Sandwich, enabled: !isFanzolato },
+        { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: !isFanzolato },
+        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: (isDeveloper || isAdmin || isSalonUser) && !isFanzolato },
+        { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper && !isFanzolato },
+        { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice && !isFanzolato },
+        { href: '/fanzolato', label: 'Fanzolato', icon: MapPin, enabled: (isAdmin || isDeveloper || role === 'user') && !isFanzolato },
+        { href: '/contabilidad', label: 'Contabilidad', icon: DollarSign, enabled: (isAdmin || isDeveloper || isReader) && !isFanzolato },
+        { href: '/reportes', label: 'Reportes', icon: FileText, enabled: canViewBackoffice && !isFanzolato },
       ],
     },
     {

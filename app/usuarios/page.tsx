@@ -9,7 +9,7 @@ import { toTitleCase } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import { UserCheck, ShieldCheck, Plus, Pencil, Trash2, Save, X } from 'lucide-react';
 
-type EmployeeRole = 'admin' | 'user' | 'developer' | 'lector' | 'salon';
+type EmployeeRole = 'admin' | 'user' | 'developer' | 'lector' | 'salon' | 'fanzolato';
 
 const ROLE_LABELS: Record<EmployeeRole, string> = {
   admin: 'Administrador',
@@ -17,6 +17,7 @@ const ROLE_LABELS: Record<EmployeeRole, string> = {
   developer: 'Desarrollador',
   lector: 'Lector',
   salon: 'Salón',
+  fanzolato: 'Fanzolato',
 };
 
 interface EmpleadoFormState {
@@ -31,6 +32,7 @@ const EMPLOYEE_ROLE_OPTIONS: Array<{ value: EmployeeRole; label: string; descrip
   { value: 'user', label: 'Empleado', description: 'Puede gestionar pedidos y clientes.' },
   { value: 'admin', label: 'Administrador', description: 'Acceso completo, incluye gestión de usuarios.' },
   { value: 'developer', label: 'Desarrollador', description: 'Acceso total para mantenimiento y soporte.' },
+  { value: 'fanzolato', label: 'Fanzolato', description: 'Solo accede a Fanzolato y Sanguchitos.' },
   { value: 'salon', label: 'Salón', description: 'Solo administración de tienda virtual.' },
   { value: 'lector', label: 'Lector', description: 'Solo lectura: puede ver todo y descargar reportes.' },
 ];
