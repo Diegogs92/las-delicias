@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
-import { Check, ChevronDown, ChevronRight, LogOut } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, LogOut, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumberInput, parseNumberInput } from '@/lib/format';
 import ModalPortal from '@/components/ModalPortal';
@@ -75,6 +75,7 @@ interface Props {
   showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
   turnoSesion: FanzolotoTurno | null;
   isFanzolato?: boolean;
+  isDeveloper?: boolean;
   onCierreTurno?: (turno: FanzolotoTurno) => void;
 }
 
@@ -92,7 +93,7 @@ const calcularTotalCaja = (c: ArqueoCounts) =>
 
 // ── Componente ────────────────────────────────────────────────────────────────
 
-export function ArqueoSection({ showToast, turnoSesion, isFanzolato, onCierreTurno }: Props) {
+export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper, onCierreTurno }: Props) {
   const [fecha, setFecha] = useState(todayLocal);
   const [turnos, setTurnos] = useState<Record<FanzolotoTurno, TurnoResumen>>({
     Mañana: emptyTurno(),
@@ -102,9 +103,10 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, onCierreTur
     Mañana: emptyCounts(),
     Tarde:  emptyCounts(),
   });
-  const [saving, setSaving]         = useState<FanzolotoTurno | null>(null);
-  const [confirming, setConfirming] = useState<FanzolotoTurno | null>(null);
+  const [saving, setSaving]           = useState<FanzolotoTurno | null>(null);
+  const [confirming, setConfirming]   = useState<FanzolotoTurno | null>(null);
   const [cierreModal, setCierreModal] = useState<FanzolotoTurno | null>(null);
+  const [deletingId, setDeletingId]   = useState<string | null>(null);
   const [historial, setHistorial] = useState<HistorialRow[]>([]);
   const [loadingHist, setLoadingHist] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -253,6 +255,22 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, onCierreTur
       return false;
     } finally {
       setSaving(null);
+    }
+  };
+
+  const eliminarArqueo = async (id: string) => {
+    try {
+      const { error } = await (supabase as any)
+        .from('fanzolato_arqueos')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+      showToast('Arqueo eliminado', 'success');
+      await Promise.all([cargarDia(fecha), cargarHistorial()]);
+    } catch {
+      showToast('Error al eliminar arqueo', 'error');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -496,6 +514,16 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, onCierreTur
                       Guardar arqueo
                     </button>
                   )}
+                  {isDeveloper && isDone && td.arqueo && (
+                    <button
+                      type="button"
+                      onClick={() => setDeletingId(td.arqueo!.id)}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 py-2.5 text-sm font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-800/50 dark:text-rose-400 dark:hover:bg-rose-900/20"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Eliminar arqueo
+                    </button>
+                  )}
                   {td.totalIngresos === 0 && td.totalEgresos === 0 && !isDone && (
                     <p className="text-center text-xs text-slate-400">
                       Sin operaciones en este turno
@@ -544,6 +572,41 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, onCierreTur
                   className="flex-1 rounded-2xl bg-amber-500 py-3 text-sm font-bold text-white transition hover:bg-amber-600 active:scale-[0.98] disabled:opacity-60"
                 >
                   {saving === cierreModal ? 'Guardando...' : 'Sí, cerrar turno'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* Modal confirmación eliminar arqueo (solo developer) */}
+      {deletingId && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
+            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-8 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+              <div className="mb-5 flex items-center justify-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-900/30">
+                  <Trash2 className="h-8 w-8 text-rose-600 dark:text-rose-400" />
+                </div>
+              </div>
+              <h2 className="text-center text-xl font-black text-slate-900 dark:text-white">Eliminar arqueo</h2>
+              <p className="mt-2 text-center text-sm text-slate-500 dark:text-slate-400">
+                ¿Seguro que deseas eliminar este arqueo? Esta acción no se puede deshacer.
+              </p>
+              <div className="mt-6 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setDeletingId(null)}
+                  className="flex-1 rounded-2xl border-2 border-slate-200 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => eliminarArqueo(deletingId)}
+                  className="flex-1 rounded-2xl bg-rose-600 py-3 text-sm font-bold text-white transition hover:bg-rose-700 active:scale-[0.98]"
+                >
+                  Eliminar
                 </button>
               </div>
             </div>
@@ -632,6 +695,16 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, onCierreTur
                           <p className="text-xs text-slate-400">Sin conteo de billetes</p>
                         )}
                       </div>
+                      {isDeveloper && (
+                        <button
+                          type="button"
+                          onClick={() => setDeletingId(row.id)}
+                          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-800/50 dark:text-rose-400 dark:hover:bg-rose-900/20"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Eliminar arqueo
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

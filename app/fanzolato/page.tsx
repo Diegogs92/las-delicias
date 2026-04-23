@@ -586,6 +586,7 @@ export default function FanzolotoPage() {
           showToast={showToast}
           turnoSesion={turnoSesion}
           isFanzolato={isFanzolato}
+          isDeveloper={isDeveloper}
           onCierreTurno={(turno) => {
             const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
             try {
