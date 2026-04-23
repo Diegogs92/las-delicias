@@ -350,6 +350,19 @@ export default function FanzolotoPage() {
   const removeFromCart = (idx: number) =>
     setWiz((prev) => ({ ...prev, items: prev.items.filter((_, i) => i !== idx) }));
 
+  const updateCartCantidad = (idx: number, delta: number) => {
+    setWiz((prev) => {
+      const items = prev.items.map((it, i) => {
+        if (i !== idx) return it;
+        const esDecimal = it.unidad === 'kg';
+        const step = esDecimal ? 0.5 : 1;
+        const next = parseFloat(Math.max(step, it.cantidad + delta).toFixed(3));
+        return { ...it, cantidad: next, subtotal: Math.round(it.precio_unitario * next) };
+      });
+      return { ...prev, items };
+    });
+  };
+
   // Validaciones por tipo y step
   const isVenta = wiz.tipo === 'ingreso';
   const totalSteps  = isVenta ? 2 : 3;
@@ -947,19 +960,38 @@ export default function FanzolotoPage() {
                     {wiz.items.length > 0 && (
                       <div className="space-y-2">
                         <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Carrito</p>
-                        {wiz.items.map((it, i) => (
-                          <div key={i} className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-700/40 dark:bg-emerald-900/20">
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{it.nombre}</p>
-                              <p className="text-xs text-slate-500">{it.cantidad} {it.unidad} × {formatMoneda(it.precio_unitario)}</p>
+                        {wiz.items.map((it, i) => {
+                          const esDecimal = it.unidad === 'kg';
+                          const step = esDecimal ? 0.5 : 1;
+                          return (
+                            <div key={i} className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-700/40 dark:bg-emerald-900/20">
+                              <div className="flex items-center gap-2">
+                                <p className="min-w-0 flex-1 truncate text-sm font-bold text-slate-900 dark:text-white">{it.nombre}</p>
+                                <span className="shrink-0 text-sm font-black text-emerald-700 dark:text-emerald-400">{formatMoneda(it.subtotal)}</span>
+                                <button type="button" onClick={() => removeFromCart(i)}
+                                  className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                              <div className="mt-1.5 flex items-center gap-2">
+                                <p className="flex-1 text-xs text-slate-500">{formatMoneda(it.precio_unitario)} / {it.unidad}</p>
+                                <div className="flex items-center gap-1">
+                                  <button type="button" onClick={() => updateCartCantidad(i, -step)}
+                                    className="flex h-6 w-6 items-center justify-center rounded-md border border-emerald-300 bg-white text-slate-600 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-800">
+                                    <Minus className="h-3 w-3" />
+                                  </button>
+                                  <span className="min-w-[2.5rem] text-center text-xs font-bold text-slate-800 dark:text-slate-100">
+                                    {it.cantidad} {it.unidad}
+                                  </span>
+                                  <button type="button" onClick={() => updateCartCantidad(i, step)}
+                                    className="flex h-6 w-6 items-center justify-center rounded-md border border-emerald-300 bg-white text-slate-600 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-800">
+                                    <Plus className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              </div>
                             </div>
-                            <span className="shrink-0 text-sm font-black text-emerald-700 dark:text-emerald-400">{formatMoneda(it.subtotal)}</span>
-                            <button type="button" onClick={() => removeFromCart(i)}
-                              className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        ))}
+                          );
+                        })}
                         <div className="flex items-center justify-between rounded-2xl bg-emerald-100 px-4 py-3 dark:bg-emerald-900/30">
                           <span className="font-bold text-slate-700 dark:text-slate-200">Total</span>
                           <span className="text-xl font-black text-emerald-700 dark:text-emerald-400">{formatMoneda(totalVenta)}</span>
