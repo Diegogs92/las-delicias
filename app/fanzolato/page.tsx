@@ -643,7 +643,7 @@ export default function FanzolotoPage() {
             onClick={closeWizard}
           >
             <div
-              className="flex max-h-[90dvh] min-h-0 w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              className="flex max-h-[90dvh] min-h-0 w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
@@ -712,13 +712,20 @@ export default function FanzolotoPage() {
                             const cantKey = item.nombre;
                             const cantVal = cantidadCart[cantKey] ?? '1';
                             const { step: s, esDecimal } = { step: item.step, esDecimal: item.esDecimal };
+                            const esPromo = item.tipo_item === 'promo';
                             return (
-                              <div key={i} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800">
+                              <div key={i} className={`flex items-center gap-2 rounded-xl border-2 p-2 ${
+                                esPromo
+                                  ? 'border-amber-300 bg-amber-50 dark:border-amber-600/50 dark:bg-amber-900/20'
+                                  : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800'
+                              }`}>
                                 <div className="min-w-0 flex-1">
-                                  <p className="truncate text-sm font-bold text-slate-800 dark:text-white">{item.nombre}</p>
-                                  <p className="text-xs text-slate-500">{formatMoneda(item.precio)} / {item.unidad}
-                                    {item.tipo_item === 'promo' && <span className="ml-1 inline-flex items-center gap-0.5 text-amber-600"><Tag className="h-3 w-3" />promo</span>}
-                                  </p>
+                                  <div className="flex items-center gap-1.5">
+                                    {esPromo && <Tag className="h-3.5 w-3.5 shrink-0 text-amber-500" />}
+                                    <p className={`truncate text-sm font-bold ${esPromo ? 'text-amber-900 dark:text-amber-200' : 'text-slate-800 dark:text-white'}`}>{item.nombre}</p>
+                                    {esPromo && <span className="shrink-0 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-900">PROMO</span>}
+                                  </div>
+                                  <p className={`text-xs ${esPromo ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500'}`}>{formatMoneda(item.precio)} / {item.unidad}</p>
                                 </div>
                                 <div className="flex items-center gap-1">
                                   <button type="button" onClick={() => {
