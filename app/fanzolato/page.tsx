@@ -160,6 +160,8 @@ export default function FanzolotoPage() {
   const [wiz, setWiz]                   = useState<WizardState>(wizardVacio('ingreso'));
   const [productoSearch, setProductoSearch] = useState('');
   const [cantidadCart, setCantidadCart] = useState<Record<string, string>>({});
+  const [montoCart, setMontoCart]       = useState<Record<string, string>>({});
+  const [modoInput, setModoInput]       = useState<Record<string, 'cantidad' | 'monto'>>({});
 
   // Eliminar
   const [deletingId, setDeletingId]     = useState<string | null>(null);
@@ -290,6 +292,8 @@ export default function FanzolotoPage() {
     setWiz(initial);
     setProductoSearch('');
     setCantidadCart({});
+    setMontoCart({});
+    setModoInput({});
     setStep(1);
     setWizardOpen(true);
   };
@@ -316,10 +320,22 @@ export default function FanzolotoPage() {
   const totalVenta = wiz.items.reduce((s, i) => s + i.subtotal, 0);
 
   const addToCart = (item: SearchItem) => {
-    const cantStr = cantidadCart[item.nombre] ?? '1';
-    const cant = item.esDecimal ? parseFloat(cantStr) : parseInt(cantStr, 10);
-    if (!(cant > 0)) return;
-    const subtotal = Math.round(item.precio * cant);
+    const modo = modoInput[item.nombre] ?? 'cantidad';
+    let cant: number;
+    let subtotal: number;
+
+    if (modo === 'monto') {
+      const monto = parseFloat(montoCart[item.nombre] ?? '0');
+      if (!(monto > 0) || !(item.precio > 0)) return;
+      cant = parseFloat((monto / item.precio).toFixed(item.esDecimal ? 3 : 0));
+      subtotal = Math.round(monto);
+    } else {
+      const cantStr = cantidadCart[item.nombre] ?? '1';
+      cant = item.esDecimal ? parseFloat(cantStr) : parseInt(cantStr, 10);
+      if (!(cant > 0)) return;
+      subtotal = Math.round(item.precio * cant);
+    }
+
     const cartItem: CartItem = {
       id: item.id, nombre: item.nombre, cantidad: cant,
       unidad: item.unidad, precio_unitario: item.precio, subtotal, tipo_item: item.tipo_item,
@@ -327,6 +343,8 @@ export default function FanzolotoPage() {
     setWiz((prev) => ({ ...prev, items: [...prev.items, cartItem] }));
     setProductoSearch('');
     setCantidadCart({});
+    setMontoCart({});
+    setModoInput({});
   };
 
   const removeFromCart = (idx: number) =>
@@ -829,48 +847,95 @@ export default function FanzolotoPage() {
                           ) : searchItems.map((item, i) => {
                             const cantKey = item.nombre;
                             const cantVal = cantidadCart[cantKey] ?? '1';
+                            const montoVal = montoCart[cantKey] ?? '';
+                            const modo = modoInput[cantKey] ?? 'cantidad';
                             const { step: s, esDecimal } = { step: item.step, esDecimal: item.esDecimal };
                             const esPromo = item.tipo_item === 'promo';
+                            const montoNum = parseFloat(montoVal);
+                            const cantCalculada = (modo === 'monto' && montoNum > 0 && item.precio > 0)
+                              ? parseFloat((montoNum / item.precio).toFixed(esDecimal ? 3 : 0))
+                              : null;
                             return (
-                              <div key={i} className={`flex items-center gap-2 rounded-xl border-2 p-2 ${
+                              <div key={i} className={`rounded-xl border-2 p-2 ${
                                 esPromo
                                   ? 'border-amber-300 bg-amber-50 dark:border-amber-600/50 dark:bg-amber-900/20'
                                   : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800'
                               }`}>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5">
+                                {/* Fila superior: nombre + toggle modo */}
+                                <div className="mb-2 flex items-center justify-between gap-2">
+                                  <div className="flex min-w-0 items-center gap-1.5">
                                     {esPromo && <Tag className="h-3.5 w-3.5 shrink-0 text-amber-500" />}
                                     <p className={`truncate text-sm font-bold ${esPromo ? 'text-amber-900 dark:text-amber-200' : 'text-slate-800 dark:text-white'}`}>{item.nombre}</p>
                                     {esPromo && <span className="shrink-0 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-900">PROMO</span>}
                                   </div>
-                                  <p className={`text-xs ${esPromo ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500'}`}>{formatMoneda(item.precio)} / {item.unidad}</p>
+                                  {/* Toggle cantidad / monto */}
+                                  <div className="flex shrink-0 overflow-hidden rounded-lg border border-slate-200 text-[10px] font-bold dark:border-slate-600">
+                                    <button type="button"
+                                      onClick={() => setModoInput((p) => ({ ...p, [cantKey]: 'cantidad' }))}
+                                      className={`px-2 py-1 transition ${modo === 'cantidad' ? 'bg-emerald-500 text-white' : 'bg-white text-slate-500 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-400'}`}>
+                                      Cant.
+                                    </button>
+                                    <button type="button"
+                                      onClick={() => setModoInput((p) => ({ ...p, [cantKey]: 'monto' }))}
+                                      className={`px-2 py-1 transition ${modo === 'monto' ? 'bg-emerald-500 text-white' : 'bg-white text-slate-500 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-400'}`}>
+                                      $ Monto
+                                    </button>
+                                  </div>
                                 </div>
-                                <div className="flex items-center gap-1">
-                                  <button type="button" onClick={() => {
-                                    const cur = esDecimal ? parseFloat(cantVal) : parseInt(cantVal, 10);
-                                    const next = Math.max(s, parseFloat(((cur || s) - s).toFixed(3)));
-                                    setCantidadCart((p) => ({ ...p, [cantKey]: String(next) }));
-                                  }} className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-700">
-                                    <Minus className="h-3 w-3" />
-                                  </button>
-                                  <input
-                                    type="number" min={s} step={s}
-                                    value={cantVal}
-                                    onChange={(e) => setCantidadCart((p) => ({ ...p, [cantKey]: e.target.value }))}
-                                    className="h-7 w-12 rounded-lg border border-slate-200 bg-white text-center text-xs font-bold text-slate-800 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-                                  />
-                                  <button type="button" onClick={() => {
-                                    const cur = esDecimal ? parseFloat(cantVal) : parseInt(cantVal, 10);
-                                    const next = parseFloat(((cur || 0) + s).toFixed(3));
-                                    setCantidadCart((p) => ({ ...p, [cantKey]: String(next) }));
-                                  }} className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-700">
-                                    <Plus className="h-3 w-3" />
+
+                                {/* Fila inferior: precio + input + agregar */}
+                                <div className="flex items-center gap-2">
+                                  <p className={`text-xs ${esPromo ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500'}`}>
+                                    {formatMoneda(item.precio)} / {item.unidad}
+                                  </p>
+                                  <div className="flex flex-1 items-center gap-1">
+                                    {modo === 'cantidad' ? (
+                                      <>
+                                        <button type="button" onClick={() => {
+                                          const cur = esDecimal ? parseFloat(cantVal) : parseInt(cantVal, 10);
+                                          const next = Math.max(s, parseFloat(((cur || s) - s).toFixed(3)));
+                                          setCantidadCart((p) => ({ ...p, [cantKey]: String(next) }));
+                                        }} className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-700">
+                                          <Minus className="h-3 w-3" />
+                                        </button>
+                                        <input
+                                          type="number" min={s} step={s}
+                                          value={cantVal}
+                                          onChange={(e) => setCantidadCart((p) => ({ ...p, [cantKey]: e.target.value }))}
+                                          className="h-7 w-12 rounded-lg border border-slate-200 bg-white text-center text-xs font-bold text-slate-800 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                                        />
+                                        <button type="button" onClick={() => {
+                                          const cur = esDecimal ? parseFloat(cantVal) : parseInt(cantVal, 10);
+                                          const next = parseFloat(((cur || 0) + s).toFixed(3));
+                                          setCantidadCart((p) => ({ ...p, [cantKey]: String(next) }));
+                                        }} className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-700">
+                                          <Plus className="h-3 w-3" />
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <div className="flex flex-1 items-center gap-1.5">
+                                        <div className="relative flex-1">
+                                          <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
+                                          <input
+                                            type="number" min="0" step="1" placeholder="0"
+                                            value={montoVal}
+                                            onChange={(e) => setMontoCart((p) => ({ ...p, [cantKey]: e.target.value }))}
+                                            className="h-7 w-full rounded-lg border border-slate-200 bg-white pl-5 pr-2 text-right text-xs font-bold text-slate-800 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                                          />
+                                        </div>
+                                        {cantCalculada !== null && cantCalculada > 0 && (
+                                          <span className="shrink-0 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                            = {cantCalculada} {item.unidad}
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <button type="button" onClick={() => addToCart(item)}
+                                    className="shrink-0 rounded-lg bg-emerald-500 px-2 py-1.5 text-xs font-bold text-white hover:bg-emerald-600">
+                                    Agregar
                                   </button>
                                 </div>
-                                <button type="button" onClick={() => addToCart(item)}
-                                  className="shrink-0 rounded-lg bg-emerald-500 px-2 py-1.5 text-xs font-bold text-white hover:bg-emerald-600">
-                                  Agregar
-                                </button>
                               </div>
                             );
                           })}
