@@ -171,6 +171,7 @@ export default function FanzolotoPage() {
 
   // Filtro
   const [filtroTipo, setFiltroTipo]     = useState<'todos' | FanzolotoTipo>('todos');
+  const [fechaFiltro, setFechaFiltro]   = useState(() => new Date().toISOString().slice(0, 10));
 
   // Tab activa
   const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades'>('operaciones');
@@ -265,10 +266,11 @@ export default function FanzolotoPage() {
     if (!promoRes.error) setPromociones((promoRes.data ?? []) as Promocion[]);
   }, []);
 
-  const fetchOperaciones = useCallback(async () => {
+  const fetchOperaciones = useCallback(async (fecha?: string) => {
     setLoading(true);
     try {
-      const res = await fetch('/api/fanzolato/operaciones');
+      const f = fecha ?? fechaHoy;
+      const res = await fetch(`/api/fanzolato/operaciones?fecha=${f}`);
       if (!res.ok) throw new Error();
       setOperaciones(await res.json());
     } catch {
@@ -276,14 +278,18 @@ export default function FanzolotoPage() {
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, [showToast, fechaHoy]);
 
   useEffect(() => {
     if (!canAccess) return;
     void fetchProductos();
-    void fetchOperaciones();
     void fetchNovedades();
-  }, [canAccess, fetchProductos, fetchOperaciones, fetchNovedades]);
+  }, [canAccess, fetchProductos, fetchNovedades]);
+
+  useEffect(() => {
+    if (!canAccess) return;
+    void fetchOperaciones(fechaFiltro);
+  }, [canAccess, fechaFiltro, fetchOperaciones]);
 
   // ── Wizard helpers ─────────────────────────────────────────────────────────
 
@@ -706,22 +712,40 @@ export default function FanzolotoPage() {
       </div>
 
       {/* ── Filtros ──────────────────────────────────────────────────────────── */}
-      <div className="px-6 pb-4">
+      <div className="flex flex-wrap items-center gap-3 px-6 pb-4">
         <div className="inline-flex gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
-        {(['todos', 'ingreso', 'egreso'] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setFiltroTipo(t)}
-            className={`rounded-lg px-4 py-1.5 text-sm font-bold transition ${
-              filtroTipo === t
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
-                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
-            }`}
-          >
-            {t === 'todos' ? 'Todos' : t === 'ingreso' ? 'Ingresos' : 'Egresos'}
-          </button>
-        ))}
+          {(['todos', 'ingreso', 'egreso'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setFiltroTipo(t)}
+              className={`rounded-lg px-4 py-1.5 text-sm font-bold transition ${
+                filtroTipo === t
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
+              }`}
+            >
+              {t === 'todos' ? 'Todos' : t === 'ingreso' ? 'Ingresos' : 'Egresos'}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Fecha</label>
+          <input
+            type="date"
+            value={fechaFiltro}
+            onChange={(e) => setFechaFiltro(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          />
+          {fechaFiltro !== fechaHoy && (
+            <button
+              type="button"
+              onClick={() => setFechaFiltro(fechaHoy)}
+              className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+            >
+              Hoy
+            </button>
+          )}
         </div>
       </div>
 

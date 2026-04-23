@@ -13,17 +13,29 @@ const supabaseAdmin =
       )
     : null;
 
-// GET /api/fanzolato/operaciones — lista operaciones (últimas 200)
-export async function GET() {
+// GET /api/fanzolato/operaciones?fecha=YYYY-MM-DD — lista operaciones del día
+export async function GET(request: Request) {
   if (!supabaseAdmin) {
     return NextResponse.json({ error: 'Configuración de Supabase faltante.' }, { status: 500 });
   }
 
-  const { data, error } = await (supabaseAdmin as any)
+  const { searchParams } = new URL(request.url);
+  const fecha = searchParams.get('fecha');
+
+  let query = (supabaseAdmin as any)
     .from('fanzolato_operaciones')
     .select('*')
-    .order('created_at', { ascending: false })
-    .limit(200);
+    .order('created_at', { ascending: false });
+
+  if (fecha) {
+    const start = new Date(`${fecha}T00:00:00-03:00`).toISOString();
+    const end   = new Date(`${fecha}T23:59:59.999-03:00`).toISOString();
+    query = query.gte('created_at', start).lte('created_at', end);
+  } else {
+    query = query.limit(200);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
