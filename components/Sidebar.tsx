@@ -150,7 +150,7 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {!collapsed && (
+      {!isFanzolato && !collapsed && (
         <div className="border-t border-slate-200 px-3 py-3 dark:border-slate-700">
           <div className="space-y-2">
             <ListaEsperaGlobal />
@@ -159,7 +159,7 @@ export default function Sidebar() {
         </div>
       )}
 
-      {collapsed && (
+      {!isFanzolato && collapsed && (
         <div className="border-t border-slate-200 px-3 py-3 dark:border-slate-700">
           <div className="flex justify-center">
             <ListaEsperaGlobal compact />

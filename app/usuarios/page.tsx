@@ -7,20 +7,26 @@ import type { Database, Empleado } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { toTitleCase } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
-import { UserCheck, ShieldCheck, Plus, Pencil, Trash2, Save, X } from 'lucide-react';
+import ModalPortal from '@/components/ModalPortal';
+import ConfirmationModal from '@/components/ConfirmationModal';
+import { Plus, Pencil, Trash2, X, KeyRound } from 'lucide-react';
 
 type EmployeeRole = 'admin' | 'user' | 'developer' | 'lector' | 'salon' | 'fanzolato';
 
-const ROLE_LABELS: Record<EmployeeRole, string> = {
-  admin: 'Administrador',
-  user: 'Empleado',
-  developer: 'Desarrollador',
-  lector: 'Lector',
-  salon: 'Salón',
-  fanzolato: 'Fanzolato',
+const ROLE_META: Record<EmployeeRole, { label: string; description: string; color: string }> = {
+  admin:     { label: 'Administrador', description: 'Acceso completo, incluye gestión de usuarios.',  color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' },
+  developer: { label: 'Desarrollador', description: 'Acceso total para mantenimiento y soporte.',     color: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' },
+  user:      { label: 'Empleado',      description: 'Puede gestionar pedidos y clientes.',            color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
+  fanzolato: { label: 'Fanzolato',     description: 'Solo accede a Fanzolato y Sanguchitos.',         color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' },
+  salon:     { label: 'Salón',         description: 'Solo administración de tienda virtual.',         color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
+  lector:    { label: 'Lector',        description: 'Solo lectura: puede ver todo y descargar reportes.', color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
 };
 
-interface EmpleadoFormState {
+const ROLE_OPTIONS = Object.entries(ROLE_META)
+  .filter(([v]) => v !== 'developer')
+  .map(([value, { label, description }]) => ({ value: value as EmployeeRole, label, description }));
+
+interface FormState {
   nombre: string;
   apellido: string;
   usuario: string;
@@ -28,490 +34,326 @@ interface EmpleadoFormState {
   rol: EmployeeRole;
 }
 
-const EMPLOYEE_ROLE_OPTIONS: Array<{ value: EmployeeRole; label: string; description: string }> = [
-  { value: 'user', label: 'Empleado', description: 'Puede gestionar pedidos y clientes.' },
-  { value: 'admin', label: 'Administrador', description: 'Acceso completo, incluye gestión de usuarios.' },
-  { value: 'developer', label: 'Desarrollador', description: 'Acceso total para mantenimiento y soporte.' },
-  { value: 'fanzolato', label: 'Fanzolato', description: 'Solo accede a Fanzolato y Sanguchitos.' },
-  { value: 'salon', label: 'Salón', description: 'Solo administración de tienda virtual.' },
-  { value: 'lector', label: 'Lector', description: 'Solo lectura: puede ver todo y descargar reportes.' },
-];
+const EMPTY: FormState = { nombre: '', apellido: '', usuario: '', password: '', rol: 'user' };
 
-const EMPTY_EMPLOYEE: EmpleadoFormState = {
-  nombre: '',
-  apellido: '',
-  usuario: '',
-  password: '',
-  rol: 'user',
-};
+type EmpleadoInsert = Database['public']['Tables']['empleados']['Insert'];
+type EmpleadoUpdate = Database['public']['Tables']['empleados']['Update'];
 
-const EMPLEADOS_TABLE = 'empleados' as const;
-type EmpleadoInsert = Database['public']['Tables'][typeof EMPLEADOS_TABLE]['Insert'];
-type EmpleadoUpdate = Database['public']['Tables'][typeof EMPLEADOS_TABLE]['Update'];
+function initials(nombre: string, apellido: string) {
+  return `${nombre[0] ?? ''}${apellido[0] ?? ''}`.toUpperCase() || '?';
+}
 
 export default function UsuariosPage() {
   const { isAdmin, isDeveloper } = useAuth();
   const { showToast, ToastContainer } = useToast();
 
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
-  const [loadingEmpleados, setLoadingEmpleados] = useState(true);
+  const [loading, setLoading]     = useState(true);
 
-  const [newEmpleado, setNewEmpleado] = useState<EmpleadoFormState>({ ...EMPTY_EMPLOYEE });
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState<EmpleadoFormState>({ ...EMPTY_EMPLOYEE });
+  const [modalOpen, setModalOpen]   = useState(false);
+  const [editTarget, setEditTarget] = useState<Empleado | null>(null);
+  const [form, setForm]             = useState<FormState>({ ...EMPTY });
+  const [saving, setSaving]         = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<Empleado | null>(null);
 
   const fetchEmpleados = useCallback(async () => {
-    try {
-      setLoadingEmpleados(true);
-      const { data, error } = await supabase
-        .from(EMPLEADOS_TABLE)
-        .select('*')
-        .order('nombre', { ascending: true });
-
-      if (error) {
-        console.error('Error fetching empleados:', error);
-        showToast('No se pudieron cargar los usuarios', 'error');
-        return;
-      }
-
-      setEmpleados((data as Empleado[]) || []);
-    } finally {
-      setLoadingEmpleados(false);
-    }
-  }, [showToast]);
+    setLoading(true);
+    const { data, error } = await supabase.from('empleados').select('*').order('apellido');
+    if (!error) setEmpleados((data as Empleado[]) ?? []);
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
-    if (!isAdmin) {
-      setLoadingEmpleados(false);
-      return;
-    }
-
-    void fetchEmpleados();
+    if (isAdmin) void fetchEmpleados();
+    else setLoading(false);
   }, [isAdmin, fetchEmpleados]);
 
-  const resetForms = () => {
-    setNewEmpleado({ ...EMPTY_EMPLOYEE });
-    setEditingId(null);
-    setEditForm({ ...EMPTY_EMPLOYEE });
+  const openCreate = () => {
+    setEditTarget(null);
+    setForm({ ...EMPTY });
+    setModalOpen(true);
   };
 
-  const handleCreateEmpleado = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const trimmedNombre = newEmpleado.nombre.trim();
-    const trimmedApellido = newEmpleado.apellido.trim();
-    const trimmedUser = newEmpleado.usuario.trim().toLowerCase();
-    const trimmedPassword = newEmpleado.password.trim();
-    const selectedRole: EmployeeRole =
-      newEmpleado.rol === 'admin' || newEmpleado.rol === 'developer' || newEmpleado.rol === 'lector' || newEmpleado.rol === 'salon'
-        ? newEmpleado.rol
-        : 'user';
-
-    if (!trimmedNombre || !trimmedApellido || !trimmedUser || !trimmedPassword) {
-      showToast('Completa todos los campos para crear un usuario', 'error');
-      return;
-    }
-
-    try {
-      const passwordHash = await hash(trimmedPassword, 10);
-      const nuevoEmpleado: EmpleadoInsert = {
-        nombre: toTitleCase(trimmedNombre),
-        apellido: toTitleCase(trimmedApellido),
-        usuario: trimmedUser,
-        password_hash: passwordHash,
-        rol: selectedRole,
-      };
-
-      const { error } = await (supabase.from(EMPLEADOS_TABLE) as any).insert([nuevoEmpleado]);
-
-      if (error) throw error;
-
-      showToast('Usuario creado correctamente', 'success');
-      resetForms();
-      await fetchEmpleados();
-    } catch (error) {
-      console.error('Error creating empleado:', error);
-      const message = error instanceof Error ? error.message : '';
-      if (message) {
-        showToast(`No se pudo crear el usuario: ${message}`, 'error');
-      } else {
-        showToast('No se pudo crear el usuario. Verificá que el nombre de usuario no exista.', 'error');
-      }
-    }
-  };
-
-  const startEdit = (empleado: Empleado, isProtectedDev: boolean) => {
-    if (isProtectedDev) {
+  const openEdit = (emp: Empleado) => {
+    if (emp.rol === 'developer' && !isDeveloper) {
       showToast('No podés editar un usuario Desarrollador.', 'info');
       return;
     }
-    const nombreFallback = empleado.nombre?.trim() || '';
-    const apellidoFallback = empleado.apellido?.trim() || '';
-    const nombreParts = apellidoFallback
-      ? { nombre: nombreFallback, apellido: apellidoFallback }
-      : (() => {
-          const parts = nombreFallback.split(/\s+/).filter(Boolean);
-          if (parts.length <= 1) return { nombre: nombreFallback, apellido: '' };
-          return { nombre: parts[0], apellido: parts.slice(1).join(' ') };
-        })();
-    setEditingId(empleado.id);
-    setEditForm({
-      nombre: nombreParts.nombre,
-      apellido: nombreParts.apellido,
-      usuario: empleado.usuario,
+    setEditTarget(emp);
+    setForm({
+      nombre:   emp.nombre?.trim() ?? '',
+      apellido: emp.apellido?.trim() ?? '',
+      usuario:  emp.usuario ?? '',
       password: '',
-      rol: (empleado.rol as EmployeeRole) ?? 'user',
+      rol:      (emp.rol as EmployeeRole) ?? 'user',
     });
+    setModalOpen(true);
   };
 
-  const handleUpdateEmpleado = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!editingId) return;
+  const closeModal = () => { setModalOpen(false); setEditTarget(null); };
 
-    const trimmedNombre = editForm.nombre.trim();
-    const trimmedApellido = editForm.apellido.trim();
-    const trimmedUser = editForm.usuario.trim().toLowerCase();
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nombre   = form.nombre.trim();
+    const apellido = form.apellido.trim();
+    const usuario  = form.usuario.trim().toLowerCase();
+    const rol      = form.rol;
 
-    if (!trimmedNombre || !trimmedApellido || !trimmedUser) {
-      showToast('El nombre, apellido y usuario son obligatorios', 'error');
+    if (!nombre || !apellido || !usuario || (!editTarget && !form.password.trim())) {
+      showToast('Completá todos los campos.', 'error');
       return;
     }
 
-    const selectedRole: EmployeeRole =
-      editForm.rol === 'admin' || editForm.rol === 'developer' || editForm.rol === 'lector' || editForm.rol === 'salon'
-        ? editForm.rol
-        : 'user';
-
-    const updatePayload: EmpleadoUpdate = {
-      nombre: toTitleCase(trimmedNombre),
-      apellido: toTitleCase(trimmedApellido),
-      usuario: trimmedUser,
-      rol: selectedRole,
-    };
-
-    if (editForm.password.trim()) {
-      updatePayload.password_hash = await hash(editForm.password.trim(), 10);
-    }
-
+    setSaving(true);
     try {
-      const { error } = await (supabase.from(EMPLEADOS_TABLE) as any)
-        .update(updatePayload)
-        .eq('id', editingId);
-
-      if (error) throw error;
-
-      showToast('Usuario actualizado correctamente', 'success');
-      resetForms();
-      await fetchEmpleados();
-    } catch (error) {
-      console.error('Error updating empleado:', error);
-      const message = error instanceof Error ? error.message : '';
-      if (message) {
-        showToast(`No se pudo actualizar el usuario: ${message}`, 'error');
+      if (editTarget) {
+        const payload: EmpleadoUpdate = {
+          nombre: toTitleCase(nombre),
+          apellido: toTitleCase(apellido),
+          usuario,
+          rol: rol as any,
+        };
+        if (form.password.trim()) payload.password_hash = await hash(form.password.trim(), 10);
+        const { error } = await (supabase.from('empleados') as any).update(payload).eq('id', editTarget.id);
+        if (error) throw error;
+        showToast('Usuario actualizado.', 'success');
       } else {
-        showToast('No se pudo actualizar el usuario. Probá con otro nombre de usuario.', 'error');
+        const payload: EmpleadoInsert = {
+          nombre: toTitleCase(nombre),
+          apellido: toTitleCase(apellido),
+          usuario,
+          rol: rol as any,
+          password_hash: await hash(form.password.trim(), 10),
+        };
+        const { error } = await (supabase.from('empleados') as any).insert([payload]);
+        if (error) throw error;
+        showToast('Usuario creado.', 'success');
       }
+      closeModal();
+      await fetchEmpleados();
+    } catch (err: any) {
+      showToast(err?.message ?? 'No se pudo guardar el usuario.', 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDeleteEmpleado = async (empleado: Empleado, isProtectedDev: boolean) => {
-    if (isProtectedDev) {
-      showToast('No podés eliminar un usuario Desarrollador.', 'info');
-      return;
-    }
-    const nombreCompleto = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
-    const confirmDelete = window.confirm(`¿Eliminar a "${nombreCompleto}"? Esta acción no se puede deshacer.`);
-    if (!confirmDelete) {
-      return;
-    }
-
-    try {
-      const { error } = await (supabase.from(EMPLEADOS_TABLE) as any).delete().eq('id', empleado.id);
-      if (error) throw error;
-
-      showToast('Usuario eliminado', 'success');
-      if (editingId === empleado.id) {
-        resetForms();
-      }
-      await fetchEmpleados();
-    } catch (error) {
-      console.error('Error deleting empleado:', error);
-      showToast('No se pudo eliminar el usuario', 'error');
-    }
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    const { error } = await (supabase.from('empleados') as any).delete().eq('id', deleteTarget.id);
+    if (error) showToast('No se pudo eliminar el usuario.', 'error');
+    else { showToast('Usuario eliminado.', 'success'); await fetchEmpleados(); }
+    setDeleteTarget(null);
   };
 
   if (!isAdmin) {
     return (
-      <div className="app-module module-usuarios max-w-3xl mx-auto py-12">
-        <div className="card text-center animate-fade-in">
-          <UserCheck className="w-12 h-12 mx-auto text-primary mb-4" />
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-            Acceso restringido
-          </h1>
-          <p className="text-slate-900 dark:text-dark-text-secondary">
-            No tenés permisos para acceder a la información de usuarios.
-          </p>
-        </div>
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-slate-500 dark:text-slate-400">Sin acceso.</p>
       </div>
     );
   }
 
   return (
-    <div className="app-module module-usuarios max-w-screen-2xl mx-auto space-y-6">
-      <div className="module-hero flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Usuarios</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Credenciales y roles del equipo.
-          </p>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
+      <ToastContainer />
+
+      {/* Header */}
+      <div className="border-b border-slate-200 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Usuarios</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Credenciales y roles del equipo</p>
+          </div>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white transition hover:bg-orange-700 active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" />
+            Nuevo usuario
+          </button>
         </div>
       </div>
 
-      <section className="card animate-fade-in">
-        <div className="flex items-center gap-3 mb-6">
-          <UserCheck className="w-6 h-6 text-primary dark:text-dark-accent" />
-          <div>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-dark-text">Gestión de credenciales</h2>
-            <p className="text-sm text-slate-900 dark:text-dark-text-secondary">
-              Creá usuarios para tu equipo. Cada usuario tendrá acceso con permisos asignados.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          <form
-            className="lg:col-span-2 bg-primary-light/60 dark:bg-dark-hover rounded-xl p-6 border border-primary/30 dark:border-dark-border space-y-4"
-            onSubmit={handleCreateEmpleado}
-          >
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-dark-text">
-              <Plus className="w-5 h-5" />
-              Nuevo usuario
-            </h3>
-
-            <div>
-              <label className="label-field">Nombre</label>
-              <input
-                type="text"
-                value={newEmpleado.nombre}
-                onChange={(e) => setNewEmpleado((prev) => ({ ...prev, nombre: e.target.value }))}
-                className="input-field"
-                placeholder="Ej: Ana"
-                required
-              />
-            </div>
-            <div>
-              <label className="label-field">Apellido</label>
-              <input
-                type="text"
-                value={newEmpleado.apellido}
-                onChange={(e) => setNewEmpleado((prev) => ({ ...prev, apellido: e.target.value }))}
-                className="input-field"
-                placeholder="Ej: García"
-                required
-              />
-            </div>
-            <div>
-              <label className="label-field">Usuario</label>
-              <input
-                type="text"
-                value={newEmpleado.usuario}
-                onChange={(e) => setNewEmpleado((prev) => ({ ...prev, usuario: e.target.value }))}
-                className="input-field"
-                placeholder="Ej: agarcia"
-                required
-              />
-            </div>
-            <div>
-              <label className="label-field">Contraseña</label>
-              <input
-                type="password"
-                value={newEmpleado.password}
-                onChange={(e) => setNewEmpleado((prev) => ({ ...prev, password: e.target.value }))}
-                className="input-field"
-                placeholder="Mínimo 6 caracteres"
-                minLength={6}
-                required
-              />
-            </div>
-            <div>
-              <label className="label-field">Rol</label>
-              <select
-                value={newEmpleado.rol}
-                onChange={(e) => setNewEmpleado((prev) => ({ ...prev, rol: e.target.value as EmployeeRole }))}
-                className="input-field"
-              >
-                {EMPLOYEE_ROLE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-slate-700 dark:text-dark-text-secondary mt-1">
-                {EMPLOYEE_ROLE_OPTIONS.find((option) => option.value === newEmpleado.rol)?.description}
-              </p>
-            </div>
-            <button type="submit" className="btn-primary w-full flex items-center justify-center gap-2">
-              <Save className="w-4 h-4" />
-              Crear usuario
+      {/* Lista */}
+      <div className="p-6">
+        {loading ? (
+          <p className="py-16 text-center text-slate-400">Cargando...</p>
+        ) : empleados.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-20 dark:border-slate-700">
+            <p className="text-sm text-slate-400">No hay usuarios registrados.</p>
+            <button type="button" onClick={openCreate} className="mt-4 rounded-xl bg-primary px-5 py-2 text-sm font-bold text-white hover:bg-orange-700">
+              Crear el primero
             </button>
-          </form>
-
-          <div className="lg:col-span-3 space-y-4">
-            {loadingEmpleados ? (
-              <div className="rounded-xl border border-dashed border-primary/40 p-6 text-center text-slate-900 dark:text-dark-text-secondary">
-                Cargando usuarios...
-              </div>
-            ) : empleados.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-primary/40 p-6 text-center text-slate-900 dark:text-dark-text-secondary">
-                Todavía no hay usuarios registrados.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {empleados.map((empleado) => {
-                  const isEditing = editingId === empleado.id;
-                  const nombreCompleto = empleado.apellido ? `${empleado.apellido} ${empleado.nombre}` : empleado.nombre;
-                  return (
-                    <div
-                      key={empleado.id}
-                      className="rounded-xl border border-primary/30 dark:border-dark-border bg-white/90 dark:bg-dark-card p-5 shadow-sm transition-all duration-300 hover:shadow-lg animate-fade-in"
-                    >
-                      {isEditing ? (
-                        <form className="space-y-4" onSubmit={handleUpdateEmpleado}>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                              <label className="label-field">Nombre</label>
-                              <input
-                                type="text"
-                                value={editForm.nombre}
-                                onChange={(e) =>
-                                  setEditForm((prev) => ({ ...prev, nombre: e.target.value }))
-                                }
-                                className="input-field"
-                                required
-                              />
-                            </div>
-                            <div>
-                              <label className="label-field">Apellido</label>
-                              <input
-                                type="text"
-                                value={editForm.apellido}
-                                onChange={(e) =>
-                                  setEditForm((prev) => ({ ...prev, apellido: e.target.value }))
-                                }
-                                className="input-field"
-                                required
-                              />
-                            </div>
-                            <div>
-                              <label className="label-field">Usuario</label>
-                              <input
-                                type="text"
-                                value={editForm.usuario}
-                                onChange={(e) =>
-                                  setEditForm((prev) => ({ ...prev, usuario: e.target.value }))
-                                }
-                                className="input-field"
-                                required
-                              />
-                            </div>
-                            <div className="md:col-span-2">
-                              <label className="label-field">Rol</label>
-                              <select
-                                value={editForm.rol}
-                                onChange={(e) =>
-                                  setEditForm((prev) => ({ ...prev, rol: e.target.value as EmployeeRole }))
-                                }
-                                className="input-field"
-                              >
-                                {EMPLOYEE_ROLE_OPTIONS.map((option) => (
-                                  <option key={option.value} value={option.value}>
-                                    {option.label}
-                                  </option>
-                                ))}
-                              </select>
-                              <p className="text-xs text-slate-700 dark:text-dark-text-secondary mt-1">
-                                {EMPLOYEE_ROLE_OPTIONS.find((option) => option.value === editForm.rol)?.description}
-                              </p>
-                            </div>
-                          </div>
-                          <div>
-                            <label className="label-field">Nueva contraseña (opcional)</label>
-                            <input
-                              type="password"
-                              value={editForm.password}
-                              onChange={(e) =>
-                                setEditForm((prev) => ({ ...prev, password: e.target.value }))
-                              }
-                              className="input-field"
-                              placeholder="Completar sólo si querés cambiarla"
-                              minLength={6}
-                            />
-                          </div>
-                          <div className="flex flex-wrap gap-2 justify-end">
-                            <button
-                              type="button"
-                              onClick={resetForms}
-                              className="btn-secondary flex items-center gap-2"
-                            >
-                              <X className="w-4 h-4" />
-                              Cancelar
-                            </button>
-                            <button type="submit" className="btn-primary flex items-center gap-2">
-                              <Save className="w-4 h-4" />
-                              Guardar cambios
-                            </button>
-                          </div>
-                        </form>
-                      ) : (
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                          <div>
-                            <h3 className="text-xl font-semibold text-slate-900 dark:text-dark-text">
-                              {nombreCompleto}
-                            </h3>
-                            <p className="text-sm text-slate-700 dark:text-dark-text-secondary">
-                              Usuario: <span className="font-mono">{empleado.usuario}</span>
-                            </p>
-                            <p className="text-sm text-slate-700 dark:text-dark-text-secondary">
-                              Rol:{' '}
-                              <span className="font-semibold">
-                                {ROLE_LABELS[empleado.rol as EmployeeRole] ?? 'Empleado'}
-                              </span>
-                            </p>
-                            <p className="text-xs text-slate-500 dark:text-dark-text-secondary mt-1">
-                              Alta: {new Date(empleado.created_at).toLocaleDateString('es-AR')}
-                            </p>
-                          </div>
-                          <div className="flex flex-wrap gap-2 justify-end">
-                            <button
-                              onClick={() => startEdit(empleado, empleado.rol === 'developer' && !isDeveloper)}
-                              className="btn-secondary flex items-center gap-2"
-                              disabled={empleado.rol === 'developer' && !isDeveloper}
-                              title={empleado.rol === 'developer' && !isDeveloper ? 'Solo un desarrollador puede editar este usuario' : undefined}
-                            >
-                              <Pencil className="w-4 h-4" />
-                              Editar
-                            </button>
-                            <button
-                              onClick={() => handleDeleteEmpleado(empleado, empleado.rol === 'developer' && !isDeveloper)}
-                              className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
-                              disabled={empleado.rol === 'developer' && !isDeveloper}
-                              title={empleado.rol === 'developer' && !isDeveloper ? 'Solo un desarrollador puede eliminar este usuario' : undefined}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                              Eliminar
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
           </div>
-        </div>
-      </section>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {empleados.map((emp) => {
+              const rol = (emp.rol as EmployeeRole) ?? 'user';
+              const meta = ROLE_META[rol] ?? ROLE_META.user;
+              const isProtected = rol === 'developer' && !isDeveloper;
+              const nombreCompleto = [emp.nombre, emp.apellido].filter(Boolean).join(' ');
+              return (
+                <div key={emp.id} className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                  {/* Avatar */}
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-black text-primary dark:bg-primary/20">
+                    {initials(emp.nombre ?? '', emp.apellido ?? '')}
+                  </div>
 
-      <ToastContainer />
+                  {/* Info */}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-bold text-slate-900 dark:text-slate-100">{nombreCompleto}</p>
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400 font-mono">@{emp.usuario}</p>
+                    <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${meta.color}`}>
+                      {meta.label}
+                    </span>
+                  </div>
+
+                  {/* Acciones */}
+                  <div className="flex shrink-0 flex-col gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(emp)}
+                      disabled={isProtected}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                      title="Editar"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => !isProtected && setDeleteTarget(emp)}
+                      disabled={isProtected}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                      title="Eliminar"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Modal crear/editar */}
+      {modalOpen && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={closeModal}>
+            <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+
+              {/* Header modal */}
+              <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-700">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                  {editTarget ? 'Editar usuario' : 'Nuevo usuario'}
+                </h2>
+                <button type="button" onClick={closeModal} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Nombre</label>
+                    <input
+                      type="text" required placeholder="Ana"
+                      value={form.nombre}
+                      onChange={(e) => setForm((p) => ({ ...p, nombre: e.target.value }))}
+                      className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Apellido</label>
+                    <input
+                      type="text" required placeholder="García"
+                      value={form.apellido}
+                      onChange={(e) => setForm((p) => ({ ...p, apellido: e.target.value }))}
+                      className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Usuario</label>
+                  <input
+                    type="text" required placeholder="agarcia"
+                    value={form.usuario}
+                    onChange={(e) => setForm((p) => ({ ...p, usuario: e.target.value }))}
+                    className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 font-mono text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">
+                    <KeyRound className="h-3 w-3" />
+                    {editTarget ? 'Nueva contraseña (opcional)' : 'Contraseña'}
+                  </label>
+                  <input
+                    type="password"
+                    required={!editTarget}
+                    placeholder={editTarget ? 'Dejar vacío para no cambiar' : 'Mínimo 6 caracteres'}
+                    minLength={6}
+                    value={form.password}
+                    onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
+                    className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Rol</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {ROLE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setForm((p) => ({ ...p, rol: opt.value }))}
+                        className={`rounded-xl border-2 px-3 py-2.5 text-left transition ${
+                          form.rol === opt.value
+                            ? 'border-primary bg-primary/5 dark:border-primary dark:bg-primary/10'
+                            : 'border-slate-200 bg-slate-50 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50'
+                        }`}
+                      >
+                        <p className={`text-sm font-bold ${form.rol === opt.value ? 'text-primary' : 'text-slate-700 dark:text-slate-200'}`}>{opt.label}</p>
+                        <p className="mt-0.5 text-[10px] leading-tight text-slate-400">{opt.description}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex gap-3 pt-1">
+                  <button type="button" onClick={closeModal} className="flex-1 rounded-xl border-2 border-slate-200 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-50"
+                  >
+                    {saving ? 'Guardando...' : editTarget ? 'Guardar cambios' : 'Crear usuario'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* Modal eliminar */}
+      {deleteTarget && (
+        <ConfirmationModal
+          isOpen
+          title="Eliminar usuario"
+          message={`¿Eliminar a ${deleteTarget.nombre} ${deleteTarget.apellido ?? ''}? Esta acción no se puede deshacer.`}
+          confirmText="Eliminar"
+          isDangerous
+          onConfirm={handleDelete}
+          onClose={() => setDeleteTarget(null)}
+        />
+      )}
     </div>
   );
 }
