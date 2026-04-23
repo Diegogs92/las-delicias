@@ -16,7 +16,7 @@ type EmployeeRole = 'admin' | 'user' | 'developer' | 'lector' | 'salon' | 'fanzo
 const ROLE_META: Record<EmployeeRole, { label: string; description: string; color: string }> = {
   admin:     { label: 'Administrador', description: 'Acceso completo, incluye gestión de usuarios.',  color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' },
   developer: { label: 'Desarrollador', description: 'Acceso total para mantenimiento y soporte.',     color: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' },
-  user:      { label: 'Empleado',      description: 'Puede gestionar pedidos y clientes.',            color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
+  user:      { label: 'Don Bosco',     description: 'Puede gestionar pedidos y clientes.',            color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
   fanzolato: { label: 'Fanzolato',     description: 'Solo accede a Fanzolato y Sanguchitos.',         color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' },
   salon:     { label: 'Salón',         description: 'Solo administración de tienda virtual.',         color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
   lector:    { label: 'Lector',        description: 'Solo lectura: puede ver todo y descargar reportes.', color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },

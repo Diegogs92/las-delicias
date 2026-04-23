@@ -55,7 +55,7 @@ export default function Navigation() {
       : role === 'lector'
       ? 'Lector'
       : role === 'user'
-      ? 'Empleado'
+      ? 'Don Bosco'
       : '';
   const canViewBackoffice = isAdmin || isReader;
   const displayName = userName || roleLabel || 'Operador';

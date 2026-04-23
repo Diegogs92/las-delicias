@@ -458,7 +458,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, onCierreTur
                       }`}
                     >
                       <LogOut className="h-4 w-4" />
-                      {isSaving ? 'Guardando...' : isDone ? 'Actualizar y cerrar turno' : 'Guardar y cerrar turno'}
+                      {isSaving ? 'Guardando...' : 'Guardar y cerrar turno'}
                     </button>
                   ) : confirming === turno ? (
                     <div className="flex gap-3">
@@ -493,7 +493,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, onCierreTur
                           : 'bg-violet-600 hover:bg-violet-700 active:scale-[0.98]'
                       }`}
                     >
-                      {isDone ? 'Actualizar arqueo' : 'Guardar arqueo'}
+                      Guardar arqueo
                     </button>
                   )}
                   {td.totalIngresos === 0 && td.totalEgresos === 0 && !isDone && (
