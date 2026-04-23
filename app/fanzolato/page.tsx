@@ -157,11 +157,13 @@ export default function FanzolotoPage() {
   // Wizard
   const [wizardOpen, setWizardOpen]     = useState(false);
   const [step, setStep]                 = useState<WizardStep>(1);
+  const [segundoMedio, setSegundoMedio] = useState(false);
   const [wiz, setWiz]                   = useState<WizardState>(wizardVacio('ingreso'));
   const [productoSearch, setProductoSearch] = useState('');
   const [cantidadCart, setCantidadCart] = useState<Record<string, string>>({});
   const [montoCart, setMontoCart]       = useState<Record<string, string>>({});
   const [modoInput, setModoInput]       = useState<Record<string, 'cantidad' | 'monto'>>({});
+  const [modoCarrito, setModoCarrito]   = useState<Record<number, 'cantidad' | 'monto'>>({});
 
   // Eliminar
   const [deletingId, setDeletingId]     = useState<string | null>(null);
@@ -294,57 +296,53 @@ export default function FanzolotoPage() {
     setCantidadCart({});
     setMontoCart({});
     setModoInput({});
+    setSegundoMedio(false);
+    setModoCarrito({});
     setStep(1);
     setWizardOpen(true);
   };
 
   const closeWizard = () => setWizardOpen(false);
 
-  // Items de búsqueda unificados: productos salon + promociones reventa
+  // Catálogo unificado: productos salon + promociones reventa, filtrado por búsqueda
   const searchItems = useMemo((): SearchItem[] => {
     const q = productoSearch.trim();
-    if (!q) return [];
-    const norm = normalizeStr(q);
+    const norm = q ? normalizeStr(q) : '';
     const prods: SearchItem[] = productos
-      .filter((p) => normalizeStr(p.nombre).includes(norm))
+      .filter((p) => !norm || normalizeStr(p.nombre).includes(norm))
       .map((p) => {
         const { label, step: s, esDecimal } = getProductoUnidad(p);
         return { id: p.id, nombre: p.nombre, precio: p.precio, unidad: label, step: s, esDecimal, tipo_item: 'producto' };
       });
     const promos: SearchItem[] = promociones
-      .filter((p) => normalizeStr(p.producto).includes(norm))
+      .filter((p) => !norm || normalizeStr(p.producto).includes(norm))
       .map((p) => ({ id: p.id, nombre: p.producto, precio: p.precio, unidad: 'u', step: 1, esDecimal: false, tipo_item: 'promo' }));
-    return [...prods, ...promos].slice(0, 8);
+    return [...prods, ...promos];
   }, [productos, promociones, productoSearch]);
 
   const totalVenta = wiz.items.reduce((s, i) => s + i.subtotal, 0);
 
-  const addToCart = (item: SearchItem) => {
-    const modo = modoInput[item.nombre] ?? 'cantidad';
-    let cant: number;
-    let subtotal: number;
-
-    if (modo === 'monto') {
-      const monto = parseFloat(montoCart[item.nombre] ?? '0');
-      if (!(monto > 0) || !(item.precio > 0)) return;
-      cant = parseFloat((monto / item.precio).toFixed(item.esDecimal ? 3 : 0));
-      subtotal = Math.round(monto);
-    } else {
-      const cantStr = cantidadCart[item.nombre] ?? '1';
-      cant = item.esDecimal ? parseFloat(cantStr) : parseInt(cantStr, 10);
-      if (!(cant > 0)) return;
-      subtotal = Math.round(item.precio * cant);
-    }
-
-    const cartItem: CartItem = {
-      id: item.id, nombre: item.nombre, cantidad: cant,
-      unidad: item.unidad, precio_unitario: item.precio, subtotal, tipo_item: item.tipo_item,
-    };
-    setWiz((prev) => ({ ...prev, items: [...prev.items, cartItem] }));
-    setProductoSearch('');
-    setCantidadCart({});
-    setMontoCart({});
-    setModoInput({});
+  const addToCart = (item: SearchItem, cantOverride?: number) => {
+    const cant = cantOverride ?? item.step;
+    if (!(cant > 0)) return;
+    const subtotal = Math.round(item.precio * cant);
+    // Si ya existe el mismo ítem en el carrito, incrementar cantidad
+    setWiz((prev) => {
+      const idx = prev.items.findIndex((it) => it.id === item.id && it.nombre === item.nombre);
+      if (idx !== -1) {
+        const items = prev.items.map((it, i) => {
+          if (i !== idx) return it;
+          const newCant = parseFloat((it.cantidad + cant).toFixed(3));
+          return { ...it, cantidad: newCant, subtotal: Math.round(it.precio_unitario * newCant) };
+        });
+        return { ...prev, items };
+      }
+      const cartItem: CartItem = {
+        id: item.id, nombre: item.nombre, cantidad: cant,
+        unidad: item.unidad, precio_unitario: item.precio, subtotal, tipo_item: item.tipo_item,
+      };
+      return { ...prev, items: [...prev.items, cartItem] };
+    });
   };
 
   const removeFromCart = (idx: number) =>
@@ -355,9 +353,23 @@ export default function FanzolotoPage() {
       const items = prev.items.map((it, i) => {
         if (i !== idx) return it;
         const esDecimal = it.unidad === 'kg';
-        const step = esDecimal ? 0.5 : 1;
-        const next = parseFloat(Math.max(step, it.cantidad + delta).toFixed(3));
+        const stepCant = esDecimal ? 0.5 : 1;
+        const next = parseFloat(Math.max(stepCant, it.cantidad + delta).toFixed(3));
         return { ...it, cantidad: next, subtotal: Math.round(it.precio_unitario * next) };
+      });
+      return { ...prev, items };
+    });
+  };
+
+  const updateCartPorMonto = (idx: number, montoStr: string) => {
+    const monto = parseFloat(montoStr);
+    setWiz((prev) => {
+      const items = prev.items.map((it, i) => {
+        if (i !== idx) return it;
+        if (!monto || monto <= 0) return { ...it, subtotal: 0, cantidad: 0 };
+        const esDecimal = it.unidad === 'kg';
+        const cant = parseFloat((monto / it.precio_unitario).toFixed(esDecimal ? 3 : 0));
+        return { ...it, cantidad: cant, subtotal: Math.round(monto) };
       });
       return { ...prev, items };
     });
@@ -370,7 +382,7 @@ export default function FanzolotoPage() {
     ? ['Productos', 'Pago']
     : ['Tipo de egreso', 'Importe', 'Medio de pago'];
 
-  const medio2Activo = wiz.medio2 !== '';
+  const medio2Activo = segundoMedio;
   const importeMedio1Num = parseFloat(wiz.importe_medio1);
   const importeEgresoNum = parseFloat(wiz.importe);
 
@@ -380,7 +392,7 @@ export default function FanzolotoPage() {
       // step 2: pago
       if (!wiz.medio) return false;
       if (!medio2Activo) return true;
-      return wiz.medio2 !== '' && importeMedio1Num > 0 && importeMedio1Num < totalVenta;
+      return !!wiz.medio2 && importeMedio1Num > 0 && importeMedio1Num < totalVenta;
     } else {
       if (step === 1) return !!wiz.subtipo;
       if (step === 2) return importeEgresoNum > 0;
@@ -839,178 +851,159 @@ export default function FanzolotoPage() {
 
                 {/* ══ VENTA: Paso 1 — Carrito ══════════════════════════════ */}
                 {isVenta && step === 1 && (
-                  <div className="space-y-4">
+                  <div className="flex flex-col gap-3">
+
                     {/* Buscador */}
-                    <div>
-                      <div className="relative">
-                        <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-                        <input
-                          type="text"
-                          value={productoSearch}
-                          onChange={(e) => setProductoSearch(e.target.value)}
-                          placeholder="Buscar producto o promoción..."
-                          autoFocus
-                          className="h-12 w-full rounded-2xl border-2 border-slate-200 bg-white py-2 pl-12 pr-4 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                        />
-                      </div>
-                      {productoSearch.trim() && (
-                        <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto">
-                          {searchItems.length === 0 ? (
-                            <p className="px-2 py-2 text-sm text-slate-400">Sin resultados.</p>
-                          ) : searchItems.map((item, i) => {
-                            const cantKey = item.nombre;
-                            const cantVal = cantidadCart[cantKey] ?? '1';
-                            const montoVal = montoCart[cantKey] ?? '';
-                            const modo = modoInput[cantKey] ?? 'cantidad';
-                            const { step: s, esDecimal } = { step: item.step, esDecimal: item.esDecimal };
-                            const esPromo = item.tipo_item === 'promo';
-                            const montoNum = parseFloat(montoVal);
-                            const cantCalculada = (modo === 'monto' && montoNum > 0 && item.precio > 0)
-                              ? parseFloat((montoNum / item.precio).toFixed(esDecimal ? 3 : 0))
-                              : null;
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={productoSearch}
+                        onChange={(e) => setProductoSearch(e.target.value)}
+                        placeholder="Filtrar productos..."
+                        className="h-10 w-full rounded-xl border-2 border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-sm text-slate-700 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      />
+                      {productoSearch && (
+                        <button type="button" onClick={() => setProductoSearch('')}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600">
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Grilla de productos — siempre visible */}
+                    <div className="grid grid-cols-2 gap-2 overflow-y-auto" style={{ maxHeight: wiz.items.length > 0 ? '220px' : '380px' }}>
+                      {searchItems.length === 0 ? (
+                        <p className="col-span-2 py-6 text-center text-sm text-slate-400">Sin resultados.</p>
+                      ) : searchItems.map((item, i) => {
+                        const esPromo = item.tipo_item === 'promo';
+                        const enCarrito = wiz.items.find((it) => it.id === item.id && it.nombre === item.nombre);
+                        return (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => addToCart(item)}
+                            className={`relative flex flex-col items-start rounded-xl border-2 p-3 text-left transition active:scale-[0.97] ${
+                              esPromo
+                                ? 'border-amber-300 bg-amber-50 hover:border-amber-400 hover:bg-amber-100 dark:border-amber-600/50 dark:bg-amber-900/20 dark:hover:bg-amber-900/30'
+                                : 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-700 dark:hover:bg-emerald-900/20'
+                            }`}
+                          >
+                            {esPromo && (
+                              <span className="mb-1 inline-flex items-center gap-0.5 rounded-full bg-amber-400 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-amber-900">
+                                <Tag className="h-2.5 w-2.5" />PROMO
+                              </span>
+                            )}
+                            <p className={`w-full truncate text-sm font-bold leading-tight ${esPromo ? 'text-amber-900 dark:text-amber-200' : 'text-slate-800 dark:text-white'}`}>
+                              {item.nombre}
+                            </p>
+                            <p className={`mt-1 text-xs ${esPromo ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500'}`}>
+                              {formatMoneda(item.precio)} / {item.unidad}
+                            </p>
+                            {enCarrito && (
+                              <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-white">
+                                {enCarrito.cantidad}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Carrito */}
+                    {wiz.items.length > 0 && (
+                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 dark:border-emerald-700/40 dark:bg-emerald-900/10">
+                        <div className="divide-y divide-emerald-100 dark:divide-emerald-800/40">
+                          {wiz.items.map((it, i) => {
+                            const esDecimal = it.unidad === 'kg';
+                            const stepCant = esDecimal ? 0.5 : 1;
+                            const modo = modoCarrito[i] ?? 'cantidad';
                             return (
-                              <div key={i} className={`rounded-xl border-2 p-2 ${
-                                esPromo
-                                  ? 'border-amber-300 bg-amber-50 dark:border-amber-600/50 dark:bg-amber-900/20'
-                                  : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800'
-                              }`}>
-                                {/* Fila superior: nombre + toggle modo */}
-                                <div className="mb-2 flex items-center justify-between gap-2">
-                                  <div className="flex min-w-0 items-center gap-1.5">
-                                    {esPromo && <Tag className="h-3.5 w-3.5 shrink-0 text-amber-500" />}
-                                    <p className={`truncate text-sm font-bold ${esPromo ? 'text-amber-900 dark:text-amber-200' : 'text-slate-800 dark:text-white'}`}>{item.nombre}</p>
-                                    {esPromo && <span className="shrink-0 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-900">PROMO</span>}
-                                  </div>
-                                  {/* Toggle cantidad / monto */}
-                                  <div className="flex shrink-0 overflow-hidden rounded-lg border border-slate-200 text-[10px] font-bold dark:border-slate-600">
-                                    <button type="button"
-                                      onClick={() => setModoInput((p) => ({ ...p, [cantKey]: 'cantidad' }))}
-                                      className={`px-2 py-1 transition ${modo === 'cantidad' ? 'bg-emerald-500 text-white' : 'bg-white text-slate-500 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-400'}`}>
-                                      Cant.
-                                    </button>
-                                    <button type="button"
-                                      onClick={() => setModoInput((p) => ({ ...p, [cantKey]: 'monto' }))}
-                                      className={`px-2 py-1 transition ${modo === 'monto' ? 'bg-emerald-500 text-white' : 'bg-white text-slate-500 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-400'}`}>
-                                      $ Monto
-                                    </button>
-                                  </div>
+                              <div key={i} className="px-3 py-2.5">
+                                {/* Nombre + total + eliminar */}
+                                <div className="flex items-center gap-2">
+                                  <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{it.nombre}</p>
+                                  <span className="shrink-0 text-sm font-black text-emerald-700 dark:text-emerald-400">{formatMoneda(it.subtotal)}</span>
+                                  <button type="button" onClick={() => removeFromCart(i)}
+                                    className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
                                 </div>
 
-                                {/* Fila inferior: precio + input + agregar */}
-                                <div className="flex items-center gap-2">
-                                  <p className={`text-xs ${esPromo ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500'}`}>
-                                    {formatMoneda(item.precio)} / {item.unidad}
-                                  </p>
-                                  <div className="flex flex-1 items-center gap-1">
-                                    {modo === 'cantidad' ? (
-                                      <>
-                                        <button type="button" onClick={() => {
-                                          const cur = esDecimal ? parseFloat(cantVal) : parseInt(cantVal, 10);
-                                          const next = Math.max(s, parseFloat(((cur || s) - s).toFixed(3)));
-                                          setCantidadCart((p) => ({ ...p, [cantKey]: String(next) }));
-                                        }} className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-700">
-                                          <Minus className="h-3 w-3" />
-                                        </button>
-                                        <input
-                                          type="number" min={s} step={s}
-                                          value={cantVal}
-                                          onChange={(e) => setCantidadCart((p) => ({ ...p, [cantKey]: e.target.value }))}
-                                          className="h-7 w-12 rounded-lg border border-slate-200 bg-white text-center text-xs font-bold text-slate-800 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-                                        />
-                                        <button type="button" onClick={() => {
-                                          const cur = esDecimal ? parseFloat(cantVal) : parseInt(cantVal, 10);
-                                          const next = parseFloat(((cur || 0) + s).toFixed(3));
-                                          setCantidadCart((p) => ({ ...p, [cantKey]: String(next) }));
-                                        }} className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-700">
-                                          <Plus className="h-3 w-3" />
-                                        </button>
-                                      </>
-                                    ) : (
-                                      <div className="flex flex-1 items-center gap-1.5">
-                                        <div className="relative flex-1">
-                                          <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
-                                          <input
-                                            type="number" min="0" step="1" placeholder="0"
-                                            value={montoVal}
-                                            onChange={(e) => setMontoCart((p) => ({ ...p, [cantKey]: e.target.value }))}
-                                            className="h-7 w-full rounded-lg border border-slate-200 bg-white pl-5 pr-2 text-right text-xs font-bold text-slate-800 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-                                          />
-                                        </div>
-                                        {cantCalculada !== null && cantCalculada > 0 && (
-                                          <span className="shrink-0 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                                            = {cantCalculada} {item.unidad}
-                                          </span>
-                                        )}
-                                      </div>
-                                    )}
+                                {/* Toggle + input */}
+                                <div className="mt-2 flex items-center gap-2">
+                                  {/* Toggle */}
+                                  <div className="flex shrink-0 overflow-hidden rounded-lg border border-slate-200 text-xs font-bold dark:border-slate-600">
+                                    <button type="button"
+                                      onClick={() => setModoCarrito((p) => ({ ...p, [i]: 'cantidad' }))}
+                                      className={`px-2.5 py-1.5 transition ${modo === 'cantidad' ? 'bg-emerald-500 text-white' : 'bg-white text-slate-500 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-400'}`}>
+                                      Cantidad
+                                    </button>
+                                    <button type="button"
+                                      onClick={() => setModoCarrito((p) => ({ ...p, [i]: 'monto' }))}
+                                      className={`px-2.5 py-1.5 transition ${modo === 'monto' ? 'bg-emerald-500 text-white' : 'bg-white text-slate-500 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-400'}`}>
+                                      Monto $
+                                    </button>
                                   </div>
-                                  <button type="button" onClick={() => addToCart(item)}
-                                    className="shrink-0 rounded-lg bg-emerald-500 px-2 py-1.5 text-xs font-bold text-white hover:bg-emerald-600">
-                                    Agregar
-                                  </button>
+
+                                  {/* Input según modo */}
+                                  {modo === 'cantidad' ? (
+                                    <div className="flex flex-1 items-center gap-1">
+                                      <button type="button" onClick={() => updateCartCantidad(i, -stepCant)}
+                                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-300 bg-white text-slate-600 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-800">
+                                        <Minus className="h-3.5 w-3.5" />
+                                      </button>
+                                      <input
+                                        type="number" min={stepCant} step={stepCant}
+                                        value={it.cantidad || ''}
+                                        onChange={(e) => {
+                                          const v = esDecimal ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
+                                          if (v > 0) updateCartCantidad(i, v - it.cantidad);
+                                        }}
+                                        className="h-8 w-16 rounded-lg border border-emerald-300 bg-white text-center text-sm font-bold text-slate-800 focus:outline-none dark:border-emerald-700 dark:bg-slate-800 dark:text-slate-100"
+                                      />
+                                      <button type="button" onClick={() => updateCartCantidad(i, stepCant)}
+                                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-300 bg-white text-slate-600 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-800">
+                                        <Plus className="h-3.5 w-3.5" />
+                                      </button>
+                                      <span className="text-xs text-slate-400">{it.unidad}</span>
+                                    </div>
+                                  ) : (
+                                    <div className="flex flex-1 items-center gap-2">
+                                      <div className="relative flex-1">
+                                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">$</span>
+                                        <input
+                                          type="number" min="0" step="1" placeholder="0" autoFocus
+                                          value={it.subtotal || ''}
+                                          onChange={(e) => updateCartPorMonto(i, e.target.value)}
+                                          className="h-8 w-full rounded-lg border border-emerald-300 bg-white pl-7 pr-3 text-right text-sm font-bold text-slate-800 focus:border-emerald-500 focus:outline-none dark:border-emerald-700 dark:bg-slate-800 dark:text-slate-100"
+                                        />
+                                      </div>
+                                      {it.cantidad > 0 && (
+                                        <span className="shrink-0 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                          = {it.cantidad} {it.unidad}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             );
                           })}
                         </div>
-                      )}
-                    </div>
-
-                    {/* Carrito */}
-                    {wiz.items.length > 0 && (
-                      <div className="space-y-2">
-                        <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Carrito</p>
-                        {wiz.items.map((it, i) => {
-                          const esDecimal = it.unidad === 'kg';
-                          const step = esDecimal ? 0.5 : 1;
-                          return (
-                            <div key={i} className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-700/40 dark:bg-emerald-900/20">
-                              <div className="flex items-center gap-2">
-                                <p className="min-w-0 flex-1 truncate text-sm font-bold text-slate-900 dark:text-white">{it.nombre}</p>
-                                <span className="shrink-0 text-sm font-black text-emerald-700 dark:text-emerald-400">{formatMoneda(it.subtotal)}</span>
-                                <button type="button" onClick={() => removeFromCart(i)}
-                                  className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                              <div className="mt-1.5 flex items-center gap-2">
-                                <p className="flex-1 text-xs text-slate-500">{formatMoneda(it.precio_unitario)} / {it.unidad}</p>
-                                <div className="flex items-center gap-1">
-                                  <button type="button" onClick={() => updateCartCantidad(i, -step)}
-                                    className="flex h-6 w-6 items-center justify-center rounded-md border border-emerald-300 bg-white text-slate-600 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-800">
-                                    <Minus className="h-3 w-3" />
-                                  </button>
-                                  <span className="min-w-[2.5rem] text-center text-xs font-bold text-slate-800 dark:text-slate-100">
-                                    {it.cantidad} {it.unidad}
-                                  </span>
-                                  <button type="button" onClick={() => updateCartCantidad(i, step)}
-                                    className="flex h-6 w-6 items-center justify-center rounded-md border border-emerald-300 bg-white text-slate-600 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-800">
-                                    <Plus className="h-3 w-3" />
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                        <div className="flex items-center justify-between rounded-2xl bg-emerald-100 px-4 py-3 dark:bg-emerald-900/30">
-                          <span className="font-bold text-slate-700 dark:text-slate-200">Total</span>
+                        <div className="flex items-center justify-between rounded-b-2xl border-t border-emerald-200 bg-emerald-100 px-4 py-2.5 dark:border-emerald-800/40 dark:bg-emerald-900/30">
+                          <span className="text-sm font-bold text-slate-700 dark:text-slate-200">Total</span>
                           <span className="text-xl font-black text-emerald-700 dark:text-emerald-400">{formatMoneda(totalVenta)}</span>
                         </div>
                       </div>
                     )}
-                    {wiz.items.length === 0 && !productoSearch.trim() && (
-                      <p className="text-center text-sm text-slate-400">Buscá un producto o promoción para agregar al carrito.</p>
-                    )}
 
                     {/* Notas */}
-                    <div>
-                      <p className="mb-1 text-xs font-bold uppercase tracking-widest text-slate-400">Notas (opcional)</p>
-                      <input type="text" value={wiz.notas}
-                        onChange={(e) => setWiz((prev) => ({ ...prev, notas: e.target.value }))}
-                        placeholder="Observaciones..."
-                        className="h-11 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      />
-                    </div>
+                    <input type="text" value={wiz.notas}
+                      onChange={(e) => setWiz((prev) => ({ ...prev, notas: e.target.value }))}
+                      placeholder="Notas (opcional)..."
+                      className="h-10 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 text-sm text-slate-700 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
                   </div>
                 )}
 
@@ -1023,29 +1016,27 @@ export default function FanzolotoPage() {
                     </div>
 
                     <div>
-                      <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">Medio de pago 1</p>
-                      <div className="grid grid-cols-2 gap-2">
-                        {MEDIOS_VENTA.map((m) => (
-                          <button key={m} type="button"
-                            onClick={() => setWiz((prev) => ({ ...prev, medio: m }))}
-                            className={`rounded-xl border-2 px-3 py-3 text-sm font-bold transition active:scale-[0.98] ${
-                              wiz.medio === m
-                                ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-200'
-                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
-                            }`}>{m}</button>
-                        ))}
-                      </div>
+                      <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">Medio de pago 1</p>
+                      <select
+                        value={wiz.medio}
+                        onChange={(e) => setWiz((prev) => ({ ...prev, medio: e.target.value, medio2: prev.medio2 === e.target.value ? '' : prev.medio2 }))}
+                        className="h-11 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        <option value="">Seleccioná un medio...</option>
+                        {MEDIOS_VENTA.map((m) => <option key={m} value={m}>{m}</option>)}
+                      </select>
                     </div>
 
                     {/* Segundo medio */}
                     <div>
                       <button type="button"
-                        onClick={() => setWiz((prev) => ({ ...prev, medio2: prev.medio2 ? '' : 'Efectivo', importe_medio1: '', importe_medio2: '' }))}
+                        onClick={() => { setSegundoMedio((v) => !v); setWiz((prev) => ({ ...prev, medio2: '', importe_medio1: '', importe_medio2: '' })); }}
                         className={`w-full rounded-xl border-2 py-2.5 text-sm font-bold transition ${
                           medio2Activo
                             ? 'border-slate-400 bg-slate-100 text-slate-700 dark:border-slate-500 dark:bg-slate-700 dark:text-slate-200'
                             : 'border-dashed border-slate-300 bg-transparent text-slate-400 hover:border-slate-400 hover:text-slate-600 dark:border-slate-600 dark:hover:border-slate-500'
-                        }`}>
+                        }`}
+                      >
                         {medio2Activo ? '✕ Quitar segundo medio' : '+ Agregar segundo medio de pago'}
                       </button>
                     </div>
@@ -1053,18 +1044,15 @@ export default function FanzolotoPage() {
                     {medio2Activo && (
                       <div className="space-y-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
                         <div>
-                          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">Medio de pago 2</p>
-                          <div className="grid grid-cols-2 gap-2">
-                            {MEDIOS_VENTA.filter((m) => m !== wiz.medio).map((m) => (
-                              <button key={m} type="button"
-                                onClick={() => setWiz((prev) => ({ ...prev, medio2: m }))}
-                                className={`rounded-xl border-2 px-3 py-2.5 text-xs font-bold transition ${
-                                  wiz.medio2 === m
-                                    ? 'border-blue-500 bg-blue-50 text-blue-800 dark:border-blue-500 dark:bg-blue-900/30 dark:text-blue-200'
-                                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
-                                }`}>{m}</button>
-                            ))}
-                          </div>
+                          <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">Medio de pago 2</p>
+                          <select
+                            value={wiz.medio2.trim()}
+                            onChange={(e) => setWiz((prev) => ({ ...prev, medio2: e.target.value }))}
+                            className="h-11 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                          >
+                            <option value="">Seleccioná un medio...</option>
+                            {MEDIOS_VENTA.filter((m) => m !== wiz.medio).map((m) => <option key={m} value={m}>{m}</option>)}
+                          </select>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
@@ -1079,7 +1067,7 @@ export default function FanzolotoPage() {
                             </div>
                           </div>
                           <div>
-                            <p className="mb-1 text-xs font-semibold text-slate-400">{wiz.medio2 || 'Medio 2'}</p>
+                            <p className="mb-1 text-xs font-semibold text-slate-400">{wiz.medio2.trim() || 'Medio 2'}</p>
                             <div className="relative">
                               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-400">$</span>
                               <input type="text" readOnly
@@ -1142,17 +1130,16 @@ export default function FanzolotoPage() {
                 {/* ══ EGRESO: Paso 3 — Medio de pago ═════════════════════ */}
                 {!isVenta && step === 3 && (
                   <div className="space-y-3">
-                    <p className="text-xs font-bold uppercase tracking-widest text-slate-400">¿Cómo se pagó?</p>
-                    <div className="grid grid-cols-2 gap-3">
-                      {MEDIOS_EGRESO.map((m) => (
-                        <button key={m} type="button"
-                          onClick={() => setWiz((prev) => ({ ...prev, medio: m }))}
-                          className={`rounded-2xl border-2 px-3 py-4 text-sm font-bold transition active:scale-[0.98] ${
-                            wiz.medio === m
-                              ? 'border-rose-500 bg-rose-50 text-rose-800 dark:border-rose-500 dark:bg-rose-900/30 dark:text-rose-200'
-                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
-                          }`}>{m}</button>
-                      ))}
+                    <div>
+                      <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">¿Cómo se pagó?</p>
+                      <select
+                        value={wiz.medio}
+                        onChange={(e) => setWiz((prev) => ({ ...prev, medio: e.target.value }))}
+                        className="h-11 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        <option value="">Seleccioná un medio...</option>
+                        {MEDIOS_EGRESO.map((m) => <option key={m} value={m}>{m}</option>)}
+                      </select>
                     </div>
                     {wiz.medio && (
                       <div className="mt-2 space-y-1.5 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/50">
