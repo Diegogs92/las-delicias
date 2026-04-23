@@ -169,7 +169,59 @@ export default function FanzolotoPage() {
   const [filtroTipo, setFiltroTipo]     = useState<'todos' | FanzolotoTipo>('todos');
 
   // Tab activa
-  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo'>('operaciones');
+  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades'>('operaciones');
+
+  // Novedades
+  type Novedad = { id: string; created_at: string; fecha: string; turno: string; usuario: string; texto: string };
+  const [novedades, setNovedades]       = useState<Novedad[]>([]);
+  const [novedadTexto, setNovedadTexto] = useState('');
+  const [savingNovedad, setSavingNovedad] = useState(false);
+  const [loadingNovedades, setLoadingNovedades] = useState(false);
+
+  const fechaHoy = new Date().toISOString().slice(0, 10);
+
+  const fetchNovedades = useCallback(async () => {
+    setLoadingNovedades(true);
+    try {
+      const res = await fetch(`/api/fanzolato/novedades?fecha=${fechaHoy}`);
+      if (!res.ok) throw new Error();
+      setNovedades(await res.json());
+    } catch {
+      showToast('No se pudieron cargar las novedades.', 'error');
+    } finally {
+      setLoadingNovedades(false);
+    }
+  }, [fechaHoy, showToast]);
+
+  const handleAgregarNovedad = async () => {
+    if (!novedadTexto.trim() || !turnoSesion) return;
+    setSavingNovedad(true);
+    try {
+      const res = await fetch('/api/fanzolato/novedades', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turno: turnoSesion, usuario: userName ?? 'Usuario', texto: novedadTexto, fecha: fechaHoy }),
+      });
+      if (!res.ok) throw new Error();
+      const nueva: Novedad = await res.json();
+      setNovedades((prev) => [...prev, nueva]);
+      setNovedadTexto('');
+    } catch {
+      showToast('No se pudo guardar la novedad.', 'error');
+    } finally {
+      setSavingNovedad(false);
+    }
+  };
+
+  const handleEliminarNovedad = async (id: string) => {
+    try {
+      const res = await fetch(`/api/fanzolato/novedades?id=${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error();
+      setNovedades((prev) => prev.filter((n) => n.id !== id));
+    } catch {
+      showToast('No se pudo eliminar la novedad.', 'error');
+    }
+  };
 
   // Turno de sesión (persiste en sessionStorage durante la sesión del navegador)
   const [turnoSesion, setTurnoSesion]   = useState<FanzolotoTurno | null>(null);
@@ -226,7 +278,8 @@ export default function FanzolotoPage() {
     if (!canAccess) return;
     void fetchProductos();
     void fetchOperaciones();
-  }, [canAccess, fetchProductos, fetchOperaciones]);
+    void fetchNovedades();
+  }, [canAccess, fetchProductos, fetchOperaciones, fetchNovedades]);
 
   // ── Wizard helpers ─────────────────────────────────────────────────────────
 
@@ -468,7 +521,7 @@ export default function FanzolotoPage() {
 
       {/* ── Tabs ────────────────────────────────────────────────────────────── */}
       <div className="flex gap-2 border-b-2 border-slate-200 bg-slate-50 px-6 dark:border-slate-700 dark:bg-slate-800/40">
-        {(['operaciones', 'arqueo'] as const).map((tab) => (
+        {(['operaciones', 'arqueo', 'novedades'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -479,7 +532,7 @@ export default function FanzolotoPage() {
                 : 'border-transparent text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
             }`}
           >
-            {tab === 'operaciones' ? 'Operaciones' : 'Arqueo de caja'}
+            {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : 'Novedades del día'}
           </button>
         ))}
       </div>
@@ -487,6 +540,71 @@ export default function FanzolotoPage() {
       {/* ── Contenido tab Arqueo ─────────────────────────────────────────────── */}
       {tabActiva === 'arqueo' && (
         <ArqueoSection showToast={showToast} turnoSesion={turnoSesion} />
+      )}
+
+      {/* ── Contenido tab Novedades ──────────────────────────────────────────── */}
+      {tabActiva === 'novedades' && (
+        <div className="p-6 space-y-6">
+          {/* Input nueva novedad */}
+          {canWrite && turnoSesion && (
+            <div className="rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+              <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">Nueva anotación</p>
+              <textarea
+                value={novedadTexto}
+                onChange={(e) => setNovedadTexto(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleAgregarNovedad(); }}
+                placeholder="Escribí una novedad del turno..."
+                rows={3}
+                className="w-full resize-none rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="text-xs text-slate-400">Ctrl+Enter para guardar</span>
+                <button
+                  type="button"
+                  onClick={handleAgregarNovedad}
+                  disabled={!novedadTexto.trim() || savingNovedad}
+                  className="rounded-xl bg-primary px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {savingNovedad ? 'Guardando...' : 'Agregar'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Lista de novedades */}
+          {loadingNovedades ? (
+            <div className="flex items-center justify-center py-12 text-slate-400">Cargando...</div>
+          ) : novedades.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
+              <p className="text-sm">Sin novedades registradas hoy</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {novedades.map((n) => (
+                <div key={n.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="flex-1 whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-100">{n.texto}</p>
+                    {canWrite && (
+                      <button
+                        type="button"
+                        onClick={() => handleEliminarNovedad(n.id)}
+                        className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold dark:bg-slate-700">{n.turno}</span>
+                    <span>{n.usuario}</span>
+                    <span>·</span>
+                    <span>{new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(n.created_at))}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       {/* ── Contenido tab Operaciones ────────────────────────────────────────── */}
