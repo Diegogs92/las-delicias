@@ -9,7 +9,7 @@ import { toTitleCase } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
-import { Plus, Pencil, Trash2, X, KeyRound } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, KeyRound, Search } from 'lucide-react';
 
 type EmployeeRole = 'admin' | 'user' | 'developer' | 'lector' | 'salon' | 'fanzolato';
 
@@ -56,10 +56,11 @@ export default function UsuariosPage() {
   const [saving, setSaving]         = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<Empleado | null>(null);
+  const [busqueda, setBusqueda]         = useState('');
 
   const fetchEmpleados = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('empleados').select('*').order('apellido');
+    const { data, error } = await supabase.from('empleados').select('*').order('apellido').order('nombre');
     if (!error) setEmpleados((data as Empleado[]) ?? []);
     setLoading(false);
   }, []);
@@ -161,15 +162,25 @@ export default function UsuariosPage() {
 
       {/* Header */}
       <div className="border-b border-slate-200 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex items-center justify-between gap-4">
+          <div className="shrink-0">
             <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Usuarios</h1>
             <p className="text-sm text-slate-500 dark:text-slate-400">Credenciales y roles del equipo</p>
+          </div>
+          <div className="relative flex-1 max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar usuario..."
+              className="h-10 w-full rounded-xl border-2 border-slate-200 bg-slate-50 pl-9 pr-4 text-sm text-slate-700 focus:border-primary focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
           </div>
           <button
             type="button"
             onClick={openCreate}
-            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white transition hover:bg-orange-700 active:scale-[0.98]"
+            className="flex shrink-0 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white transition hover:bg-orange-700 active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             Nuevo usuario
@@ -190,7 +201,17 @@ export default function UsuariosPage() {
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {empleados.map((emp) => {
+            {empleados
+              .filter((emp) => {
+                if (!busqueda.trim()) return true;
+                const q = busqueda.toLowerCase();
+                return (
+                  emp.nombre?.toLowerCase().includes(q) ||
+                  emp.apellido?.toLowerCase().includes(q) ||
+                  emp.usuario?.toLowerCase().includes(q)
+                );
+              })
+              .map((emp) => {
               const rol = (emp.rol as EmployeeRole) ?? 'user';
               const meta = ROLE_META[rol] ?? ROLE_META.user;
               const isProtected = rol === 'developer' && !isDeveloper;
