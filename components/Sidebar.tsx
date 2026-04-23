@@ -44,7 +44,7 @@ type NavGroup = {
 export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isAuthenticated, isAdmin, isDeveloper, isReader, isSalonUser } = useAuth();
+  const { isAuthenticated, isAdmin, isDeveloper, isReader, isSalonUser, role } = useAuth();
   const canViewBackoffice = isAdmin || isReader;
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -74,7 +74,7 @@ export default function Sidebar() {
         { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper || isAdmin || isSalonUser },
         { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
         { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice },
-        { href: '/fanzolato', label: 'Fanzolato', icon: MapPin, enabled: isDeveloper },
+        { href: '/fanzolato', label: 'Fanzolato', icon: MapPin, enabled: isAdmin || isDeveloper || role === 'user' },
         { href: '/contabilidad', label: 'Contabilidad', icon: DollarSign, enabled: isAdmin || isDeveloper || isReader },
         { href: '/reportes', label: 'Reportes', icon: FileText, enabled: canViewBackoffice },
       ],
