@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
-import type { FanzolotoOperacionInsert } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,30 +43,34 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Body inválido.' }, { status: 400 });
   }
 
-  const { tipo, subtipo, medio, turno, usuario, producto_id, producto_nombre, cantidad, importe, notas } = body;
+  const {
+    tipo, subtipo, medio, medio2, turno, usuario,
+    importe, importe2, notas,
+    items,          // ventas multi-producto
+    producto_id, producto_nombre, cantidad, // legado / egresos
+  } = body;
 
-  // Validaciones básicas server-side
   if (!tipo || !subtipo || !medio || !turno || !usuario) {
     return NextResponse.json({ error: 'Faltan campos obligatorios.' }, { status: 400 });
   }
-  if (Number(cantidad) <= 0 || Number.isNaN(Number(cantidad))) {
-    return NextResponse.json({ error: 'Cantidad debe ser un número positivo.' }, { status: 400 });
-  }
-  if (Number(importe) <= 0) {
+  if (Number(importe) <= 0 || Number.isNaN(Number(importe))) {
     return NextResponse.json({ error: 'Importe debe ser mayor a 0.' }, { status: 400 });
   }
 
-  const payload: FanzolotoOperacionInsert = {
+  const payload: Record<string, unknown> = {
     tipo,
     subtipo,
     medio,
+    medio2:          medio2  || null,
     turno,
     usuario,
-    producto_id: producto_id ?? null,
+    importe:         Number(importe),
+    importe2:        importe2 != null ? Number(importe2) : null,
+    notas:           notas   || null,
+    items:           items   ?? null,
+    producto_id:     producto_id     ?? null,
     producto_nombre: producto_nombre ?? null,
-    cantidad: Number(cantidad),
-    importe: Number(importe),
-    notas: notas || null,
+    cantidad:        cantidad != null ? Number(cantidad) : null,
   };
 
   const { data, error } = await (supabaseAdmin as any)

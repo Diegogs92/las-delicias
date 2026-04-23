@@ -332,7 +332,7 @@ export type MovementType = 'IN' | 'OUT' | 'ADJUSTMENT';
 
 export type FanzolotoTipo = 'ingreso' | 'egreso';
 
-export type FanzolotoSubtipoIngreso = 'venta' | 'sobrante_caja';
+export type FanzolotoSubtipoIngreso = 'venta';
 export type FanzolotoSubtipoEgreso  = 'compra_insumos' | 'pago_proveedor' | 'devolucion' | 'gastos_varios';
 export type FanzolotoSubtipo        = FanzolotoSubtipoIngreso | FanzolotoSubtipoEgreso;
 
@@ -354,18 +354,31 @@ export type FanzolotoMedioEgreso =
 
 export type FanzolotoTurno  = 'Mañana' | 'Tarde';
 
+export type FanzolotoCartItem = {
+  id:             string | null;
+  nombre:         string;
+  cantidad:       number;
+  unidad:         string;
+  precio_unitario: number;
+  subtotal:       number;
+  tipo_item:      'producto' | 'promo';
+};
+
 export interface FanzolotoOperacion {
   id:              string;
   created_at:      string;
   tipo:            FanzolotoTipo;
   subtipo:         FanzolotoSubtipo;
   medio:           string;
+  medio2:          string | null;
+  importe2:        number | null;
   turno:           FanzolotoTurno;
   usuario:         string;
   producto_id:     string | null;
   producto_nombre: string | null;
-  cantidad:        number;
+  cantidad:        number | null;
   importe:         number;
+  items:           FanzolotoCartItem[] | null;
   notas:           string | null;
 }
 
