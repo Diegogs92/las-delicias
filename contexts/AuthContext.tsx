@@ -45,7 +45,7 @@ interface AuthContextType {
   employeeId: string | null;
   onlineUsers: OnlineUserPresence[];
   onlineCount: number;
-  login: (username: string, password: string) => Promise<boolean>;
+  login: (username: string, password: string) => Promise<UserRole | null>;
   logout: () => void;
 }
 
@@ -95,23 +95,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (username: string, password: string): Promise<boolean> => {
+    async (username: string, password: string): Promise<UserRole | null> => {
       const trimmedUsername = username.trim().toLowerCase();
       const trimmedPassword = password.trim();
 
-      if (!trimmedUsername || !trimmedPassword) {
-        return false;
-      }
+      if (!trimmedUsername || !trimmedPassword) return null;
 
       if (trimmedUsername === ADMIN_USERNAME && trimmedPassword === ADMIN_PASSWORD) {
-        const adminSession: AuthSession = {
-          role: 'admin',
-          name: 'Administrador',
-          username: ADMIN_USERNAME,
-        };
+        const adminSession: AuthSession = { role: 'admin', name: 'Administrador', username: ADMIN_USERNAME };
         setSession(adminSession);
         persistSession(adminSession);
-        return true;
+        return 'admin';
       }
 
       try {
@@ -121,14 +115,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .eq('usuario', trimmedUsername)
           .maybeSingle<Pick<Empleado, 'id' | 'nombre' | 'usuario' | 'password_hash' | 'rol'>>();
 
-        if (error || !empleado) {
-          return false;
-        }
+        if (error || !empleado) return null;
 
         const passwordOk = await compare(trimmedPassword, empleado.password_hash);
-        if (!passwordOk) {
-          return false;
-        }
+        if (!passwordOk) return null;
 
         const rolRaw = empleado.rol as string;
         let derivedRole: UserRole =
@@ -139,10 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           : rolRaw === 'fanzolato' ? 'fanzolato'
           : 'user';
 
-        // For now, force the special user "dgarcias" to have developer privileges
-        if (empleado.usuario === 'dgarcias') {
-          derivedRole = 'developer';
-        }
+        if (empleado.usuario === 'dgarcias') derivedRole = 'developer';
 
         const employeeSession: AuthSession = {
           role: derivedRole,
@@ -152,10 +139,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
         setSession(employeeSession);
         persistSession(employeeSession);
-        return true;
+        return derivedRole;
       } catch (error) {
         console.error('Error verificando credenciales', error);
-        return false;
+        return null;
       }
     },
     [persistSession]

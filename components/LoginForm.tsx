@@ -24,18 +24,17 @@ export default function LoginForm() {
     if (isSubmitting) return;
 
     setIsSubmitting(true);
-    const success = await login(username, password);
+    const rol = await login(username, password);
     setIsSubmitting(false);
 
-    if (!success) {
+    if (!rol) {
       setError('Usuario o contraseña incorrectos');
       setIsShaking(true);
       setPassword('');
-
       setTimeout(() => setIsShaking(false), 500);
       setTimeout(() => setError(''), 3000);
     } else {
-      router.replace('/admin');
+      router.replace(rol === 'fanzolato' ? '/fanzolato' : '/admin');
     }
   };
 

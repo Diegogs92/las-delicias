@@ -120,7 +120,7 @@ const ALERT_DURATION_MS = 8_000;
 
 export default function TiendaVirtualOrdersFloating() {
   const pathname = usePathname();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isFanzolato } = useAuth();
   const [pendingCount, setPendingCount] = useState(0);
   const [alerting, setAlerting] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -332,7 +332,7 @@ export default function TiendaVirtualOrdersFloating() {
   }, [processingId, handleConfirmar, handleRechazar]);
 
   const isPublicRoute = pathname === '/tienda-virtual' || pathname === '/tienda';
-  if (isPublicRoute || !isAuthenticated || pendingCount === 0) return null;
+  if (isPublicRoute || !isAuthenticated || isFanzolato || pendingCount === 0) return null;
 
   return (
     <>
