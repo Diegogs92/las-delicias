@@ -1,20 +1,22 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
+  AlertTriangle,
   CheckCircle2,
+  ChevronLeft,
+  Clock,
   Loader2,
   LogIn,
   LogOut,
   MapPin,
+  Search,
   ShieldAlert,
-  Store,
-  User,
 } from 'lucide-react';
 
 type Empleado = { id: string; nombre: string; usuario: string };
-
+type Coords = { lat: number; lng: number; accuracy: number };
 type Resultado = {
   tipo: 'entrada' | 'salida';
   empleado: string;
@@ -27,38 +29,36 @@ type Resultado = {
   distanciaMetros: number;
 };
 
-type Coords = { lat: number; lng: number; accuracy: number };
+type Paso = 'ubicacion' | 'empleado' | 'password' | 'enviando' | 'resultado' | 'error';
 
 export default function FicharClient() {
   const searchParams = useSearchParams();
   const codigo = (searchParams.get('s') || '').toUpperCase();
   const token = searchParams.get('t') || '';
 
-  const [sucursalNombre, setSucursalNombre] = useState<string>('');
+  const [sucursalNombre, setSucursalNombre] = useState('');
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
   const [loadingEmpleados, setLoadingEmpleados] = useState(true);
   const [cargaError, setCargaError] = useState<string | null>(null);
 
-  const [empleadoId, setEmpleadoId] = useState('');
+  const [paso, setPaso] = useState<Paso>('ubicacion');
+  const [empleadoSeleccionado, setEmpleadoSeleccionado] = useState<Empleado | null>(null);
+  const [busqueda, setBusqueda] = useState('');
   const [password, setPassword] = useState('');
-
   const [coords, setCoords] = useState<Coords | null>(null);
   const [coordsError, setCoordsError] = useState<string | null>(null);
-  const [coordsLoading, setCoordsLoading] = useState(false);
-
-  const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [enviarError, setEnviarError] = useState<string | null>(null);
 
   const qrValido = Boolean(codigo && token);
 
+  // Cargar empleados de la sucursal
   useEffect(() => {
     if (!qrValido) {
       setCargaError('QR inválido. Pedile al encargado el código actualizado.');
       setLoadingEmpleados(false);
       return;
     }
-
     let cancelado = false;
     (async () => {
       try {
@@ -71,45 +71,36 @@ export default function FicharClient() {
         if (cancelado) return;
         setSucursalNombre(json.sucursal?.nombre || '');
         setEmpleados(json.empleados || []);
-      } catch (err: any) {
-        if (!cancelado) setCargaError(err?.message || 'Error cargando datos.');
+      } catch (err: unknown) {
+        if (!cancelado)
+          setCargaError(err instanceof Error ? err.message : 'Error cargando datos.');
       } finally {
         if (!cancelado) setLoadingEmpleados(false);
       }
     })();
-
-    return () => {
-      cancelado = true;
-    };
+    return () => { cancelado = true; };
   }, [codigo, token, qrValido]);
 
+  // Pedir geolocalización
   const pedirUbicacion = useCallback(() => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    if (!navigator?.geolocation) {
       setCoordsError('Este dispositivo no soporta geolocalización.');
       return;
     }
     setCoordsError(null);
-    setCoordsLoading(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCoords({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          accuracy: pos.coords.accuracy,
-        });
-        setCoordsLoading(false);
+        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });
+        setPaso('empleado');
       },
       (err) => {
-        setCoordsLoading(false);
-        if (err.code === err.PERMISSION_DENIED) {
-          setCoordsError('Activá la ubicación del navegador para poder fichar.');
-        } else if (err.code === err.POSITION_UNAVAILABLE) {
-          setCoordsError('No se pudo obtener tu ubicación. Salí al aire libre e intentá de nuevo.');
-        } else if (err.code === err.TIMEOUT) {
-          setCoordsError('Se agotó el tiempo esperando la ubicación. Probá de nuevo.');
-        } else {
-          setCoordsError('Error obteniendo ubicación.');
-        }
+        const msg =
+          err.code === err.PERMISSION_DENIED
+            ? 'Necesitás permitir el acceso a tu ubicación para poder fichar. Activala en la configuración del navegador.'
+            : err.code === err.POSITION_UNAVAILABLE
+            ? 'No se pudo obtener tu ubicación. Salí al aire libre e intentá de nuevo.'
+            : 'Se agotó el tiempo esperando la ubicación. Intentá de nuevo.';
+        setCoordsError(msg);
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
@@ -119,15 +110,18 @@ export default function FicharClient() {
     if (qrValido) pedirUbicacion();
   }, [qrValido, pedirUbicacion]);
 
-  const empleadoSeleccionado = useMemo(
-    () => empleados.find((e) => e.id === empleadoId) || null,
-    [empleados, empleadoId],
-  );
+  const elegirEmpleado = (emp: Empleado) => {
+    setEmpleadoSeleccionado(emp);
+    setPassword('');
+    setEnviarError(null);
+    setBusqueda('');
+    setPaso('password');
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!empleadoId || !password || !coords) return;
-    setEnviando(true);
+    if (!empleadoSeleccionado || !password || !coords) return;
+    setPaso('enviando');
     setEnviarError(null);
     try {
       const res = await fetch('/api/fichaje', {
@@ -136,7 +130,7 @@ export default function FicharClient() {
         body: JSON.stringify({
           sucursal_codigo: codigo,
           token,
-          empleado_id: empleadoId,
+          empleado_id: empleadoSeleccionado.id,
           password,
           lat: coords.lat,
           lng: coords.lng,
@@ -144,242 +138,313 @@ export default function FicharClient() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error || 'No se pudo registrar el fichaje.');
+      if (!res.ok) throw new Error(json?.error || 'No se pudo registrar.');
       setResultado(json as Resultado);
-      setPassword('');
-    } catch (err: any) {
-      setEnviarError(err?.message || 'Error registrando fichaje.');
-    } finally {
-      setEnviando(false);
+      setPaso('resultado');
+    } catch (err: unknown) {
+      setEnviarError(err instanceof Error ? err.message : 'Error registrando fichaje.');
+      setPaso('password');
     }
   };
 
   const reiniciar = () => {
     setResultado(null);
-    setEmpleadoId('');
+    setEmpleadoSeleccionado(null);
     setPassword('');
     setEnviarError(null);
+    setBusqueda('');
+    setCoords(null);
+    setPaso('ubicacion');
     pedirUbicacion();
   };
 
-  // Render -----------------------------------------------------------------
+  const empleadosFiltrados = empleados.filter((e) =>
+    e.nombre.toLowerCase().includes(busqueda.toLowerCase()),
+  );
 
-  return (
-    <div className="fixed inset-0 flex min-h-screen w-full items-start justify-center overflow-y-auto bg-slate-950 px-4 py-6 text-slate-100">
-      <div className="w-full max-w-md space-y-5">
-        <header className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#c77a1f]/15 text-[#c77a1f]">
-            <Store className="h-6 w-6" />
+  // ── Pantalla: QR inválido ─────────────────────────────────────────────────
+  if (!qrValido || cargaError) {
+    return (
+      <PantallaBase sucursal="">
+        <div className="flex flex-col items-center gap-4 py-8 text-center">
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-red-500/10">
+            <ShieldAlert className="h-10 w-10 text-red-400" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight">Fichaje Las Delicias</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            {sucursalNombre ? `Sucursal ${sucursalNombre}` : 'Escaneá para registrar tu asistencia'}
-          </p>
-        </header>
+          <div>
+            <h2 className="text-xl font-bold text-red-300">QR inválido</h2>
+            <p className="mt-2 text-sm text-slate-400">{cargaError || 'Faltan parámetros.'}</p>
+          </div>
+        </div>
+      </PantallaBase>
+    );
+  }
 
-        {!qrValido && (
-          <ErrorCard title="QR inválido" mensaje={cargaError || 'Faltan parámetros.'} />
-        )}
+  // ── Pantalla: Resultado ───────────────────────────────────────────────────
+  if (paso === 'resultado' && resultado) {
+    const esSalida = resultado.tipo === 'salida';
+    const colorEstado =
+      resultado.estado === 'puntual'
+        ? { bg: 'bg-emerald-500/15', text: 'text-emerald-300', border: 'border-emerald-500/30' }
+        : resultado.estado === 'tarde'
+        ? { bg: 'bg-yellow-500/15', text: 'text-yellow-300', border: 'border-yellow-500/30' }
+        : { bg: 'bg-red-500/15', text: 'text-red-300', border: 'border-red-500/30' };
 
-        {qrValido && cargaError && <ErrorCard title="No se pudo cargar" mensaje={cargaError} />}
+    return (
+      <PantallaBase sucursal={resultado.sucursal}>
+        <div className="flex flex-col items-center gap-6 py-4 text-center">
+          {/* Icono grande animado */}
+          <div className={`flex h-24 w-24 items-center justify-center rounded-full ${esSalida ? 'bg-blue-500/15' : 'bg-emerald-500/15'}`}>
+            {esSalida
+              ? <LogOut className="h-12 w-12 text-blue-400" />
+              : <CheckCircle2 className="h-12 w-12 text-emerald-400" />
+            }
+          </div>
 
-        {qrValido && !cargaError && !resultado && (
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-xl backdrop-blur"
-          >
-            <GeoEstado
-              coords={coords}
-              error={coordsError}
-              loading={coordsLoading}
-              onReintentar={pedirUbicacion}
-            />
+          {/* Tipo + Nombre */}
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-widest text-slate-500">
+              {esSalida ? 'Salida registrada' : 'Entrada registrada'}
+            </p>
+            <h2 className="mt-1 text-3xl font-extrabold tracking-tight text-white">
+              {resultado.empleado}
+            </h2>
+          </div>
 
-            <div className="space-y-1">
-              <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                <User className="h-3.5 w-3.5" />
-                Empleado
-              </label>
-              <select
-                value={empleadoId}
-                onChange={(e) => setEmpleadoId(e.target.value)}
-                disabled={loadingEmpleados}
-                required
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f] disabled:opacity-60"
-              >
-                <option value="">
-                  {loadingEmpleados ? 'Cargando…' : 'Seleccioná tu nombre'}
-                </option>
-                {empleados.map((emp) => (
-                  <option key={emp.id} value={emp.id}>
-                    {emp.nombre}
-                  </option>
-                ))}
-              </select>
+          {/* Hora grande */}
+          <div className="flex items-center gap-2">
+            <Clock className="h-5 w-5 text-slate-400" />
+            <span className="text-4xl font-mono font-bold text-white">{resultado.hora}</span>
+          </div>
+
+          {/* Info compacta */}
+          <div className="w-full grid grid-cols-2 gap-2">
+            <Chip label="Turno" value={resultado.turnoEtiqueta} />
+            <Chip label="Sucursal" value={resultado.sucursal} />
+          </div>
+
+          {/* Badge estado (solo en entrada) */}
+          {!esSalida && (
+            <div className={`w-full rounded-xl border px-4 py-3 text-base font-bold ${colorEstado.bg} ${colorEstado.text} ${colorEstado.border}`}>
+              {resultado.estadoEtiqueta}
             </div>
+          )}
 
-            <div className="space-y-1">
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Contraseña
-              </label>
+          <button
+            type="button"
+            onClick={reiniciar}
+            className="w-full rounded-xl border border-slate-700 bg-slate-800/60 py-4 text-sm font-semibold text-slate-300 transition hover:bg-slate-700"
+          >
+            Siguiente empleado
+          </button>
+        </div>
+      </PantallaBase>
+    );
+  }
+
+  // ── Pantalla: Obteniendo ubicación ────────────────────────────────────────
+  if (paso === 'ubicacion') {
+    return (
+      <PantallaBase sucursal={sucursalNombre}>
+        <div className="flex flex-col items-center gap-6 py-8 text-center">
+          {coordsError ? (
+            <>
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-yellow-500/10">
+                <AlertTriangle className="h-10 w-10 text-yellow-400" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-yellow-300">Ubicación no disponible</h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-400">{coordsError}</p>
+              </div>
+              <button
+                type="button"
+                onClick={pedirUbicacion}
+                className="w-full rounded-xl bg-[#c77a1f] py-4 text-base font-bold text-white transition hover:bg-[#b06a16]"
+              >
+                Reintentar
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#c77a1f]/10">
+                <MapPin className="h-10 w-10 text-[#c77a1f] animate-pulse" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-white">Verificando tu ubicación…</h2>
+                <p className="mt-2 text-sm text-slate-400">
+                  Asegurate de estar dentro de la sucursal y con el GPS activado.
+                </p>
+              </div>
+              <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
+            </>
+          )}
+        </div>
+      </PantallaBase>
+    );
+  }
+
+  // ── Pantalla: Elegir empleado ─────────────────────────────────────────────
+  if (paso === 'empleado') {
+    return (
+      <PantallaBase sucursal={sucursalNombre}>
+        <div className="space-y-4">
+          <div className="text-center">
+            <h2 className="text-xl font-bold text-white">¿Quién sos?</h2>
+            <p className="mt-1 text-sm text-slate-400">Seleccioná tu nombre de la lista</p>
+          </div>
+
+          {/* Buscador */}
+          {empleados.length > 6 && (
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-                placeholder="Tu contraseña personal"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f]"
+                type="text"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Buscar nombre…"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800 py-3 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-500 focus:border-[#c77a1f] focus:outline-none"
               />
             </div>
+          )}
 
-            {enviarError && (
-              <div className="flex items-start gap-2 rounded-lg border border-red-900/60 bg-red-950/40 p-3 text-sm text-red-200">
-                <ShieldAlert className="mt-0.5 h-4 w-4 flex-shrink-0" />
-                <span>{enviarError}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={enviando || !empleadoId || !password || !coords}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#c77a1f] py-3 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-[#b06a16] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {enviando ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Registrando…
-                </>
+          {/* Lista de empleados */}
+          {loadingEmpleados ? (
+            <div className="flex items-center justify-center py-8 text-slate-500">
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              Cargando…
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
+              {empleadosFiltrados.length === 0 ? (
+                <p className="py-6 text-center text-sm text-slate-500">Sin resultados.</p>
               ) : (
-                <>
-                  <LogIn className="h-4 w-4" />
-                  Fichar
-                </>
+                empleadosFiltrados.map((emp) => (
+                  <button
+                    key={emp.id}
+                    type="button"
+                    onClick={() => elegirEmpleado(emp)}
+                    className="flex w-full items-center gap-3 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-4 text-left transition hover:border-[#c77a1f]/60 hover:bg-slate-700/60 active:scale-[0.98]"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#c77a1f]/15 text-sm font-bold text-[#c77a1f]">
+                      {emp.nombre.charAt(0).toUpperCase()}
+                    </div>
+                    <span className="text-base font-semibold text-slate-100">{emp.nombre}</span>
+                  </button>
+                ))
               )}
-            </button>
-
-            <p className="text-center text-[11px] text-slate-500">
-              Si es tu primer escaneo del día se marca <strong>entrada</strong>. El segundo
-              escaneo registra la <strong>salida</strong>.
-            </p>
-          </form>
-        )}
-
-        {resultado && <ResultadoCard resultado={resultado} onNuevo={reiniciar} />}
-      </div>
-    </div>
-  );
-}
-
-// ---------- componentes auxiliares ----------
-
-function GeoEstado({
-  coords,
-  error,
-  loading,
-  onReintentar,
-}: {
-  coords: Coords | null;
-  error: string | null;
-  loading: boolean;
-  onReintentar: () => void;
-}) {
-  if (loading) {
-    return (
-      <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        Obteniendo ubicación…
-      </div>
+            </div>
+          )}
+        </div>
+      </PantallaBase>
     );
   }
-  if (error) {
+
+  // ── Pantalla: Contraseña ──────────────────────────────────────────────────
+  if (paso === 'password' || paso === 'enviando') {
     return (
-      <div className="space-y-2 rounded-lg border border-yellow-900/60 bg-yellow-950/30 px-3 py-2 text-xs text-yellow-200">
-        <p>{error}</p>
-        <button
-          type="button"
-          onClick={onReintentar}
-          className="rounded bg-yellow-900/50 px-2 py-1 font-semibold hover:bg-yellow-900"
-        >
-          Reintentar
-        </button>
-      </div>
+      <PantallaBase sucursal={sucursalNombre}>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Volver */}
+          <button
+            type="button"
+            onClick={() => { setPaso('empleado'); setEnviarError(null); }}
+            className="flex items-center gap-1 text-sm text-slate-400 hover:text-slate-200"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Cambiar empleado
+          </button>
+
+          {/* Quién es */}
+          <div className="flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#c77a1f]/15 text-base font-bold text-[#c77a1f]">
+              {empleadoSeleccionado?.nombre.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Fichando como</p>
+              <p className="text-base font-bold text-white">{empleadoSeleccionado?.nombre}</p>
+            </div>
+          </div>
+
+          {/* Campo contraseña */}
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-300">
+              Ingresá tu contraseña
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoFocus
+              autoComplete="current-password"
+              placeholder="••••••••"
+              className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-4 text-lg text-slate-100 tracking-widest placeholder-slate-600 focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f]"
+            />
+          </div>
+
+          {/* Error */}
+          {enviarError && (
+            <div className="flex items-start gap-3 rounded-xl border border-red-900/50 bg-red-950/40 p-4 text-sm text-red-200">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
+              <span>{enviarError}</span>
+            </div>
+          )}
+
+          {/* Botón */}
+          <button
+            type="submit"
+            disabled={paso === 'enviando' || !password}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#c77a1f] py-4 text-base font-bold text-white transition hover:bg-[#b06a16] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {paso === 'enviando' ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin" />
+                Registrando…
+              </>
+            ) : (
+              <>
+                <LogIn className="h-5 w-5" />
+                Confirmar fichaje
+              </>
+            )}
+          </button>
+        </form>
+      </PantallaBase>
     );
   }
-  if (coords) {
-    return (
-      <div className="flex items-center gap-2 rounded-lg border border-emerald-900/60 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-200">
-        <MapPin className="h-3.5 w-3.5" />
-        Ubicación detectada (precisión ≈ {Math.round(coords.accuracy)}m)
-      </div>
-    );
-  }
+
   return null;
 }
 
-function ErrorCard({ title, mensaje }: { title: string; mensaje: string }) {
-  return (
-    <div className="rounded-2xl border border-red-900/60 bg-red-950/40 p-5 text-center">
-      <ShieldAlert className="mx-auto mb-2 h-7 w-7 text-red-400" />
-      <h2 className="text-sm font-bold text-red-200">{title}</h2>
-      <p className="mt-1 text-xs text-red-300">{mensaje}</p>
-    </div>
-  );
-}
+// ── Layout base ──────────────────────────────────────────────────────────────
 
-function ResultadoCard({
-  resultado,
-  onNuevo,
-}: {
-  resultado: Resultado;
-  onNuevo: () => void;
-}) {
-  const esSalida = resultado.tipo === 'salida';
-  const estadoColor =
-    resultado.estado === 'puntual'
-      ? 'text-emerald-300 bg-emerald-950/50 border-emerald-900/60'
-      : resultado.estado === 'tarde'
-      ? 'text-yellow-300 bg-yellow-950/50 border-yellow-900/60'
-      : 'text-red-300 bg-red-950/50 border-red-900/60';
-
+function PantallaBase({ sucursal, children }: { sucursal: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-4 rounded-2xl border border-emerald-900/50 bg-emerald-950/20 p-6 text-center">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600/20 text-emerald-300">
-        {esSalida ? <LogOut className="h-7 w-7" /> : <CheckCircle2 className="h-7 w-7" />}
-      </div>
-      <div>
-        <h2 className="text-lg font-bold text-emerald-100">
-          {esSalida ? 'Salida registrada' : 'Entrada registrada'}
-        </h2>
-        <p className="mt-0.5 text-sm text-emerald-200/80">{resultado.empleado}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-2 text-xs">
-        <InfoItem label="Turno" value={resultado.turnoEtiqueta} />
-        <InfoItem label="Hora" value={resultado.hora} />
-        <InfoItem label="Sucursal" value={resultado.sucursal} />
-        <InfoItem label="Distancia" value={`${resultado.distanciaMetros}m`} />
-      </div>
-      {!esSalida && (
-        <div className={`rounded-lg border px-3 py-2 text-xs font-semibold ${estadoColor}`}>
-          {resultado.estadoEtiqueta}
+    <div className="fixed inset-0 flex min-h-screen w-full flex-col items-center justify-start overflow-y-auto bg-slate-950 px-4 pt-10 pb-8 text-slate-100">
+      <div className="w-full max-w-sm space-y-6">
+        {/* Header */}
+        <header className="text-center">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#c77a1f]">
+            Las Delicias · Fichaje
+          </p>
+          {sucursal && (
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white">{sucursal}</h1>
+          )}
+        </header>
+
+        {/* Contenido */}
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-2xl backdrop-blur">
+          {children}
         </div>
-      )}
-      <button
-        type="button"
-        onClick={onNuevo}
-        className="w-full rounded-lg border border-slate-700 bg-slate-900 py-2.5 text-xs font-semibold text-slate-300 hover:bg-slate-800"
-      >
-        Otro fichaje
-      </button>
+      </div>
     </div>
   );
 }
 
-function InfoItem({ label, value }: { label: string; value: string }) {
+function Chip({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-left">
+    <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-3 text-center">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</p>
-      <p className="mt-0.5 text-sm font-semibold text-slate-200">{value}</p>
+      <p className="mt-0.5 text-sm font-bold text-slate-200">{value}</p>
     </div>
   );
 }
