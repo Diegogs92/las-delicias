@@ -331,7 +331,10 @@ export default function TiendaVirtualOrdersFloating() {
     );
   }, [processingId, handleConfirmar, handleRechazar]);
 
-  const isPublicRoute = pathname === '/tienda-virtual' || pathname === '/tienda';
+  const isPublicRoute =
+    pathname === '/tienda-virtual' ||
+    pathname === '/tienda' ||
+    pathname === '/fichar';
   if (isPublicRoute || !isAuthenticated || isFanzolato || pendingCount === 0) return null;
 
   return (
