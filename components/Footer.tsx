@@ -25,7 +25,11 @@ export default function Footer() {
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   const isTiendaVirtual = (pathname?.startsWith('/tienda-virtual') || pathname === '/tienda') ?? false;
+  const isFichajeRoute = pathname === '/fichar';
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) {
+    return null;
+  }
+  if (isFichajeRoute) {
     return null;
   }
   if (isTiendaVirtual) {

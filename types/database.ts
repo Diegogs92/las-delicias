@@ -161,6 +161,45 @@ export interface EmpleadoTurno {
   created_at: string;
 }
 
+export interface Sucursal {
+  id: string;
+  codigo: string;
+  nombre: string;
+  direccion?: string | null;
+  activo: boolean;
+  qr_token: string;
+  latitud?: number | null;
+  longitud?: number | null;
+  radio_metros: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export type FichajeTurno = 'manana' | 'tarde';
+export type FichajeEstado = 'puntual' | 'tarde' | 'ausente';
+
+export interface EmpleadoFichaje {
+  id: string;
+  empleado_id: string;
+  sucursal_id: string;
+  fecha: string; // date
+  turno: FichajeTurno;
+  estado: FichajeEstado;
+  hora_entrada?: string | null;
+  hora_salida?: string | null;
+  lat_entrada?: number | null;
+  lng_entrada?: number | null;
+  lat_salida?: number | null;
+  lng_salida?: number | null;
+  precision_entrada?: number | null;
+  precision_salida?: number | null;
+  distancia_entrada_m?: number | null;
+  distancia_salida_m?: number | null;
+  observaciones?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 // Tabla reventa_clientes (solo nombre)
 export interface ReventaCliente {
   id: string;
@@ -506,6 +545,16 @@ export interface Database {
         Row: EmpleadoTurno;
         Insert: Omit<EmpleadoTurno, 'id' | 'created_at'>;
         Update: Partial<Omit<EmpleadoTurno, 'id' | 'created_at'>>;
+      };
+      empleados_fichajes: {
+        Row: EmpleadoFichaje;
+        Insert: Omit<EmpleadoFichaje, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<EmpleadoFichaje, 'id' | 'created_at' | 'updated_at'>>;
+      };
+      sucursales: {
+        Row: Sucursal;
+        Insert: Omit<Sucursal, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Omit<Sucursal, 'id' | 'created_at' | 'updated_at'>>;
       };
       reventa_clientes: {
         Row: ReventaCliente;

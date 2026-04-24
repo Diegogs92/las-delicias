@@ -17,8 +17,10 @@ export default function TopRightUserActions() {
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   const isPublicStoreRoute = pathname === '/tienda-virtual' || pathname === '/tienda';
+  const isFichajeRoute = pathname === '/fichar';
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
   if (isPublicStoreRoute) return null;
+  if (isFichajeRoute) return null;
   const showUserControls = isAuthenticated && !isPublicStoreRoute;
 
   const displayName = userName || username || 'Operador';
