@@ -222,13 +222,6 @@ export default function FicharClient() {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={reiniciar}
-            className="w-full rounded-xl border border-slate-200 bg-white py-4 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
-          >
-            Siguiente empleado
-          </button>
         </div>
       </PantallaBase>
     );
