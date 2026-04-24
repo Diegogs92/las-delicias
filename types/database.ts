@@ -171,6 +171,7 @@ export interface Sucursal {
   latitud?: number | null;
   longitud?: number | null;
   radio_metros: number;
+  geo_habilitado: boolean;
   created_at: string;
   updated_at: string;
 }

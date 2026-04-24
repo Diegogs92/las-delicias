@@ -7,7 +7,7 @@ import { Clock, Loader2, MapPin, Printer, ShieldAlert, Users } from 'lucide-reac
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
-import type { EmpleadoFichaje, FichajeEstado, FichajeTurno } from '@/types/database';
+import type { EmpleadoFichaje, FichajeEstado, FichajeTurno, Sucursal } from '@/types/database';
 
 type FichajeConRelaciones = EmpleadoFichaje & {
   empleado?: { nombre: string | null; apellido: string | null; usuario: string | null } | null;
@@ -52,6 +52,9 @@ export default function AsistenciasPage() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [sucursales, setSucursales] = useState<Sucursal[]>([]);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+
   useEffect(() => {
     if (isLoading) return;
     if (!isAuthenticated) {
@@ -59,6 +62,35 @@ export default function AsistenciasPage() {
       return;
     }
   }, [isAuthenticated, isLoading, router]);
+
+  // Cargar sucursales para el panel de geo (solo developer)
+  useEffect(() => {
+    if (!isDeveloper) return;
+    supabase
+      .from('sucursales')
+      .select('id, codigo, nombre, activo, geo_habilitado, qr_token, radio_metros, latitud, longitud, created_at, updated_at')
+      .eq('activo', true)
+      .order('nombre')
+      .then(({ data }) => { if (data) setSucursales(data as unknown as Sucursal[]); });
+  }, [isDeveloper]);
+
+  const toggleGeo = async (sucursal: Sucursal) => {
+    setTogglingId(sucursal.id);
+    try {
+      const res = await fetch('/api/fichaje/sucursales', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sucursal_id: sucursal.id, geo_habilitado: !sucursal.geo_habilitado }),
+      });
+      if (res.ok) {
+        setSucursales((prev) =>
+          prev.map((s) => s.id === sucursal.id ? { ...s, geo_habilitado: !s.geo_habilitado } : s),
+        );
+      }
+    } finally {
+      setTogglingId(null);
+    }
+  };
 
   useEffect(() => {
     if (!autorizado) return;
@@ -158,6 +190,45 @@ export default function AsistenciasPage() {
       {error && (
         <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
           {error}
+        </div>
+      )}
+
+      {/* Panel geo — solo developer */}
+      {isDeveloper && sucursales.length > 0 && (
+        <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+          <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+            <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Restricción geolocalización
+            </h2>
+            <p className="text-xs text-slate-400 dark:text-slate-500">
+              Cuando está desactivada, cualquier ubicación puede fichar (solo para pruebas).
+            </p>
+          </div>
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {sucursales.map((s) => (
+              <div key={s.id} className="flex items-center justify-between px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{s.nombre}</p>
+                  <p className="text-xs text-slate-400">Código {s.codigo} · Radio {s.radio_metros}m</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={togglingId === s.id}
+                  onClick={() => toggleGeo(s)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none disabled:opacity-50 ${
+                    s.geo_habilitado ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+                  }`}
+                  title={s.geo_habilitado ? 'Geolocalización activa — click para desactivar' : 'Geolocalización desactivada — click para activar'}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      s.geo_habilitado ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

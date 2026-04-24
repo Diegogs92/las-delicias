@@ -46,17 +46,6 @@ export async function POST(request: Request) {
     );
   }
 
-  if (accuracy !== null && accuracy > MAX_ACCURACY_METROS) {
-    return NextResponse.json(
-      {
-        error: `La precisión del GPS es muy baja (${Math.round(
-          accuracy,
-        )}m). Salí al aire libre e intentá de nuevo.`,
-      },
-      { status: 400 },
-    );
-  }
-
   let admin;
   try {
     admin = getSupabaseAdmin();
@@ -70,7 +59,7 @@ export async function POST(request: Request) {
   // 1. Validar sucursal + token
   const { data: sucursal, error: sucursalError } = await admin
     .from('sucursales')
-    .select('id, codigo, nombre, qr_token, activo, latitud, longitud, radio_metros')
+    .select('id, codigo, nombre, qr_token, activo, latitud, longitud, radio_metros, geo_habilitado')
     .eq('codigo', codigo)
     .maybeSingle();
 
@@ -80,21 +69,29 @@ export async function POST(request: Request) {
   if (!sucursal || !sucursal.activo || sucursal.qr_token !== token) {
     return NextResponse.json({ error: 'QR inválido o inactivo.' }, { status: 403 });
   }
-  if (sucursal.latitud == null || sucursal.longitud == null) {
+
+  // 2. Validar geolocalizacion (omitir si geo_habilitado = false)
+  const geoActiva = sucursal.geo_habilitado !== false;
+
+  if (geoActiva && accuracy !== null && accuracy > MAX_ACCURACY_METROS) {
+    return NextResponse.json(
+      { error: `La precisión del GPS es muy baja (${Math.round(accuracy)}m). Salí al aire libre e intentá de nuevo.` },
+      { status: 400 },
+    );
+  }
+
+  if (geoActiva && (sucursal.latitud == null || sucursal.longitud == null)) {
     return NextResponse.json(
       { error: 'La sucursal no tiene coordenadas configuradas.' },
       { status: 500 },
     );
   }
 
-  // 2. Validar geolocalizacion
-  const distancia = distanciaMetros(
-    Number(sucursal.latitud),
-    Number(sucursal.longitud),
-    lat,
-    lng,
-  );
-  if (distancia > sucursal.radio_metros) {
+  const distancia = geoActiva
+    ? distanciaMetros(Number(sucursal.latitud), Number(sucursal.longitud), lat, lng)
+    : 0;
+
+  if (geoActiva && distancia > sucursal.radio_metros) {
     return NextResponse.json(
       {
         error: `Estás a ${Math.round(distancia)}m de la sucursal. Debés estar a menos de ${sucursal.radio_metros}m para fichar.`,
