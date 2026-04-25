@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { compare } from 'bcryptjs';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { distanciaMetros } from '@/lib/fichaje/geo';
 import {
@@ -19,7 +18,7 @@ type Body = {
   sucursal_codigo?: string;
   token?: string;
   empleado_id?: string;
-  password?: string;
+  dni?: string;
   lat?: number;
   lng?: number;
   accuracy?: number;
@@ -34,14 +33,14 @@ export async function POST(request: Request) {
   const codigo = body.sucursal_codigo?.trim().toUpperCase();
   const token = body.token?.trim();
   const empleadoId = body.empleado_id?.trim();
-  const password = body.password ?? '';
+  const dni = body.dni?.trim() ?? '';
   const lat = typeof body.lat === 'number' ? body.lat : null;
   const lng = typeof body.lng === 'number' ? body.lng : null;
   const accuracy = typeof body.accuracy === 'number' ? body.accuracy : null;
 
-  if (!codigo || !token || !empleadoId || !password || lat === null || lng === null) {
+  if (!codigo || !token || !empleadoId || !dni || lat === null || lng === null) {
     return NextResponse.json(
-      { error: 'Faltan datos obligatorios (sucursal, credenciales o ubicación).' },
+      { error: 'Faltan datos obligatorios (sucursal, DNI o ubicación).' },
       { status: 400 },
     );
   }
@@ -100,10 +99,10 @@ export async function POST(request: Request) {
     );
   }
 
-  // 3. Validar empleado + password
+  // 3. Validar empleado + DNI
   const { data: empleado, error: empleadoError } = await admin
     .from('empleados')
-    .select('id, nombre, apellido, usuario, password_hash')
+    .select('id, nombre, apellido, usuario, dni')
     .eq('id', empleadoId)
     .maybeSingle();
 
@@ -114,9 +113,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Empleado no encontrado.' }, { status: 404 });
   }
 
-  const passwordOk = await compare(password, empleado.password_hash);
-  if (!passwordOk) {
-    return NextResponse.json({ error: 'Contraseña incorrecta.' }, { status: 401 });
+  if (!empleado.dni) {
+    return NextResponse.json({ error: 'Este empleado no tiene DNI configurado. Contactá al administrador.' }, { status: 403 });
+  }
+  if (empleado.dni.trim() !== dni) {
+    return NextResponse.json({ error: 'DNI incorrecto.' }, { status: 401 });
   }
 
   // 4. Resolver turno / fecha / hora en zona local

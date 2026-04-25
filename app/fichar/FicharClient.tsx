@@ -29,7 +29,7 @@ type Resultado = {
   distanciaMetros: number;
 };
 
-type Paso = 'ubicacion' | 'empleado' | 'password' | 'enviando' | 'resultado' | 'error';
+type Paso = 'ubicacion' | 'empleado' | 'dni' | 'enviando' | 'resultado' | 'error';
 
 export default function FicharClient() {
   const searchParams = useSearchParams();
@@ -44,7 +44,7 @@ export default function FicharClient() {
   const [paso, setPaso] = useState<Paso>('ubicacion');
   const [empleadoSeleccionado, setEmpleadoSeleccionado] = useState<Empleado | null>(null);
   const [busqueda, setBusqueda] = useState('');
-  const [password, setPassword] = useState('');
+  const [dni, setDni] = useState('');
   const [coords, setCoords] = useState<Coords | null>(null);
   const [coordsError, setCoordsError] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
@@ -110,15 +110,15 @@ export default function FicharClient() {
 
   const elegirEmpleado = (emp: Empleado) => {
     setEmpleadoSeleccionado(emp);
-    setPassword('');
+    setDni('');
     setEnviarError(null);
     setBusqueda('');
-    setPaso('password');
+    setPaso('dni');
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!empleadoSeleccionado || !password || !coords) return;
+    if (!empleadoSeleccionado || !dni || !coords) return;
     setPaso('enviando');
     setEnviarError(null);
     try {
@@ -129,7 +129,7 @@ export default function FicharClient() {
           sucursal_codigo: codigo,
           token,
           empleado_id: empleadoSeleccionado.id,
-          password,
+          dni,
           lat: coords.lat,
           lng: coords.lng,
           accuracy: coords.accuracy,
@@ -141,14 +141,14 @@ export default function FicharClient() {
       setPaso('resultado');
     } catch (err: unknown) {
       setEnviarError(err instanceof Error ? err.message : 'Error registrando fichaje.');
-      setPaso('password');
+      setPaso('dni');
     }
   };
 
   const reiniciar = () => {
     setResultado(null);
     setEmpleadoSeleccionado(null);
-    setPassword('');
+    setDni('');
     setEnviarError(null);
     setBusqueda('');
     setCoords(null);
@@ -322,8 +322,8 @@ export default function FicharClient() {
     );
   }
 
-  // ── Contraseña ────────────────────────────────────────────────────────────
-  if (paso === 'password' || paso === 'enviando') {
+  // ── DNI ───────────────────────────────────────────────────────────────────
+  if (paso === 'dni' || paso === 'enviando') {
     return (
       <PantallaBase sucursal={sucursalNombre}>
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -348,17 +348,18 @@ export default function FicharClient() {
 
           <div className="space-y-2">
             <label className="text-sm font-semibold text-slate-700">
-              Ingresá tu contraseña
+              Ingresá tu DNI
             </label>
             <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              type="tel"
+              inputMode="numeric"
+              value={dni}
+              onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
               required
               autoFocus
-              autoComplete="current-password"
-              placeholder="••••••••"
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-4 text-lg text-slate-900 tracking-widest placeholder-slate-300 shadow-sm focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f]"
+              autoComplete="off"
+              placeholder="12345678"
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-4 text-2xl text-slate-900 tracking-widest placeholder-slate-300 shadow-sm focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f]"
             />
           </div>
 
@@ -371,7 +372,7 @@ export default function FicharClient() {
 
           <button
             type="submit"
-            disabled={paso === 'enviando' || !password}
+            disabled={paso === 'enviando' || !dni}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#c77a1f] py-4 text-base font-bold text-white transition hover:bg-[#b06a16] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {paso === 'enviando' ? (

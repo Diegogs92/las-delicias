@@ -9,7 +9,7 @@ import { toTitleCase } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
-import { Plus, Pencil, Trash2, X, KeyRound, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, KeyRound, Search, CreditCard } from 'lucide-react';
 
 type EmployeeRole = 'admin' | 'user' | 'developer' | 'lector' | 'salon' | 'fanzolato';
 
@@ -31,10 +31,11 @@ interface FormState {
   apellido: string;
   usuario: string;
   password: string;
+  dni: string;
   rol: EmployeeRole;
 }
 
-const EMPTY: FormState = { nombre: '', apellido: '', usuario: '', password: '', rol: 'user' };
+const EMPTY: FormState = { nombre: '', apellido: '', usuario: '', password: '', dni: '', rol: 'user' };
 
 type EmpleadoInsert = Database['public']['Tables']['empleados']['Insert'];
 type EmpleadoUpdate = Database['public']['Tables']['empleados']['Update'];
@@ -87,6 +88,7 @@ export default function UsuariosPage() {
       apellido: emp.apellido?.trim() ?? '',
       usuario:  emp.usuario ?? '',
       password: '',
+      dni:      emp.dni?.trim() ?? '',
       rol:      (emp.rol as EmployeeRole) ?? 'user',
     });
     setModalOpen(true);
@@ -108,12 +110,15 @@ export default function UsuariosPage() {
 
     setSaving(true);
     try {
+      const dniGuardar = form.dni.trim().replace(/\D/g, '') || null;
+
       if (editTarget) {
         const payload: EmpleadoUpdate = {
           nombre: toTitleCase(nombre),
           apellido: toTitleCase(apellido),
           usuario,
           rol: rol as any,
+          dni: dniGuardar,
         };
         if (form.password.trim()) payload.password_hash = await hash(form.password.trim(), 10);
         const { error } = await (supabase.from('empleados') as any).update(payload).eq('id', editTarget.id);
@@ -126,6 +131,7 @@ export default function UsuariosPage() {
           usuario,
           rol: rol as any,
           password_hash: await hash(form.password.trim(), 10),
+          dni: dniGuardar,
         };
         const { error } = await (supabase.from('empleados') as any).insert([payload]);
         if (error) throw error;
@@ -227,9 +233,21 @@ export default function UsuariosPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold text-slate-900 dark:text-slate-100">{nombreCompleto}</p>
                     <p className="truncate text-xs text-slate-500 dark:text-slate-400 font-mono">@{emp.usuario}</p>
-                    <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${meta.color}`}>
-                      {meta.label}
-                    </span>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${meta.color}`}>
+                        {meta.label}
+                      </span>
+                      {emp.dni ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-mono text-slate-500 dark:bg-slate-700 dark:text-slate-400">
+                          <CreditCard className="h-2.5 w-2.5" />
+                          {emp.dni}
+                        </span>
+                      ) : (
+                        <span className="inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
+                          Sin DNI
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Acciones */}
@@ -304,6 +322,21 @@ export default function UsuariosPage() {
                     type="text" required placeholder="agarcia"
                     value={form.usuario}
                     onChange={(e) => setForm((p) => ({ ...p, usuario: e.target.value }))}
+                    className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 font-mono text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">
+                    <CreditCard className="h-3 w-3" />
+                    DNI <span className="normal-case font-normal text-slate-300">(para fichaje)</span>
+                  </label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    placeholder="12345678"
+                    value={form.dni}
+                    onChange={(e) => setForm((p) => ({ ...p, dni: e.target.value.replace(/\D/g, '') }))}
                     className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 font-mono text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   />
                 </div>
