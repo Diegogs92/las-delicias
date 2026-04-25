@@ -196,13 +196,6 @@ export default function FicharClient() {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={reiniciar}
-            className="w-full rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-500 hover:bg-slate-50"
-          >
-            Fichar otro empleado
-          </button>
         </div>
       </PantallaBase>
     );
