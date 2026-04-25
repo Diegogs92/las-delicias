@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Clock, Loader2, MapPin, Printer, ShieldAlert, Users } from 'lucide-react';
+import { Clock, Loader2, MapPin, Printer, ShieldAlert, Trash2, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
@@ -54,6 +54,7 @@ export default function AsistenciasPage() {
 
   const [sucursales, setSucursales] = useState<Sucursal[]>([]);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
   useEffect(() => {
     if (isLoading) return;
@@ -73,6 +74,14 @@ export default function AsistenciasPage() {
       .order('nombre')
       .then(({ data }) => { if (data) setSucursales(data as unknown as Sucursal[]); });
   }, [isDeveloper]);
+
+  const eliminarFichaje = async (id: string) => {
+    if (!confirm('¿Eliminar este registro de fichaje?')) return;
+    setEliminandoId(id);
+    const { error: err } = await supabase.from('empleados_fichajes').delete().eq('id', id);
+    if (!err) setFichajes((prev) => prev.filter((f) => f.id !== id));
+    setEliminandoId(null);
+  };
 
   const toggleGeo = async (sucursal: Sucursal) => {
     setTogglingId(sucursal.id);
@@ -253,6 +262,7 @@ export default function AsistenciasPage() {
                 <th className="px-3 py-2 text-left">Salida</th>
                 <th className="px-3 py-2 text-left">Sucursal</th>
                 <th className="px-3 py-2 text-left">Distancia</th>
+                {isDeveloper && <th className="px-3 py-2" />}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -288,6 +298,21 @@ export default function AsistenciasPage() {
                       ? `${Math.round(Number(f.distancia_entrada_m))}m`
                       : '—'}
                   </td>
+                  {isDeveloper && (
+                    <td className="px-3 py-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => eliminarFichaje(f.id)}
+                        disabled={eliminandoId === f.id}
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                        title="Eliminar registro"
+                      >
+                        {eliminandoId === f.id
+                          ? <Loader2 className="h-4 w-4 animate-spin" />
+                          : <Trash2 className="h-4 w-4" />}
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
