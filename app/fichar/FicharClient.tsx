@@ -5,17 +5,14 @@ import { useSearchParams } from 'next/navigation';
 import {
   AlertTriangle,
   CheckCircle2,
-  ChevronLeft,
   Clock,
   Loader2,
   LogIn,
   LogOut,
   MapPin,
-  Search,
   ShieldAlert,
 } from 'lucide-react';
 
-type Empleado = { id: string; nombre: string; usuario: string };
 type Coords = { lat: number; lng: number; accuracy: number };
 type Resultado = {
   tipo: 'entrada' | 'salida';
@@ -29,7 +26,7 @@ type Resultado = {
   distanciaMetros: number;
 };
 
-type Paso = 'ubicacion' | 'empleado' | 'dni' | 'enviando' | 'resultado' | 'error';
+type Paso = 'ubicacion' | 'dni' | 'enviando' | 'resultado' | 'error';
 
 export default function FicharClient() {
   const searchParams = useSearchParams();
@@ -37,13 +34,9 @@ export default function FicharClient() {
   const token = searchParams.get('t') || '';
 
   const [sucursalNombre, setSucursalNombre] = useState('');
-  const [empleados, setEmpleados] = useState<Empleado[]>([]);
-  const [loadingEmpleados, setLoadingEmpleados] = useState(true);
   const [cargaError, setCargaError] = useState<string | null>(null);
 
   const [paso, setPaso] = useState<Paso>('ubicacion');
-  const [empleadoSeleccionado, setEmpleadoSeleccionado] = useState<Empleado | null>(null);
-  const [busqueda, setBusqueda] = useState('');
   const [dni, setDni] = useState('');
   const [coords, setCoords] = useState<Coords | null>(null);
   const [coordsError, setCoordsError] = useState<string | null>(null);
@@ -52,10 +45,10 @@ export default function FicharClient() {
 
   const qrValido = Boolean(codigo && token);
 
+  // Cargar nombre de sucursal validando el QR
   useEffect(() => {
     if (!qrValido) {
       setCargaError('QR inválido. Pedile al encargado el código actualizado.');
-      setLoadingEmpleados(false);
       return;
     }
     let cancelado = false;
@@ -66,15 +59,11 @@ export default function FicharClient() {
           { cache: 'no-store' },
         );
         const json = await res.json();
-        if (!res.ok) throw new Error(json?.error || 'No se pudieron cargar los empleados.');
-        if (cancelado) return;
-        setSucursalNombre(json.sucursal?.nombre || '');
-        setEmpleados(json.empleados || []);
+        if (!res.ok) throw new Error(json?.error || 'QR inválido.');
+        if (!cancelado) setSucursalNombre(json.sucursal?.nombre || '');
       } catch (err: unknown) {
         if (!cancelado)
-          setCargaError(err instanceof Error ? err.message : 'Error cargando datos.');
-      } finally {
-        if (!cancelado) setLoadingEmpleados(false);
+          setCargaError(err instanceof Error ? err.message : 'Error validando QR.');
       }
     })();
     return () => { cancelado = true; };
@@ -89,7 +78,7 @@ export default function FicharClient() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });
-        setPaso('empleado');
+        setPaso('dni');
       },
       (err) => {
         const msg =
@@ -108,17 +97,9 @@ export default function FicharClient() {
     if (qrValido) pedirUbicacion();
   }, [qrValido, pedirUbicacion]);
 
-  const elegirEmpleado = (emp: Empleado) => {
-    setEmpleadoSeleccionado(emp);
-    setDni('');
-    setEnviarError(null);
-    setBusqueda('');
-    setPaso('dni');
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!empleadoSeleccionado || !dni || !coords) return;
+    if (!dni || !coords) return;
     setPaso('enviando');
     setEnviarError(null);
     try {
@@ -128,7 +109,6 @@ export default function FicharClient() {
         body: JSON.stringify({
           sucursal_codigo: codigo,
           token,
-          empleado_id: empleadoSeleccionado.id,
           dni,
           lat: coords.lat,
           lng: coords.lng,
@@ -147,18 +127,12 @@ export default function FicharClient() {
 
   const reiniciar = () => {
     setResultado(null);
-    setEmpleadoSeleccionado(null);
     setDni('');
     setEnviarError(null);
-    setBusqueda('');
     setCoords(null);
     setPaso('ubicacion');
     pedirUbicacion();
   };
-
-  const empleadosFiltrados = empleados.filter((e) =>
-    e.nombre.toLowerCase().includes(busqueda.toLowerCase()),
-  );
 
   // ── QR inválido ───────────────────────────────────────────────────────────
   if (!qrValido || cargaError) {
@@ -222,6 +196,13 @@ export default function FicharClient() {
             </div>
           )}
 
+          <button
+            type="button"
+            onClick={reiniciar}
+            className="w-full rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-500 hover:bg-slate-50"
+          >
+            Fichar otro empleado
+          </button>
         </div>
       </PantallaBase>
     );
@@ -268,100 +249,27 @@ export default function FicharClient() {
     );
   }
 
-  // ── Elegir empleado ───────────────────────────────────────────────────────
-  if (paso === 'empleado') {
-    return (
-      <PantallaBase sucursal={sucursalNombre}>
-        <div className="space-y-4">
-          <div className="text-center">
-            <h2 className="text-xl font-bold text-slate-900">¿Quién sos?</h2>
-            <p className="mt-1 text-sm text-slate-500">Seleccioná tu nombre de la lista</p>
-          </div>
-
-          {empleados.length > 6 && (
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Buscar nombre…"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm text-slate-800 placeholder-slate-400 focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f]"
-              />
-            </div>
-          )}
-
-          {loadingEmpleados ? (
-            <div className="flex items-center justify-center py-8 text-slate-400">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              Cargando…
-            </div>
-          ) : (
-            <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
-              {empleadosFiltrados.length === 0 ? (
-                <p className="py-6 text-center text-sm text-slate-400">Sin resultados.</p>
-              ) : (
-                empleadosFiltrados.map((emp) => (
-                  <button
-                    key={emp.id}
-                    type="button"
-                    onClick={() => elegirEmpleado(emp)}
-                    className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 text-left shadow-sm transition hover:border-[#c77a1f]/50 hover:bg-amber-50 active:scale-[0.98]"
-                  >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#c77a1f]/10 text-sm font-bold text-[#c77a1f]">
-                      {emp.nombre.charAt(0).toUpperCase()}
-                    </div>
-                    <span className="text-base font-semibold text-slate-800">{emp.nombre}</span>
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-      </PantallaBase>
-    );
-  }
-
   // ── DNI ───────────────────────────────────────────────────────────────────
   if (paso === 'dni' || paso === 'enviando') {
     return (
       <PantallaBase sucursal={sucursalNombre}>
         <form onSubmit={handleSubmit} className="space-y-6">
-          <button
-            type="button"
-            onClick={() => { setPaso('empleado'); setEnviarError(null); }}
-            className="flex items-center gap-1 text-sm text-slate-400 hover:text-slate-700"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Cambiar empleado
-          </button>
-
-          <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#c77a1f]/10 text-base font-bold text-[#c77a1f]">
-              {empleadoSeleccionado?.nombre.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <p className="text-xs text-slate-400">Fichando como</p>
-              <p className="text-base font-bold text-slate-900">{empleadoSeleccionado?.nombre}</p>
-            </div>
+          <div className="text-center">
+            <h2 className="text-xl font-bold text-slate-900">Ingresá tu DNI</h2>
+            <p className="mt-1 text-sm text-slate-500">Sin puntos ni espacios</p>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">
-              Ingresá tu DNI
-            </label>
-            <input
-              type="tel"
-              inputMode="numeric"
-              value={dni}
-              onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
-              required
-              autoFocus
-              autoComplete="off"
-              placeholder="12345678"
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-4 text-2xl text-slate-900 tracking-widest placeholder-slate-300 shadow-sm focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f]"
-            />
-          </div>
+          <input
+            type="tel"
+            inputMode="numeric"
+            value={dni}
+            onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
+            required
+            autoFocus
+            autoComplete="off"
+            placeholder="12345678"
+            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-5 text-center text-3xl font-mono font-bold text-slate-900 tracking-widest placeholder-slate-300 shadow-sm focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f]"
+          />
 
           {enviarError && (
             <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
