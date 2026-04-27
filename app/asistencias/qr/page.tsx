@@ -98,11 +98,11 @@ export default function AsistenciasQRPage() {
         </button>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 print:grid-cols-2 print:gap-4">
+      <div className="grid gap-6 sm:grid-cols-2 print:grid-cols-1 print:gap-8">
         {sucursales.map((s) => (
           <section
             key={s.id}
-            className="flex break-inside-avoid flex-col items-center gap-3 rounded-2xl border-2 border-slate-300 bg-white p-6 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900 print:shadow-none"
+            className="flex break-inside-avoid flex-col items-center gap-3 rounded-2xl border-2 border-slate-300 bg-white p-6 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900 print:shadow-none print:rounded-xl print:border-slate-300"
           >
             <div className="text-xs font-semibold uppercase tracking-widest text-[#c77a1f]">
               Las Delicias · Fichaje
@@ -115,7 +115,7 @@ export default function AsistenciasQRPage() {
             )}
             <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.qr_data_url} alt={`QR ${s.nombre}`} className="h-56 w-56" />
+              <img src={s.qr_data_url} alt={`QR ${s.nombre}`} className="h-56 w-56 print:h-[320px] print:w-[320px]" />
             </div>
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               Escaneá con la cámara para fichar
@@ -129,9 +129,17 @@ export default function AsistenciasQRPage() {
 
       <style>{`
         @media print {
-          @page { margin: 12mm; }
+          @page { margin: 15mm; size: A4 portrait; }
           body { background: #fff !important; }
-          .sidebar-offset, nav, header { display: none !important; }
+          aside,
+          button[aria-label="Abrir menu"],
+          .sidebar-offset > div:first-child,
+          footer { display: none !important; }
+          .sidebar-offset { padding-left: 0 !important; }
+          /* Ocultar todos los floating/fixed elements (tienda virtual, etc.) */
+          body > div[style*="position: fixed"],
+          [class*="fixed"][class*="bottom"],
+          [class*="fixed"][class*="right"] { display: none !important; }
         }
       `}</style>
     </div>

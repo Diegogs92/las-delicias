@@ -291,6 +291,38 @@ export default function AsistenciasPage() {
         </div>
       )}
 
+      {/* Panel geo — solo developer */}
+      {isDeveloper && sucursales.length > 0 && (
+        <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+          <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+            <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">Restricción geolocalización</h2>
+            <p className="text-xs text-slate-400 dark:text-slate-500">
+              Cuando está desactivada, cualquier ubicación puede fichar (solo para pruebas).
+            </p>
+          </div>
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {sucursales.map((s) => (
+              <div key={s.id} className="flex items-center justify-between px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{s.nombre}</p>
+                  <p className="text-xs text-slate-400">Código {s.codigo} · Radio {s.radio_metros}m</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={togglingId === s.id}
+                  onClick={() => toggleGeo(s)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none disabled:opacity-50 ${
+                    s.geo_habilitado ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+                  }`}
+                >
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${s.geo_habilitado ? 'translate-x-6' : 'translate-x-1'}`} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Tabla principal */}
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
         {cargando ? (
@@ -420,37 +452,6 @@ export default function AsistenciasPage() {
         )}
       </div>
 
-      {/* Panel geo — solo developer */}
-      {isDeveloper && sucursales.length > 0 && (
-        <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-          <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-700">
-            <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">Restricción geolocalización</h2>
-            <p className="text-xs text-slate-400 dark:text-slate-500">
-              Cuando está desactivada, cualquier ubicación puede fichar (solo para pruebas).
-            </p>
-          </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {sucursales.map((s) => (
-              <div key={s.id} className="flex items-center justify-between px-4 py-3">
-                <div>
-                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{s.nombre}</p>
-                  <p className="text-xs text-slate-400">Código {s.codigo} · Radio {s.radio_metros}m</p>
-                </div>
-                <button
-                  type="button"
-                  disabled={togglingId === s.id}
-                  onClick={() => toggleGeo(s)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none disabled:opacity-50 ${
-                    s.geo_habilitado ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
-                  }`}
-                >
-                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${s.geo_habilitado ? 'translate-x-6' : 'translate-x-1'}`} />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
