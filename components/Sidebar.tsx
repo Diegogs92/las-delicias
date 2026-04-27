@@ -45,7 +45,7 @@ type NavGroup = {
 export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isAuthenticated, isAdmin, isDeveloper, isEstudio, isEmpleado, isTiendaVirtual } = useAuth();
+  const { isAuthenticated, isAdmin, isDeveloper, isEstudio, isEmpleado, isTiendaVirtual, sucursal } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const isPublicStoreRoute =
@@ -69,9 +69,12 @@ export default function Sidebar() {
   if (isTiendaVirtual) return null;
 
   // Accesos por rol
-  const esOperativo = isAdmin || isDeveloper || isEmpleado; // ve el negocio operativo
+  const esOperativo = isAdmin || isDeveloper || isEmpleado;
   const veContabilidad = isAdmin || isDeveloper || isEstudio;
-  const veEmpleados = isAdmin || isDeveloper || isEstudio || isEmpleado;
+  const veEmpleados = isAdmin || isDeveloper || isEstudio;
+  // Empleado ve Fanzolato solo si su sucursal es YB o ambas (no CC)
+  const veFanzolato = isAdmin || isDeveloper || isEstudio ||
+    (isEmpleado && sucursal !== 'CC');
 
   const navGroups: NavGroup[] = [
     {
@@ -79,7 +82,7 @@ export default function Sidebar() {
         { href: '/admin',               label: 'Inicio',        icon: Home,       enabled: !isEstudio },
         { href: '/pedidos',             label: 'Sanguchitos',   icon: Sandwich,   enabled: esOperativo },
         { href: '/reventa',             label: 'Reventa',       icon: Repeat,     enabled: esOperativo },
-        { href: '/fanzolato',           label: 'Fanzolato',     icon: MapPin,     enabled: isAdmin || isDeveloper || isEmpleado || isEstudio },
+        { href: '/fanzolato',           label: 'Fanzolato',     icon: MapPin,     enabled: veFanzolato },
         { href: '/stock',               label: 'Stock',         icon: Package,    enabled: esOperativo },
         { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store,  enabled: isAdmin || isDeveloper },
         { href: '/empleados',           label: 'Empleados',     icon: Users,      enabled: veEmpleados },

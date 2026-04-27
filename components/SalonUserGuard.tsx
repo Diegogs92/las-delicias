@@ -16,7 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 export default function SalonUserGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isTiendaVirtual, isEstudio, isEmpleado, isLoading } = useAuth();
+  const { isTiendaVirtual, isEstudio, isEmpleado, isLoading, sucursal } = useAuth();
 
   useEffect(() => {
     if (isLoading) return;
@@ -45,11 +45,17 @@ export default function SalonUserGuard({ children }: { children: React.ReactNode
         '/sandbox',
         '/usuarios',
         '/configuracion',
+        '/empleados',
       ];
       const blocked = EMPLEADO_BLOCKED.some(
         (route) => pathname === route || pathname.startsWith(`${route}/`)
       );
-      if (blocked) router.replace('/admin');
+      if (blocked) { router.replace('/admin'); return; }
+
+      // Empleados de sucursal CC no acceden a Fanzolato
+      if (sucursal === 'CC' && (pathname === '/fanzolato' || pathname.startsWith('/fanzolato/'))) {
+        router.replace('/admin');
+      }
       return;
     }
   }, [isTiendaVirtual, isEstudio, isEmpleado, isLoading, pathname, router]);

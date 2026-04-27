@@ -142,8 +142,8 @@ const wizardVacio = (tipo: FanzolotoTipo): WizardState => ({
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function FanzolotoPage() {
-  const { isAdmin, isDeveloper, isEstudio, isEmpleado, userName, username, logout } = useAuth();
-  const canWrite  = isAdmin || isDeveloper || isEmpleado;
+  const { isAdmin, isDeveloper, isEstudio, isEmpleado, sucursal, userName, username, logout } = useAuth();
+  const canWrite  = isAdmin || isDeveloper || (isEmpleado && sucursal !== 'CC');
   const canAccess = canWrite || isEstudio;
   const { showToast, ToastContainer } = useToast();
 
