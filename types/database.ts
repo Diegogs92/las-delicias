@@ -43,11 +43,12 @@ export interface Empleado {
   usuario: string;
   usuario_id?: string | null;
   password_hash: string;
-  rol: 'admin' | 'user' | 'developer' | 'lector' | 'salon';
+  rol: 'admin' | 'user' | 'developer' | 'lector' | 'salon' | 'fanzolato';
   dni?: string | null;
   legajo?: string | null;
   lugar_trabajo?: string | null;
   foto_url?: string | null;
+  fecha_nacimiento?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -196,6 +197,40 @@ export interface EmpleadoFichaje {
   precision_salida?: number | null;
   distancia_entrada_m?: number | null;
   distancia_salida_m?: number | null;
+  observaciones?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Feriado {
+  id: string;
+  fecha: string;
+  descripcion: string;
+  created_at: string;
+}
+
+export interface FeriadoEmpleado {
+  id: string;
+  feriado_id: string;
+  empleado_id: string;
+}
+
+export interface EmpleadoVacaciones {
+  id: string;
+  empleado_id: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  observaciones?: string | null;
+  created_at: string;
+}
+
+export type JustificacionAusencia = 'sin_certificado' | 'con_certificado' | 'con_art';
+
+export interface EmpleadoAusencia {
+  id: string;
+  empleado_id: string;
+  fecha: string;
+  justificacion: JustificacionAusencia;
   observaciones?: string | null;
   created_at: string;
   updated_at: string;

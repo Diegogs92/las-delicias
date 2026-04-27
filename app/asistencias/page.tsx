@@ -3,43 +3,52 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Clock, Loader2, MapPin, Printer, ShieldAlert, Trash2, Users } from 'lucide-react';
+import { Calendar, Clock, Loader2, MapPin, Printer, ShieldAlert, Trash2, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
-import type { EmpleadoFichaje, FichajeEstado, FichajeTurno, Sucursal } from '@/types/database';
+import type {
+  EmpleadoAusencia,
+  EmpleadoFichaje,
+  FichajeEstado,
+  FichajeTurno,
+  JustificacionAusencia,
+  Sucursal,
+} from '@/types/database';
 
-type FichajeConRelaciones = EmpleadoFichaje & {
+type EmpleadoBase = { id: string; nombre: string; apellido: string | null };
+
+type FichajeConRel = EmpleadoFichaje & {
   empleado?: { nombre: string | null; apellido: string | null; usuario: string | null } | null;
   sucursal?: { codigo: string; nombre: string } | null;
 };
 
+type EstadoEmpleado = 'fichado' | 'vacaciones' | 'feriado_libre' | 'ausente';
+
+type FilaEmpleado = {
+  emp: EmpleadoBase;
+  status: EstadoEmpleado;
+  fichajes: FichajeConRel[];
+  ausencia?: EmpleadoAusencia;
+};
+
 function hoyIsoLocal(): string {
-  const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TZ,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-  return fmt;
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 
 function formatearHora(iso?: string | null) {
   if (!iso) return '—';
-  return new Intl.DateTimeFormat('es-AR', {
-    timeZone: TZ,
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date(iso));
+  return new Intl.DateTimeFormat('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
 }
 
 function colorEstado(estado: FichajeEstado) {
-  if (estado === 'puntual')
-    return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
-  if (estado === 'tarde')
-    return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300';
+  if (estado === 'puntual') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
+  if (estado === 'tarde') return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300';
   return 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
+}
+
+function iniciales(nombre: string, apellido: string | null) {
+  return `${nombre[0] ?? ''}${apellido?.[0] ?? ''}`.toUpperCase();
 }
 
 export default function AsistenciasPage() {
@@ -48,9 +57,10 @@ export default function AsistenciasPage() {
   const autorizado = isAdmin || isDeveloper;
 
   const [fecha, setFecha] = useState<string>(hoyIsoLocal());
-  const [fichajes, setFichajes] = useState<FichajeConRelaciones[]>([]);
+  const [filas, setFilas] = useState<FilaEmpleado[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [feriadoNombre, setFeriadoNombre] = useState<string | null>(null);
 
   const [sucursales, setSucursales] = useState<Sucursal[]>([]);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -58,13 +68,9 @@ export default function AsistenciasPage() {
 
   useEffect(() => {
     if (isLoading) return;
-    if (!isAuthenticated) {
-      router.replace('/');
-      return;
-    }
+    if (!isAuthenticated) router.replace('/');
   }, [isAuthenticated, isLoading, router]);
 
-  // Cargar sucursales para el panel de geo (solo developer)
   useEffect(() => {
     if (!isDeveloper) return;
     supabase
@@ -75,78 +81,139 @@ export default function AsistenciasPage() {
       .then(({ data }) => { if (data) setSucursales(data as unknown as Sucursal[]); });
   }, [isDeveloper]);
 
-  const eliminarFichaje = async (id: string) => {
-    if (!confirm('¿Eliminar este registro de fichaje?')) return;
-    setEliminandoId(id);
-    const { error: err } = await supabase.from('empleados_fichajes').delete().eq('id', id);
-    if (!err) setFichajes((prev) => prev.filter((f) => f.id !== id));
-    setEliminandoId(null);
-  };
-
-  const toggleGeo = async (sucursal: Sucursal) => {
-    setTogglingId(sucursal.id);
-    try {
-      const res = await fetch('/api/fichaje/sucursales', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sucursal_id: sucursal.id, geo_habilitado: !sucursal.geo_habilitado }),
-      });
-      if (res.ok) {
-        setSucursales((prev) =>
-          prev.map((s) => s.id === sucursal.id ? { ...s, geo_habilitado: !s.geo_habilitado } : s),
-        );
-      }
-    } finally {
-      setTogglingId(null);
-    }
+  const toggleGeo = async (s: Sucursal) => {
+    setTogglingId(s.id);
+    const res = await fetch('/api/fichaje/sucursales', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sucursal_id: s.id, geo_habilitado: !s.geo_habilitado }),
+    });
+    if (res.ok) setSucursales((prev) => prev.map((x) => x.id === s.id ? { ...x, geo_habilitado: !x.geo_habilitado } : x));
+    setTogglingId(null);
   };
 
   useEffect(() => {
     if (!autorizado) return;
-
     let cancelado = false;
     setCargando(true);
     setError(null);
+
     (async () => {
-      const { data, error: err } = await supabase
-        .from('empleados_fichajes')
-        .select(
-          'id, empleado_id, sucursal_id, fecha, turno, estado, hora_entrada, hora_salida, distancia_entrada_m, distancia_salida_m, observaciones, created_at, updated_at, empleado:empleados(nombre, apellido, usuario), sucursal:sucursales(codigo, nombre)'
-        )
-        .eq('fecha', fecha)
-        .order('hora_entrada', { ascending: true });
+      const [
+        { data: empData },
+        { data: fichajesData, error: fichajesErr },
+        { data: feriadoData },
+        { data: vacData },
+        { data: ausenciasData },
+      ] = await Promise.all([
+        supabase.from('empleados').select('id, nombre, apellido')
+          .not('rol', 'eq', 'developer').order('nombre'),
+        supabase.from('empleados_fichajes')
+          .select('id, empleado_id, sucursal_id, fecha, turno, estado, hora_entrada, hora_salida, distancia_entrada_m, distancia_salida_m, empleado:empleados(nombre, apellido, usuario), sucursal:sucursales(codigo, nombre)')
+          .eq('fecha', fecha)
+          .order('hora_entrada', { ascending: true }),
+        (supabase as any).from('feriados').select('id, descripcion').eq('fecha', fecha).maybeSingle(),
+        (supabase as any).from('empleados_vacaciones').select('empleado_id')
+          .lte('fecha_inicio', fecha).gte('fecha_fin', fecha),
+        (supabase as any).from('empleados_ausencias').select('*').eq('fecha', fecha),
+      ]);
+
+      if (cancelado) return;
+      if (fichajesErr) { setError(fichajesErr.message); setCargando(false); return; }
+
+      // Quiénes trabajan el feriado (si hay uno)
+      let feriadoEmpleadosSet = new Set<string>();
+      if (feriadoData) {
+        setFeriadoNombre(feriadoData.descripcion);
+        const { data: fe } = await (supabase as any)
+          .from('feriados_empleados').select('empleado_id').eq('feriado_id', feriadoData.id);
+        feriadoEmpleadosSet = new Set((fe || []).map((x: any) => x.empleado_id as string));
+      } else {
+        setFeriadoNombre(null);
+      }
 
       if (cancelado) return;
 
-      if (err) {
-        setError(err.message);
-      } else {
-        setFichajes((data as unknown as FichajeConRelaciones[]) || []);
+      // Mapas para lookup O(1)
+      const fichajesMap = new Map<string, FichajeConRel[]>();
+      for (const f of (fichajesData as FichajeConRel[]) || []) {
+        const arr = fichajesMap.get(f.empleado_id) || [];
+        arr.push(f);
+        fichajesMap.set(f.empleado_id, arr);
       }
+      const vacSet = new Set<string>((vacData || []).map((v: any) => v.empleado_id as string));
+      const ausenciasMap = new Map<string, EmpleadoAusencia>();
+      for (const a of (ausenciasData || []) as EmpleadoAusencia[]) ausenciasMap.set(a.empleado_id, a);
+
+      // Estado por empleado
+      const nuevasFilas: FilaEmpleado[] = (empData || []).map((emp) => {
+        const empFichajes = fichajesMap.get(emp.id) || [];
+        const fichado = empFichajes.some((f) => f.hora_entrada);
+        const esFeriado = feriadoData !== null;
+        const trabajaFeriado = feriadoEmpleadosSet.has(emp.id);
+
+        let status: EstadoEmpleado;
+        if (fichado) status = 'fichado';
+        else if (vacSet.has(emp.id)) status = 'vacaciones';
+        else if (esFeriado && !trabajaFeriado) status = 'feriado_libre';
+        else status = 'ausente';
+
+        return { emp, status, fichajes: empFichajes, ausencia: ausenciasMap.get(emp.id) };
+      });
+
+      setFilas(nuevasFilas);
       setCargando(false);
     })();
-    return () => {
-      cancelado = true;
-    };
+
+    return () => { cancelado = true; };
   }, [fecha, autorizado]);
 
+  const handleJustificacion = async (empleadoId: string, valor: JustificacionAusencia) => {
+    await (supabase as any).from('empleados_ausencias').upsert(
+      { empleado_id: empleadoId, fecha, justificacion: valor },
+      { onConflict: 'empleado_id,fecha' },
+    );
+    setFilas((prev) =>
+      prev.map((f) =>
+        f.emp.id !== empleadoId ? f : {
+          ...f,
+          ausencia: f.ausencia
+            ? { ...f.ausencia, justificacion: valor }
+            : { id: '', empleado_id: empleadoId, fecha, justificacion: valor, created_at: '', updated_at: '' },
+        },
+      ),
+    );
+  };
+
+  const eliminarFichaje = async (fichajeId: string) => {
+    if (!confirm('¿Eliminar este registro de fichaje?')) return;
+    setEliminandoId(fichajeId);
+    await supabase.from('empleados_fichajes').delete().eq('id', fichajeId);
+    setFilas((prev) =>
+      prev.map((f) => {
+        const nuevos = f.fichajes.filter((x) => x.id !== fichajeId);
+        if (nuevos.length === f.fichajes.length) return f;
+        return { ...f, fichajes: nuevos, status: nuevos.some((x) => x.hora_entrada) ? 'fichado' : 'ausente' };
+      }),
+    );
+    setEliminandoId(null);
+  };
+
   const resumen = useMemo(() => {
-    let puntuales = 0;
-    let tarde = 0;
-    let ausentes = 0;
-    for (const f of fichajes) {
-      if (f.estado === 'puntual') puntuales++;
-      else if (f.estado === 'tarde') tarde++;
-      else ausentes++;
+    let ficharon = 0, ausentes = 0, vacaciones = 0, feriadoLibre = 0;
+    for (const f of filas) {
+      if (f.status === 'fichado') ficharon++;
+      else if (f.status === 'ausente') ausentes++;
+      else if (f.status === 'vacaciones') vacaciones++;
+      else feriadoLibre++;
     }
-    return { total: fichajes.length, puntuales, tarde, ausentes };
-  }, [fichajes]);
+    return { ficharon, ausentes, vacaciones, feriadoLibre };
+  }, [filas]);
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20 text-slate-500">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Cargando…
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Cargando…
       </div>
     );
   }
@@ -162,6 +229,7 @@ export default function AsistenciasPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
@@ -169,7 +237,7 @@ export default function AsistenciasPage() {
             Fichajes
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Asistencias registradas vía QR con geolocalización.
+            Asistencias registradas vía QR — todos los empleados activos.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -180,6 +248,13 @@ export default function AsistenciasPage() {
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
           <Link
+            href="/asistencias/feriados"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <Calendar className="h-4 w-4" />
+            Feriados
+          </Link>
+          <Link
             href="/asistencias/qr"
             className="inline-flex items-center gap-2 rounded-lg bg-[#c77a1f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b06a16]"
           >
@@ -189,11 +264,25 @@ export default function AsistenciasPage() {
         </div>
       </div>
 
+      {/* Banner feriado */}
+      {feriadoNombre && (
+        <div className="flex items-center gap-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 dark:border-violet-800 dark:bg-violet-950/40">
+          <Calendar className="h-5 w-5 shrink-0 text-violet-500" />
+          <div>
+            <p className="text-sm font-bold text-violet-800 dark:text-violet-300">Feriado nacional — {feriadoNombre}</p>
+            <p className="text-xs text-violet-600 dark:text-violet-400">
+              Los empleados no marcados para trabajar tienen el día libre.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Resumen */}
       <div className="grid gap-3 sm:grid-cols-4">
-        <TarjetaResumen label="Registros" valor={resumen.total} icon={<Users className="h-4 w-4" />} />
-        <TarjetaResumen label="Puntuales" valor={resumen.puntuales} color="emerald" />
-        <TarjetaResumen label="Tarde" valor={resumen.tarde} color="yellow" />
+        <TarjetaResumen label="Ficharon" valor={resumen.ficharon} color="emerald" icon={<Users className="h-4 w-4" />} />
         <TarjetaResumen label="Ausentes" valor={resumen.ausentes} color="red" />
+        <TarjetaResumen label="Vacaciones" valor={resumen.vacaciones} color="sky" />
+        <TarjetaResumen label="Feriado libre" valor={resumen.feriadoLibre} color="violet" />
       </div>
 
       {error && (
@@ -202,13 +291,140 @@ export default function AsistenciasPage() {
         </div>
       )}
 
+      {/* Tabla principal */}
+      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        {cargando ? (
+          <div className="flex items-center justify-center py-12 text-slate-500">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Cargando fichajes…
+          </div>
+        ) : filas.length === 0 ? (
+          <div className="py-12 text-center text-sm text-slate-500">Sin empleados registrados.</div>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+              <tr>
+                <th className="px-3 py-2 text-left">Empleado</th>
+                <th className="px-3 py-2 text-left">Estado</th>
+                <th className="px-3 py-2 text-left">Entrada</th>
+                <th className="px-3 py-2 text-left">Salida</th>
+                <th className="px-3 py-2 text-left">Turno</th>
+                <th className="px-3 py-2 text-left">Distancia</th>
+                <th className="px-3 py-2 text-left">Justificación</th>
+                {isDeveloper && <th className="px-3 py-2" />}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {filas.map(({ emp, status, fichajes, ausencia }) => {
+                const fichajePrincipal = fichajes.find((f) => f.hora_entrada) ?? fichajes[0];
+                return (
+                  <tr key={emp.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    {/* Empleado */}
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c77a1f]/10 text-xs font-bold text-[#c77a1f]">
+                          {iniciales(emp.nombre, emp.apellido)}
+                        </div>
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">
+                          {[emp.nombre, emp.apellido].filter(Boolean).join(' ')}
+                        </span>
+                      </div>
+                    </td>
+
+                    {/* Estado */}
+                    <td className="px-3 py-2.5">
+                      {status === 'fichado' && fichajePrincipal && (
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${colorEstado(fichajePrincipal.estado as FichajeEstado)}`}>
+                          {etiquetaEstado(fichajePrincipal.estado as FichajeEstado)}
+                        </span>
+                      )}
+                      {status === 'vacaciones' && (
+                        <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                          Vacaciones
+                        </span>
+                      )}
+                      {status === 'feriado_libre' && (
+                        <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                          Feriado libre
+                        </span>
+                      )}
+                      {status === 'ausente' && (
+                        <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
+                          Ausente
+                        </span>
+                      )}
+                    </td>
+
+                    {/* Entrada */}
+                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
+                      {formatearHora(fichajePrincipal?.hora_entrada)}
+                    </td>
+
+                    {/* Salida */}
+                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
+                      {formatearHora(fichajePrincipal?.hora_salida)}
+                    </td>
+
+                    {/* Turno */}
+                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
+                      {fichajePrincipal ? etiquetaTurno(fichajePrincipal.turno as FichajeTurno) : '—'}
+                    </td>
+
+                    {/* Distancia */}
+                    <td className="px-3 py-2.5 text-xs text-slate-500">
+                      {fichajePrincipal?.distancia_entrada_m != null ? (
+                        <>
+                          <MapPin className="mr-0.5 inline h-3 w-3" />
+                          {Math.round(Number(fichajePrincipal.distancia_entrada_m))}m
+                        </>
+                      ) : '—'}
+                    </td>
+
+                    {/* Justificación */}
+                    <td className="px-3 py-2.5">
+                      {status === 'ausente' ? (
+                        <select
+                          value={ausencia?.justificacion ?? 'sin_certificado'}
+                          onChange={(e) => handleJustificacion(emp.id, e.target.value as JustificacionAusencia)}
+                          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:border-[#c77a1f] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        >
+                          <option value="sin_certificado">Sin certificado</option>
+                          <option value="con_certificado">Con certificado</option>
+                          <option value="con_art">Con ART</option>
+                        </select>
+                      ) : '—'}
+                    </td>
+
+                    {/* Acciones developer */}
+                    {isDeveloper && (
+                      <td className="px-3 py-2.5 text-right">
+                        {fichajePrincipal && (
+                          <button
+                            type="button"
+                            onClick={() => eliminarFichaje(fichajePrincipal.id)}
+                            disabled={eliminandoId === fichajePrincipal.id}
+                            className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                            title="Eliminar fichaje"
+                          >
+                            {eliminandoId === fichajePrincipal.id
+                              ? <Loader2 className="h-4 w-4 animate-spin" />
+                              : <Trash2 className="h-4 w-4" />}
+                          </button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
       {/* Panel geo — solo developer */}
       {isDeveloper && sucursales.length > 0 && (
         <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
           <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-700">
-            <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-              Restricción geolocalización
-            </h2>
+            <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">Restricción geolocalización</h2>
             <p className="text-xs text-slate-400 dark:text-slate-500">
               Cuando está desactivada, cualquier ubicación puede fichar (solo para pruebas).
             </p>
@@ -227,127 +443,33 @@ export default function AsistenciasPage() {
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none disabled:opacity-50 ${
                     s.geo_habilitado ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
                   }`}
-                  title={s.geo_habilitado ? 'Geolocalización activa — click para desactivar' : 'Geolocalización desactivada — click para activar'}
                 >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                      s.geo_habilitado ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${s.geo_habilitado ? 'translate-x-6' : 'translate-x-1'}`} />
                 </button>
               </div>
             ))}
           </div>
         </div>
       )}
-
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-        {cargando ? (
-          <div className="flex items-center justify-center py-12 text-slate-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Cargando fichajes…
-          </div>
-        ) : fichajes.length === 0 ? (
-          <div className="py-12 text-center text-sm text-slate-500">
-            Sin fichajes registrados para {fecha}.
-          </div>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-              <tr>
-                <th className="px-3 py-2 text-left">Empleado</th>
-                <th className="px-3 py-2 text-left">Turno</th>
-                <th className="px-3 py-2 text-left">Estado</th>
-                <th className="px-3 py-2 text-left">Entrada</th>
-                <th className="px-3 py-2 text-left">Salida</th>
-                <th className="px-3 py-2 text-left">Sucursal</th>
-                <th className="px-3 py-2 text-left">Distancia</th>
-                {isDeveloper && <th className="px-3 py-2" />}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {fichajes.map((f) => (
-                <tr key={f.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                  <td className="px-3 py-2 font-semibold text-slate-800 dark:text-slate-200">
-                    {[f.empleado?.nombre, f.empleado?.apellido].filter(Boolean).join(' ') ||
-                      f.empleado?.usuario ||
-                      '—'}
-                  </td>
-                  <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
-                    {etiquetaTurno(f.turno as FichajeTurno)}
-                  </td>
-                  <td className="px-3 py-2">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${colorEstado(f.estado as FichajeEstado)}`}
-                    >
-                      {etiquetaEstado(f.estado as FichajeEstado)}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
-                    {formatearHora(f.hora_entrada)}
-                  </td>
-                  <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
-                    {formatearHora(f.hora_salida)}
-                  </td>
-                  <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
-                    {f.sucursal?.nombre || '—'}
-                  </td>
-                  <td className="px-3 py-2 text-xs text-slate-500">
-                    <MapPin className="mr-0.5 inline h-3 w-3" />
-                    {f.distancia_entrada_m != null
-                      ? `${Math.round(Number(f.distancia_entrada_m))}m`
-                      : '—'}
-                  </td>
-                  {isDeveloper && (
-                    <td className="px-3 py-2 text-right">
-                      <button
-                        type="button"
-                        onClick={() => eliminarFichaje(f.id)}
-                        disabled={eliminandoId === f.id}
-                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-                        title="Eliminar registro"
-                      >
-                        {eliminandoId === f.id
-                          ? <Loader2 className="h-4 w-4 animate-spin" />
-                          : <Trash2 className="h-4 w-4" />}
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
     </div>
   );
 }
 
 function TarjetaResumen({
-  label,
-  valor,
-  color,
-  icon,
+  label, valor, color, icon,
 }: {
-  label: string;
-  valor: number;
-  color?: 'emerald' | 'yellow' | 'red';
-  icon?: React.ReactNode;
+  label: string; valor: number; color?: 'emerald' | 'red' | 'sky' | 'violet'; icon?: React.ReactNode;
 }) {
   const accent =
-    color === 'emerald'
-      ? 'text-emerald-600 dark:text-emerald-400'
-      : color === 'yellow'
-      ? 'text-yellow-600 dark:text-yellow-400'
-      : color === 'red'
-      ? 'text-red-600 dark:text-red-400'
-      : 'text-slate-700 dark:text-slate-200';
+    color === 'emerald' ? 'text-emerald-600 dark:text-emerald-400' :
+    color === 'red'     ? 'text-red-600 dark:text-red-400' :
+    color === 'sky'     ? 'text-sky-600 dark:text-sky-400' :
+    color === 'violet'  ? 'text-violet-600 dark:text-violet-400' :
+    'text-slate-700 dark:text-slate-200';
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          {label}
-        </span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</span>
         {icon && <span className="text-slate-400">{icon}</span>}
       </div>
       <p className={`mt-1 text-2xl font-bold ${accent}`}>{valor}</p>

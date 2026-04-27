@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 // import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'; // Removed
 import { supabase } from '@/lib/supabase';
-import { ArrowLeft, Calendar, Wallet, Hash, CreditCard, Briefcase, Printer } from 'lucide-react';
+import { ArrowLeft, Calendar, Wallet, Hash, CreditCard, Briefcase, Printer, Palmtree, Plus, Trash2, X, Loader2 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import type { EmpleadoVacaciones } from '@/types/database';
 import Link from 'next/link';
 
 import { formatCurrency } from '@/lib/format';
@@ -26,7 +28,16 @@ export default function EmpleadoDetailPage() {
         movements: MovimientoEmpleado[];
     }>({ attendance: [], payments: [], movements: [] });
 
-    const [activeTab, setActiveTab] = useState<'attendance' | 'payments' | 'movements'>('attendance');
+    const { isAdmin, isDeveloper } = useAuth();
+    const [activeTab, setActiveTab] = useState<'attendance' | 'payments' | 'movements' | 'vacaciones'>('attendance');
+
+    const [vacaciones, setVacaciones] = useState<EmpleadoVacaciones[]>([]);
+    const [vacModalOpen, setVacModalOpen] = useState(false);
+    const [vacInicio, setVacInicio] = useState('');
+    const [vacFin, setVacFin] = useState('');
+    const [vacObs, setVacObs] = useState('');
+    const [vacGuardando, setVacGuardando] = useState(false);
+    const [vacEliminando, setVacEliminando] = useState<string | null>(null);
 
     const fetchEmployeeData = useCallback(async () => {
         if (!id) return;
@@ -34,6 +45,11 @@ export default function EmpleadoDetailPage() {
         // Fetch Profile
         const { data: emp } = await supabase.from('empleados').select('*').eq('id', id).single();
         if (emp) setEmpleado(emp as EmpleadoExtra);
+
+        // Fetch Vacaciones
+        const { data: vac } = await (supabase as any).from('empleados_vacaciones')
+            .select('*').eq('empleado_id', id).order('fecha_inicio', { ascending: false });
+        if (vac) setVacaciones(vac as EmpleadoVacaciones[]);
 
         // Fetch Attendance History
         const { data: att } = await supabaseAny.from('empleados_planilla_dias')
@@ -215,6 +231,14 @@ export default function EmpleadoDetailPage() {
                     >
                         Mercadería y Adelantos
                     </button>
+                    {(isAdmin || isDeveloper) && (
+                        <button
+                            onClick={() => setActiveTab('vacaciones')}
+                            className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'vacaciones' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                        >
+                            Vacaciones
+                        </button>
+                    )}
                     <div className="flex-1" />
                     <button
                         type="button"
@@ -305,8 +329,105 @@ export default function EmpleadoDetailPage() {
                             ))}
                         </div>
                     )}
+
+                    {activeTab === 'vacaciones' && (
+                        <div className="space-y-3">
+                            <div className="flex justify-end">
+                                <button
+                                    type="button"
+                                    onClick={() => setVacModalOpen(true)}
+                                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+                                >
+                                    <Plus className="h-4 w-4" /> Agregar período
+                                </button>
+                            </div>
+                            {vacaciones.length === 0 && <p className="text-slate-400 text-sm">No hay períodos de vacaciones registrados.</p>}
+                            {vacaciones.map((v) => (
+                                <div key={v.id} className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl shadow-sm dark:bg-dark-card dark:border-dark-border">
+                                    <div className="flex items-center gap-4">
+                                        <div className="p-2 rounded-lg bg-sky-50 text-sky-600">
+                                            <Palmtree className="h-5 w-5" />
+                                        </div>
+                                        <div>
+                                            <p className="font-bold text-slate-800 dark:text-white">
+                                                {formatDateDisplay(v.fecha_inicio)} → {formatDateDisplay(v.fecha_fin)}
+                                            </p>
+                                            {v.observaciones && <p className="text-xs text-slate-500">{v.observaciones}</p>}
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={vacEliminando === v.id}
+                                        onClick={async () => {
+                                            if (!confirm('¿Eliminar este período de vacaciones?')) return;
+                                            setVacEliminando(v.id);
+                                            await (supabase as any).from('empleados_vacaciones').delete().eq('id', v.id);
+                                            setVacaciones((prev) => prev.filter((x) => x.id !== v.id));
+                                            setVacEliminando(null);
+                                        }}
+                                        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                                    >
+                                        {vacEliminando === v.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </div>
+
+            {/* Modal agregar vacaciones */}
+            {vacModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setVacModalOpen(false)}>
+                    <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+                        <div className="mb-4 flex items-center justify-between">
+                            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Agregar vacaciones</h2>
+                            <button type="button" onClick={() => setVacModalOpen(false)} className="rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button>
+                        </div>
+                        <form
+                            onSubmit={async (e) => {
+                                e.preventDefault();
+                                if (!vacInicio || !vacFin) return;
+                                setVacGuardando(true);
+                                const { data, error } = await (supabase as any)
+                                    .from('empleados_vacaciones')
+                                    .insert({ empleado_id: id, fecha_inicio: vacInicio, fecha_fin: vacFin, observaciones: vacObs.trim() || null })
+                                    .select().single();
+                                setVacGuardando(false);
+                                if (error) { alert(error.message); return; }
+                                setVacaciones((prev) => [data as EmpleadoVacaciones, ...prev]);
+                                setVacModalOpen(false);
+                                setVacInicio(''); setVacFin(''); setVacObs('');
+                            }}
+                            className="space-y-4"
+                        >
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-400">Desde</label>
+                                    <input type="date" required value={vacInicio} onChange={(e) => setVacInicio(e.target.value)}
+                                        className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-400">Hasta</label>
+                                    <input type="date" required min={vacInicio} value={vacFin} onChange={(e) => setVacFin(e.target.value)}
+                                        className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-400">Observaciones (opcional)</label>
+                                <input type="text" placeholder="Ej: Vacaciones de verano" value={vacObs} onChange={(e) => setVacObs(e.target.value)}
+                                    className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                            </div>
+                            <div className="flex gap-3 pt-1">
+                                <button type="button" onClick={() => setVacModalOpen(false)} className="flex-1 rounded-xl border-2 border-slate-200 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300">Cancelar</button>
+                                <button type="submit" disabled={vacGuardando} className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-50">
+                                    {vacGuardando ? 'Guardando…' : 'Guardar'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
