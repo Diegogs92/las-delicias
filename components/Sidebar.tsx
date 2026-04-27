@@ -80,7 +80,7 @@ export default function Sidebar() {
         { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: (isDeveloper || isAdmin || isSalonUser) && !isFanzolato },
         { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper && !isFanzolato },
         { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice && !isFanzolato },
-        { href: '/asistencias', label: 'Asistencias', icon: Clock, enabled: (isAdmin || isDeveloper) && !isFanzolato },
+        { href: '/asistencias', label: 'Asistencias', icon: Clock, enabled: (isAdmin || isDeveloper) && !isFanzolato, subItem: true },
         { href: '/fanzolato', label: 'Fanzolato', icon: MapPin, enabled: (isAdmin || isDeveloper || role === 'user') && !isFanzolato },
         { href: '/contabilidad', label: 'Contabilidad', icon: DollarSign, enabled: (isAdmin || isDeveloper || isReader) && !isFanzolato },
         { href: '/reportes', label: 'Reportes', icon: FileText, enabled: canViewBackoffice && !isFanzolato },
