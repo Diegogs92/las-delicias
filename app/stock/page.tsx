@@ -102,7 +102,7 @@ interface DestinationMaterialRow {
 const DEFAULT_STOCK_DESTINATIONS = ['Sangucheria', 'Pasteleria', 'Cantina', 'Fanzolato'];
 
 export default function StockPage() {
-  const { isAdmin, isDeveloper, userName } = useAuth();
+  const { isAdmin, isDeveloper, isStock, userName } = useAuth();
   const { showToast, ToastContainer } = useToast();
   const { isDark, toggleTheme } = useTheme();
 
@@ -128,7 +128,7 @@ export default function StockPage() {
       // Web Audio API no disponible
     }
   }, []);
-  const canManageStockConfig = isAdmin || isDeveloper;
+  const canManageStockConfig = isAdmin || isDeveloper || isStock;
   const searchParams = useSearchParams();
   const isTabletMode = searchParams.get('tablet') === 'true';
 

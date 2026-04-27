@@ -12,7 +12,7 @@ import { compare } from 'bcryptjs';
 import { supabase } from '@/lib/supabase';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-export type UserRole = 'admin' | 'developer' | 'empleado' | 'estudio' | 'tienda_virtual';
+export type UserRole = 'admin' | 'developer' | 'empleado' | 'estudio' | 'tienda_virtual' | 'stock';
 export type Sucursal = 'CC' | 'YB' | 'ambas' | null;
 
 interface AuthSession {
@@ -45,6 +45,8 @@ interface AuthContextType {
   isEmpleado: boolean;
   /** rol tienda_virtual: solo accede a /tienda-virtual-config */
   isTiendaVirtual: boolean;
+  /** rol stock: solo accede a /stock */
+  isStock: boolean;
   sucursal: Sucursal;
   userName: string | null;
   username: string | null;
@@ -61,7 +63,7 @@ const ADMIN_USERNAME = 'admin';
 const ADMIN_PASSWORD = 'delicias-admin';
 const AUTH_STORAGE_KEY = 'lasdelicias-auth';
 
-const VALID_ROLES: UserRole[] = ['admin', 'developer', 'empleado', 'estudio', 'tienda_virtual'];
+const VALID_ROLES: UserRole[] = ['admin', 'developer', 'empleado', 'estudio', 'tienda_virtual', 'stock'];
 
 /** Convierte roles viejos (almacenados en localStorage) al nuevo sistema */
 function migrateRole(raw: string): UserRole {
@@ -224,6 +226,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isEstudio: role === 'estudio',
       isEmpleado: role === 'empleado',
       isTiendaVirtual: role === 'tienda_virtual',
+      isStock: role === 'stock',
       sucursal: session?.sucursal ?? null,
       userName: session?.name ?? null,
       username: session?.username ?? null,

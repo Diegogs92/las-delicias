@@ -45,7 +45,7 @@ type NavGroup = {
 export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isAuthenticated, isAdmin, isDeveloper, isEstudio, isEmpleado, isTiendaVirtual, sucursal } = useAuth();
+  const { isAuthenticated, isAdmin, isDeveloper, isEstudio, isEmpleado, isTiendaVirtual, isStock, sucursal } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const isPublicStoreRoute =
@@ -58,15 +58,15 @@ export default function Sidebar() {
   }, [collapsed]);
 
   useEffect(() => {
-    const shouldHideSidebar = !isAuthenticated || isPublicStoreRoute || isTiendaVirtual;
+    const shouldHideSidebar = !isAuthenticated || isPublicStoreRoute || isTiendaVirtual || isStock;
     document.documentElement.setAttribute('data-sidebar-hidden', shouldHideSidebar ? 'true' : 'false');
-  }, [isAuthenticated, isPublicStoreRoute, isTiendaVirtual]);
+  }, [isAuthenticated, isPublicStoreRoute, isTiendaVirtual, isStock]);
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
   if (isPublicStoreRoute) return null;
   if (!isAuthenticated) return null;
-  if (isTiendaVirtual) return null;
+  if (isTiendaVirtual || isStock) return null;
 
   // Accesos por rol
   const esOperativo = isAdmin || isDeveloper || isEmpleado;

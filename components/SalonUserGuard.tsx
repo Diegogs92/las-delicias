@@ -16,7 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 export default function SalonUserGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isTiendaVirtual, isEstudio, isEmpleado, isLoading, sucursal } = useAuth();
+  const { isTiendaVirtual, isStock, isEstudio, isEmpleado, isLoading, sucursal } = useAuth();
 
   useEffect(() => {
     if (isLoading) return;
@@ -24,6 +24,12 @@ export default function SalonUserGuard({ children }: { children: React.ReactNode
     if (isTiendaVirtual) {
       const allowed = pathname === '/tienda-virtual-config' || pathname.startsWith('/tienda-virtual-config/');
       if (!allowed) router.replace('/tienda-virtual-config');
+      return;
+    }
+
+    if (isStock) {
+      const allowed = pathname === '/stock' || pathname.startsWith('/stock/');
+      if (!allowed) router.replace('/stock');
       return;
     }
 

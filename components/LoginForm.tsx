@@ -34,7 +34,11 @@ export default function LoginForm() {
       setTimeout(() => setIsShaking(false), 500);
       setTimeout(() => setError(''), 3000);
     } else {
-      router.replace(rol === 'tienda_virtual' ? '/tienda-virtual-config' : '/admin');
+      router.replace(
+        rol === 'tienda_virtual' ? '/tienda-virtual-config' :
+        rol === 'stock'          ? '/stock' :
+        '/admin'
+      );
     }
   };
 
