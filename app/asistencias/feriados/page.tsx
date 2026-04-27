@@ -41,9 +41,10 @@ export default function FeriadosPage() {
 
   const cargar = useCallback(async () => {
     setCargando(true);
+    const sb = supabase as any;
     const [{ data: feriadosData }, { data: feriadoEmpData }, { data: empData }] = await Promise.all([
-      supabase.from('feriados').select('*').order('fecha'),
-      supabase.from('feriados_empleados').select('feriado_id, empleado_id'),
+      sb.from('feriados').select('*').order('fecha'),
+      sb.from('feriados_empleados').select('feriado_id, empleado_id'),
       supabase.from('empleados').select('id, nombre, apellido')
         .not('rol', 'eq', 'developer').order('nombre'),
     ]);
@@ -68,7 +69,7 @@ export default function FeriadosPage() {
     e.preventDefault();
     if (!nuevaFecha || !nuevaDesc.trim()) return;
     setGuardando(true);
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('feriados')
       .insert({ fecha: nuevaFecha, descripcion: nuevaDesc.trim() })
       .select()
@@ -84,7 +85,7 @@ export default function FeriadosPage() {
   const eliminarFeriado = async (id: string) => {
     if (!confirm('¿Eliminar este feriado?')) return;
     setEliminandoId(id);
-    await supabase.from('feriados').delete().eq('id', id);
+    await (supabase as any).from('feriados').delete().eq('id', id);
     setFeriados((prev) => prev.filter((f) => f.id !== id));
     setEliminandoId(null);
   };
@@ -94,10 +95,10 @@ export default function FeriadosPage() {
     setToggling(key);
     const trabaja = feriado.trabajadores.has(empleadoId);
     if (trabaja) {
-      await supabase.from('feriados_empleados')
+      await (supabase as any).from('feriados_empleados')
         .delete().eq('feriado_id', feriado.id).eq('empleado_id', empleadoId);
     } else {
-      await supabase.from('feriados_empleados')
+      await (supabase as any).from('feriados_empleados')
         .insert({ feriado_id: feriado.id, empleado_id: empleadoId });
     }
     setFeriados((prev) =>
