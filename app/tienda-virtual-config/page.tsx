@@ -92,8 +92,8 @@ const SUCURSAL_LABELS: Record<SucursalTienda, string> = {
 };
 
 export default function TiendaVirtualConfigPage() {
-  const { isDeveloper, isAdmin, isSalonUser } = useAuth();
-  const canAccess = isDeveloper || isAdmin || isSalonUser;
+  const { isDeveloper, isAdmin, isTiendaVirtual } = useAuth();
+  const canAccess = isDeveloper || isAdmin || isTiendaVirtual;
   const { showToast, ToastContainer } = useToast();
   const supabaseAny = supabase as any;
   const searchParams = useSearchParams();

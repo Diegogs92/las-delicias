@@ -45,8 +45,7 @@ type NavGroup = {
 export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isAuthenticated, isAdmin, isDeveloper, isReader, isSalonUser, isFanzolato, role } = useAuth();
-  const canViewBackoffice = isAdmin || isReader;
+  const { isAuthenticated, isAdmin, isDeveloper, isEstudio, isEmpleado, isTiendaVirtual } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const isPublicStoreRoute =
@@ -59,31 +58,34 @@ export default function Sidebar() {
   }, [collapsed]);
 
   useEffect(() => {
-    const shouldHideSidebar = !isAuthenticated || isPublicStoreRoute || isSalonUser;
+    const shouldHideSidebar = !isAuthenticated || isPublicStoreRoute || isTiendaVirtual;
     document.documentElement.setAttribute('data-sidebar-hidden', shouldHideSidebar ? 'true' : 'false');
-  }, [isAuthenticated, isPublicStoreRoute, isSalonUser]);
+  }, [isAuthenticated, isPublicStoreRoute, isTiendaVirtual]);
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
   if (isPublicStoreRoute) return null;
   if (!isAuthenticated) return null;
-  if (isSalonUser) return null;
+  if (isTiendaVirtual) return null;
+
+  // Accesos por rol
+  const esOperativo = isAdmin || isDeveloper || isEmpleado; // ve el negocio operativo
+  const veContabilidad = isAdmin || isDeveloper || isEstudio;
+  const veEmpleados = isAdmin || isDeveloper || isEstudio || isEmpleado;
 
   const navGroups: NavGroup[] = [
     {
       items: [
-        { href: '/admin', label: 'Inicio', icon: Home, enabled: !isFanzolato },
-        { href: '/pedidos', label: 'Sanguchitos', icon: Sandwich, enabled: isFanzolato },
-        { href: '/fanzolato', label: 'Fanzolato', icon: MapPin, enabled: isFanzolato },
-        { href: '/pedidos', label: 'Sanguchitos', icon: Sandwich, enabled: !isFanzolato },
-        { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: !isFanzolato },
-        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: (isDeveloper || isAdmin || isSalonUser) && !isFanzolato },
-        { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper && !isFanzolato },
-        { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice && !isFanzolato },
-        { href: '/asistencias', label: 'Asistencias', icon: Clock, enabled: (isAdmin || isDeveloper) && !isFanzolato, subItem: true },
-        { href: '/fanzolato', label: 'Fanzolato', icon: MapPin, enabled: (isAdmin || isDeveloper || role === 'user') && !isFanzolato },
-        { href: '/contabilidad', label: 'Contabilidad', icon: DollarSign, enabled: (isAdmin || isDeveloper || isReader) && !isFanzolato },
-        { href: '/reportes', label: 'Reportes', icon: FileText, enabled: canViewBackoffice && !isFanzolato },
+        { href: '/admin',               label: 'Inicio',        icon: Home,       enabled: !isEstudio },
+        { href: '/pedidos',             label: 'Sanguchitos',   icon: Sandwich,   enabled: esOperativo },
+        { href: '/reventa',             label: 'Reventa',       icon: Repeat,     enabled: esOperativo },
+        { href: '/fanzolato',           label: 'Fanzolato',     icon: MapPin,     enabled: isAdmin || isDeveloper || isEmpleado || isEstudio },
+        { href: '/stock',               label: 'Stock',         icon: Package,    enabled: esOperativo },
+        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store,  enabled: isAdmin || isDeveloper },
+        { href: '/empleados',           label: 'Empleados',     icon: Users,      enabled: veEmpleados },
+        { href: '/asistencias',         label: 'Asistencias',   icon: Clock,      enabled: isAdmin || isDeveloper, subItem: true },
+        { href: '/contabilidad',        label: 'Contabilidad',  icon: DollarSign, enabled: veContabilidad },
+        { href: '/reportes',            label: 'Reportes',      icon: FileText,   enabled: veContabilidad },
       ],
     },
     {
@@ -155,7 +157,7 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {!isFanzolato && !collapsed && (
+      {!isEstudio && !collapsed && (
         <div className="border-t border-slate-200 px-3 py-3 dark:border-slate-700">
           <div className="space-y-2">
             <ListaEsperaGlobal />
@@ -164,7 +166,7 @@ export default function Sidebar() {
         </div>
       )}
 
-      {!isFanzolato && collapsed && (
+      {!isEstudio && collapsed && (
         <div className="border-t border-slate-200 px-3 py-3 dark:border-slate-700">
           <div className="flex justify-center">
             <ListaEsperaGlobal compact />

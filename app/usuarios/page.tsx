@@ -3,28 +3,43 @@
 import { useEffect, useState, useCallback } from 'react';
 import { hash } from 'bcryptjs';
 import { supabase } from '@/lib/supabase';
-import type { Database, Empleado } from '@/types/database';
+import type { UserRole } from '@/contexts/AuthContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toTitleCase } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
-import { Plus, Pencil, Trash2, X, KeyRound, Search, CreditCard } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, KeyRound, Search, CreditCard, Eye, EyeOff, MapPin } from 'lucide-react';
 
-type EmployeeRole = 'admin' | 'user' | 'developer' | 'lector' | 'salon' | 'fanzolato';
+type Sucursal = 'CC' | 'YB' | 'ambas';
 
-const ROLE_META: Record<EmployeeRole, { label: string; description: string; color: string }> = {
-  admin:     { label: 'Administrador', description: 'Acceso completo, incluye gestión de usuarios.',  color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' },
-  developer: { label: 'Desarrollador', description: 'Acceso total para mantenimiento y soporte.',     color: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' },
-  user:      { label: 'Don Bosco',     description: 'Puede gestionar pedidos y clientes.',            color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
-  fanzolato: { label: 'Fanzolato',     description: 'Solo accede a Fanzolato y Sanguchitos.',         color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' },
-  salon:     { label: 'Salón',         description: 'Solo administración de tienda virtual.',         color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
-  lector:    { label: 'Lector',        description: 'Solo lectura: puede ver todo y descargar reportes.', color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
+const ROLE_META: Record<UserRole, { label: string; description: string; color: string }> = {
+  admin:          { label: 'Administrador',  description: 'Acceso completo salvo funciones de desarrollo.',        color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' },
+  developer:      { label: 'Desarrollador',  description: 'Acceso total, herramientas de prueba y geolocalización.', color: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' },
+  empleado:       { label: 'Empleado',       description: 'Acceso operativo. Sin asistencias, contabilidad ni tienda.', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
+  tienda_virtual: { label: 'Tienda virtual', description: 'Solo administración de tienda virtual.',                color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
+  estudio:        { label: 'Estudio',        description: 'Solo lectura: empleados, contabilidad y reportes.',     color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
 };
 
-const ROLE_OPTIONS = Object.entries(ROLE_META)
-  .filter(([v]) => v !== 'developer')
-  .map(([value, { label, description }]) => ({ value: value as EmployeeRole, label, description }));
+const SUCURSAL_META: Record<Sucursal, string> = {
+  CC:    'CC — Don Bosco',
+  YB:    'YB — Yerba Buena',
+  ambas: 'Ambas sucursales',
+};
+
+const ROLE_OPTIONS = (Object.keys(ROLE_META) as UserRole[]).filter((v) => v !== 'developer');
+
+interface RawEmpleado {
+  id: string;
+  nombre: string | null;
+  apellido: string | null;
+  usuario: string | null;
+  password_hash: string;
+  password_text: string | null;
+  rol: string | null;
+  dni: string | null;
+  sucursal: string | null;
+}
 
 interface FormState {
   nombre: string;
@@ -32,13 +47,14 @@ interface FormState {
   usuario: string;
   password: string;
   dni: string;
-  rol: EmployeeRole;
+  rol: UserRole;
+  sucursal: Sucursal | '';
 }
 
-const EMPTY: FormState = { nombre: '', apellido: '', usuario: '', password: '', dni: '', rol: 'user' };
-
-type EmpleadoInsert = Database['public']['Tables']['empleados']['Insert'];
-type EmpleadoUpdate = Database['public']['Tables']['empleados']['Update'];
+const EMPTY: FormState = {
+  nombre: '', apellido: '', usuario: '', password: '', dni: '',
+  rol: 'empleado', sucursal: '',
+};
 
 function initials(nombre: string, apellido: string) {
   return `${nombre[0] ?? ''}${apellido[0] ?? ''}`.toUpperCase() || '?';
@@ -48,21 +64,35 @@ export default function UsuariosPage() {
   const { isAdmin, isDeveloper } = useAuth();
   const { showToast, ToastContainer } = useToast();
 
-  const [empleados, setEmpleados] = useState<Empleado[]>([]);
+  const [empleados, setEmpleados] = useState<RawEmpleado[]>([]);
   const [loading, setLoading]     = useState(true);
 
   const [modalOpen, setModalOpen]   = useState(false);
-  const [editTarget, setEditTarget] = useState<Empleado | null>(null);
+  const [editTarget, setEditTarget] = useState<RawEmpleado | null>(null);
   const [form, setForm]             = useState<FormState>({ ...EMPTY });
   const [saving, setSaving]         = useState(false);
+  const [showPass, setShowPass]     = useState(false);
 
-  const [deleteTarget, setDeleteTarget] = useState<Empleado | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<RawEmpleado | null>(null);
   const [busqueda, setBusqueda]         = useState('');
+
+  // Contraseñas visibles en la lista (solo developer)
+  const [visiblePassIds, setVisiblePassIds] = useState<Set<string>>(new Set());
+  const togglePassVisible = (id: string) =>
+    setVisiblePassIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
 
   const fetchEmpleados = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('empleados').select('*').order('apellido').order('nombre');
-    if (!error) setEmpleados((data as Empleado[]) ?? []);
+    const { data, error } = await (supabase as any)
+      .from('empleados')
+      .select('id, nombre, apellido, usuario, password_hash, password_text, rol, dni, sucursal')
+      .order('apellido')
+      .order('nombre');
+    if (!error) setEmpleados((data as RawEmpleado[]) ?? []);
     setLoading(false);
   }, []);
 
@@ -74,10 +104,11 @@ export default function UsuariosPage() {
   const openCreate = () => {
     setEditTarget(null);
     setForm({ ...EMPTY });
+    setShowPass(false);
     setModalOpen(true);
   };
 
-  const openEdit = (emp: Empleado) => {
+  const openEdit = (emp: RawEmpleado) => {
     if (emp.rol === 'developer' && !isDeveloper) {
       showToast('No podés editar un usuario Desarrollador.', 'info');
       return;
@@ -89,8 +120,10 @@ export default function UsuariosPage() {
       usuario:  emp.usuario ?? '',
       password: '',
       dni:      emp.dni?.trim() ?? '',
-      rol:      (emp.rol as EmployeeRole) ?? 'user',
+      rol:      (emp.rol as UserRole) ?? 'empleado',
+      sucursal: (emp.sucursal as Sucursal) ?? '',
     });
+    setShowPass(false);
     setModalOpen(true);
   };
 
@@ -111,29 +144,36 @@ export default function UsuariosPage() {
     setSaving(true);
     try {
       const dniGuardar = form.dni.trim().replace(/\D/g, '') || null;
+      const sucursalGuardar = (rol === 'empleado' && form.sucursal) ? form.sucursal : null;
 
       if (editTarget) {
-        const payload: EmpleadoUpdate = {
+        const payload: Record<string, unknown> = {
           nombre: toTitleCase(nombre),
           apellido: toTitleCase(apellido),
           usuario,
-          rol: rol as any,
+          rol,
           dni: dniGuardar,
+          sucursal: sucursalGuardar,
         };
-        if (form.password.trim()) payload.password_hash = await hash(form.password.trim(), 10);
-        const { error } = await (supabase.from('empleados') as any).update(payload).eq('id', editTarget.id);
+        if (form.password.trim()) {
+          payload.password_hash = await hash(form.password.trim(), 10);
+          payload.password_text = form.password.trim();
+        }
+        const { error } = await (supabase as any).from('empleados').update(payload).eq('id', editTarget.id);
         if (error) throw error;
         showToast('Usuario actualizado.', 'success');
       } else {
-        const payload: EmpleadoInsert = {
+        const payload: Record<string, unknown> = {
           nombre: toTitleCase(nombre),
           apellido: toTitleCase(apellido),
           usuario,
-          rol: rol as any,
+          rol,
           password_hash: await hash(form.password.trim(), 10),
+          password_text: form.password.trim(),
           dni: dniGuardar,
+          sucursal: sucursalGuardar,
         };
-        const { error } = await (supabase.from('empleados') as any).insert([payload]);
+        const { error } = await (supabase as any).from('empleados').insert([payload]);
         if (error) throw error;
         showToast('Usuario creado.', 'success');
       }
@@ -148,7 +188,7 @@ export default function UsuariosPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    const { error } = await (supabase.from('empleados') as any).delete().eq('id', deleteTarget.id);
+    const { error } = await (supabase as any).from('empleados').delete().eq('id', deleteTarget.id);
     if (error) showToast('No se pudo eliminar el usuario.', 'error');
     else { showToast('Usuario eliminado.', 'success'); await fetchEmpleados(); }
     setDeleteTarget(null);
@@ -218,62 +258,89 @@ export default function UsuariosPage() {
                 );
               })
               .map((emp) => {
-              const rol = (emp.rol as EmployeeRole) ?? 'user';
-              const meta = ROLE_META[rol] ?? ROLE_META.user;
-              const isProtected = rol === 'developer' && !isDeveloper;
-              const nombreCompleto = [emp.nombre, emp.apellido].filter(Boolean).join(' ');
-              return (
-                <div key={emp.id} className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                  {/* Avatar */}
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-black text-primary dark:bg-primary/20">
-                    {initials(emp.nombre ?? '', emp.apellido ?? '')}
-                  </div>
+                const rol = (emp.rol as UserRole) ?? 'empleado';
+                const meta = ROLE_META[rol] ?? ROLE_META.empleado;
+                const isProtected = rol === 'developer' && !isDeveloper;
+                const nombreCompleto = [emp.nombre, emp.apellido].filter(Boolean).join(' ');
+                const passVisible = visiblePassIds.has(emp.id);
+                return (
+                  <div key={emp.id} className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                    {/* Avatar */}
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-black text-primary dark:bg-primary/20">
+                      {initials(emp.nombre ?? '', emp.apellido ?? '')}
+                    </div>
 
-                  {/* Info */}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold text-slate-900 dark:text-slate-100">{nombreCompleto}</p>
-                    <p className="truncate text-xs text-slate-500 dark:text-slate-400 font-mono">@{emp.usuario}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${meta.color}`}>
-                        {meta.label}
-                      </span>
-                      {emp.dni ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-mono text-slate-500 dark:bg-slate-700 dark:text-slate-400">
-                          <CreditCard className="h-2.5 w-2.5" />
-                          {emp.dni}
+                    {/* Info */}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-bold text-slate-900 dark:text-slate-100">{nombreCompleto}</p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400 font-mono">@{emp.usuario}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${meta.color}`}>
+                          {meta.label}
                         </span>
-                      ) : (
-                        <span className="inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
-                          Sin DNI
-                        </span>
+                        {emp.sucursal && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+                            <MapPin className="h-2.5 w-2.5" />
+                            {SUCURSAL_META[emp.sucursal as Sucursal] ?? emp.sucursal}
+                          </span>
+                        )}
+                        {emp.dni ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-mono text-slate-500 dark:bg-slate-700 dark:text-slate-400">
+                            <CreditCard className="h-2.5 w-2.5" />
+                            {emp.dni}
+                          </span>
+                        ) : (
+                          <span className="inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
+                            Sin DNI
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Contraseña visible solo para developer */}
+                      {isDeveloper && (
+                        <div className="mt-2 flex items-center gap-1.5">
+                          <KeyRound className="h-3 w-3 shrink-0 text-slate-400" />
+                          <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                            {passVisible
+                              ? (emp.password_text ?? '(sin registro)')
+                              : '••••••••'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => togglePassVisible(emp.id)}
+                            className="ml-0.5 rounded p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                            title={passVisible ? 'Ocultar contraseña' : 'Ver contraseña'}
+                          >
+                            {passVisible ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                          </button>
+                        </div>
                       )}
                     </div>
-                  </div>
 
-                  {/* Acciones */}
-                  <div className="flex shrink-0 flex-col gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(emp)}
-                      disabled={isProtected}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 dark:hover:bg-slate-700 dark:hover:text-slate-200"
-                      title="Editar"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => !isProtected && setDeleteTarget(emp)}
-                      disabled={isProtected}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
-                      title="Eliminar"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    {/* Acciones */}
+                    <div className="flex shrink-0 flex-col gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(emp)}
+                        disabled={isProtected}
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                        title="Editar"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => !isProtected && setDeleteTarget(emp)}
+                        disabled={isProtected}
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                        title="Eliminar"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
           </div>
         )}
       </div>
@@ -284,7 +351,6 @@ export default function UsuariosPage() {
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={closeModal}>
             <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
 
-              {/* Header modal */}
               <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-700">
                 <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
                   {editTarget ? 'Editar usuario' : 'Nuevo usuario'}
@@ -332,9 +398,7 @@ export default function UsuariosPage() {
                     DNI <span className="normal-case font-normal text-slate-300">(para fichaje)</span>
                   </label>
                   <input
-                    type="tel"
-                    inputMode="numeric"
-                    placeholder="12345678"
+                    type="tel" inputMode="numeric" placeholder="12345678"
                     value={form.dni}
                     onChange={(e) => setForm((p) => ({ ...p, dni: e.target.value.replace(/\D/g, '') }))}
                     className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 font-mono text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
@@ -346,37 +410,76 @@ export default function UsuariosPage() {
                     <KeyRound className="h-3 w-3" />
                     {editTarget ? 'Nueva contraseña (opcional)' : 'Contraseña'}
                   </label>
-                  <input
-                    type="password"
-                    required={!editTarget}
-                    placeholder={editTarget ? 'Dejar vacío para no cambiar' : 'Mínimo 6 caracteres'}
-                    minLength={6}
-                    value={form.password}
-                    onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-                    className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPass ? 'text' : 'password'}
+                      required={!editTarget}
+                      placeholder={editTarget ? 'Dejar vacío para no cambiar' : 'Mínimo 6 caracteres'}
+                      minLength={6}
+                      value={form.password}
+                      onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
+                      className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 pr-10 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      tabIndex={-1}
+                    >
+                      {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Rol</label>
                   <div className="grid grid-cols-2 gap-2">
-                    {ROLE_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => setForm((p) => ({ ...p, rol: opt.value }))}
-                        className={`rounded-xl border-2 px-3 py-2.5 text-left transition ${
-                          form.rol === opt.value
-                            ? 'border-primary bg-primary/5 dark:border-primary dark:bg-primary/10'
-                            : 'border-slate-200 bg-slate-50 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50'
-                        }`}
-                      >
-                        <p className={`text-sm font-bold ${form.rol === opt.value ? 'text-primary' : 'text-slate-700 dark:text-slate-200'}`}>{opt.label}</p>
-                        <p className="mt-0.5 text-[10px] leading-tight text-slate-400">{opt.description}</p>
-                      </button>
-                    ))}
+                    {ROLE_OPTIONS.map((rol) => {
+                      const meta = ROLE_META[rol];
+                      return (
+                        <button
+                          key={rol}
+                          type="button"
+                          onClick={() => setForm((p) => ({ ...p, rol, sucursal: '' }))}
+                          className={`rounded-xl border-2 px-3 py-2.5 text-left transition ${
+                            form.rol === rol
+                              ? 'border-primary bg-primary/5 dark:border-primary dark:bg-primary/10'
+                              : 'border-slate-200 bg-slate-50 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50'
+                          }`}
+                        >
+                          <p className={`text-sm font-bold ${form.rol === rol ? 'text-primary' : 'text-slate-700 dark:text-slate-200'}`}>{meta.label}</p>
+                          <p className="mt-0.5 text-[10px] leading-tight text-slate-400">{meta.description}</p>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
+
+                {/* Sucursal — solo para empleados */}
+                {form.rol === 'empleado' && (
+                  <div>
+                    <label className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">
+                      <MapPin className="h-3 w-3" />
+                      Sucursal
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(Object.keys(SUCURSAL_META) as Sucursal[]).map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setForm((p) => ({ ...p, sucursal: s }))}
+                          className={`rounded-xl border-2 px-3 py-2 text-center text-sm font-bold transition ${
+                            form.sucursal === s
+                              ? 'border-primary bg-primary/5 text-primary dark:border-primary dark:bg-primary/10'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
+                          }`}
+                        >
+                          {s === 'ambas' ? 'Ambas' : s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex gap-3 pt-1">
                   <button type="button" onClick={closeModal} className="flex-1 rounded-xl border-2 border-slate-200 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">

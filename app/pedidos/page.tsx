@@ -262,8 +262,8 @@ export default function PedidosPage() {
   const [ordenamiento, setOrdenamiento] = useState<'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido' | 'sena'>('reciente');
   const [showNewPedidoModal, setShowNewPedidoModal] = useState(false);
   const { showToast, ToastContainer } = useToast();
-  const { isAdmin, isDeveloper, isReader, employeeId, userName } = useAuth();
-  const readOnlyPedidos = isReader;
+  const { isAdmin, isDeveloper, employeeId, userName } = useAuth();
+  const readOnlyPedidos = false;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const pedidosSeleccionados = useMemo(
     () => pedidos.filter((pedido) => selectedPedidos.includes(pedido.id)),

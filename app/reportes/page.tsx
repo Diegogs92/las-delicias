@@ -71,8 +71,8 @@ const weekEnd = (() => {
 })();
 
 export default function ReportesPage() {
-  const { isAdmin, isReader } = useAuth();
-  const canView = isAdmin || isReader;
+  const { isAdmin, isEstudio } = useAuth();
+  const canView = isAdmin || isEstudio;
   const router = useRouter();
   const [date, setDate] = useState(todayISO);
   const [status, setStatus] = useState<string | null>(null);

@@ -354,8 +354,8 @@ const computeStats = (
 };
 
 export default function EstadisticasPage() {
-  const { isAdmin, isReader } = useAuth();
-  const canView = isAdmin || isReader;
+  const { isAdmin } = useAuth();
+  const canView = isAdmin;
   const [rangeDays, setRangeDays] = useState(30);
   const [dateFrom, setDateFrom] = useState(() => {
     const end = new Date();

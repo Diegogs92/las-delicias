@@ -142,9 +142,9 @@ const createInitialForm = (): GastoForm => ({
 });
 
 export default function GastosPage() {
-  const { isAdmin, isDeveloper, isReader } = useAuth();
+  const { isAdmin, isDeveloper, isEstudio } = useAuth();
   const canManageMovements = isAdmin || isDeveloper;
-  const canAccess = canManageMovements || isReader;
+  const canAccess = canManageMovements || isEstudio;
   const { showToast, ToastContainer } = useToast();
   const [items, setItems] = useState<Gasto[]>([]);
   const [loading, setLoading] = useState(true);

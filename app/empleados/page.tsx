@@ -29,8 +29,8 @@ interface Empleado {
 }
 
 function EmpleadosPageContent() {
-  const { isReader, isAdmin, isDeveloper } = useAuth();
-  const canManage = !isReader;
+  const { isEstudio, isAdmin, isDeveloper } = useAuth();
+  const canManage = !isEstudio;
   const canConfigurePeriods = isAdmin || isDeveloper;
   const { showToast, ToastContainer } = useToast();
   const router = useRouter();

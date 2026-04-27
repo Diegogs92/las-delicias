@@ -37,7 +37,7 @@ export default function Navigation() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isDark, toggleTheme } = useTheme();
-  const { isAdmin, isDeveloper, isReader, isSalonUser, role, logout, userName, onlineUsers, onlineCount } = useAuth();
+  const { isAdmin, isDeveloper, isEstudio, isEmpleado, isTiendaVirtual, role, logout, userName, onlineUsers, onlineCount } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSessionOpen, setIsSessionOpen] = useState(false);
   const [isOnlineOpen, setIsOnlineOpen] = useState(false);
@@ -45,32 +45,23 @@ export default function Navigation() {
   const vistaActual = searchParams.get('vista')?.toLowerCase();
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
 
-  const roleLabel =
-    role === 'admin'
-      ? 'Administrador'
-      : role === 'developer'
-      ? 'Desarrollador'
-      : role === 'salon'
-      ? 'Salón'
-      : role === 'lector'
-      ? 'Lector'
-      : role === 'user'
-      ? 'Don Bosco'
-      : '';
-  const canViewBackoffice = isAdmin || isReader;
+  const ROLE_LABELS: Partial<Record<string, string>> = {
+    admin: 'Administrador', developer: 'Desarrollador',
+    empleado: 'Empleado', tienda_virtual: 'Tienda virtual', estudio: 'Estudio',
+  };
+  const roleLabel = ROLE_LABELS[role ?? ''] ?? '';
   const displayName = userName || roleLabel || 'Operador';
 
-  const navItems: NavItem[] = isSalonUser
-    ? [
-        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: true },
-      ]
+  const esOperativo = isAdmin || isDeveloper || isEmpleado;
+  const navItems: NavItem[] = isTiendaVirtual
+    ? [{ href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: true }]
     : [
-        { href: '/pedidos', label: 'Pedidos', icon: Package, enabled: true },
-        { href: '/reventa', label: 'Reventa', icon: Repeat, enabled: true },
-        { href: '/stock', label: 'Stock', icon: Package, enabled: isDeveloper },
-        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store, enabled: isDeveloper || isSalonUser },
-        { href: '/empleados', label: 'Empleados', icon: Users, enabled: canViewBackoffice },
-        { href: '/estadisticas', label: 'Estadísticas', icon: BarChart3, enabled: canViewBackoffice },
+        { href: '/pedidos',               label: 'Pedidos',        icon: Package,  enabled: esOperativo },
+        { href: '/reventa',               label: 'Reventa',        icon: Repeat,   enabled: esOperativo },
+        { href: '/stock',                 label: 'Stock',          icon: Package,  enabled: esOperativo },
+        { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store,    enabled: isAdmin || isDeveloper },
+        { href: '/empleados',             label: 'Empleados',      icon: Users,    enabled: isAdmin || isDeveloper || isEstudio || isEmpleado },
+        { href: '/estadisticas',          label: 'Estadísticas',   icon: BarChart3, enabled: isAdmin || isDeveloper },
       ];
 
   const hasConfigAccess = isAdmin;
@@ -140,7 +131,7 @@ export default function Navigation() {
               </Link>
             )}
 
-            {isDeveloper && !isSalonUser && (
+            {isDeveloper && !isTiendaVirtual && (
               <div className="relative hidden sm:block">
                 <button
                   type="button"

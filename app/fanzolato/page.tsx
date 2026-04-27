@@ -142,10 +142,9 @@ const wizardVacio = (tipo: FanzolotoTipo): WizardState => ({
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function FanzolotoPage() {
-  const { isAdmin, isDeveloper, isReader, isFanzolato, userName, username, role, logout } = useAuth();
-  const isUser    = role === 'user';
-  const canWrite  = isAdmin || isDeveloper || isUser || isFanzolato;
-  const canAccess = canWrite || isReader;
+  const { isAdmin, isDeveloper, isEstudio, isEmpleado, userName, username, logout } = useAuth();
+  const canWrite  = isAdmin || isDeveloper || isEmpleado;
+  const canAccess = canWrite || isEstudio;
   const { showToast, ToastContainer } = useToast();
 
   const [operaciones, setOperaciones]   = useState<FanzolotoOperacion[]>([]);
@@ -591,7 +590,7 @@ export default function FanzolotoPage() {
         <ArqueoSection
           showToast={showToast}
           turnoSesion={turnoSesion}
-          isFanzolato={isFanzolato}
+          isFanzolato={isEmpleado}
           isDeveloper={isDeveloper}
           onCierreTurno={(turno) => {
             const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });

@@ -5,48 +5,54 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 
 /**
- * Guard component that restricts salon users to only accessing /tienda-virtual-config
- * Automatically redirects them if they try to access other routes
+ * Redirige automáticamente a usuarios con acceso restringido si intentan navegar
+ * a rutas no autorizadas para su rol.
+ *
+ * - tienda_virtual: solo /tienda-virtual-config
+ * - estudio: solo /empleados, /contabilidad, /reportes
+ * - empleado: todo salvo /asistencias, /contabilidad, /estadisticas,
+ *             /tienda-virtual-config, /sandbox, /usuarios, /configuracion
  */
 export default function SalonUserGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isSalonUser, isLoading } = useAuth();
-
-  // Routes that salon users are NOT allowed to access
-  const RESTRICTED_ROUTES = [
-    '/admin',
-    '/pedidos',
-    '/reventa',
-    '/stock',
-    '/empleados',
-    '/fanzolato',
-    '/contabilidad',
-    '/reportes',
-    '/configuracion',
-    '/estadisticas',
-    '/precios',
-    '/gastos',
-    '/consultas',
-    '/calendario',
-    '/usuarios',
-  ];
+  const { isTiendaVirtual, isEstudio, isEmpleado, isLoading } = useAuth();
 
   useEffect(() => {
-    if (isLoading) return; // Wait for auth to load
+    if (isLoading) return;
 
-    if (!isSalonUser) return; // Only check for salon users
-
-    // Check if current path is restricted for salon users
-    const isRestricted = RESTRICTED_ROUTES.some(
-      route => pathname === route || pathname.startsWith(`${route}/`)
-    );
-
-    if (isRestricted) {
-      // Redirect to tienda-virtual-config
-      router.replace('/tienda-virtual-config');
+    if (isTiendaVirtual) {
+      const allowed = pathname === '/tienda-virtual-config' || pathname.startsWith('/tienda-virtual-config/');
+      if (!allowed) router.replace('/tienda-virtual-config');
+      return;
     }
-  }, [isSalonUser, isLoading, pathname, router]);
+
+    if (isEstudio) {
+      const ESTUDIO_ALLOWED = ['/empleados', '/contabilidad', '/reportes'];
+      const allowed = ESTUDIO_ALLOWED.some(
+        (route) => pathname === route || pathname.startsWith(`${route}/`)
+      );
+      if (!allowed) router.replace('/empleados');
+      return;
+    }
+
+    if (isEmpleado) {
+      const EMPLEADO_BLOCKED = [
+        '/asistencias',
+        '/contabilidad',
+        '/estadisticas',
+        '/tienda-virtual-config',
+        '/sandbox',
+        '/usuarios',
+        '/configuracion',
+      ];
+      const blocked = EMPLEADO_BLOCKED.some(
+        (route) => pathname === route || pathname.startsWith(`${route}/`)
+      );
+      if (blocked) router.replace('/admin');
+      return;
+    }
+  }, [isTiendaVirtual, isEstudio, isEmpleado, isLoading, pathname, router]);
 
   return <>{children}</>;
 }
