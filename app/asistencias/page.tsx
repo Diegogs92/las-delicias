@@ -211,7 +211,6 @@ export default function AsistenciasPage() {
 
   const guardarTurno = async (empleadoId: string, nuevoTurno: FichajeTurno | null) => {
     setGuardandoTurnoId(empleadoId);
-    // Primero borramos cualquier asignación existente del empleado para esa fecha
     await (supabase as any).from('empleados_turnos').delete()
       .eq('empleado_id', empleadoId).eq('fecha', fecha);
     if (nuevoTurno !== null) {
@@ -221,6 +220,20 @@ export default function AsistenciasPage() {
       setTurnosAsignados((prev) => { const n = { ...prev }; delete n[empleadoId]; return n; });
     }
     setGuardandoTurnoId(null);
+  };
+
+  const [cargandoTurnos, setCargandoTurnos] = useState(false);
+
+  const cargarTodosTurno = async (turno: FichajeTurno) => {
+    if (filas.length === 0) return;
+    setCargandoTurnos(true);
+    await (supabase as any).from('empleados_turnos').delete().eq('fecha', fecha);
+    const rows = filas.map((f) => ({ empleado_id: f.emp.id, fecha, turno }));
+    await (supabase as any).from('empleados_turnos').insert(rows);
+    const nuevo: Record<string, FichajeTurno> = {};
+    for (const f of filas) nuevo[f.emp.id] = turno;
+    setTurnosAsignados(nuevo);
+    setCargandoTurnos(false);
   };
 
   const resumen = useMemo(() => {
@@ -350,14 +363,36 @@ export default function AsistenciasPage() {
       {/* Turnos del día — admin + developer */}
       {autorizado && filas.length > 0 && (
         <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-          <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-700">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-              <Clock className="h-4 w-4 text-[#c77a1f]" />
-              Turnos del día
-            </h2>
-            <p className="text-xs text-slate-400 dark:text-slate-500">
-              Asigná cada empleado al turno que le corresponde. Se guarda al instante.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+            <div>
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                <Clock className="h-4 w-4 text-[#c77a1f]" />
+                Turnos del día
+              </h2>
+              <p className="text-xs text-slate-400 dark:text-slate-500">
+                Cargá todos de una vez y ajustá excepciones individualmente.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={cargandoTurnos || filas.length === 0}
+                onClick={() => cargarTodosTurno('manana')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-400 dark:hover:bg-amber-950/60"
+              >
+                {cargandoTurnos ? <Loader2 className="h-3 w-3 animate-spin" /> : <SunMedium className="h-3 w-3" />}
+                Todos a Mañana
+              </button>
+              <button
+                type="button"
+                disabled={cargandoTurnos || filas.length === 0}
+                onClick={() => cargarTodosTurno('tarde')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 dark:hover:bg-indigo-950/60"
+              >
+                {cargandoTurnos ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sunset className="h-3 w-3" />}
+                Todos a Tarde
+              </button>
+            </div>
           </div>
           <div className="grid divide-y divide-slate-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-slate-800">
             {(['manana', 'tarde'] as FichajeTurno[]).map((turno) => {
