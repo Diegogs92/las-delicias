@@ -167,7 +167,14 @@ export async function POST(request: Request) {
   }
 
   // 6b. ENTRADA -----------------------------------------------------------
-  const turno: FichajeTurno = resolverTurnoPorHora(totalMinutos);
+  // Usar el turno configurado del empleado; fallback a hora actual si no tiene.
+  const { data: turnoBase } = await admin
+    .from('empleados_turnos_base' as any)
+    .select('turno')
+    .eq('empleado_id', empleado.id)
+    .maybeSingle();
+
+  const turno: FichajeTurno = (turnoBase as any)?.turno ?? resolverTurnoPorHora(totalMinutos);
   const estado: FichajeEstado = estadoPorEntrada(turno, totalMinutos);
 
   const yaRegistrado = (fichajesHoy ?? []).find((f) => f.turno === turno);
