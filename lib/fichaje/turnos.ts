@@ -65,6 +65,23 @@ export function estadoPorEntrada(
   return 'ausente';
 }
 
+// Variante que usa el horario configurado específico del empleado (en minutos desde medianoche).
+export function estadoPorHorarioConfigurado(
+  horaEntradaConfiguradaMin: number,
+  totalMinutos: number,
+): FichajeEstado {
+  const delta = totalMinutos - horaEntradaConfiguradaMin;
+  if (delta <= 0) return 'puntual';
+  if (delta <= TOLERANCIA_MIN) return 'tarde';
+  return 'ausente';
+}
+
+// Convierte "HH:MM" a minutos desde medianoche.
+export function horaAMinutos(hora: string): number {
+  const [h, m] = hora.split(':').map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+}
+
 export function horarioTurno(turno: FichajeTurno): { inicio: string; fin: string } {
   const { inicio, fin } = TURNO_HORAS[turno];
   const fmt = (h: number) => `${String(h).padStart(2, '0')}:00`;

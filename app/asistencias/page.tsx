@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Clock, Loader2, MapPin, Printer, ShieldAlert, Sunset, SunMedium, Trash2, Users } from 'lucide-react';
+import { Calendar, Clock, Loader2, MapPin, Pencil, Printer, ShieldAlert, Trash2, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
@@ -66,9 +66,12 @@ export default function AsistenciasPage() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
-  // Turno habitual por empleado (empleados_turnos_base)
-  const [turnosBase, setTurnosBase] = useState<Record<string, FichajeTurno>>({});
+  // Horario habitual por empleado (empleados_turnos_base)
+  type HorarioBase = { hora_entrada: string; hora_salida: string };
+  const [turnosBase, setTurnosBase] = useState<Record<string, HorarioBase>>({});
   const [guardandoBaseId, setGuardandoBaseId] = useState<string | null>(null);
+  const [editandoHorarioId, setEditandoHorarioId] = useState<string | null>(null);
+  const [horarioEdit, setHorarioEdit] = useState({ entrada: '08:00', salida: '16:00' });
 
   useEffect(() => {
     if (isLoading) return;
@@ -77,11 +80,11 @@ export default function AsistenciasPage() {
 
   useEffect(() => {
     if (!autorizado) return;
-    (supabase as any).from('empleados_turnos_base').select('empleado_id, turno')
-      .then(({ data }: { data: { empleado_id: string; turno: string }[] | null }) => {
+    (supabase as any).from('empleados_turnos_base').select('empleado_id, hora_entrada, hora_salida')
+      .then(({ data }: { data: { empleado_id: string; hora_entrada: string; hora_salida: string }[] | null }) => {
         if (!data) return;
-        const m: Record<string, FichajeTurno> = {};
-        for (const r of data) m[r.empleado_id] = r.turno as FichajeTurno;
+        const m: Record<string, { hora_entrada: string; hora_salida: string }> = {};
+        for (const r of data) m[r.empleado_id] = { hora_entrada: r.hora_entrada, hora_salida: r.hora_salida };
         setTurnosBase(m);
       });
   }, [autorizado]);
@@ -214,16 +217,12 @@ export default function AsistenciasPage() {
     setEliminandoId(null);
   };
 
-  const guardarTurnoBase = async (empleadoId: string, nuevoTurno: FichajeTurno | null) => {
+  const guardarHorario = async (empleadoId: string, entrada: string, salida: string) => {
     setGuardandoBaseId(empleadoId);
-    if (nuevoTurno === null) {
-      await (supabase as any).from('empleados_turnos_base').delete().eq('empleado_id', empleadoId);
-      setTurnosBase((prev) => { const n = { ...prev }; delete n[empleadoId]; return n; });
-    } else {
-      await (supabase as any).from('empleados_turnos_base')
-        .upsert({ empleado_id: empleadoId, turno: nuevoTurno }, { onConflict: 'empleado_id' });
-      setTurnosBase((prev) => ({ ...prev, [empleadoId]: nuevoTurno }));
-    }
+    await (supabase as any).from('empleados_turnos_base')
+      .upsert({ empleado_id: empleadoId, hora_entrada: entrada, hora_salida: salida }, { onConflict: 'empleado_id' });
+    setTurnosBase((prev) => ({ ...prev, [empleadoId]: { hora_entrada: entrada, hora_salida: salida } }));
+    setEditandoHorarioId(null);
     setGuardandoBaseId(null);
   };
 
@@ -364,7 +363,7 @@ export default function AsistenciasPage() {
             <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               <tr>
                 <th className="px-3 py-2 text-left">Empleado</th>
-                <th className="px-3 py-2 text-left">Turno</th>
+                <th className="px-3 py-2 text-left">Horario</th>
                 <th className="px-3 py-2 text-left">Estado</th>
                 <th className="px-3 py-2 text-left">Entrada</th>
                 <th className="px-3 py-2 text-left">Salida</th>
@@ -376,7 +375,7 @@ export default function AsistenciasPage() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {filas.map(({ emp, status, fichajes, ausencia }) => {
                 const fichajePrincipal = fichajes.find((f) => f.hora_entrada) ?? fichajes[0];
-                const turnoMostrado: FichajeTurno | undefined = turnosBase[emp.id] ?? (fichajePrincipal?.turno as FichajeTurno | undefined);
+                const horario = turnosBase[emp.id];
                 return (
                   <tr key={emp.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                     {/* Empleado */}
@@ -391,42 +390,61 @@ export default function AsistenciasPage() {
                       </div>
                     </td>
 
-                    {/* Turno — editable por admin/developer */}
+                    {/* Horario — editable por admin/developer */}
                     <td className="px-3 py-2.5">
-                      {autorizado ? (
-                        <div className="flex gap-1">
-                          {(['manana', 'tarde'] as FichajeTurno[]).map((t) => {
-                            const activo = turnosBase[emp.id] === t;
-                            return (
-                              <button
-                                key={t}
-                                type="button"
-                                disabled={guardandoBaseId === emp.id}
-                                onClick={() => guardarTurnoBase(emp.id, activo ? null : t)}
-                                title={activo ? 'Quitar turno' : (t === 'manana' ? 'Mañana' : 'Tarde')}
-                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold transition disabled:opacity-40 ${
-                                  activo
-                                    ? t === 'manana'
-                                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-                                      : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'
-                                    : 'bg-slate-100 text-slate-400 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:hover:bg-slate-700'
-                                }`}
-                              >
-                                {guardandoBaseId === emp.id
-                                  ? <Loader2 className="h-3 w-3 animate-spin" />
-                                  : t === 'manana' ? <SunMedium className="h-3 w-3" /> : <Sunset className="h-3 w-3" />}
-                                {t === 'manana' ? 'Mañana' : 'Tarde'}
-                              </button>
-                            );
-                          })}
+                      {autorizado && editandoHorarioId === emp.id ? (
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="time"
+                            value={horarioEdit.entrada}
+                            onChange={(e) => setHorarioEdit((h) => ({ ...h, entrada: e.target.value }))}
+                            className="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                          />
+                          <span className="text-xs text-slate-400">–</span>
+                          <input
+                            type="time"
+                            value={horarioEdit.salida}
+                            onChange={(e) => setHorarioEdit((h) => ({ ...h, salida: e.target.value }))}
+                            className="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                          />
+                          <button
+                            type="button"
+                            disabled={guardandoBaseId === emp.id}
+                            onClick={() => guardarHorario(emp.id, horarioEdit.entrada, horarioEdit.salida)}
+                            className="rounded bg-[#c77a1f] px-2 py-0.5 text-xs font-semibold text-white hover:bg-[#b06a16] disabled:opacity-50"
+                          >
+                            {guardandoBaseId === emp.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'OK'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditandoHorarioId(null)}
+                            className="rounded px-1.5 py-0.5 text-xs text-slate-400 hover:text-slate-600"
+                          >
+                            ✕
+                          </button>
                         </div>
                       ) : (
-                        turnoMostrado
-                          ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${turnoMostrado === 'manana' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'}`}>
-                              {turnoMostrado === 'manana' ? <SunMedium className="h-3 w-3" /> : <Sunset className="h-3 w-3" />}
-                              {etiquetaTurno(turnoMostrado)}
-                            </span>
-                          : <span className="text-slate-400">—</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-slate-700 dark:text-slate-200">
+                            {horario ? `${horario.hora_entrada.slice(0, 5)} – ${horario.hora_salida.slice(0, 5)}` : <span className="text-slate-400">—</span>}
+                          </span>
+                          {autorizado && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setHorarioEdit({
+                                  entrada: horario?.hora_entrada.slice(0, 5) ?? '08:00',
+                                  salida: horario?.hora_salida.slice(0, 5) ?? '16:00',
+                                });
+                                setEditandoHorarioId(emp.id);
+                              }}
+                              className="rounded p-0.5 text-slate-400 hover:text-[#c77a1f]"
+                              title="Editar horario"
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
                       )}
                     </td>
 

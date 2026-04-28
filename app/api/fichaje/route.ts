@@ -3,8 +3,10 @@ import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { distanciaMetros } from '@/lib/fichaje/geo';
 import {
   estadoPorEntrada,
+  estadoPorHorarioConfigurado,
   etiquetaEstado,
   etiquetaTurno,
+  horaAMinutos,
   partesFechaLocal,
   resolverTurnoPorHora,
 } from '@/lib/fichaje/turnos';
@@ -167,15 +169,24 @@ export async function POST(request: Request) {
   }
 
   // 6b. ENTRADA -----------------------------------------------------------
-  // Usar el turno configurado del empleado; fallback a hora actual si no tiene.
-  const { data: turnoBase } = await admin
+  // Usar el horario configurado del empleado; fallback a hora actual si no tiene.
+  const { data: horarioBase } = await admin
     .from('empleados_turnos_base' as any)
-    .select('turno')
+    .select('hora_entrada, hora_salida')
     .eq('empleado_id', empleado.id)
     .maybeSingle();
 
-  const turno: FichajeTurno = (turnoBase as any)?.turno ?? resolverTurnoPorHora(totalMinutos);
-  const estado: FichajeEstado = estadoPorEntrada(turno, totalMinutos);
+  let turno: FichajeTurno;
+  let estado: FichajeEstado;
+
+  if (horarioBase && (horarioBase as any).hora_entrada) {
+    const entradaMin = horaAMinutos((horarioBase as any).hora_entrada);
+    turno = entradaMin < 13 * 60 ? 'manana' : 'tarde';
+    estado = estadoPorHorarioConfigurado(entradaMin, totalMinutos);
+  } else {
+    turno = resolverTurnoPorHora(totalMinutos);
+    estado = estadoPorEntrada(turno, totalMinutos);
+  }
 
   const yaRegistrado = (fichajesHoy ?? []).find((f) => f.turno === turno);
   if (yaRegistrado) {
